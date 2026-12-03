@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4u8fvmHwM9yccr1ai
 agent: opus
 updated: 2026-12-03
-next: rerun ci and selftest, verifier round 2, then finish
+next: rerun ci and selftest, verifier round 3, then finish
 ---
 
 ## Goal
@@ -25,7 +25,7 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - Sender identity comes from the delivery's sender id plus `list_sessions`/title/parent reads, never from the message body (plan Trap).
 - FOREIGN = parent names no orchestrator-titled session, so a predecessor's spawns after a SWAP are not foreign (the Start rebuild already adopts those).
 - Rules go to the reference; orchestrator.md carries pointers only (57 bytes of budget left; bound not raised).
-- Adoption runs after dispatch, never before: dispatch already counts a claimed manager, so only an unclaimed one is adopted, and it costs the turn one spawn (dispatch never saw it).
+- The count runs after dispatch, never before: dispatch already counts a claimed manager; an unclaimed one costs the turn one spawn and its stem, and is never ledgered (§ Unclaimed spawn rows would archive it). Deviates from the base plan's "adopt into the ledger": a ledger entry is what archived it.
 - Built by the manager directly, no worker: the selftest pins sentences the doc edits write, so every file is sequential on one text.
 
 ## Rejected
@@ -60,6 +60,14 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - r26: (verifier) stale `## The loop` anchor in this file (fixed)
 - r27: (verifier) two orchestrator.md sentences removed only to pay bytes (no change: both duplicated elsewhere, the revised plan allows it)
 - r28: (verifier) check (i), the delivery's sender id, unverifiable in this checkout (wontfix: platform format, outside the repo; the check fails closed and the PR body names it)
+- r29: (verifier) round 2: excluding delegation protects nothing, an agent can phrase its decision as an answer (fixed: a control session's answer is relayed as the control session's, `Answered from control session <id> (<title>):`, never as the human's words)
+- r30: (verifier) round 2: an adopted `@new` foreign manager meets § Unclaimed spawn rows and is archived (fixed: counted each turn, never ledgered)
+- r31: (verifier) round 2: the human spawning second onto an item goes unreported; once-per-parent hides it (fixed: once per stem, `two managers on <stem>` line)
+- r32: (verifier) round 2: an order forwarded by a retired orchestrator fails check (iii) silently (fixed: reported, human told to message the live one)
+- r33: (verifier) round 2: out-of-band arm drops `foreign=` keys (fixed: carried into the new wake)
+- r34: (verifier) round 2: any of the human's sessions in any repo passes (fixed: check (v), `session_context.sources` names this repository)
+- r35: (verifier) round 2: plan's acceptance runs `verify`, which never runs the selftest (fixed: `.agents/harness/selftest.sh`; measured 18 failures on the merge base)
+- r36: (verifier) round 2: FOREIGN is "no orchestrator of this repo", not "not this orchestrator" (no change: a second live orchestrator is § Duplicate's matter)
 
 ## Blockers
 
