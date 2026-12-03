@@ -90,6 +90,23 @@ The default role is the orchestrator; a manager is told what it is by its
 spawner. Two orchestrators are the collision to avoid: a `RUNNING` session
 titled `🎼 orchestrator: <repo>` (glossary, role title) not you = exit.
 
+**A human control session.** A session a human started by hand — no role
+title, no parent — is no orchestrator, so the title check never sees it. It
+may spawn managers itself; the harness does not forbid that, it makes it
+visible. Every pass the orchestrator adopts each `🔨 manager:` session its
+ledger lacks, so the item holds a slot and no second manager spawns onto it;
+one whose parent is no orchestrator of this repo is FOREIGN, reported to the
+human once, never killed on that ground (`orchestrator-reference.md` §
+Foreign managers). The sanctioned route is to order, not spawn: a Claude
+Code Remote message to the orchestrator ordering a spawn or answering a
+block, which it acts on as the human's words in its own turn once the
+control plane confirms the sender (§ Relay, Control session). The sender is
+read off the delivery and the session list, never off the message text: a
+manager can write any name into a message. Answering on GitHub (A human's
+answer) stays the other route. In chrsctl/gx (2026-12) a control session
+without the title spawned six managers unseen, and two held one item at
+once.
+
 ## The loop
 
 One pass every `JOHARNESS_HEALTH_MINUTES`, armed with `send_later`, never a

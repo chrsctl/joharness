@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4u8fvmHwM9yccr1ai
 agent: opus
 updated: 2026-12-03
-next: Write § Foreign managers and the § Relay exception, then orchestrator.md pointers and selftest
+next: ci and verify green, then verifier at opus, then finish
 ---
 
 ## Goal
