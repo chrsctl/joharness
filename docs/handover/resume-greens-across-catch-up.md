@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7ZFfiwUqkgbrRk29e
 agent: opus
 updated: 2026-12-03
-next: Write resume across: selftest cases in checks.sh, doc contract, registry entries; plan-checker round 2
+next: Get ci and verify green, run the fail-on-base measurement, then verifier
 ---
 
 ## Goal
@@ -39,6 +39,13 @@ during a long run.
 - r7: (plan-checker) Goal's decision unrecorded; doc bullet covers RETEST only (fixed: Goal states the decision, doc bullet covers both shapes)
 - r8: (plan-checker) red-base-transitive-fix also shares joharness.sh, unnamed (no change: both shared:, disjoint functions)
 - r9: (plan-checker) 90-minute run unsourced (fixed: cites gx 5400 s)
+- r10: (plan-checker) round 2: fail-on-base grep counts each FAIL twice (fixed: cut at the FAIL-lines summary)
+- r11: (plan-checker) guard cases pass on the base, so "every case fails" cannot hold (fixed: each scenario needs one failing assertion; guards allowed)
+- r12: (plan-checker) which base= the kept file keeps when units are carried (fixed: the older one when it carried units)
+- r13: (plan-checker) "pinned tip" could be tip or pin (fixed: names checks_gate's tip)
+- r14: (plan-checker) KNOBS rows ambiguous and required by knobs-declared (fixed: own Scope bullet)
+- r15: (plan-checker) acceptance items 3-4 lack failure statement (fixed)
+- r16: (plan-checker) Goal cited r1 for the certificate-bound claim (fixed: cites checks_gate)
 
 ## Blockers
 

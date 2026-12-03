@@ -163,7 +163,9 @@ JOHARNESS_LOCAL_CHECK_SCOPED|computed|session|Set by finish for local-check only
 JOHARNESS_RETEST_PATHS|computed|session|Set by finish for local-check only, on a RETEST: a file in the git dir listing the paths to retest, one per line; unset on every other run.
 JOHARNESS_RETEST_FROM|computed|session|Set by finish for local-check only, on a RETEST: the certified head the retest set is measured from; unset on every other run.
 JOHARNESS_LOCAL_CHECK_UNITS|computed|session|Set by finish for local-check only: a file in the git dir, removed before each run; the check appends green <unit> or red <unit>, one per line.
-JOHARNESS_RESUME_GREENS|computed|session|Set by finish for local-check only, after a timed-out run with no red on this same head: a file in the git dir naming the units it reported green, one per line; the check may skip them, and its green is SCOPED; unset on every other run.
+JOHARNESS_RESUME_GREENS|computed|session|Set by finish for local-check only, after a timed-out run with no red on this same head, or that head merged with the base sharing no changed path: a file in the git dir naming the units it reported green, one per line; the check may skip them, and its green is SCOPED; unset on every other run.
+JOHARNESS_RESUME_RETEST_GREENS|computed|session|Set by finish for local-check only, when HEAD is a timed-out run's head merged with the base and a path changed on both sides: a file in the git dir naming that run's green units; skip only those no JOHARNESS_RESUME_RETEST_PATHS path feeds; its green is SCOPED; unset on every other run.
+JOHARNESS_RESUME_RETEST_PATHS|computed|session|Set by finish for local-check only, with JOHARNESS_RESUME_RETEST_GREENS: a file in the git dir listing the paths that merge could have changed, one per line; unset on every other run.
 JOHARNESS_SESSION_SOURCE||session|The SessionStart hook source (startup, resume, clear, compact), set by session-start.
 JOHARNESS_FORCE_SETUP|0|session|1 = provision at session start outside the remote sandbox.
 JOHARNESS_SHIP||session|all = ci treats every harness file as shipping.
