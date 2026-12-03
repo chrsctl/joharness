@@ -27,6 +27,13 @@ before the retire commit, ready for a human to merge:
    it, relabel it, or push to it again unless the human asks.
 4. `git worktree remove ../<repo>-human`.
 
+A local-check timeout with no red (`local-check: FAILED — timeout after <n>s`,
+every suite reached green) is this case: the knob `JOHARNESS_LOCAL_CHECK_MINUTES`
+lives in `joharness.conf`. The `human/<stem>` pull request raises it and its
+body carries the elapsed seconds from the `finish` output and the last suite
+reached; then block `core path: waiting on #<N>: ...`. Never `hardware:`
+(the environment lacks no tool) and never an invented reason.
+
 Your own pull request body says `Refs #<core PR>`. The core pull request
 carries the plan's carve-out, nothing new.
 
