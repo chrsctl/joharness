@@ -288,8 +288,10 @@ done
 # two held one item at once (chrsctl/gx, 2026-12). The orchestrator adopts
 # every manager its ledger lacks each pass, names a FOREIGN parent, and takes
 # a peer's order only once the control plane confirms the sender.
+# shellcheck disable=SC2016 # literal backticks in the needle
 expect "orchestrator.md reads foreign managers before dispatch" \
   'First, ref § Foreign managers (FOREIGN managers). Then `JOHARNESS_PENDING_SPAWNS=<n> ./joharness.sh dispatch`' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needle
 expect "orchestrator.md reads list_sessions every pass" \
   '`list_sessions` is §1'"'"'s, once per pass.' "$orcfold"
 expect "orchestrator.md names the control session exception to a peer message" \
