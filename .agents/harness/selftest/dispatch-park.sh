@@ -1102,8 +1102,12 @@ dfplan fix43 43; dfplan fix44 44; dfplan dh-other 45
 dfpush 1 "fix43, fix44, dh-other"
 dfpark dh-fixer41 fix41 'defect: #43: the fix needs this first' 1
 out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
-expect "a plan naming the issue the fix is parked on spawns under the hold" \
-  "  docs/plans/fix43.md (agent: sonnet)"$'\n' "$out"
+# The row itself, never a needle ending in a newline: grep -F reads that as
+# a second, empty pattern, which every output matches.
+dhrow() { printf '%s\n' "$2" | grep "^  docs/plans/$1\.md (agent: "; }
+expect "a plan naming the issue the fix is parked on is listed" \
+  "  docs/plans/fix43.md (agent: sonnet)" "$(dhrow fix43 "$out")"
+refute "and spawns under the hold" "HOLD" "$(dhrow fix43 "$out")"
 expect "a plan naming neither stays held" \
   "docs/plans/dh-free2.md (agent: sonnet)  HOLD — red base: #41 (2 parked), its fix not retired" "$out"
 expect "a plan naming an unrelated issue stays held" \
@@ -1113,8 +1117,9 @@ expect "a plan naming an issue no fix waits on stays held" \
 # Two levels: #43's fix parked on #44 — the closure, not one step.
 dfpark dh-fixer43 fix43 'defect: #44: and this before that' 1
 out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
-expect "the closure is transitive: #44's fix spawns" \
-  "  docs/plans/fix44.md (agent: sonnet)"$'\n' "$out"
+expect "the closure is transitive: #44's fix is listed" \
+  "  docs/plans/fix44.md (agent: sonnet)" "$(dhrow fix44 "$out")"
+refute "and spawns under the hold" "HOLD" "$(dhrow fix44 "$out")"
 expect "and the unrelated plan stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
 # A cycle: #44's fix parked back on #43. The set only grows, so the

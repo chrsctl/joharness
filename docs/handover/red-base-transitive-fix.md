@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4b9C7pCMgK9hxe7iz
 agent: opus
 updated: 2026-12-03
-next: Selftest, red check on merge-base joharness.sh, plan-checker, verifier, finish
+next: Read st-red2/st-fix3 selftest logs (red needs the two spawn refutes FAIL), verifier, finish
 ---
 
 ## Goal
@@ -35,6 +35,8 @@ waits on it.
 - r6: (plan-checker) consumer Acceptance unrunnable and tests nothing (fixed: reworded; selftest is canonical-only, consumer ci is smoke)
 - r7: (plan-checker) red-check Acceptance has no command or expected FAIL names (fixed: command and FAIL lines named)
 - r8: (plan-checker) no two-hop or cycle case (fixed: both added to dispatch-park.sh)
+- r10: new spawn asserts passed on the merge base's joharness.sh: a needle ending in $'\n' is two grep -F patterns, the empty one matching all (fixed: assert on the row line, refute HOLD there)
+- r11: the same vacuous form guards two pre-existing rows, fix41 and fix6162, in dispatch-park.sh (wontfix: not this item; PR body)
 - r9: (plan-checker) ci/verify Acceptance names no failure form (no change: `ci: pass` / `0 failed` are the harness's standard counted lines)
 
 ## Blockers
