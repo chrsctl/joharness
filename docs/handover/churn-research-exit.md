@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7UadQwnXzhQWqhkdE
 agent: opus
 updated: 2026-12-03
-next: Confirm A1/A2, spawn plan-checker, pick the record mechanism
+next: Read ci2 result; verify, verifier at opus, finish
 ---
 
 ## Goal

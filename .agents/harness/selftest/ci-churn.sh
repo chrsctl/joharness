@@ -113,7 +113,7 @@ printf 'JOHARNESS_ENV=none\n' >"${cwork}/joharness.conf"
 git -C "$cwork" checkout -qb researched hammering
 churn_rec() { # <message> — one commit touching the hot file, message as given
   printf 'fix %s\n' "$RANDOM" >>"${cwork}/hot file.txt"
-  git -C "$cwork" add -A && git -C "$cwork" commit -qm "$1"; }
+  git -C "$cwork" add -- "hot file.txt" && git -C "$cwork" commit -qm "$1"; }
 
 churn_rec "$(printf 'not a record\n\nChurn-research: hot file.txt: order alone')"
 churn_rec "$(printf 'wrong file\n\nChurn-research: other.txt: order vs speed')"
