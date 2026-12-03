@@ -840,6 +840,7 @@ for rv_want in fixed wontfix no-change; do
   esac
   rv_line="$(printf '%s\n' "$out" | grep -F -- "$rv_pat" | head -n 1)"
   rv_line="${rv_line#*- }"
+  # shellcheck disable=SC2016  # rv_fn expands it, not this shell
   expect "the example ${rv_want} line reads as ${rv_want}" "$rv_want" \
     "$(rv_fn fb_marker -- 'fb_marker "$1"' "$rv_line")"
 done
@@ -1205,12 +1206,14 @@ printf '%s\n' "$rv_b" >"${rv_sw}/.git/shallow"
 # Else the refutes below pass on a fixture git does not read as shallow.
 expect "the fixture is a shallow repository" "true" \
   "$(git -C "$rv_sw" rev-parse --is-shallow-repository)"
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
 out="$(rv_fn shallow_roots_file fb_fix_map -- 'ROOT="$1"; fb_fix_map "$2" "$3"' "$rv_sw" "$rv_a" "$rv_c")"
 expect "a real commit past a shallow root still maps" "r2	hot.sh" "$out"
 refute "a shallow root maps no id onto the whole tree" "r1	other.sh" "$out"
 refute "nor onto the files it touched" "r1	hot.sh" "$out"
 # upstream's multi-finding walk reads the same diffs: the root's tree carries
 # live.md's r1 and r3, which read as one commit fixing two findings.
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
 out="$(rv_fn shallow_roots_file upstream_multi_ids -- 'ROOT="$1"; upstream_multi_ids "$2" "$3"' "$rv_sw" "$rv_a" "$rv_c")"
 refute "a shallow root is no multi-finding fix commit" "r1" "$out"
 rm -f "${rv_sw}/.git/shallow"
@@ -1220,9 +1223,11 @@ rm -f "${rv_sw}/.git/shallow"
 # up. In chrsctl/gx `timeout 120 ./joharness.sh review` on a branch with no
 # commits past origin/main hit the timeout, inside that walk (2026-12-03).
 git -C "$rv_sw" update-ref refs/remotes/origin/main HEAD
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
 out="$(rv_fn review_prior -- 'ROOT="$1"; fb_collect() { echo WALKED; return 1; }; review_prior' "$rv_sw")"
 refute "an empty diff walks no merged edge" "WALKED" "$out"
 printf 'e\n' >>"${rv_sw}/hot.sh"
 commit_all "$rv_sw" "E"
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
 out="$(rv_fn review_prior -- 'ROOT="$1"; fb_collect() { echo WALKED; return 1; }; review_prior' "$rv_sw")"
 expect "a diff still walks them" "WALKED" "$out"
