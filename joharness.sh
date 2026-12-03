@@ -506,7 +506,7 @@ run_check() {
   # degraded to warnings — churn warning) still prints. Plain lint warnings
   # about other plans stay quiet: measured noise managers mis-read.
   if { [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; } || [ "$CHECK_VERBOSE" = 1 ] ||
-     printf '%s' "$out" | grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing'; then
+     printf '%s' "$out" | grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing|counted from research record'; then
     printf '== %s\n' "$name"
     [ -z "$out" ] || printf '%s\n' "$out"
     printf '\n'

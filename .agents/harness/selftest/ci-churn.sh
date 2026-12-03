@@ -127,6 +127,10 @@ expect "a research record restarts the count at its commit" \
   "quiet (max 1 commits per file)" "$out"
 expect "ci names the record it counts from" \
   "counted from research record $(git -C "$cwork" rev-parse --short=12 HEAD)" "$out"
+out="$(CLAUDE_PROJECT_DIR="$cwork" JOHARNESS_CONF="${cwork}/joharness.conf" \
+  GITHUB_ACTIONS='' JOHARNESS_CHURN_LIMIT=6 "${cwork}/joharness.sh" ci 2>&1)"
+expect "a green ci still prints the record for the reviewer" \
+  "counted from research record" "$out"
 if JOHARNESS_CHURN_LIMIT=6 ci_rc; then
   pass "the recorded research step turns the churn gate green"
 else
