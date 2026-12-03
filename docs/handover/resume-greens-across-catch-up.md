@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7ZFfiwUqkgbrRk29e
 agent: opus
 updated: 2026-12-03
-next: Confirm A1, run plan-checker, then build checks_local_check carry across a CATCH-UP merge
+next: Write resume across: selftest cases in checks.sh, doc contract, registry entries; plan-checker round 2
 ---
 
 ## Goal
@@ -19,7 +19,10 @@ during a long run.
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — `checks_gate` writes the green file only under `rc -eq 0`; a timeout sets `rc=1` in `checks_local_check`, so `checks_outrun` prints NOT OUTRUN.
+- Bound: the CATCH-UP refusals and `JOHARNESS_CATCHUP_COMMITS`, measured from the kept head and a new `base=` line (the tip the timed-out run pinned): no certificate exists after a timeout.
+- RETEST shape hands new names (`JOHARNESS_RESUME_RETEST_GREENS`/`_PATHS`), never `JOHARNESS_RESUME_GREENS`: a check written to the same-head contract would skip units a changed path feeds. Fail-safe: an old check reads neither and runs everything.
+- RETEST-shape units are not unioned into the next keep: the check may have had to re-run them and timed out first.
 
 ## Rejected
 
@@ -27,7 +30,15 @@ during a long run.
 
 ## Review
 
-- None yet.
+- r1: (plan-checker) spawn prompt carried branch and instructions beyond the path (no change: findings judged on the plan alone)
+- r2: (plan-checker) no CATCH-UP bound exists after a timed-out run: no certificate, kept file has no base (fixed: plan defines base= and the bound from the kept head)
+- r3: (plan-checker) "both variables" and "minus the units" ambiguous; harness cannot map paths to units (fixed: plan names the two new variables; the check decides)
+- r4: (plan-checker) CATCH-UP shape: the gate never runs local-check under CATCH-UP (fixed: plan says this is the kept head's merge shape, local-check still runs)
+- r5: (plan-checker) fail-on-base acceptance has no command and no case prefix (fixed: command and `resume across:` prefix)
+- r6: (plan-checker) ci/verify acceptance lacks failure statement (fixed)
+- r7: (plan-checker) Goal's decision unrecorded; doc bullet covers RETEST only (fixed: Goal states the decision, doc bullet covers both shapes)
+- r8: (plan-checker) red-base-transitive-fix also shares joharness.sh, unnamed (no change: both shared:, disjoint functions)
+- r9: (plan-checker) 90-minute run unsourced (fixed: cites gx 5400 s)
 
 ## Blockers
 

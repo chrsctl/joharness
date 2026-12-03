@@ -7158,11 +7158,12 @@ CHECKS_NOTE_FD=0
 # check touched the marker), so checks_gate writes no certificate.
 CHECKS_SCOPED=0
 
-# checks_local_check <base>: runs the head's declared check, if any. Prints its
-# verdict; non-zero = red.
+# checks_local_check <base> [<ref> <tip>]: runs the head's declared check, if
+# any. <ref> and its pinned <tip> let a timed-out run's greens cross a merge
+# of the base (checks_resume_shape). Prints its verdict; non-zero = red.
 checks_local_check() {
-  local base="$1" f="$CHECKS_LOCAL_FILE" mins secs log rc t0 el last stat sf="" rf=""
-  local uf="" kf="" gf="" head kept="" n to=0
+  local base="$1" ref="${2:-}" tip="${3:-}" f="$CHECKS_LOCAL_FILE" mins secs log rc t0 el last stat sf="" rf=""
+  local uf="" kf="" gf="" qf="" pf="" head kept="" union="" kb="" kh shape n to=0
   local -a ev
   CHECKS_SCOPED=0
   # Review is the guard, not immutability: a branch repairing a check broken
@@ -7220,27 +7221,83 @@ checks_local_check() {
   # The check's units (.agents/docs/consumer-repos.md § Local checks,
   # "Resuming a timed-out run"): it appends `green <unit>` or `red <unit>`
   # to this file, removed first so a killed run's lines say nothing here.
-  # A timed-out run with no red keeps its greens for the next run on the
-  # SAME head (kf); any other head finds them stale and drops them. Why:
-  # chrsctl/gx re-ran 16-17 green suites after each 5400 s timeout.
+  # A timed-out run with no red keeps its greens (kf) for the next run on
+  # the SAME head, or on that head merged with the base in a CATCH-UP's
+  # shape and bound (checks_resume_shape); any other head drops them. Why:
+  # chrsctl/gx re-ran 16-17 green suites after each 5400 s timeout, and a
+  # base moving during the run sent the next finish BEHIND, so the merge
+  # that followed dropped them (plan-checker r1 on local-check-keeps-greens).
   head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"
   if uf="$(checks_units_file)"; then
     rm -f "$uf"
     kf="${uf%/*}/joharness-local-check-resume"
     gf="${uf%/*}/joharness-resume-greens"
-    rm -f "$gf"
+    qf="${uf%/*}/joharness-resume-retest-greens"
+    pf="${uf%/*}/joharness-resume-retest-paths"
+    rm -f "$gf" "$qf" "$pf"
+    shape=""
     if [ -r "$kf" ] && [ -n "$head" ] &&
-       [ "$(sed -n 's/^head=//p' "$kf" | head -n 1)" = "$head" ] &&
-       kept="$(sed -n 's/^unit=//p' "$kf")" && [ -n "$kept" ] &&
-       printf '%s\n' "$kept" >"$gf" 2>/dev/null; then
-      n="$(printf '%s\n' "$kept" | wc -l | tr -d ' ')"
-      printf '  RESUME: JOHARNESS_RESUME_GREENS=%s (%s unit(s) green in a timed-out run on %s)\n' \
-        "$gf" "$n" "${head:0:9}"
-    else
-      rm -f "$kf" "$gf"
-      kept=""
-      gf=""
+       kept="$(sed -n 's/^unit=//p' "$kf")" && [ -n "$kept" ]; then
+      kh="$(sed -n 's/^head=//p' "$kf" | head -n 1)"
+      kb="$(sed -n 's/^base=//p' "$kf" | head -n 1)"
+      if [ "$kh" = "$head" ]; then
+        shape=same
+      else
+        shape="$(checks_resume_shape "$ref" "$kh" "$kb")"
+      fi
     fi
+    n="$(printf '%s\n' "$kept" | wc -l | tr -d ' ')"
+    case "$shape" in
+      same|catchup)
+        if printf '%s\n' "$kept" >"$gf" 2>/dev/null; then
+          union="$kept"
+          qf=""
+          pf=""
+          if [ "$shape" = same ]; then
+            printf '  RESUME: JOHARNESS_RESUME_GREENS=%s (%s unit(s) green in a timed-out run on %s)\n' \
+              "$gf" "$n" "${head:0:9}"
+          else
+            printf '  RESUME: JOHARNESS_RESUME_GREENS=%s (%s unit(s) green in a timed-out run on %s,\n' \
+              "$gf" "$n" "${kh:0:9}"
+            printf '          carried across a clean merge of %s: CATCH-UP shape, %s first-parent commit(s))\n' \
+              "$ref" "$CHECKS_REACH_STEPS"
+          fi
+        else
+          shape=""
+        fi
+        ;;
+      retest)
+        # Paths the merge could have changed: the check decides which kept
+        # units they feed, so it gets both, under names a check written
+        # for the same-head hand-off does not read (it would skip them all).
+        if printf '%s\n' "$kept" >"$qf" 2>/dev/null &&
+           printf '%s\n' "$CHECKS_RESUME_SET" >"$pf" 2>/dev/null; then
+          gf=""
+          printf '  RESUME: JOHARNESS_RESUME_RETEST_GREENS=%s (%s unit(s) green in a timed-out run on %s),\n' \
+            "$qf" "$n" "${kh:0:9}"
+          printf '          JOHARNESS_RESUME_RETEST_PATHS=%s (%s path(s) the merge of %s could have\n' \
+            "$pf" "$(printf '%s\n' "$CHECKS_RESUME_SET" | wc -l | tr -d ' ')" "$ref"
+          printf '          changed, first %s): skip no unit they feed\n' "${CHECKS_RESUME_SET%%$'\n'*}"
+        else
+          shape=""
+        fi
+        ;;
+      *)
+        [ -z "$kept" ] || [ -z "$CHECKS_RESUME_WHY" ] ||
+          printf '  RESUME: %s kept unit(s) from %s dropped: %s\n' \
+            "$n" "${kh:0:9}" "$CHECKS_RESUME_WHY"
+        ;;
+    esac
+    if [ -z "$shape" ]; then
+      rm -f "$kf" "$gf" "$qf" "$pf"
+      kept=""
+      kb=""
+      gf=""
+      qf=""
+      pf=""
+    fi
+    # The bound counts from the oldest base a carried green stands on.
+    [ -n "$union" ] && [ -n "$kb" ] || kb="$tip"
   else
     uf=""
   fi
@@ -7249,10 +7306,12 @@ checks_local_check() {
   # environment; set again only for the run it describes.
   ev=(env -u JOHARNESS_RETEST_PATHS -u JOHARNESS_RETEST_FROM
     -u JOHARNESS_LOCAL_CHECK_UNITS -u JOHARNESS_RESUME_GREENS
+    -u JOHARNESS_RESUME_RETEST_GREENS -u JOHARNESS_RESUME_RETEST_PATHS
     "JOHARNESS_LOCAL_CHECK_SCOPED=${sf}")
   [ -z "$rf" ] || ev+=("JOHARNESS_RETEST_PATHS=${rf}" "JOHARNESS_RETEST_FROM=${CHECKS_RETEST_FROM}")
   [ -z "$uf" ] || ev+=("JOHARNESS_LOCAL_CHECK_UNITS=${uf}")
   [ -z "$gf" ] || ev+=("JOHARNESS_RESUME_GREENS=${gf}")
+  [ -z "$qf" ] || ev+=("JOHARNESS_RESUME_RETEST_GREENS=${qf}" "JOHARNESS_RESUME_RETEST_PATHS=${pf}")
   checks_bounded "$secs" "$log" "${ev[@]}" bash "$f"; rc=$?
   el=$((SECONDS - t0))
   last="$(grep -v '^[[:space:]]*$' "$log" | tail -n 1)"
@@ -7260,7 +7319,7 @@ checks_local_check() {
   if [ "$rc" -eq 124 ] && [ "$el" -ge "$secs" ]; then
     printf '  %s: FAILED — timeout after %ss (JOHARNESS_LOCAL_CHECK_MINUTES=%s), not mergeable\n' \
       "$f" "$secs" "$mins"
-    checks_keep_greens "$uf" "$kf" "$head" "$kept"
+    checks_keep_greens "$uf" "$kf" "$head" "$union" "$kb"
     to=1
     rc=1
   elif [ "$rc" -ne 0 ]; then
@@ -7270,7 +7329,7 @@ checks_local_check() {
   elif [ -n "$sf" ] && [ -f "$sf" ]; then
     printf '  %s: pass, SCOPED — this green certifies nothing (.agents/docs/consumer-repos.md § Local checks)\n' "$f"
     CHECKS_SCOPED=1
-  elif [ -n "$gf" ]; then
+  elif [ -n "$gf$qf" ]; then
     # Handed greens it may have skipped: no full run saw this head, whether
     # or not the check touched the marker.
     printf '  %s: pass, SCOPED (resumed: handed %s green unit(s)) — this green certifies nothing\n' "$f" "$n"
@@ -7283,8 +7342,31 @@ checks_local_check() {
   [ -z "$sf" ] || rm -rf "$sf"
   [ -z "$uf" ] || rm -f "$uf"
   [ -z "$gf" ] || rm -f "$gf"
+  [ -z "$qf" ] || rm -f "$qf" "$pf"
   rm -f "$log"
   [ "$rc" -eq 0 ]
+}
+
+# checks_resume_shape <ref> <kept head> <kept base>: prints catchup or retest
+# when HEAD is the kept head merged with <ref> as a CATCH-UP or RETEST from a
+# certificate would accept it (checks_catch_up resume: same bound, same
+# refusals); prints nothing and sets CHECKS_RESUME_WHY otherwise. Keeps the
+# caller's retest state. Reads only.
+CHECKS_RESUME_WHY=""
+checks_resume_shape() {
+  local rs="$CHECKS_RETEST_SET" rf="$CHECKS_RETEST_FROM" cu
+  CHECKS_RESUME_WHY="another head, and no base to measure a merge from"
+  [ -n "$1" ] || return 0
+  CHECKS_RESUME_WHY="catch-up is off (JOHARNESS_CATCHUP_COMMITS=0)"
+  [ "$(num_knob JOHARNESS_CATCHUP_COMMITS)" -gt 0 ] || return 0
+  checks_catch_up "$1" resume "$2" "$3"; cu=$?
+  CHECKS_RETEST_SET="$rs"
+  CHECKS_RETEST_FROM="$rf"
+  case "$cu" in
+    0) printf 'catchup' ;;
+    2) printf 'retest' ;;
+    *) CHECKS_RESUME_WHY="$CHECKS_REACH_WHY" ;;
+  esac
 }
 
 # Where a local-check reports its units: the git dir, never the tree.
@@ -7295,12 +7377,13 @@ checks_units_file() {
   printf '%s/joharness-local-check-units' "$d"
 }
 
-# checks_keep_greens <units file> <keep file> <head> <handed units>: after a
-# timeout, keep head= and one unit= line per unit reported green, unioned
-# with the units this run was handed. A red line, or nothing green, keeps
-# nothing. Prints one line saying which.
+# checks_keep_greens <units file> <keep file> <head> <carried units> [<base>]:
+# after a timeout, keep head=, base= and one unit= line per unit reported
+# green, unioned with the carried units (handed as JOHARNESS_RESUME_GREENS;
+# never the retest-shape ones, which the check may have had to re-run). A
+# red line, or nothing green, keeps nothing. Prints one line saying which.
 checks_keep_greens() {
-  local uf="$1" kf="$2" head="$3" kept="$4" units n
+  local uf="$1" kf="$2" head="$3" kept="$4" kb="${5:-}" units n
   [ -n "$kf" ] || return 0
   rm -f "$kf"
   if [ -n "$uf" ] && grep -q '^red ' "$uf" 2>/dev/null; then
@@ -7315,7 +7398,8 @@ checks_keep_greens() {
     printf '  RESUME: nothing kept — the check reported no green unit\n'
     return 0
   fi
-  if { printf 'head=%s\n' "$head"; printf '%s\n' "$units" | sed 's/^/unit=/'; } \
+  if { printf 'head=%s\n' "$head"; [ -z "$kb" ] || printf 'base=%s\n' "$kb"
+         printf '%s\n' "$units" | sed 's/^/unit=/'; } \
        >"$kf" 2>/dev/null; then
     n="$(printf '%s\n' "$units" | wc -l | tr -d ' ')"
     printf '  RESUME: kept %s green unit(s) for the next run on %s (JOHARNESS_RESUME_GREENS)\n' \
@@ -7514,7 +7598,12 @@ checks_base_steps() {
   fi
 }
 
-# checks_catch_up <ref>: classifies a head descending from the certified one
+# Set by checks_catch_up in resume mode: the paths the merge since the kept
+# head could have changed (empty = the CATCH-UP shape).
+CHECKS_RESUME_SET=""
+
+# checks_catch_up <ref> [probe | resume <kept head> <kept base>]: classifies a
+# head descending from the certified one
 # (.agents/docs/consumer-repos.md § Local checks, "The finish loop").
 # 0 = CATCH-UP: HEAD is that head merged with <ref> and nothing to retest;
 # local-check's verdict carries, ci re-runs. 2 = RETEST: the same refusals
@@ -7523,6 +7612,10 @@ checks_base_steps() {
 # base moving 3-20 commits a run never reaches 0 behind (chrsctl/gx #1417),
 # and a shared path or a hand resolution sent every lap back to it. Prints
 # one line when this head descends from the certified one; silent otherwise.
+# probe: the merge not yet made, silent (checks_in_reach). resume: a
+# timed-out run's kept head and pinned tip stand in for the certificate,
+# HEAD as is, silent, no retest carry; 0 or 2 as above with the set in
+# CHECKS_RESUME_SET (checks_local_check).
 checks_catch_up() {
   local ref="$1" probe="${2:-}" cf ch cb n m f max mt mrc auto reason="" mb tgt
   local branch="" base="" conflicted="" resolved="" known stray rset="" k renum carried="" cf
@@ -7530,16 +7623,28 @@ checks_catch_up() {
   CHECKS_RETEST_FROM=""
   CHECKS_REACH_STEPS=""
   CHECKS_REACH_FROM=""
-  CHECKS_REACH_WHY="no certificate: only a full green finish writes one, never a local-check run alone"
-  cf="$(checks_cert_file)" && [ -r "$cf" ] || return 1
-  ch="$(sed -n 's/^head=//p' "$cf" | head -n 1)"
-  cb="$(sed -n 's/^base=//p' "$cf" | head -n 1)"
-  CHECKS_REACH_WHY="the certificate is unreadable"
-  [[ "$ch" =~ ^[0-9a-f]{40}$ && "$cb" =~ ^[0-9a-f]{40}$ ]] || return 1
-  [ -n "$probe" ] || [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" != "$ch" ] || return 1
-  # Another line of work's certificate: not this head's business, no line.
-  CHECKS_REACH_WHY="the certificate is not in this head's history"
-  git -C "$ROOT" merge-base --is-ancestor "$ch" HEAD 2>/dev/null || return 1
+  CHECKS_RESUME_SET=""
+  if [ "$probe" = resume ]; then
+    # A timed-out run's kept head and pinned tip stand in for the
+    # certificate (checks_local_check): same refusals, nothing printed.
+    ch="${3:-}"
+    cb="${4:-}"
+    CHECKS_REACH_WHY="the kept record names no head and base"
+    [[ "$ch" =~ ^[0-9a-f]{40}$ && "$cb" =~ ^[0-9a-f]{40}$ ]] || return 1
+    CHECKS_REACH_WHY="the kept head is not in this head's history"
+    git -C "$ROOT" merge-base --is-ancestor "$ch" HEAD 2>/dev/null || return 1
+  else
+    CHECKS_REACH_WHY="no certificate: only a full green finish writes one, never a local-check run alone"
+    cf="$(checks_cert_file)" && [ -r "$cf" ] || return 1
+    ch="$(sed -n 's/^head=//p' "$cf" | head -n 1)"
+    cb="$(sed -n 's/^base=//p' "$cf" | head -n 1)"
+    CHECKS_REACH_WHY="the certificate is unreadable"
+    [[ "$ch" =~ ^[0-9a-f]{40}$ && "$cb" =~ ^[0-9a-f]{40}$ ]] || return 1
+    [ -n "$probe" ] || [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" != "$ch" ] || return 1
+    # Another line of work's certificate: not this head's business, no line.
+    CHECKS_REACH_WHY="the certificate is not in this head's history"
+    git -C "$ROOT" merge-base --is-ancestor "$ch" HEAD 2>/dev/null || return 1
+  fi
   CHECKS_REACH_WHY=""
   max="$(num_knob JOHARNESS_CATCHUP_COMMITS)"
   m="$(git -C "$ROOT" rev-list --count --first-parent --merges "${cb}..${ref}" 2>/dev/null)" || m="?"
@@ -7577,7 +7682,7 @@ checks_catch_up() {
       # A probe asks about the merge not yet made: HEAD is that merge
       # resolved as git would, so nothing is resolved by hand.
       tgt='HEAD^{tree}'
-      [ -z "$probe" ] || tgt="$auto"
+      [ "$probe" != probe ] || tgt="$auto"
       if ! resolved="$(checks_paths "$auto" "$tgt")"; then
         reason="git could not compare HEAD with the merge of it and ${ref}"
       elif ! renum="$(checks_renumbered "$auto" "$tgt" "$known")"; then
@@ -7602,6 +7707,10 @@ checks_catch_up() {
     [ -z "$reason" ] || { CHECKS_REACH_WHY="$reason"; return 1; }
     CHECKS_REACH_STEPS="$f"
     CHECKS_REACH_FROM="${ch:0:9}"
+    [ "$probe" = resume ] || return 0
+    # No carry from a green retest: that chain roots in the certificate.
+    CHECKS_RESUME_SET="$rset"
+    [ -z "$rset" ] || return 2
     return 0
   fi
   if [ -n "$reason" ]; then
@@ -7829,7 +7938,7 @@ checks_gate() {
     printf '\n  %s: NOT run — ci or verify did not pass above, so no green here\n' "$CHECKS_LOCAL_FILE"
     printf '  could certify this head. Fix that, then run finish again.\n'
   else
-    checks_local_check "$base" || rc=1
+    checks_local_check "$base" "$ref" "$tip" || rc=1
   fi
   # A consumer's own suites must gate something before a merge that waits for
   # no GitHub check: gx merged ten regressions with none declared (gx #797).
