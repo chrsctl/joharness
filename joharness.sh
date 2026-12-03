@@ -162,6 +162,8 @@ JOHARNESS_SELFTEST_JOBS|computed|session|Parallel selftest workers; default the 
 JOHARNESS_LOCAL_CHECK_SCOPED|computed|session|Set by finish for local-check only: a path in the git dir; local-check touching it = green, do not certify.
 JOHARNESS_RETEST_PATHS|computed|session|Set by finish for local-check only, on a RETEST: a file in the git dir listing the paths to retest, one per line; unset on every other run.
 JOHARNESS_RETEST_FROM|computed|session|Set by finish for local-check only, on a RETEST: the certified head the retest set is measured from; unset on every other run.
+JOHARNESS_LOCAL_CHECK_UNITS|computed|session|Set by finish for local-check only: a file in the git dir, removed before each run; the check appends green <unit> or red <unit>, one per line.
+JOHARNESS_RESUME_GREENS|computed|session|Set by finish for local-check only, after a timed-out run with no red on this same head: a file in the git dir naming the units it reported green, one per line; the check may skip them, and its green is SCOPED; unset on every other run.
 JOHARNESS_SESSION_SOURCE||session|The SessionStart hook source (startup, resume, clear, compact), set by session-start.
 JOHARNESS_FORCE_SETUP|0|session|1 = provision at session start outside the remote sandbox.
 JOHARNESS_SHIP||session|all = ci treats every harness file as shipping.
@@ -507,7 +509,7 @@ run_check() {
   # degraded to warnings — churn warning) still prints. Plain lint warnings
   # about other plans stay quiet: measured noise managers mis-read.
   if { [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; } || [ "$CHECK_VERBOSE" = 1 ] ||
-     printf '%s' "$out" | grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing'; then
+     printf '%s' "$out" | grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing|counted from research record'; then
     printf '== %s\n' "$name"
     [ -z "$out" ] || printf '%s\n' "$out"
     printf '\n'
@@ -626,10 +628,10 @@ sh_squote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 # Review churn: the session inside it is the one least able to see it.
 # Warning from the threshold, red from the ceiling (0 lifts both).
 ci_churn() {
-  local churn threshold ceiling churn_n churn_f
+  local churn threshold ceiling churn_n churn_f churn_r
   threshold="$(num_knob JOHARNESS_CHURN_THRESHOLD)"
   ceiling="$(num_knob JOHARNESS_CHURN_LIMIT $((threshold * 2)))"
-  if ! churn="$(churn_top)"; then
+  if ! churn="$(churn_top "" "" "" "" 1)"; then
     printf '  not measurable here (no merge-base; shallow checkout or base branch)\n'
     return 0
   fi
@@ -637,13 +639,22 @@ ci_churn() {
     printf '  quiet\n'
     return 0
   fi
+  # Every record, not only the top file's: a reviewer reads each pair.
+  while IFS=$'\t' read -r churn_r churn_n churn_f; do
+    [ "$churn_r" = record ] || continue
+    printf '  counted from research record %s for %s (Churn-research trailer)\n' \
+      "${churn_n:0:12}" "$churn_f"
+  done <<<"$churn"
+  churn="${churn%%$'\n'*}"
   churn_n="${churn%%	*}" churn_f="${churn#*	}"
   if [ "$ceiling" -gt 0 ] && [ "$churn_n" -ge "$ceiling" ]; then
     printf '  %s rewritten in %s commits on this branch (ceiling %s)\n' \
       "$churn_f" "$churn_n" "$ceiling"
     printf '  Past the ceiling this is churn, not a judgment call. Stop\n'
     printf '  patching — take the research step at a raised tier or effort\n'
-    printf '  (.agents/docs/agent-selection.md, review churn). Genuine large rework?\n'
+    printf '  (.agents/docs/agent-selection.md, review churn), then record it on\n'
+    printf '  the fix commit: trailer Churn-research: <path>: <req> vs <req>.\n'
+    printf '  The count restarts there, once per pair. Genuine large rework?\n'
     printf '  JOHARNESS_CHURN_LIMIT=0 lifts the gate, on the record.\n'
     return 1
   elif [ "$threshold" -gt 0 ] && [ "$churn_n" -ge "$threshold" ]; then
@@ -819,22 +830,58 @@ base_ref() {
 }
 
 # Most-touched file on a branch since it left the base branch, as
-# "count<TAB>path".
+# "count<TAB>path"; with [record]=1, then one "record<TAB>sha<TAB>path" line
+# per research record that restarted a count, oldest first.
 # [<merge base> <tip sha>]: already read by the caller, so not asked again.
+#
+# The research step review churn prescribes adds commits, so a count over the
+# whole branch could only rise past it. A commit carrying the trailer
+#   Churn-research: <path>: <requirement> vs <requirement>
+# on a commit that touches <path> restarts <path>'s count there (it counts).
+# History, not the workstream file: the retire commit deletes that file, the
+# record stays. Once per pair: a record with no pair, on a commit not touching
+# its path, or naming a pair (either order, case and spacing folded) an
+# earlier record for that path named, restarts nothing.
 churn_top() {
-  local rev="${1:-HEAD}" over="${2:-origin/${HANDOVER_BASE_BRANCH:-main}}" base="${3:-}" tip="${4:-}"
+  local rev="${1:-HEAD}" over="${2:-origin/${HANDOVER_BASE_BRANCH:-main}}" base="${3:-}" tip="${4:-}" rec="${5:-}"
   if [ -z "$base" ]; then
     base="$(git -C "$ROOT" merge-base "$rev" "$over" 2>/dev/null)" || return 1
   fi
   [ -n "$tip" ] || tip="$(git -C "$ROOT" rev-parse "$rev" 2>/dev/null)"
   [ "$base" != "$tip" ] || return 1
-  git -C "$ROOT" log --no-merges --no-renames --format='' --name-only \
+  git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames --reverse --name-only \
+    --format='%x01%H%n%(trailers:key=Churn-research,valueonly,unfold)%x02' \
     "${base}..${rev}" 2>/dev/null |
-    awk '
+    awk -v rec="$rec" '
+      function norm(s) { s = tolower(s); gsub(/[[:space:]]+/, " ", s)
+        gsub(/^ | $/, "", s); return s }
+      # A record takes effect on a commit that touches its own path: the
+      # path is matched against the commit'"'"'s names, so it may hold ": " or
+      # " vs "; a requirement may not hold " vs ". Pair compared folded.
+      function apply(n,   k, r, j, x, y, key) {
+        for (k = 1; k <= np; k++) {
+          r = pend[k]
+          if (substr(r, 1, length(n) + 2) != n ": ") continue
+          r = substr(r, length(n) + 3); j = index(r, " vs "); if (!j) continue
+          x = norm(substr(r, 1, j - 1)); y = norm(substr(r, j + 4))
+          if (x == "" || y == "" || x == y) continue
+          key = (x < y) ? x SUBSEP y : y SUBSEP x
+          if ((n, key) in used) continue
+          used[n, key] = 1; c[n] = 0; nrec++; rsha[nrec] = sha; rf[nrec] = n
+        } }
+      /^\001/ { sha = substr($0, 2); inrec = 1; np = 0; next }
+      inrec && /\002$/ { v = substr($0, 1, length($0) - 1)
+        if (v != "") pend[++np] = v
+        inrec = 0; next }
+      inrec { if ($0 != "") pend[++np] = $0; next }
       !NF || /^docs\/(handover|plans|product)\// { next }
-      { n = ++c[$0]
-        if (n > max || (n == max && $0 > best)) { max = n; best = $0 } }
-      END { if (max) printf "%d\t%s\n", max, best }'
+      { if (np) apply($0); c[$0]++ }
+      END {
+        for (f in c) { n = c[f]
+          if (n > max || (n == max && f > best)) { max = n; best = f } }
+        if (!max) exit
+        printf "%d\t%s\n", max, best
+        if (rec) for (k = 1; k <= nrec; k++) printf "record\t%s\t%s\n", rsha[k], rf[k] }'
 }
 
 # --- Selftest scope
@@ -6995,39 +7042,99 @@ checks_pushed_ref() {
 # consumer's alone (.agents/docs/consumer-repos.md, Local checks).
 CHECKS_LOCAL_FILE=local-check
 
+# checks_tree <pid>: pid and every live descendant, one per line. A group
+# kill misses a descendant that made its own group: a `timeout(1)` inside the
+# check does (setpgid), and a gx `timeout -k 30 2760 scripts/crm-all.sh`
+# outlived its finish that way (2026-12-02). Read before the first signal: a
+# dead parent hands its children to init and the tree loses them. No ps
+# answer = the pid alone, and the group kill still runs.
+checks_tree() {
+  { ps -A -o pid= -o ppid= 2>/dev/null || :; } | awk -v r="$1" '
+    { pp[$1] = $2 }
+    END {
+      t[r] = 1; print r
+      do {
+        n = 0
+        for (k in pp) if (!(k in t) && (pp[k] in t)) { t[k] = 1; print k; n++ }
+      } while (n)
+    }'
+}
+
+# checks_alive <pid>: running, not a zombie. kill -0 says yes for a zombie,
+# and a parent that never reaps its killed finish leaves one. No ps answer =
+# kill -0's answer.
+checks_alive() {
+  kill -0 "$1" 2>/dev/null || return 1
+  case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1 ;; esac
+}
+
+# checks_kill_tree <sig> <leader> [pids...]: the leader's group, and the pids
+# a checks_tree read named.
+checks_kill_tree() {
+  local sig="$1" pid="$2"
+  shift 2
+  kill "-${sig}" -- "-${pid}" 2>/dev/null
+  [ "$#" -eq 0 ] || kill "-${sig}" "$@" 2>/dev/null
+  return 0
+}
+
 # checks_bounded <secs> <log> <cmd...>: runs cmd from ROOT, output to log, in
 # its own process group so a bound kills what it started too: TERM, then KILL
-# for whatever outlives TERM by 5 s. Returns cmd's status, or 124 when the
-# bound fired. One path everywhere: no timeout(1), which macOS lacks.
+# for whatever outlives TERM by 5 s — the group and every descendant
+# (checks_tree). Returns cmd's status, or 124 when the bound fired. One path
+# everywhere: no timeout(1), which macOS lacks.
 checks_bounded() {
-  local secs="$1" log="$2" mark pid="" w="" rc
+  local secs="$1" log="$2" mark pid="" w="" rc top="$$"
   shift 2
   mark="$(mktemp)" && rm -f "$mark" || return 1
   # Its own group hides the check from the terminal's Ctrl-C: an abort of
   # finish takes the group and the watcher down with it. Set before the
   # start, so no Ctrl-C lands between them. It lives in run_check's
-  # subshell, so a signal to finish's pid alone does not reach it.
-  trap '[ -z "$pid" ] || kill -KILL -- "-${pid}" 2>/dev/null; [ -z "$w" ] || kill -TERM "$w" 2>/dev/null; rm -f "$mark" "$log"; exit 130' INT TERM HUP
+  # subshell, so a signal to finish's pid alone does not reach it — the
+  # watcher's parent poll below does.
+  # shellcheck disable=SC2046 # word splitting of the pid list is the point
+  trap '[ -z "$pid" ] || checks_kill_tree KILL "$pid" $(checks_tree "$pid"); [ -z "$w" ] || kill -TERM "$w" 2>/dev/null; rm -f "$mark" "$log"; exit 130' INT TERM HUP
   set -m
-  (cd "$ROOT" && exec "$@") >"$log" 2>&1 </dev/null &
+  # 8>&-: fd 8 is finish's own stderr (cmd_finish); a daemon the check
+  # leaves behind must not hold a caller's `finish 2>&1 | tee` open.
+  (cd "$ROOT" && exec "$@") >"$log" 2>&1 </dev/null 8>&- &
   pid=$!
   set +m
   # The watcher's own output is /dev/null: an orphan holding run_check's
-  # capture pipe would hold finish open for the whole bound.
+  # capture pipe would hold finish open for the whole bound. It wakes each
+  # second: past the bound, or finish's own pid gone ($$ is the script's
+  # pid in every subshell), it takes the check down. A trap in finish's
+  # shell cannot: bash runs it only once the $(…) it waits on returns, and
+  # an outer `timeout --foreground`, a tool's kill of one pid, or KILL
+  # signal that pid alone (gx, 2026-12-02).
   (
     # jobs -p, not $s: a TERM between `sleep &` and `s=$!` would orphan it.
     trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM
-    sleep "$secs" & s=$!
-    wait "$s"
-    : >"$mark"
-    kill -TERM -- "-${pid}" 2>/dev/null
-    for _ in 1 2 3 4 5; do
-      kill -0 -- "-${pid}" 2>/dev/null || exit 0
+    t0=$SECONDS
+    while [ $((SECONDS - t0)) -lt "$secs" ] && checks_alive "$top"; do
       sleep 1 & s=$!
       wait "$s"
     done
-    kill -KILL -- "-${pid}" 2>/dev/null
-  ) >/dev/null 2>&1 &
+    # Past here the watcher is killing: the mark keeps the check's shell
+    # from stopping it mid-kill. finish gone, nobody reads the 124.
+    : >"$mark"
+    # Pids read once, before TERM: the 5 s that follow are too short for
+    # one to come back as somebody else's.
+    t="$(checks_tree "$pid")"
+    # shellcheck disable=SC2086 # word splitting of the pid list is the point
+    checks_kill_tree TERM "$pid" $t
+    # finish gone: the check's shell dies on its next write to the dead
+    # capture, before its own rm, so the log is this watcher's to remove.
+    checks_alive "$top" || rm -f "$log"
+    for _ in 1 2 3 4 5; do
+      # shellcheck disable=SC2086
+      kill -0 -- "-${pid}" 2>/dev/null || kill -0 $t 2>/dev/null || exit 0
+      sleep 1 & s=$!
+      wait "$s"
+    done
+    # shellcheck disable=SC2086
+    checks_kill_tree KILL "$pid" $t
+  ) >/dev/null 2>&1 8>&- &
   w=$!
   wait "$pid"; rc=$?
   # The bound fired: the leader dying on TERM says nothing about its group,
@@ -7042,6 +7149,11 @@ checks_bounded() {
   return "$rc"
 }
 
+# 1 once cmd_finish has opened fd 8 on its own stderr: the one line
+# checks_local_check prints there reaches the caller while run_check still
+# captures everything else.
+CHECKS_NOTE_FD=0
+
 # Set by checks_local_check: 1 when the last run was green and SCOPED (the
 # check touched the marker), so checks_gate writes no certificate.
 CHECKS_SCOPED=0
@@ -7050,6 +7162,8 @@ CHECKS_SCOPED=0
 # verdict; non-zero = red.
 checks_local_check() {
   local base="$1" f="$CHECKS_LOCAL_FILE" mins secs log rc t0 el last stat sf="" rf=""
+  local uf="" kf="" gf="" head kept="" n to=0
+  local -a ev
   CHECKS_SCOPED=0
   # Review is the guard, not immutability: a branch repairing a check broken
   # on the base branch must be able to pass, so the head's copy runs. A
@@ -7096,21 +7210,58 @@ checks_local_check() {
   else
     rf=""
   fi
-  t0=$SECONDS
-  if [ -n "$rf" ]; then
-    JOHARNESS_LOCAL_CHECK_SCOPED="$sf" JOHARNESS_RETEST_PATHS="$rf" \
-      JOHARNESS_RETEST_FROM="$CHECKS_RETEST_FROM" \
-      checks_bounded "$secs" "$log" bash "$f"; rc=$?
-  else
-    JOHARNESS_LOCAL_CHECK_SCOPED="$sf" checks_bounded "$secs" "$log" \
-      env -u JOHARNESS_RETEST_PATHS -u JOHARNESS_RETEST_FROM bash "$f"; rc=$?
+  # Said as the run starts, past run_check's capture (fd 8, cmd_finish): finish
+  # prints nothing else until it ends, and a gx manager read 30 silent
+  # minutes as a hang (2026-12-02). The log's growth tells progress from one.
+  if [ "$CHECKS_NOTE_FD" = 1 ]; then
+    printf 'finish: %s running (bound %s min) — progress: tail -f %s\n' \
+      "$f" "$mins" "$log" >&8
   fi
+  # The check's units (.agents/docs/consumer-repos.md § Local checks,
+  # "Resuming a timed-out run"): it appends `green <unit>` or `red <unit>`
+  # to this file, removed first so a killed run's lines say nothing here.
+  # A timed-out run with no red keeps its greens for the next run on the
+  # SAME head (kf); any other head finds them stale and drops them. Why:
+  # chrsctl/gx re-ran 16-17 green suites after each 5400 s timeout.
+  head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"
+  if uf="$(checks_units_file)"; then
+    rm -f "$uf"
+    kf="${uf%/*}/joharness-local-check-resume"
+    gf="${uf%/*}/joharness-resume-greens"
+    rm -f "$gf"
+    if [ -r "$kf" ] && [ -n "$head" ] &&
+       [ "$(sed -n 's/^head=//p' "$kf" | head -n 1)" = "$head" ] &&
+       kept="$(sed -n 's/^unit=//p' "$kf")" && [ -n "$kept" ] &&
+       printf '%s\n' "$kept" >"$gf" 2>/dev/null; then
+      n="$(printf '%s\n' "$kept" | wc -l | tr -d ' ')"
+      printf '  RESUME: JOHARNESS_RESUME_GREENS=%s (%s unit(s) green in a timed-out run on %s)\n' \
+        "$gf" "$n" "${head:0:9}"
+    else
+      rm -f "$kf" "$gf"
+      kept=""
+      gf=""
+    fi
+  else
+    uf=""
+  fi
+  t0=$SECONDS
+  # Every variable unset first, so none leaks in from the caller's
+  # environment; set again only for the run it describes.
+  ev=(env -u JOHARNESS_RETEST_PATHS -u JOHARNESS_RETEST_FROM
+    -u JOHARNESS_LOCAL_CHECK_UNITS -u JOHARNESS_RESUME_GREENS
+    "JOHARNESS_LOCAL_CHECK_SCOPED=${sf}")
+  [ -z "$rf" ] || ev+=("JOHARNESS_RETEST_PATHS=${rf}" "JOHARNESS_RETEST_FROM=${CHECKS_RETEST_FROM}")
+  [ -z "$uf" ] || ev+=("JOHARNESS_LOCAL_CHECK_UNITS=${uf}")
+  [ -z "$gf" ] || ev+=("JOHARNESS_RESUME_GREENS=${gf}")
+  checks_bounded "$secs" "$log" "${ev[@]}" bash "$f"; rc=$?
   el=$((SECONDS - t0))
   last="$(grep -v '^[[:space:]]*$' "$log" | tail -n 1)"
   printf '  elapsed %ss; last line: %s\n' "$el" "${last:-(no output)}"
   if [ "$rc" -eq 124 ] && [ "$el" -ge "$secs" ]; then
     printf '  %s: FAILED — timeout after %ss (JOHARNESS_LOCAL_CHECK_MINUTES=%s), not mergeable\n' \
       "$f" "$secs" "$mins"
+    checks_keep_greens "$uf" "$kf" "$head" "$kept"
+    to=1
     rc=1
   elif [ "$rc" -ne 0 ]; then
     printf '  last 20 lines:\n'
@@ -7119,12 +7270,59 @@ checks_local_check() {
   elif [ -n "$sf" ] && [ -f "$sf" ]; then
     printf '  %s: pass, SCOPED — this green certifies nothing (.agents/docs/consumer-repos.md § Local checks)\n' "$f"
     CHECKS_SCOPED=1
+  elif [ -n "$gf" ]; then
+    # Handed greens it may have skipped: no full run saw this head, whether
+    # or not the check touched the marker.
+    printf '  %s: pass, SCOPED (resumed: handed %s green unit(s)) — this green certifies nothing\n' "$f" "$n"
+    CHECKS_SCOPED=1
   else
     printf '  %s: pass\n' "$f"
   fi
+  # A run that ended, green or red, consumes what a timed-out one kept.
+  [ "$to" = 1 ] || [ -z "$kf" ] || rm -f "$kf"
   [ -z "$sf" ] || rm -rf "$sf"
+  [ -z "$uf" ] || rm -f "$uf"
+  [ -z "$gf" ] || rm -f "$gf"
   rm -f "$log"
   [ "$rc" -eq 0 ]
+}
+
+# Where a local-check reports its units: the git dir, never the tree.
+checks_units_file() {
+  local d
+  d="$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null)" && [ -n "$d" ] ||
+    return 1
+  printf '%s/joharness-local-check-units' "$d"
+}
+
+# checks_keep_greens <units file> <keep file> <head> <handed units>: after a
+# timeout, keep head= and one unit= line per unit reported green, unioned
+# with the units this run was handed. A red line, or nothing green, keeps
+# nothing. Prints one line saying which.
+checks_keep_greens() {
+  local uf="$1" kf="$2" head="$3" kept="$4" units n
+  [ -n "$kf" ] || return 0
+  rm -f "$kf"
+  if [ -n "$uf" ] && grep -q '^red ' "$uf" 2>/dev/null; then
+    printf '  RESUME: nothing kept — the check reported red: %s\n' \
+      "$(sed -n 's/^red //p' "$uf" | head -n 1)"
+    return 0
+  fi
+  units="$({ printf '%s\n' "$kept"
+    [ -z "$uf" ] || sed -n 's/^green //p' "$uf" 2>/dev/null; } |
+    grep -v '^[[:space:]]*$' | sort -u)"
+  if [ -z "$units" ] || [ -z "$head" ]; then
+    printf '  RESUME: nothing kept — the check reported no green unit\n'
+    return 0
+  fi
+  if { printf 'head=%s\n' "$head"; printf '%s\n' "$units" | sed 's/^/unit=/'; } \
+       >"$kf" 2>/dev/null; then
+    n="$(printf '%s\n' "$units" | wc -l | tr -d ' ')"
+    printf '  RESUME: kept %s green unit(s) for the next run on %s (JOHARNESS_RESUME_GREENS)\n' \
+      "$n" "${head:0:9}"
+  else
+    rm -f "$kf"
+  fi
 }
 
 # Where a full local green is remembered: the git dir, never the tree, so the
@@ -7753,6 +7951,7 @@ cmd_finish() {
     return 0
   fi
 
+  exec 8>&2 && CHECKS_NOTE_FD=1
   run_check "workstream files" finish_adds "$ref"
   run_check map finish_map "$ref"
   [ "$CHECK_VERBOSE" != 1 ] || fin_promote "$ref"

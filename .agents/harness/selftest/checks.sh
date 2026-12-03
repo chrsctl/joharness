@@ -637,6 +637,72 @@ else
   pass "a timed-out check is a red finish"
 fi
 
+# A signal to finish's pid alone — `timeout --foreground`, a tool killing one
+# pid, KILL — never reaches run_check's subshell, and in chrsctl/gx a
+# killed finish's suite ran on beside the next one's (2026-12-02). The
+# check's watcher polls finish's pid. Same run: the log path is said on
+# stderr while the check runs, and that file is where its output grows.
+git -C "$kcwork" checkout -qb kclcpid main
+printf 'echo started\nsleep 30 &\necho $! >%q\nwait\n' "$kc_child" >"${kcwork}/local-check"
+commit_all "$kcwork" "a check that would outlive its finish"
+git -C "$kcwork" push -qu origin kclcpid 2>/dev/null
+kc_err="${TMP}/kclcpid.err"
+# The timed-out run above leaves its pid file: a stale one ends the wait
+# below before this finish has started.
+rm -f "$kc_child"
+CLAUDE_PROJECT_DIR="$kcwork" JOHARNESS_CONF="${kcwork}/joharness.conf" \
+  GITHUB_ACTIONS='' JOHARNESS_CHECKS=local "${kcwork}/joharness.sh" finish \
+  >/dev/null 2>"$kc_err" &
+kc_fpid=$!
+for _ in $(seq 1 600); do [ -s "$kc_child" ] && break; sleep 0.1; done
+kc_log="$(sed -n 's/^finish: local-check running .* progress: tail -f //p' "$kc_err")"
+if [ -n "$kc_log" ] && [ -s "$kc_child" ]; then
+  pass "finish names the check's log as the check starts"
+else
+  fail "finish names the check's log as the check starts"
+fi
+for _ in $(seq 1 50); do grep -q started "$kc_log" 2>/dev/null && break; sleep 0.1; done
+if [ -n "$kc_log" ] && grep -q started "$kc_log" 2>/dev/null; then
+  pass "the named log holds the running check's output"
+else
+  fail "the named log holds the running check's output"
+fi
+kill -TERM "$kc_fpid" 2>/dev/null
+wait "$kc_fpid" 2>/dev/null
+if [ "$kc_ps" != 1 ]; then
+  skip "TERM to finish's pid alone takes the check down" "no ps -o stat= here"
+else
+  for _ in $(seq 1 100); do
+    if [ -s "$kc_child" ] && kc_alive "$(cat "$kc_child")"; then sleep 0.1; else break; fi
+  done
+  if [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
+    pass "TERM to finish's pid alone takes the check down"
+  else
+    fail "TERM to finish's pid alone takes the check down"
+  fi
+fi
+[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+rm -f "$kc_child" "$kc_err"
+
+# A child that makes its own process group — timeout(1) does, as gx's
+# `timeout -k 30 2760 scripts/crm-all.sh` did — is outside the check's group:
+# the bound's group kill misses it. set -m makes one the same way.
+git -C "$kcwork" checkout -qb kclcgrp main
+printf 'set -m\nsleep 30 &\necho $! >%q\nwait\n' "$kc_child" >"${kcwork}/local-check"
+commit_all "$kcwork" "a check whose child leaves its group"
+git -C "$kcwork" push -qu origin kclcgrp 2>/dev/null
+rm -f "$kc_child"
+JOHARNESS_LOCAL_CHECK_MINUTES=0 JOHARNESS_CHECKS=local kc_rc
+if [ "$kc_ps" != 1 ]; then
+  skip "the bound takes down a child in a group of its own" "no ps -o stat= here"
+elif [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
+  pass "the bound takes down a child in a group of its own"
+else
+  fail "the bound takes down a child in a group of its own"
+fi
+[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+rm -f "$kc_child"
+
 # --- CATCH-UP: a certified head that only merged the base in ---------------
 # chrsctl/gx #1417: a 27-minute local-check on a base moving 3-20 commits a
 # run never reached 0 behind. A full green certifies (head, base) in the git
@@ -1471,6 +1537,107 @@ commit_all "$kcwork" "main: drop the retest fixture"
 git -C "$kcwork" push -q origin main 2>/dev/null
 rm -f "$kr_cert" "${kr_gitdir}/joharness-finish-green" "$kr_file" \
   "$kr_rec" "${kr_rec}.paths" "$kr_flag"
+
+# --- RESUME: a timed-out run hands its greens to the next run on its head ---
+# chrsctl/gx: two 5400 s local-check runs each timed out with 16-17 suites
+# green and 0 red, and every next finish re-ran them all. A timed-out run
+# with no red keeps the units it reported green; the next run on the SAME
+# head gets them in JOHARNESS_RESUME_GREENS, and its green is SCOPED by the
+# harness, so a skipped unit never reaches a certificate. The fixture's
+# check records what it was handed; a flag file picks what it does.
+ku_gitdir="$(git -C "$kcwork" rev-parse --absolute-git-dir)"
+ku_cert="${ku_gitdir}/joharness-finish-cert"
+ku_keep="${ku_gitdir}/joharness-local-check-resume"
+ku_rec="${TMP}/ku-rec"
+ku_flag="${TMP}/ku-flag"
+ku_run() { # <mode>: finish with the check in that mode, bound 1 s on a slow mode
+  printf '%s\n' "$1" >"$ku_flag"
+  rm -f "$ku_rec"
+  case "$1" in
+    slow*) JOHARNESS_LOCAL_CHECK_MINUTES=0 JOHARNESS_CHECKS=local kc_finish ;;
+    *) JOHARNESS_CHECKS=local kc_finish ;;
+  esac
+}
+ku_handed() { tr '\n' ' ' <"$ku_rec" 2>/dev/null; }
+rm -f "$ku_cert" "${ku_gitdir}/joharness-finish-green" "$ku_keep"
+git -C "$kcwork" checkout -q main
+git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+git -C "$kcwork" checkout -qb kcu main
+cat >"${kcwork}/local-check" <<EOF
+m="\$(cat '${ku_flag}')"
+{ printf 'greens=%s\n' "\${JOHARNESS_RESUME_GREENS-unset}"
+  [ -z "\${JOHARNESS_RESUME_GREENS:-}" ] || cat "\$JOHARNESS_RESUME_GREENS"; } >'${ku_rec}'
+case "\$m" in
+  slow) printf 'green suite a\ngreen suite b\n' >>"\$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30 ;;
+  slow2) printf 'green suite c\n' >>"\$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30 ;;
+  slowred) printf 'green suite a\nred suite b\n' >>"\$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30 ;;
+esac
+exit 0
+EOF
+commit_all "$kcwork" "kcu: a check that reports its units"
+git -C "$kcwork" push -qu origin kcu 2>/dev/null
+
+# 1. Timeout with greens, no red: kept, and the next run on the same head
+# is handed them; its green is SCOPED with no certificate, though the
+# check never touched the marker.
+out="$(ku_run slow)"
+expect "resume: a timed-out run is still red" "FAILED — timeout after 1s" "$out"
+expect "resume: a timeout with greens and no red keeps them" \
+  "RESUME: kept 2 green unit(s) for the next run on" "$out"
+expect "resume: the run that times out was handed nothing" "greens=unset " "$(ku_handed)"
+# 2. A resumed run that times out again keeps the union.
+out="$(ku_run slow2)"
+expect "resume: the same head is handed the kept units" \
+  "greens=${ku_gitdir}/joharness-resume-greens suite a suite b " "$(ku_handed)"
+expect "resume: a resumed timeout keeps handed and new greens" \
+  "RESUME: kept 3 green unit(s)" "$out"
+out="$(ku_run pass)"
+expect "resume: and the next run is handed all three" \
+  "greens=${ku_gitdir}/joharness-resume-greens suite a suite b suite c " "$(ku_handed)"
+expect "resume: a resumed green passes" "finish: pass" "$out"
+expect "resume: a resumed green is SCOPED by the harness" \
+  "local-check: pass, SCOPED (resumed: handed 3 green unit(s))" "$out"
+if [ -e "$ku_cert" ]; then
+  fail "resume: a resumed green writes no certificate"
+else
+  pass "resume: a resumed green writes no certificate"
+fi
+# A run that ended consumed them.
+out="$(ku_run pass)"
+expect "resume: a run that ended hands nothing on" "greens=unset " "$(ku_handed)"
+if [ -e "$ku_cert" ]; then
+  pass "resume: the unhanded full green after it certifies"
+else
+  fail "resume: the unhanded full green after it certifies"
+fi
+
+# 3. Timeout with greens, then a new commit: another head, nothing handed.
+ku_run slow >/dev/null
+printf 'x\n' >"${kcwork}/ku-new.txt"
+commit_all "$kcwork" "kcu: a new commit"
+git -C "$kcwork" push -q origin kcu 2>/dev/null
+out="$(ku_run pass)"
+expect "resume: a new commit is handed nothing" "greens=unset " "$(ku_handed)"
+refute "resume: and its green is not SCOPED" "SCOPED" "$out"
+if [ -e "$ku_keep" ]; then
+  fail "resume: and the kept file is gone"
+else
+  pass "resume: and the kept file is gone"
+fi
+
+# 4. A red in the timed-out run: nothing kept, the next run handed nothing.
+out="$(ku_run slowred)"
+expect "resume: a timeout with a red keeps nothing" \
+  "RESUME: nothing kept — the check reported red: suite b" "$out"
+out="$(ku_run pass)"
+expect "resume: after a red the next run is handed nothing" "greens=unset " "$(ku_handed)"
+
+# 5. A stale kept file in the caller's environment leaks no variable.
+out="$(JOHARNESS_RESUME_GREENS=/nonexistent ku_run pass)"
+expect "resume: a caller's variable does not leak into the check" "greens=unset " "$(ku_handed)"
+
+git -C "$kcwork" checkout -q main
+rm -f "$ku_cert" "${ku_gitdir}/joharness-finish-green" "$ku_keep" "$ku_rec" "$ku_flag"
 
 # --- every run_check names a function check_call dispatches -----------------
 # A function with no arm in check_call dies at run time with the

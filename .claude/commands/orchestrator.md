@@ -248,7 +248,7 @@ Ledger every spawn as `<stem>@new` the moment it passes the Source check
 ```
 /orchestrator pass
 harness=<first 12 chars of git hash-object of origin/main:.claude/commands/orchestrator.md> pass=<this pass's number plus one> [retire=yes]
-ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [killing=<head>] [notified=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]]; bp:<branch>; ...
+ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [killing=<head>] [notified=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [keeper-reported=<pass>]; bp:<branch>; ...
 lead <stem>: <40 chars, to the end of this line>
 ```
 
@@ -277,7 +277,7 @@ the wake you received.
 RETIRE. The `pass=` this arm would write exceeds dispatch's `passes :`
 line (`JOHARNESS_ORCHESTRATOR_PASSES`; `lifted` = never) = arm as above
 with `retire=yes` on the `harness=` line, every pass from then on. The
-first pass that arms `retire=yes` → ref § RETIRE.
+first pass that arms `retire=yes`, and pass 2× the bound → ref § RETIRE.
 
 RUN END. A pass that ends at DRAINED, PAUSED or DEFECT-BOUND arms nothing. Ends = the
 verdict `DRAINED — nothing free, nothing in flight: exit`, `PAUSED — …

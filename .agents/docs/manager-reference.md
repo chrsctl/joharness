@@ -27,6 +27,13 @@ before the retire commit, ready for a human to merge:
    it, relabel it, or push to it again unless the human asks.
 4. `git worktree remove ../<repo>-human`.
 
+A local-check timeout with no red (`local-check: FAILED — timeout after <n>s`,
+every suite reached green) is this case: the knob `JOHARNESS_LOCAL_CHECK_MINUTES`
+lives in `joharness.conf`. The `human/<stem>` pull request raises it and its
+body carries the elapsed seconds from the `finish` output and the last suite
+reached; then block `core path: waiting on #<N>: ...`. Never `hardware:`
+(the environment lacks no tool) and never an invented reason.
+
 Your own pull request body says `Refs #<core PR>`. The core pull request
 carries the plan's carve-out, nothing new.
 
@@ -56,6 +63,17 @@ body for the human. Nothing to change = the holds are GENUINE: no pull
 request, `status: done`, `next:` saying the overlap is real, exit. Otherwise
 one commit rewriting `scope:` lines, review at your tier, retire, pull
 request, merge, exit.
+
+## Overlap after claim
+
+A manager that finds its item already owned by another branch (`/who` shows
+it `RUNNING`, or the item's plan or fix is already on another branch) stands
+down, and leaves no live claim behind: write `status: abandoned`, `next:` =
+the owning branch, push, exit. Never adopt the other branch's work.
+
+`release` reads `abandoned` as released (`joharness.sh` release path: "this
+claim was RELEASED"); without it the claim is neither stale nor done, plain
+`release` refuses, and only `release --human` frees the plan.
 
 ## Retired resume
 
@@ -250,10 +268,14 @@ Why: a count of BEHIND refusals also counts red runs. chrsctl/gx, 2026-11-11
 
 ## Waiting on finish
 
+Send nothing to the orchestrator for your merge.
+
 1. Run `finish` as a background command bounded past
    `JOHARNESS_LOCAL_CHECK_MINUTES` plus `ci` and `verify`, so its exit wakes
    you. No sleep loop, Monitor or wakeup sized to the run's expected length:
-   a wake past the end idles a green while the base moves.
+   a wake past the end idles a green while the base moves. Progress or
+   hang? `finish` prints `progress: tail -f <log>` on stderr as `local-check`
+   starts: a growing log is progress.
 2. Before `finish`, no hand run of a suite the repo's `local-check` runs:
    `finish` runs it again on the same head. A red outside the diff that
    `local-check` already re-ran alone goes to the paired run on
