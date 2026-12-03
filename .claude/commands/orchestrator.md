@@ -99,13 +99,13 @@ retired, superseded or duplicate pass does nothing.
 
 ## 1. Read
 
-First, ref § Foreign managers (FOREIGN managers). Then
 `JOHARNESS_PENDING_SPAWNS=<n> ./joharness.sh dispatch`, `<n>` = manager
 `@new` entries in the ledger (not `rescope-<key>@new`:
 roles hold no slot). Act on its output only. Then every `@new` entry whose
 stem now has a claimed in-flight row is claimed: a rebuilt one drops, any
 other becomes `<stem>@<head>`, its `respawns=` kept; §2 judges it as a
-claimed manager. Never re-run dispatch in a pass.
+claimed manager. Never re-run dispatch in a pass. Then ref §
+Foreign managers (FOREIGN managers).
 
 Every ledger entry that holds a slot leaves by a row: done, a spawn, or a
 notify and drop. Slot-holding here = an `@new` entry, counted into
@@ -124,7 +124,7 @@ For every manager in flight AND every ledger stem dispatch does not list
 (never `bp:`):
 `get_session` on its `session:` URL, else by title `🔨 manager: <stem>`
 (several: newest not `ARCHIVED`; none = gone). That `get_session` is the
-per-manager read; `list_sessions` is §1's, once per pass. Before any message, interrupt or archive,
+per-manager read; `list_sessions` is §1's and § Relay's. Before any message, interrupt or archive,
 confirm the title is `🔨 manager: <stem>` (glossary, role title) and the
 branch is the one dispatch printed; mismatch = report, touch nothing.
 

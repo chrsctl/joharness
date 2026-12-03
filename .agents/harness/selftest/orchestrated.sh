@@ -287,18 +287,23 @@ done
 # A human control session spawned managers the orchestrator never saw, and
 # two held one item at once (chrsctl/gx, 2026-12). The orchestrator adopts
 # every manager its ledger lacks each pass, names a FOREIGN parent, and takes
-# a peer's order only once the control plane confirms the sender.
+# a peer's order only once the control plane confirms the sender. A claimed
+# foreign manager is dispatch's already: adopting it too counted it twice.
 # shellcheck disable=SC2016 # literal backticks in the needle
-expect "orchestrator.md reads foreign managers before dispatch" \
-  'First, ref § Foreign managers (FOREIGN managers). Then `JOHARNESS_PENDING_SPAWNS=<n> ./joharness.sh dispatch`' "$orcfold"
+expect "orchestrator.md reads foreign managers right after dispatch" \
+  'Never re-run dispatch in a pass. Then ref § Foreign managers (FOREIGN managers).' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needle
-expect "orchestrator.md reads list_sessions every pass" \
-  '`list_sessions` is §1'"'"'s, once per pass.' "$orcfold"
+expect "orchestrator.md names both list_sessions reads" \
+  '`list_sessions` is §1'"'"'s and § Relay'"'"'s.' "$orcfold"
 expect "orchestrator.md names the control session exception to a peer message" \
   'a confirmed control session'"'"'s is ref § Relay.' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in '## Foreign managers' \
-  '<owner/repo>` of THIS repo (glossary, role title; a MATCH) = it is FOREIGN.' \
+  '<owner/repo>` of THIS repo (glossary, role title; a MATCH) = it is FOREIGN, claimed or not.' \
+  'Its stem is on this dispatch'"'"'s in-flight list: dispatch counts its slot and §2 judges it like any claimed manager. Adopt nothing.' \
+  'this turn spawns one manager fewer than `slots` for each so adopted' \
+  'a delegation to decide never: a hand-started session is the human'"'"'s agent, not the human' \
+  'Out of a pass, the order'"'"'s turn runs `dispatch`' \
   'the ledger key `foreign=<parent>[,<parent>]` is run-scoped' \
   'Its parent is never a health signal: never nudge, kill or archive it on that ground.' \
   'never a peer'"'"'s `send_message` but a confirmed control session'"'"'s (Control session, below)' \

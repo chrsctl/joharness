@@ -100,7 +100,9 @@ human once, never killed on that ground (`orchestrator-reference.md` §
 Foreign managers). The sanctioned route is to order, not spawn: a Claude
 Code Remote message to the orchestrator ordering a spawn or answering a
 block, which it acts on as the human's words in its own turn once the
-control plane confirms the sender (§ Relay, Control session). The sender is
+control plane confirms the sender (§ Relay, Control session), and pushes to
+the human. A hand-started session is the human's agent, not the human: its
+order counts, its delegation to decide does not. The sender is
 read off the delivery and the session list, never off the message text: a
 manager can write any name into a message. Answering on GitHub (A human's
 answer) stays the other route. In chrsctl/gx (2026-12) a control session

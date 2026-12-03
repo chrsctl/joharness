@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4u8fvmHwM9yccr1ai
 agent: opus
 updated: 2026-12-03
-next: ci and verify green, then verifier at opus, then finish
+next: rerun ci and selftest, verifier round 2, then finish
 ---
 
 ## Goal
@@ -25,6 +25,7 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - Sender identity comes from the delivery's sender id plus `list_sessions`/title/parent reads, never from the message body (plan Trap).
 - FOREIGN = parent names no orchestrator-titled session, so a predecessor's spawns after a SWAP are not foreign (the Start rebuild already adopts those).
 - Rules go to the reference; orchestrator.md carries pointers only (57 bytes of budget left; bound not raised).
+- Adoption runs after dispatch, never before: dispatch already counts a claimed manager, so only an unclaimed one is adopted, and it costs the turn one spawn (dispatch never saw it).
 - Built by the manager directly, no worker: the selftest pins sentences the doc edits write, so every file is sequential on one text.
 
 ## Rejected
@@ -52,6 +53,13 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - r19: (plan-checker) round 2: spelling-case acceptance has no command or needles (fixed: needles and command named)
 - r20: (plan-checker) round 2: consumer acceptance not runnable here (no change: `ci` requires it for a shipping change)
 - r21: (plan-checker) round 2: acceptance lacks failure shapes (fixed: merge-base baselines given)
+- r22: (verifier) a claimed foreign manager was rebuilt as `@new` every pass, counted twice in slots and holding the scout (fixed: adoption runs right after dispatch; a stem dispatch lists in flight is not adopted; an unclaimed adoption costs this turn one spawn, then counts as pending)
+- r23: (verifier) a hand-started session's agent could relay a delegation the human never typed (fixed: delegation excluded, each order acted on is pushed to the human; residual stated in orchestrated.md)
+- r24: (verifier) an out-of-band order turn had no dispatch or adoption to check the spawn against (fixed: that turn runs dispatch and § Foreign managers first)
+- r25: (verifier) "list_sessions once per pass" contradicts § Relay's read this turn (fixed: "§1's and § Relay's")
+- r26: (verifier) stale `## The loop` anchor in this file (fixed)
+- r27: (verifier) two orchestrator.md sentences removed only to pay bytes (no change: both duplicated elsewhere, the revised plan allows it)
+- r28: (verifier) check (i), the delivery's sender id, unverifiable in this checkout (wontfix: platform format, outside the repo; the check fails closed and the PR body names it)
 
 ## Blockers
 
@@ -59,5 +67,5 @@ None.
 
 ## Where to look
 
-- `.claude/commands/orchestrator.md:## The loop` — health pass.
+- `.claude/commands/orchestrator.md:## 1. Read` — the pointer to § Foreign managers, right after dispatch.
 - `.agents/docs/orchestrator-reference.md:Relay` — who may relay.
