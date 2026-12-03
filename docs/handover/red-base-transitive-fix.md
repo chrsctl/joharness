@@ -20,8 +20,8 @@ waits on it.
 ## Decisions
 
 - A1: confirmed — the `dfix` loops in `cmd_dispatch` test `plan_names_issue` against `dhold_n` only.
-- A2: refuted in part — `dpark` holds issue numbers alone; the parked claim's plan path and branch live only in the loop. Added `dpark_rows` (`<n>\t<plan>\t<branch>`) beside it, same states (PARKED, UNPLANNED, STUCK, RECHECK).
-- The closure (`dfix_n`) replaces `dhold_n` only in the fix tests; the HOLD text and DEFECT-BOUND keep naming the red base itself. A parked plan is read on the base, else on its own branch.
+- A2: refuted in part — `dpark` holds issue numbers alone; the parked claim's plan path lives only in the loop. Added `dpark_rows` (`<n>\t<plan>`) beside it, same states (PARKED, UNPLANNED, STUCK, RECHECK).
+- The closure (`dfix_n`) replaces `dhold_n` only in the fix tests; the HOLD text and DEFECT-BOUND keep naming the red base itself. A parked plan is read on the base only (r16, r17).
 
 ## Rejected
 
@@ -41,8 +41,8 @@ waits on it.
 - r13: (verifier) tree moved during review (f565b839) (no change: noted; that commit is r10's fix, reviewed by its red run)
 - r14: (verifier) spawn asserts vacuous, pass on the base (fixed: r10, f565b839; base run 2 failed)
 - r15: (verifier) no case tells the closure from "every parked issue is a fix" (fixed: dh-np, a non-fix park on #46, keeps fix46 held)
-- r16: (verifier) branch-read arm never exercised (fixed: carry41, a branch-only fix parked on #47, spawns fix47)
-- r17: (verifier) base-else-branch coded as base-or-branch: a branch edit of a base plan widens the closure (fixed: branch read only when the base lacks the plan; dh-np case)
+- r16: (verifier) branch-read arm never exercised (fixed: arm removed — the queue lists base plans only (`queue-context.sh:queue_files` at the base ref), so a claimed row's plan is always on the base; the closure reads the base, as the fix rows do)
+- r17: (verifier) base-or-branch read lets a branch edit of a base plan widen the closure (fixed: base read only; dh-np case: its branch edits dh-np to name #41, fix46 stays held)
 - r18: (verifier) cycle case can hang rather than fail (fixed: dispatch run under timeout 120)
 - r9: (plan-checker) ci/verify Acceptance names no failure form (no change: `ci: pass` / `0 failed` are the harness's standard counted lines)
 

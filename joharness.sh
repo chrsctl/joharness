@@ -9966,7 +9966,7 @@ cmd_dispatch() {
   local n_parked=0 n_fixed=0 n_resume=0 n_recheck=0 parked_lines="" dst dn dplan dage di ri rtext dresume=0 bkind selfpark n_ownpark=0
   local sk spr sunasked smax=""
   local dpark="" dhold="" dhold_n="" dhn dfix dfix_held="" wave_moot dwv dfix_minw n_dhold=0
-  local dpark_rows="" dfix_n="" dgrew dpn dpp dpb dpr
+  local dpark_rows="" dfix_n="" dgrew dpn dpp
   local fx_label fx_wait fx_k fx_r fx_c fx_slot fx_lim
   local bts redge rstem rts n_release=0 release_due="" hseen hst
   local -a fx_rows=() fx_lines=() fx_n=() fx_plan=() fx_di=() fx_kind=()
@@ -10392,7 +10392,7 @@ cmd_dispatch() {
             PARKED | UNPLANNED | STUCK | RECHECK)
               dpark="${dpark}${dn}"$'\n'
               # Who waits on #<dn>: the fix closure below reads it.
-              dpark_rows="${dpark_rows}${dn}"$'\t'"${path}"$'\t'"${branch}"$'\n' ;;
+              dpark_rows="${dpark_rows}${dn}"$'\t'"${path}"$'\n' ;;
           esac
           case "$dst" in
             RESUME | RECHECK)
@@ -10757,18 +10757,15 @@ cmd_dispatch() {
   dgrew=1
   while [ -n "$dfix_n" ] && [ "$dgrew" -eq 1 ]; do
     dgrew=0
-    while IFS=$'\t' read -r dpn dpp dpb; do
+    while IFS=$'\t' read -r dpn dpp; do
       [ -n "$dpn" ] || continue
       case $'\n'"${dfix_n}"$'\n' in *$'\n'"${dpn}"$'\n'*) continue ;; esac
       case "$dpp" in docs/plans/*) ;; *) continue ;; esac
-      # On the base when it is there: a branch's own edit of a base plan
-      # never makes it a fix.
-      dpr="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"
-      git -C "$ROOT" cat-file -e "${dpr}:${dpp}" </dev/null 2>/dev/null ||
-        dpr="refs/remotes/origin/${dpb}"
+      # Read on the base, as the fix rows are: a claimed row is a base plan
+      # (the queue lists the base), and a branch's own edit of it is no fix.
       while IFS= read -r dhn; do
         [ -n "$dhn" ] || continue
-        plan_names_issue "$dpr" "$dpp" "$dhn" &&
+        plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$dpp" "$dhn" &&
           { dfix_n="${dfix_n}"$'\n'"${dpn}"; dgrew=1; break; }
       done <<<"$dfix_n"
     done <<<"$dpark_rows"

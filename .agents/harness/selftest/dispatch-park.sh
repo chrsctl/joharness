@@ -1133,40 +1133,23 @@ expect "and the unrelated plan stays held" \
 # branch edits that plan to name the red base: the plan is read on the base.
 dfplan dh-np none; dfplan fix46 46
 dfpush 1 "dh-np, fix46"
-git -C "$dfwork" checkout -qb dh-np-park origin/main
+dfpark dh-np-park dh-np 'defect: #46: unrelated' 2
+git -C "$dfwork" checkout -q dh-np-park
 sed -i 's/^issue: none$/issue: 41/' "${dfwork}/docs/plans/dh-np.md"
-dfcommit 2 "dh-np names #41 on its branch only"
-printf -- '---\nworkstream: dh-np\nstatus: blocked\nbranch: dh-np-park\nplan: dh-np\nsession: https://example.invalid/session_dh-np\nagent: sonnet\nupdated: 2026-01-02\nnext: defect: #46: unrelated\n---\n\n## Goal\nFixture.\n' \
-  >"${dfwork}/docs/handover/dh-np.md"
-dfcommit 1 "park dh-np on #46"
-git -C "$dfwork" push -qu origin dh-np-park
+dfcommit 1 "dh-np names #41 on its branch only"
+git -C "$dfwork" push -q origin dh-np-park
 git -C "$dfwork" checkout -q main
 out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
 expect "a non-fix manager's park is in view" "PARKED #46" "$out"
 expect "and a plan naming its issue stays held" \
   "docs/plans/fix46.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-# A fix carried on its own branch, not on the base: read there.
-git -C "$dfwork" checkout -qb dh-carry origin/main
-dfplan carry41 41
-printf -- '---\nworkstream: carry41\nstatus: blocked\nbranch: dh-carry\nplan: carry41\nsession: https://example.invalid/session_carry41\nagent: sonnet\nupdated: 2026-01-02\nnext: defect: #47: the carried fix needs this\n---\n\n## Goal\nFixture.\n' \
-  >"${dfwork}/docs/handover/carry41.md"
-dfcommit 1 "carry41 claimed and parked on #47"
-git -C "$dfwork" push -qu origin dh-carry
-git -C "$dfwork" checkout -q main
-dfplan fix47 47
-dfpush 1 "fix47"
-out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
-expect "a carried fix's park is in view" "PARKED #47" "$out"
-expect "a plan naming what a branch-carried fix waits on is listed" \
-  "  docs/plans/fix47.md (agent: sonnet)" "$(dhrow fix47 "$out")"
-refute "and fix47 spawns under the hold" "HOLD" "$(dhrow fix47 "$out")"
-for b in dh-np-park dh-carry; do
+for b in dh-np-park; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"
   git -C "$dfwork" update-ref -d "refs/remotes/origin/$b"
 done
-git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md docs/plans/fix47.md
-dfpush 1 "drop dh-np, fix46, fix47"
+git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md
+dfpush 1 "drop dh-np, fix46"
 for b in dh-fixer41 dh-fixer43 dh-fixer44; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"

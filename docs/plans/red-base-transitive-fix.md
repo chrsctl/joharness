@@ -16,7 +16,7 @@ Under `HOLD — red base: #N` dispatch spawns only a plan that names #N. When #N
 
 ## Scope
 
-- `joharness.sh` — both `dfix` loops in `cmd_dispatch` (wave order `dfix_minw` and the HOLD test): the fix set is the closure of the red-base issues over "a fix plan's manager is parked on #M" — one park suffices, in any state `dpark` collects (PARKED, UNPLANNED, STUCK, RECHECK); the parked plan's `issue:` read on the base, else on its branch. `dpark` keeps numbers only: record (issue, plan, branch) beside it. A plan naming any issue in the closure spawns under the hold.
+- `joharness.sh` — both `dfix` loops in `cmd_dispatch` (wave order `dfix_minw` and the HOLD test): the fix set is the closure of the red-base issues over "a fix plan's manager is parked on #M" — one park suffices, in any state `dpark` collects (PARKED, UNPLANNED, STUCK, RECHECK); the parked plan's `issue:` read on the base (a claimed row is a base plan). `dpark` keeps numbers only: record (issue, plan) beside it. A plan naming any issue in the closure spawns under the hold.
 - `.agents/harness/selftest/dispatch-park.sh` — case: red base #A, its fix parked on #B, a plan naming #B → its row reads `  docs/plans/<stem>.md (agent: sonnet)` with no HOLD; a plan naming neither keeps `HOLD — red base: #A (2 parked)`. Two hops (#B's fix parked on #C) and a cycle too.
 - `.agents/docs/orchestrated.md` § The one stop — one sentence for the closure.
 
@@ -34,7 +34,7 @@ Under `HOLD — red base: #N` dispatch spawns only a plan that names #N. When #N
 
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
-- Each new spawn case FAILS on the merge base's `joharness.sh`: in a worktree at the head, `git show <merge-base>:joharness.sh > joharness.sh; .agents/harness/selftest.sh` prints `FAIL a plan naming the issue the fix is parked on spawns under the hold` and `FAIL the closure is transitive: #44's fix spawns`; red cases named in the PR body.
+- Each new spawn case FAILS on the merge base's `joharness.sh`: in a worktree at the head, `git show <merge-base>:joharness.sh > joharness.sh; .agents/harness/selftest.sh` prints `FAIL and fix43 spawns under the hold` and `FAIL and fix44 spawns under the hold`; red cases named in the PR body.
 - Consumer side: the selftest is canonical-only (`consumer-repos.md`); a consumer's `./joharness.sh ci` after sync prints `ci: pass` (smoke only — the closure is proven here).
 
 ## Where to look
