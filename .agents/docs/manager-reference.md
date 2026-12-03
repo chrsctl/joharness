@@ -27,6 +27,13 @@ before the retire commit, ready for a human to merge:
    it, relabel it, or push to it again unless the human asks.
 4. `git worktree remove ../<repo>-human`.
 
+A local-check timeout with no red (`local-check: FAILED — timeout after <n>s`,
+every suite reached green) is this case: the knob `JOHARNESS_LOCAL_CHECK_MINUTES`
+lives in `joharness.conf`. The `human/<stem>` pull request raises it and its
+body carries the elapsed seconds from the `finish` output and the last suite
+reached; then block `core path: waiting on #<N>: ...`. Never `hardware:`
+(the environment lacks no tool) and never an invented reason.
+
 Your own pull request body says `Refs #<core PR>`. The core pull request
 carries the plan's carve-out, nothing new.
 
@@ -253,7 +260,9 @@ Why: a count of BEHIND refusals also counts red runs. chrsctl/gx, 2026-11-11
 1. Run `finish` as a background command bounded past
    `JOHARNESS_LOCAL_CHECK_MINUTES` plus `ci` and `verify`, so its exit wakes
    you. No sleep loop, Monitor or wakeup sized to the run's expected length:
-   a wake past the end idles a green while the base moves.
+   a wake past the end idles a green while the base moves. Progress or
+   hang? `finish` prints `progress: tail -f <log>` on stderr as `local-check`
+   starts: a growing log is progress.
 2. Before `finish`, no hand run of a suite the repo's `local-check` runs:
    `finish` runs it again on the same head. A red outside the diff that
    `local-check` already re-ran alone goes to the paired run on

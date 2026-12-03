@@ -227,6 +227,11 @@ for pair in 'manager.md|github: GitHub MCP lost' 'manager.md|<reason>: <question
   [ "${pair%%|*}" = orchestrator-reference.md ] && f="$refmd"
   expect "${pair%%|*} spells ${pair#*|}" "${pair#*|}" "$(cat "$f")"
 done
+# A local-check timeout with no red routes to core path (plan block-reason-check-bound).
+expect "manager.md routes a local-check timeout with no red to core path" \
+  "Local-check timeout, no red: \`core path:\` raising \`JOHARNESS_LOCAL_CHECK_MINUTES\`, ref § Human remainder." "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
+expect "the reference carries the evidence the pull request needs" \
+  "body carries the elapsed seconds" "$(tr '\n' ' ' <"$mgrrefmd" | tr -s ' ')"
 # The orchestrator retires after a fixed pass count: the knob is the
 # human's number, read off dispatch's header like every other one, and the
 # command spells every outcome the pass report can carry.
@@ -1013,3 +1018,9 @@ if grep -q 'Harness commands never call the GitHub API' "${ROOT}/.agents/harness
 else
   fail "the harness says its commands never call the GitHub API"
 fi
+
+# A dead heartbeat is reported once, past twice the pass bound.
+expect "orchestrator-reference.md: a silent keeper is reported once, ledgered" \
+  "With no ledger \`keeper-reported=<pass>\` yet, once," "$reffold"
+expect "orchestrator-reference.md: the silent-keeper report wording" \
+  "keeper silent: heartbeat has not swapped this orchestrator" "$reffold"

@@ -20,3 +20,6 @@
 | 2026-11-14 | context-pressure-warning | https://claude.ai/code/session_01FmArP42iphRwRzXNj4HD4o | nothing |
 | 2026-11-14 | dispatch-holds-shared-defect | https://claude.ai/code/session_01J1YMK5sbgbhefzA9MHbwCu | nothing |
 | 2026-11-14 | unsupervised-endurance | https://claude.ai/code/session_01JU2E2vNtdyc5di2jrZfBRg | nothing |
+| 2026-12-03 | frontmatter-forge | https://claude.ai/code/session_01TsLnukcKvuRKLXcJ34BLhg | refs: context-pressure-warning (read 200) |
+| 2026-12-03 | fast-lane | https://claude.ai/code/session_01PoyAytHA6a4PwcFm6XW6qK | nothing (read 200) |
+| 2026-12-03 | k8s-background-setup | concern:2026-12-03:k8s-background-setup | rule broken: .agents/harness/AGENTS.md, Test for a fix must FAIL without it; mechanism? (plan and workstream file only; no transcript read) |
