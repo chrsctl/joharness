@@ -312,38 +312,16 @@ full run.
 
 **Resuming a timed-out run.** The check MAY append `green <unit>` or `red
 <unit>` lines to `JOHARNESS_LOCAL_CHECK_UNITS` (a git-dir file). A timeout
-with no `red` keeps the head, the base tip it pinned and its greens, plus any
-it was handed in `JOHARNESS_RESUME_GREENS`; the next run on the SAME head gets
+with no `red` keeps the head, its pinned base, its greens, plus any handed
+as `JOHARNESS_RESUME_GREENS`; the next run on the SAME head gets
 `JOHARNESS_RESUME_GREENS` (one unit per line; else UNSET), MAY skip them, and
-its green is SCOPED by `finish`: no certificate. Why: gx, two 5400 s
-timeouts, 16-17 suites green, 0 red (WEAK; `git show
-1162adc8:docs/research/manager-wall-time-off-the-diff.md`, F6).
-
-The base moving during that run sends the next `finish` BEHIND, and the
-merge it asks for is another head. So the greens also cross that merge when
-HEAD is the kept head merged with the base as a CATCH-UP or RETEST from a
-certificate would accept it: same refusals, same `JOHARNESS_CATCHUP_COMMITS`
-bound, counted from the oldest pinned tip a carried green stands on (none
-exists after a timeout, so the certificate's own never applies;
-`joharness.sh:checks_resume_shape`). Two shapes, both SCOPED:
-
-- **No path changed on both sides** (CATCH-UP shape): `JOHARNESS_RESUME_GREENS`,
-  as on the same head. `local-check` still runs; only the gate's CATCH-UP
-  from a certificate skips it.
-- **A path the merge could have changed** (RETEST shape): the harness maps no
-  path to a unit, so the check decides. It gets
-  `JOHARNESS_RESUME_RETEST_GREENS` (the units) and
-  `JOHARNESS_RESUME_RETEST_PATHS` (the paths, one per line), never
-  `JOHARNESS_RESUME_GREENS`: it MAY skip a unit no listed path feeds, and a
-  path it cannot map skips nothing. New names because a check written for the
-  same-head contract skips every handed unit; it reads neither and runs in
-  full. A timeout keeps only what this run reported `green`: report a skipped
-  unit `green` to carry it.
-
-Any other head, a merge over the bound or not clean as git makes it, a
-commit of your own after it, catch-up off, a `red`, or a run that ends
-discards them; a drop across a merge prints `RESUME: <n> kept unit(s) from
-<head> dropped: <reason>`.
+its green is SCOPED by `finish`: no certificate. So does that head merged with
+the base as a CATCH-UP or RETEST would accept (same refusals and bound, from
+the oldest kept base; `joharness.sh:checks_resume_shape`) when no path changed
+on both sides. Else it gets `JOHARNESS_RESUME_RETEST_GREENS` and
+`JOHARNESS_RESUME_RETEST_PATHS`, never the first: skip only units no listed
+path feeds; a timeout keeps only units reported `green`. Anything else
+discards them.
 
 A scoped green certifies nothing. A consumer's `local-check` may run only
 part of its suites (chrsctl/gx #1499: the suites the paths changed on both
@@ -367,16 +345,12 @@ open as a plan:
   base outran finish`, and every block but `defect:` posts `decision needed:`
   and labels `human-review` (manager.md §3, manager-reference.md §
   Question); dispatch counts it blocked, never respawns. The pull request is
-  already green and drafted, and the draft alone stops the merge nobody meant.
-  Twice in chrsctl/gx a human removed the label and answered "catch up and
-  merge" (WEAK: gx's reading; `git show de9ca5eb`). So dispatch
+  already green and drafted, and the draft alone stops the merge nobody meant
+  (gx: `git show de9ca5eb`). So dispatch
   resumes such a claim itself once the base has moved, bounded by
   `JOHARNESS_STARVED_RESUMES` counted from the branch's git history, and
   only an exhausted bound asks the human the choice that is really theirs
   (manager-reference.md § Starved; a `PARKED #<n> RESUME — STARVED` row).
-
-Why a full run never lands there: in gx, `main` held still in 0 of 69
-33-minute windows (WEAK: gx's reading; command and numbers: `git show de9ca5eb`).
 
 The head's copy runs so a pull request repairing a check broken on base can
 pass; a branch can therefore weaken it. A branch changing `local-check`
