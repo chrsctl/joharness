@@ -637,6 +637,72 @@ else
   pass "a timed-out check is a red finish"
 fi
 
+# A signal to finish's pid alone — `timeout --foreground`, a tool killing one
+# pid, KILL — never reaches run_check's subshell, and in chrsctl/gx a
+# killed finish's suite ran on beside the next one's (2026-12-02). The
+# check's watcher polls finish's pid. Same run: the log path is said on
+# stderr while the check runs, and that file is where its output grows.
+git -C "$kcwork" checkout -qb kclcpid main
+printf 'echo started\nsleep 30 &\necho $! >%q\nwait\n' "$kc_child" >"${kcwork}/local-check"
+commit_all "$kcwork" "a check that would outlive its finish"
+git -C "$kcwork" push -qu origin kclcpid 2>/dev/null
+kc_err="${TMP}/kclcpid.err"
+# The timed-out run above leaves its pid file: a stale one ends the wait
+# below before this finish has started.
+rm -f "$kc_child"
+CLAUDE_PROJECT_DIR="$kcwork" JOHARNESS_CONF="${kcwork}/joharness.conf" \
+  GITHUB_ACTIONS='' JOHARNESS_CHECKS=local "${kcwork}/joharness.sh" finish \
+  >/dev/null 2>"$kc_err" &
+kc_fpid=$!
+for _ in $(seq 1 600); do [ -s "$kc_child" ] && break; sleep 0.1; done
+kc_log="$(sed -n 's/^finish: local-check running .* progress: tail -f //p' "$kc_err")"
+if [ -n "$kc_log" ] && [ -s "$kc_child" ]; then
+  pass "finish names the check's log as the check starts"
+else
+  fail "finish names the check's log as the check starts"
+fi
+for _ in $(seq 1 50); do grep -q started "$kc_log" 2>/dev/null && break; sleep 0.1; done
+if [ -n "$kc_log" ] && grep -q started "$kc_log" 2>/dev/null; then
+  pass "the named log holds the running check's output"
+else
+  fail "the named log holds the running check's output"
+fi
+kill -TERM "$kc_fpid" 2>/dev/null
+wait "$kc_fpid" 2>/dev/null
+if [ "$kc_ps" != 1 ]; then
+  skip "TERM to finish's pid alone takes the check down" "no ps -o stat= here"
+else
+  for _ in $(seq 1 100); do
+    if [ -s "$kc_child" ] && kc_alive "$(cat "$kc_child")"; then sleep 0.1; else break; fi
+  done
+  if [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
+    pass "TERM to finish's pid alone takes the check down"
+  else
+    fail "TERM to finish's pid alone takes the check down"
+  fi
+fi
+[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+rm -f "$kc_child" "$kc_err"
+
+# A child that makes its own process group — timeout(1) does, as gx's
+# `timeout -k 30 2760 scripts/crm-all.sh` did — is outside the check's group:
+# the bound's group kill misses it. set -m makes one the same way.
+git -C "$kcwork" checkout -qb kclcgrp main
+printf 'set -m\nsleep 30 &\necho $! >%q\nwait\n' "$kc_child" >"${kcwork}/local-check"
+commit_all "$kcwork" "a check whose child leaves its group"
+git -C "$kcwork" push -qu origin kclcgrp 2>/dev/null
+rm -f "$kc_child"
+JOHARNESS_LOCAL_CHECK_MINUTES=0 JOHARNESS_CHECKS=local kc_rc
+if [ "$kc_ps" != 1 ]; then
+  skip "the bound takes down a child in a group of its own" "no ps -o stat= here"
+elif [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
+  pass "the bound takes down a child in a group of its own"
+else
+  fail "the bound takes down a child in a group of its own"
+fi
+[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+rm -f "$kc_child"
+
 # --- CATCH-UP: a certified head that only merged the base in ---------------
 # chrsctl/gx #1417: a 27-minute local-check on a base moving 3-20 commits a
 # run never reached 0 behind. A full green certifies (head, base) in the git
