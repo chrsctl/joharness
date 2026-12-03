@@ -44,7 +44,10 @@ pointer fires.
 
 Loop step 3. `docs/handover/<workstream>.md`: `plan:` names the item,
 `session:` your own session URL, `agent:` your tier. No claim, and the
-orchestrator spawns a second manager onto your item.
+orchestrator spawns a second manager onto your item. Overlap found after
+claiming (`/who`, or the item's plan or fix already on another branch) = stand
+down by writing `status: abandoned`, `next:` naming the owning branch, push,
+exit: ref § Overlap after claim.
 
 ## 2. Decompose, then fan out to workers
 

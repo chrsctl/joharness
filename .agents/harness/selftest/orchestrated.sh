@@ -541,6 +541,9 @@ expect "manager.md routes a file-less resume to ref § Retired resume" \
 expect "manager-reference.md has ## Retired resume" "## Retired resume" "$mgrreftext"
 expect "Retired resume recovers the deleted file by --diff-filter=D" \
   "--diff-filter=D" "$mgrreftext"
+expect "manager.md §1 abandons a claim on overlap and routes to ref § Overlap after claim" \
+  "write \`status: abandoned\`, \`next:\` naming the owning branch" "$mgrfold"
+expect "manager-reference.md has ## Overlap after claim" "## Overlap after claim" "$mgrreftext"
 mgrsections=()
 while IFS= read -r sect; do
   [ -n "$sect" ] && mgrsections+=("$sect")

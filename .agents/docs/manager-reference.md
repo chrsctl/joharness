@@ -64,6 +64,17 @@ request, `status: done`, `next:` saying the overlap is real, exit. Otherwise
 one commit rewriting `scope:` lines, review at your tier, retire, pull
 request, merge, exit.
 
+## Overlap after claim
+
+A manager that finds its item already owned by another branch (`/who` shows
+it `RUNNING`, or the item's plan or fix is already on another branch) stands
+down, and leaves no live claim behind: write `status: abandoned`, `next:` =
+the owning branch, push, exit. Never adopt the other branch's work.
+
+`release` reads `abandoned` as released (`joharness.sh` release path: "this
+claim was RELEASED"); without it the claim is neither stale nor done, plain
+`release` refuses, and only `release --human` frees the plan.
+
 ## Retired resume
 
 A resumed branch whose head has no workstream file is past its retire commit

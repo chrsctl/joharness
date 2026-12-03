@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5p65rAyMaiZ3uRjhC
 agent: sonnet
 updated: 2026-12-03
-next: Edit manager.md §1, manager-reference.md, selftest case; run ci; verify; PR
+next: wait for ci (bun8nj5oc), then verify, verifier review, retire commit, PR, finish
 ---
 
 ## Decisions
