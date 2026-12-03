@@ -2030,8 +2030,8 @@ lint_finding_markers() {
   fi
   printf '\n  %d finding(s) with no verdict. End each with one of (joharness.sh:fb_marker):\n' "$unmarked"
   printf '    - r1: <finding> (fixed in <file or commit>)\n'
-  printf '    - r2: <finding> — wontfix: <why>\n'
-  printf '    - r3: <finding> — no change: <why>\n'
+  printf '    - r2: <finding> (wontfix: <why>)\n'
+  printf '    - r3: <finding> (no change: <why>)\n'
   return 1
 }
 
@@ -2430,6 +2430,10 @@ review_prior() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base hot f count shown=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   [ -n "$base" ] || return 0
+  # Only files in this diff are ever printed, so an empty diff has nothing
+  # to look up: skip the walk over every merged edge, which took tens of
+  # minutes in a shallow cloud checkout (gx, 2026-12-03).
+  [ -n "$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null)" ] || return 0
   fb_collect || return 0
   hot="$(fb_hotspots)"
   [ -n "$hot" ] || return 0
@@ -2568,18 +2572,31 @@ fb_keyable() {
 # Commits that ADD a finding bullet to a workstream file, paired with the other
 # paths that same commit touched.
 fb_fix_map() {
-  local base="$1" tip="$2"
-  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@' \
+  local base="$1" tip="$2" shallow=""
+  # A shallow root diffs against the empty tree: every file in the repository
+  # reads as added, and every finding id in every workstream file it carries
+  # pairs with all of them. In gx (4142 files) that was ~3900 pairs per id and
+  # a `review` that ran for tens of minutes (2026-12-03). A shallow root's
+  # real change is unknown here, so it maps nothing: blind, never everything.
+  if [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+    shallow="$(cd "$ROOT" 2>/dev/null &&
+      cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null &&
+      pwd)/shallow" || shallow=""
+  fi
+  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@ %H' \
     --raw --unified=0 -p "${base}..${tip}" 2>/dev/null |
-    awk '
+    awk -v sf="$shallow" '
+      BEGIN { if (sf != "") while ((getline l < sf) > 0) root[l] = 1 }
       function flush(   i, j) {
         for (i in id) for (j in path) print i "\t" j
       }
-      $0 == "@@joharness-commit@@" {
+      $1 == "@@joharness-commit@@" {
         # split("", a) and not `delete a`: the awk that ships with older
         # macOS cannot delete a whole array, and this file runs there.
-        flush(); split("", id); split("", path); hand = 0; next
+        flush(); split("", id); split("", path); hand = 0
+        skip = ($2 in root); next
       }
+      skip { next }
       # ":<modes> <blobs> <status>\t<path>[\t<path>]" — both paths of a
       # rename, as the older diff-tree walk also counted them.
       /^:/ {
@@ -7542,6 +7559,12 @@ checks_gate() {
   CHECKS_SCOPED=0
   if [ "$catchup" = 1 ]; then
     printf '\n  %s: carried by CATCH-UP above, NOT run on this head\n' "$CHECKS_LOCAL_FILE"
+  elif [ "$rc" -ne 0 ]; then
+    # A red above already makes this head unmergeable, and a red run writes
+    # no certificate: the suites would spend their whole budget on a result
+    # nothing can use (71 min in gx, 2026-12-02). Fix the red, run again.
+    printf '\n  %s: NOT run — ci or verify is red above, so no green here could\n' "$CHECKS_LOCAL_FILE"
+    printf '  certify this head. Fix that, then run finish again.\n'
   else
     checks_local_check "$base" || rc=1
   fi

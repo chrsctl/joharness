@@ -226,15 +226,26 @@ git -C "$kcwork" checkout -qb kcbroken main
 mkdir -p "${kcwork}/.agents/scripts"
 printf '#!/usr/bin/env bash\nif [ 1 = 1 ; then\n' >"${kcwork}/.agents/scripts/broken.sh"
 # A passing check, so the red below is ci's and not a missing local-check's.
-printf 'exit 0\n' >"${kcwork}/local-check"
+# It leaves a mark, so the case below can tell whether it ran.
+printf '#!/usr/bin/env bash\n: >"%s"\nexit 0\n' "${TMP}/kc-local-ran" >"${kcwork}/local-check"
+chmod +x "${kcwork}/local-check"
 commit_all "$kcwork" "a script that does not parse"
 git -C "$kcwork" push -qu origin kcbroken 2>/dev/null
+rm -f "${TMP}/kc-local-ran"
 out="$(JOHARNESS_CHECKS=local kc_finish)"
 expect "a red ci is a red finish" "ci: FAILED — not mergeable" "$out"
 if JOHARNESS_CHECKS=local kc_rc; then
   fail "a red ci is a red merge"
 else
   pass "a red ci is a red merge"
+fi
+# A red ci already decides the merge, and a red run certifies nothing: the
+# suites spent 71 min on such a head in gx (2026-12-02).
+expect "a red ci says local-check was not run" "NOT run — ci or verify is red above" "$out"
+if [ -e "${TMP}/kc-local-ran" ]; then
+  fail "a red ci runs no local-check"
+else
+  pass "a red ci runs no local-check"
 fi
 
 # `ci` returns 0 with shellcheck SKIPPED when the tool is absent and

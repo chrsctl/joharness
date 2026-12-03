@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6fNVWZ8VUaMKy92Jr
 agent: opus
 updated: 2026-12-03
-next: Fix review_prior/fb_fix_map shallow roots, checks_gate local-check after red, verdict hint; selftests; verifier
+next: Selftest green + fails without the fix, then verifier at haiku, ci, finish, PR
 ---
 
 ## Goal
@@ -19,6 +19,14 @@ cloud checkout. `finish` runs a 45-90 min local-check after `ci` already
 failed. The `finding verdicts` hint prints a form `fb_marker` rejects.
 
 ## Decisions
+
+- A shallow root maps nothing in fb_fix_map: its real change is unknown, and
+  reading it as the whole tree is what made the walk explode. Blind beats
+  everything. Measured in gx: `feedback` 300 s+ (timeout) -> 21 s.
+- `review_prior` returns before `fb_collect` on an empty diff: it only ever
+  prints files in the diff.
+- `checks_gate` skips local-check on any red before it, the shellcheck-SKIPPED
+  red included: none of those can certify.
 
 ## Rejected
 
