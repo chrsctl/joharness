@@ -39,7 +39,7 @@ prescribes cannot turn it green. Give it an exit the prescribed path reaches.
 - r7: (plan-checker) trailer is still the session's say-so (no change: `ci` prints the record, pair readable in git log; Decisions)
 - r8: (plan-checker) four other queued plans scope `shared:joharness.sh` (no change: `shared:` expects a reconcile merge)
 - r9: (plan-checker) A2 evidence unquoted (fixed: Decisions quotes it)
-- r10: (verifier) any invented new pair restarts the count again, so the exit rests on the session's say-so (wontfix: plan Out of scope allows a new pair; every record now prints in `ci` (r13) and the verifier reads `ci`, so each pair is on the record)
+- r10: (verifier) any invented new pair restarts the count again, so the exit rests on the session's say-so; every record now prints in `ci` (r13) for the verifier to read (wontfix: outside this plan, in PR body)
 - r11: (verifier) non-ASCII paths came out quoted by `core.quotePath`, so no record could name them (fixed: `churn_top` logs with `core.quotePath=false`; selftest case)
 - r12: (verifier) a path holding `: ` was split at its first `: ` (fixed: path ends at the last `: ` before ` vs `; selftest case, skipped where the filesystem refuses `:`)
 - r13: (verifier) `ci` named a record only when its file was the top one (fixed: every record prints; selftest case)
