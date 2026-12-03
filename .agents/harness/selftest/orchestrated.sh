@@ -227,6 +227,11 @@ for pair in 'manager.md|github: GitHub MCP lost' 'manager.md|<reason>: <question
   [ "${pair%%|*}" = orchestrator-reference.md ] && f="$refmd"
   expect "${pair%%|*} spells ${pair#*|}" "${pair#*|}" "$(cat "$f")"
 done
+# A local-check timeout with no red routes to core path (plan block-reason-check-bound).
+expect "manager.md routes a local-check timeout with no red to core path" \
+  "Local-check timeout, no red: \`core path:\` raising \`JOHARNESS_LOCAL_CHECK_MINUTES\`, ref § Human remainder." "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
+expect "the reference carries the evidence the pull request needs" \
+  "body carries the elapsed seconds" "$(tr '\n' ' ' <"$mgrrefmd" | tr -s ' ')"
 # The orchestrator retires after a fixed pass count: the knob is the
 # human's number, read off dispatch's header like every other one, and the
 # command spells every outcome the pass report can carry.
