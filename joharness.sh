@@ -7165,7 +7165,7 @@ CHECKS_SCOPED=0
 # of the base (checks_resume_shape). Prints its verdict; non-zero = red.
 checks_local_check() {
   local base="$1" ref="${2:-}" tip="${3:-}" f="$CHECKS_LOCAL_FILE" mins secs log rc t0 el last stat sf="" rf=""
-  local uf="" kf="" gf="" qf="" pf="" head kept="" union="" kb="" kh shape n to=0
+  local uf="" kf="" gf="" qf="" pf="" head kept="" union="" kb="" kt="" kh shape n to=0
   local -a ev
   CHECKS_SCOPED=0
   # Review is the guard, not immutability: a branch repairing a check broken
@@ -7243,10 +7243,11 @@ checks_local_check() {
        kept="$(sed -n 's/^unit=//p' "$kf")" && [ -n "$kept" ]; then
       kh="$(sed -n 's/^head=//p' "$kf" | head -n 1)"
       kb="$(sed -n 's/^base=//p' "$kf" | head -n 1)"
+      kt="$(sed -n 's/^tip=//p' "$kf" | head -n 1)"
       if [ "$kh" = "$head" ]; then
         shape=same
       else
-        checks_resume_shape "$ref" "$kh" "$kb"
+        checks_resume_shape "$ref" "$kh" "$kb" "$kt"
         shape="$CHECKS_RESUME_SHAPE"
       fi
     fi
@@ -7323,7 +7324,7 @@ checks_local_check() {
   if [ "$rc" -eq 124 ] && [ "$el" -ge "$secs" ]; then
     printf '  %s: FAILED — timeout after %ss (JOHARNESS_LOCAL_CHECK_MINUTES=%s), not mergeable\n' \
       "$f" "$secs" "$mins"
-    checks_keep_greens "$uf" "$kf" "$head" "$union" "$kb"
+    checks_keep_greens "$uf" "$kf" "$head" "$union" "$kb" "$tip"
     to=1
     rc=1
   elif [ "$rc" -ne 0 ]; then
@@ -7351,7 +7352,8 @@ checks_local_check() {
   [ "$rc" -eq 0 ]
 }
 
-# checks_resume_shape <ref> <kept head> <kept base>: sets CHECKS_RESUME_SHAPE
+# checks_resume_shape <ref> <kept head> <kept base> [<kept tip>]: sets
+# CHECKS_RESUME_SHAPE
 # to catchup or retest when HEAD is the kept head merged with <ref> as a
 # CATCH-UP or RETEST from a certificate would accept it (checks_catch_up
 # resume: same bound, same refusals); to empty, with CHECKS_RESUME_WHY,
@@ -7366,6 +7368,15 @@ checks_resume_shape() {
   [ -n "$1" ] || return 0
   CHECKS_RESUME_WHY="catch-up is off (JOHARNESS_CATCHUP_COMMITS=0)"
   [ "$(num_knob JOHARNESS_CATCHUP_COMMITS)" -gt 0 ] || return 0
+  # The bound counts from the oldest base, but "has the base moved" asks
+  # about the last run's pinned tip: from the oldest, a carried chain reads
+  # moved with no merge since, and an own commit passes for one (verifier r19).
+  if [[ "${4:-}" =~ ^[0-9a-f]{40}$ ]] &&
+     { ! git -C "$ROOT" merge-base --is-ancestor "$4" "$1" 2>/dev/null ||
+       [ "$(git -C "$ROOT" rev-list --count "${4}..${1}" 2>/dev/null)" = 0 ]; }; then
+    CHECKS_RESUME_WHY="${1} has not moved since ${4:0:9}, so this head carries commits of its own"
+    return 0
+  fi
   checks_catch_up "$1" resume "$2" "$3"; cu=$?
   CHECKS_RETEST_SET="$rs"
   CHECKS_RETEST_FROM="$rf"
@@ -7384,13 +7395,15 @@ checks_units_file() {
   printf '%s/joharness-local-check-units' "$d"
 }
 
-# checks_keep_greens <units file> <keep file> <head> <carried units> [<base>]:
-# after a timeout, keep head=, base= and one unit= line per unit reported
+# checks_keep_greens <units file> <keep file> <head> <carried units> [<base>
+# [<tip>]]: after a timeout, keep head=, base= (the oldest a carried green
+# stands on: the bound), tip= (this run's pinned tip: has the base moved
+# since) and one unit= line per unit reported
 # green, unioned with the carried units (handed as JOHARNESS_RESUME_GREENS;
 # never the retest-shape ones, which the check may have had to re-run). A
 # red line, or nothing green, keeps nothing. Prints one line saying which.
 checks_keep_greens() {
-  local uf="$1" kf="$2" head="$3" kept="$4" kb="${5:-}" units n
+  local uf="$1" kf="$2" head="$3" kept="$4" kb="${5:-}" kt="${6:-}" units n
   [ -n "$kf" ] || return 0
   rm -f "$kf"
   if [ -n "$uf" ] && grep -q '^red ' "$uf" 2>/dev/null; then
@@ -7406,6 +7419,7 @@ checks_keep_greens() {
     return 0
   fi
   if { printf 'head=%s\n' "$head"; [ -z "$kb" ] || printf 'base=%s\n' "$kb"
+         [ -z "$kt" ] || printf 'tip=%s\n' "$kt"
          printf '%s\n' "$units" | sed 's/^/unit=/'; } \
        >"$kf" 2>/dev/null; then
     n="$(printf '%s\n' "$units" | wc -l | tr -d ' ')"

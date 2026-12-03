@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7ZFfiwUqkgbrRk29e
 agent: opus
 updated: 2026-12-03
-next: Verifier at opus on the branch diff; record (verifier) findings; then retire and finish
+next: Re-run ci, base measurement and kb=tip mutation for scenarios E-F; then retire and finish
 ---
 
 ## Goal
@@ -49,6 +49,11 @@ during a long run.
 
 - r17: paired run: `bash .agents/harness/selftest.sh` in an origin/main 63abe976 worktree with this branch's checks.sh, 2026-12-03: 4550 passed, 9 failed, all 9 `resume across:` (A 4, B 2, C 2, D 1) (no change)
 - r18: own ci caught checks_resume_shape run in $(): its globals lost, 5 resume across: reds (fixed: sets CHECKS_RESUME_SHAPE, called directly)
+- r19: (verifier) a carried chain kept the oldest base, so "base has not moved" read moved: an own commit with no merge got the RETEST pair (fixed: kept file adds tip=, checks_resume_shape refuses when ref has not moved since it; scenario F)
+- r20: (verifier) no test covers the oldest-base rule of r12; kb=tip mutation passes every case (fixed: scenario E, chain over the bound)
+- r21: (verifier) plan said an own commit after the merge = unset; on a branch path it is the RETEST shape (fixed: plan reworded; same as from a certificate)
+- r22: (verifier) consumer-repos.md 2 bytes under its reading budget; STARVED cut forced by it (no change: cut text was history, reachable via git show de9ca5eb)
+- r23: (verifier) consumer-side acceptance unverified here: needs a consumer repo (no change: fixture evidence only; PR body says so)
 
 ## Blockers
 

@@ -1746,6 +1746,35 @@ expect "resume across: an own commit after the merge hands nothing" \
 expect "resume across: and names the stray path" \
   "HEAD changed kv-own.txt, which neither side nor the merge did" "$out"
 
+# E. A chain: a run handed greens across one merge times out again; the
+# bound still counts from the base the oldest carried green stands on.
+ku_run slow >/dev/null
+kv_main kv-e.txt e
+kv_sync
+ku_run slow >/dev/null
+kv_main kv-f.txt f
+kv_sync
+out="$(JOHARNESS_CATCHUP_COMMITS=1 ku_run pass)"
+expect "resume across: a chain counts the bound from the oldest kept base" \
+  "over JOHARNESS_CATCHUP_COMMITS=1" "$out"
+expect "resume across: so the second merge of a chain over the bound hands nothing" \
+  "greens=unset rgreens=unset rpaths=unset " "$(ku_handed)"
+
+# F. A chain, then an own commit on a path the branch changed, the base
+# unmoved: no merge since the last run, so nothing crosses (verifier r19).
+ku_run slow >/dev/null
+kv_main kv-g.txt g
+kv_sync
+ku_run slow >/dev/null
+sed -i '2s/.*/two/' "${kcwork}/kv-shared.txt"
+commit_all "$kcwork" "kcv: own commit, base unmoved"
+git -C "$kcwork" push -q origin kcv 2>/dev/null
+out="$(ku_run pass)"
+expect "resume across: after a chain, an own commit with the base unmoved hands nothing" \
+  "greens=unset rgreens=unset rpaths=unset " "$(ku_handed)"
+expect "resume across: and says the base has not moved since the last run" \
+  "origin/main has not moved since" "$out"
+
 git -C "$kcwork" checkout -q main
 rm -f "$ku_cert" "${ku_gitdir}/joharness-finish-green" "$ku_keep" "$ku_rec" "$ku_flag"
 
