@@ -210,12 +210,13 @@ prints `CATCH-UP`, re-runs `ci` (and `verify` when needed) and carries
 `local-check`'s verdict. A shared path or a hand-resolved conflict is a
 `RETEST`, not a full run ("The finish loop"); any other shape is the full run,
 naming why. A catch-up never re-certifies: each one measures from a full run.
-Why: chrsctl/gx #1417 (`git log`). The cost, named: `ci`
+Why: chrsctl/gx #1417 (WEAK; `git show 89b19b71`). The cost, named: `ci`
 is the harness's own checks, not the consumer's suites, so a semantic clash
 across disjoint files (base renames a function, the branch adds a call in
 another file) passes a catch-up and lands red; the next `finish` cut from
 that base is what sees it. The bound (10 pull requests, no shared file) keeps that
-window bounded. `JOHARNESS_CATCHUP_COMMITS=0` turns it off. A BEHIND refusal
+window bounded (the 172-commit status quo: `git show 0d0639d9`).
+`JOHARNESS_CATCHUP_COMMITS=0` turns it off. A BEHIND refusal
 prints `OUTRUN` when a green run covers the head (base merged in at most
 since) and merging the base in would pass the bound or no certificate
 stands; `IN REACH` when `checks_catch_up`, probed on the clean merge, would
@@ -225,7 +226,7 @@ can still push it past); else
 counts toward STARVED (`.claude/commands/manager.md` §4).
 
 Why first-parent commits: one per pull request a merge commit lands, one per
-commit pushed or squashed onto the base (chrsctl/gx #1696). The semantic-clash window grows with pull requests.
+commit pushed or squashed onto the base (chrsctl/gx #1696; `git show b090c8e8`). The semantic-clash window grows with pull requests.
 Renumbering ids after a merge lands in `RETEST`
 when the ids are edited in place (their paths sit inside conflicted ∪ branch
 ∪ base); an edit to a path neither side changed falls to the full run.
@@ -309,14 +310,13 @@ quote in the set = full run. Why: a retest that removed `C` would leave the
 next retest nothing to measure from; a chain of scoped runs would stand on no
 full run.
 
-**Resuming a timed-out run.** Every run gets `JOHARNESS_LOCAL_CHECK_UNITS`
-(a file in the git dir, removed first); the check MAY append `green <unit>` or
-`red <unit>`, one line per finished unit. A timeout with no `red` line keeps
-the head and its greens, unioned with any it was handed. The next run on the
-SAME head gets `JOHARNESS_RESUME_GREENS` (a file, one unit per line; else
-UNSET) and MAY skip those units; its green is SCOPED by `finish`, marker or
-not: no certificate. Another head, a `red`, or a run that ends discards them.
-Why: gx timed out twice at 5400 s with 16-17 suites green, 0 red (`git show
+**Resuming a timed-out run.** The check MAY append `green <unit>` or `red
+<unit>` lines to `JOHARNESS_LOCAL_CHECK_UNITS` (a git-dir file). A timeout
+with no `red` keeps the head and its greens, plus any it was handed; the next
+run on the SAME head gets `JOHARNESS_RESUME_GREENS` (one unit per line; else
+UNSET), MAY skip them, and its green is SCOPED by `finish`: no certificate.
+Another head, a `red`, or a run that ends discards them. Why: gx, two 5400 s
+timeouts, 16-17 suites green, 0 red (WEAK; `git show
 1162adc8:docs/research/manager-wall-time-off-the-diff.md`, F6).
 
 A scoped green certifies nothing. A consumer's `local-check` may run only
@@ -343,14 +343,14 @@ open as a plan:
   Question); dispatch counts it blocked, never respawns. The pull request is
   already green and drafted, and the draft alone stops the merge nobody meant.
   Twice in chrsctl/gx a human removed the label and answered "catch up and
-  merge" (`git log`). So dispatch
+  merge" (WEAK: gx's reading; `git show de9ca5eb`). So dispatch
   resumes such a claim itself once the base has moved, bounded by
   `JOHARNESS_STARVED_RESUMES` counted from the branch's git history, and
   only an exhausted bound asks the human the choice that is really theirs
   (manager-reference.md § Starved; a `PARKED #<n> RESUME — STARVED` row).
 
 Why a full run never lands there: in gx, `main` held still in 0 of 69
-33-minute windows (2026-11-11; the measurement is in `git log`).
+33-minute windows (WEAK: gx's reading; command and numbers: `git show de9ca5eb`).
 
 The head's copy runs so a pull request repairing a check broken on base can
 pass; a branch can therefore weaken it. A branch changing `local-check`

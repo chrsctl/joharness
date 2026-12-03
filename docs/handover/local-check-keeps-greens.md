@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5BySwrYwuHcPDFyBP
 agent: opus
 updated: 2026-12-03
-next: Run ci, verify, base-swap red check, verifier at opus; then finish
+next: finish, open PR, merge
 ---
 
 ## Goal
@@ -38,6 +38,11 @@ the same head, so `finish` does not re-run suites that already passed.
 - r6: (plan-checker) consumer-sync acceptance cannot run here and does not exercise finish (wontfix: boilerplate shared by every queued plan; PR body)
 - r7: (plan-checker) acceptance names no failure shape (fixed: the swap command names what red looks like)
 - r8: (plan-checker) Goal cited gx #2350/#2341 and a third run the report does not hold (fixed: Goal states only what the report backs)
+
+- r9: (verifier) budget trims stripped evidence and WEAK markers from four consumer-repos.md passages, pointing at a bare `git log` (fixed: WEAK restored, each passage names the `git show <sha>` that recovers it; the budget guard itself untouched)
+- r10: (verifier) the gx timeout quote carried no WEAK marker (fixed)
+- r11: (verifier) 9 of 17 `resume:` cases pass on the base's joharness.sh (no change: they are guard cases the base passes because it hands nothing; a mutant dropping the head, red and consumption checks reds all 8 that matter, measured 2026-12-03; PR body names them)
+- r12: (verifier) a resumed RETEST green also writes the retest-green carry file (no change: same as any scoped RETEST)
 
 ## Blockers
 
