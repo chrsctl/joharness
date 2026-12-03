@@ -509,7 +509,7 @@ run_check() {
   # degraded to warnings — churn warning) still prints. Plain lint warnings
   # about other plans stay quiet: measured noise managers mis-read.
   if { [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; } || [ "$CHECK_VERBOSE" = 1 ] ||
-     printf '%s' "$out" | grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing'; then
+     printf '%s' "$out" | grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing|counted from research record'; then
     printf '== %s\n' "$name"
     [ -z "$out" ] || printf '%s\n' "$out"
     printf '\n'
@@ -628,10 +628,10 @@ sh_squote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 # Review churn: the session inside it is the one least able to see it.
 # Warning from the threshold, red from the ceiling (0 lifts both).
 ci_churn() {
-  local churn threshold ceiling churn_n churn_f
+  local churn threshold ceiling churn_n churn_f churn_r
   threshold="$(num_knob JOHARNESS_CHURN_THRESHOLD)"
   ceiling="$(num_knob JOHARNESS_CHURN_LIMIT $((threshold * 2)))"
-  if ! churn="$(churn_top)"; then
+  if ! churn="$(churn_top "" "" "" "" 1)"; then
     printf '  not measurable here (no merge-base; shallow checkout or base branch)\n'
     return 0
   fi
@@ -639,13 +639,22 @@ ci_churn() {
     printf '  quiet\n'
     return 0
   fi
+  # Every record, not only the top file's: a reviewer reads each pair.
+  while IFS=$'\t' read -r churn_r churn_n churn_f; do
+    [ "$churn_r" = record ] || continue
+    printf '  counted from research record %s for %s (Churn-research trailer)\n' \
+      "${churn_n:0:12}" "$churn_f"
+  done <<<"$churn"
+  churn="${churn%%$'\n'*}"
   churn_n="${churn%%	*}" churn_f="${churn#*	}"
   if [ "$ceiling" -gt 0 ] && [ "$churn_n" -ge "$ceiling" ]; then
     printf '  %s rewritten in %s commits on this branch (ceiling %s)\n' \
       "$churn_f" "$churn_n" "$ceiling"
     printf '  Past the ceiling this is churn, not a judgment call. Stop\n'
     printf '  patching — take the research step at a raised tier or effort\n'
-    printf '  (.agents/docs/agent-selection.md, review churn). Genuine large rework?\n'
+    printf '  (.agents/docs/agent-selection.md, review churn), then record it on\n'
+    printf '  the fix commit: trailer Churn-research: <path>: <req> vs <req>.\n'
+    printf '  The count restarts there, once per pair. Genuine large rework?\n'
     printf '  JOHARNESS_CHURN_LIMIT=0 lifts the gate, on the record.\n'
     return 1
   elif [ "$threshold" -gt 0 ] && [ "$churn_n" -ge "$threshold" ]; then
@@ -821,22 +830,58 @@ base_ref() {
 }
 
 # Most-touched file on a branch since it left the base branch, as
-# "count<TAB>path".
+# "count<TAB>path"; with [record]=1, then one "record<TAB>sha<TAB>path" line
+# per research record that restarted a count, oldest first.
 # [<merge base> <tip sha>]: already read by the caller, so not asked again.
+#
+# The research step review churn prescribes adds commits, so a count over the
+# whole branch could only rise past it. A commit carrying the trailer
+#   Churn-research: <path>: <requirement> vs <requirement>
+# on a commit that touches <path> restarts <path>'s count there (it counts).
+# History, not the workstream file: the retire commit deletes that file, the
+# record stays. Once per pair: a record with no pair, on a commit not touching
+# its path, or naming a pair (either order, case and spacing folded) an
+# earlier record for that path named, restarts nothing.
 churn_top() {
-  local rev="${1:-HEAD}" over="${2:-origin/${HANDOVER_BASE_BRANCH:-main}}" base="${3:-}" tip="${4:-}"
+  local rev="${1:-HEAD}" over="${2:-origin/${HANDOVER_BASE_BRANCH:-main}}" base="${3:-}" tip="${4:-}" rec="${5:-}"
   if [ -z "$base" ]; then
     base="$(git -C "$ROOT" merge-base "$rev" "$over" 2>/dev/null)" || return 1
   fi
   [ -n "$tip" ] || tip="$(git -C "$ROOT" rev-parse "$rev" 2>/dev/null)"
   [ "$base" != "$tip" ] || return 1
-  git -C "$ROOT" log --no-merges --no-renames --format='' --name-only \
+  git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames --reverse --name-only \
+    --format='%x01%H%n%(trailers:key=Churn-research,valueonly,unfold)%x02' \
     "${base}..${rev}" 2>/dev/null |
-    awk '
+    awk -v rec="$rec" '
+      function norm(s) { s = tolower(s); gsub(/[[:space:]]+/, " ", s)
+        gsub(/^ | $/, "", s); return s }
+      # A record takes effect on a commit that touches its own path: the
+      # path is matched against the commit'"'"'s names, so it may hold ": " or
+      # " vs "; a requirement may not hold " vs ". Pair compared folded.
+      function apply(n,   k, r, j, x, y, key) {
+        for (k = 1; k <= np; k++) {
+          r = pend[k]
+          if (substr(r, 1, length(n) + 2) != n ": ") continue
+          r = substr(r, length(n) + 3); j = index(r, " vs "); if (!j) continue
+          x = norm(substr(r, 1, j - 1)); y = norm(substr(r, j + 4))
+          if (x == "" || y == "" || x == y) continue
+          key = (x < y) ? x SUBSEP y : y SUBSEP x
+          if ((n, key) in used) continue
+          used[n, key] = 1; c[n] = 0; nrec++; rsha[nrec] = sha; rf[nrec] = n
+        } }
+      /^\001/ { sha = substr($0, 2); inrec = 1; np = 0; next }
+      inrec && /\002$/ { v = substr($0, 1, length($0) - 1)
+        if (v != "") pend[++np] = v
+        inrec = 0; next }
+      inrec { if ($0 != "") pend[++np] = $0; next }
       !NF || /^docs\/(handover|plans|product)\// { next }
-      { n = ++c[$0]
-        if (n > max || (n == max && $0 > best)) { max = n; best = $0 } }
-      END { if (max) printf "%d\t%s\n", max, best }'
+      { if (np) apply($0); c[$0]++ }
+      END {
+        for (f in c) { n = c[f]
+          if (n > max || (n == max && f > best)) { max = n; best = f } }
+        if (!max) exit
+        printf "%d\t%s\n", max, best
+        if (rec) for (k = 1; k <= nrec; k++) printf "record\t%s\t%s\n", rsha[k], rf[k] }'
 }
 
 # --- Selftest scope

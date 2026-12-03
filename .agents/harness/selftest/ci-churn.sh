@@ -107,6 +107,111 @@ else
 fi
 printf 'JOHARNESS_ENV=none\n' >"${cwork}/joharness.conf"
 
+# The exit the research step reaches: a Churn-research trailer restarts the
+# count for its file at its commit, once per conflicting pair. Same six-commit
+# history, ceiling 6: red without a record (above), counted from it with one.
+git -C "$cwork" checkout -qb researched hammering
+churn_rec() { # <message> — one commit touching the hot file, message as given
+  printf 'fix %s\n' "$RANDOM" >>"${cwork}/hot file.txt"
+  git -C "$cwork" add -- "hot file.txt" && git -C "$cwork" commit -qm "$1"; }
+
+churn_rec "$(printf 'not a record\n\nChurn-research: hot file.txt: order alone')"
+churn_rec "$(printf 'wrong file\n\nChurn-research: other.txt: order vs speed')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a record with no pair, or for another file, restarts nothing" \
+  "hot file.txt rewritten in 8 commits on this branch (ceiling 6)" "$out"
+
+churn_rec "$(printf 'fix once\n\nChurn-research: hot file.txt: round order vs review speed')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a research record restarts the count at its commit" \
+  "quiet (max 1 commits per file)" "$out"
+expect "ci names the record it counts from" \
+  "counted from research record $(git -C "$cwork" rev-parse --short=12 HEAD)" "$out"
+out="$(CLAUDE_PROJECT_DIR="$cwork" JOHARNESS_CONF="${cwork}/joharness.conf" \
+  GITHUB_ACTIONS='' JOHARNESS_CHURN_LIMIT=6 "${cwork}/joharness.sh" ci 2>&1)"
+expect "a green ci still prints the record for the reviewer" \
+  "counted from research record" "$out"
+if JOHARNESS_CHURN_LIMIT=6 ci_rc; then
+  pass "the recorded research step turns the churn gate green"
+else
+  fail "the recorded research step turns the churn gate green"
+fi
+
+for i in 2 3 4 5 6; do
+  churn_rec "patch again $i"
+done
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "commits after the record past the ceiling are red again" \
+  "hot file.txt rewritten in 6 commits on this branch (ceiling 6)" "$out"
+if JOHARNESS_CHURN_LIMIT=6 ci_rc; then
+  fail "churn after the record fails ci"
+else
+  pass "churn after the record fails ci"
+fi
+
+churn_rec "$(printf 'again\n\nChurn-research: hot file.txt: review speed vs round order')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a second record for the same pair, either order, is churn again" \
+  "hot file.txt rewritten in 7 commits on this branch (ceiling 6)" "$out"
+
+churn_rec "$(printf 'case\n\nChurn-research: hot file.txt: Review  Speed vs round ORDER')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "the same pair in other case or spacing is churn again" \
+  "hot file.txt rewritten in 8 commits on this branch (ceiling 6)" "$out"
+
+git -C "$cwork" commit -q --allow-empty -m "$(printf 'empty\n\nChurn-research: hot file.txt: cache key vs path case')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a record on a commit not touching its path restarts nothing" \
+  "hot file.txt rewritten in 8 commits on this branch (ceiling 6)" "$out"
+expect "and prints only the one record that restarted it" "records: 1" \
+  "records: $(printf '%s\n' "$out" | grep -c 'counted from research record')"
+
+churn_rec "$(printf 'new pair\n\nChurn-research: hot file.txt: cache key vs path case')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a record naming a new pair restarts the count" \
+  "quiet (max 1 commits per file)" "$out"
+
+# A record for a file that is not the top one still prints: the reviewer reads
+# every pair, not only the hottest file's.
+for i in 1 2 3; do
+  printf 'cold %s\n' "$i" >>"${cwork}/cold.txt"
+  git -C "$cwork" add -- cold.txt && git -C "$cwork" commit -qm "cold $i"
+done
+out="$(ci_churn)"
+expect "every record prints, not only the top file's" \
+  "for hot file.txt (Churn-research trailer)" "$out"
+
+# The path is the one ci prints: unquoted non-ASCII, and a path holding ": ".
+churn_path() { # <path> <record message>: six commits, the last with the record
+  local i
+  for i in 1 2 3 4 5 6; do
+    printf 'n %s\n' "$i" >>"${cwork}/$1"
+    git -C "$cwork" add -- "$1"
+    if [ "$i" = 6 ]; then git -C "$cwork" commit -qm "$2"
+    else git -C "$cwork" commit -qm "edit $i"; fi
+  done; }
+git -C "$cwork" checkout -qb accents main
+churn_path "café.py" "$(printf 'fix\n\nChurn-research: café.py: x vs y')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a non-ASCII path is recorded as written" \
+  "for café.py (Churn-research trailer)" "$out"
+refute "and its count restarted" "rewritten in 6 commits" "$out"
+if ( : >"${cwork}/a: b.txt" ) 2>/dev/null; then
+  git -C "$cwork" checkout -qb colons main
+  churn_path "a: b.txt" "$(printf 'fix\n\nChurn-research: a: b.txt: x vs y')"
+  out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+  expect "a path holding ': ' is recorded whole" \
+    "for a: b.txt (Churn-research trailer)" "$out"
+  refute "and its count restarted" "rewritten in 6 commits" "$out"
+  git -C "$cwork" checkout -qb versus main
+  churn_path "a vs b.md" "$(printf 'fix\n\nChurn-research: a vs b.md: x vs y')"
+  out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+  expect "a path holding ' vs ' is recorded whole" \
+    "for a vs b.md (Churn-research trailer)" "$out"
+else
+  skip "a path holding ': ' is recorded whole" "the filesystem refuses ':' in a name"
+fi
+
 git -C "$cwork" checkout -qb calm main
 printf 'one\n' >"${cwork}/calm.txt"
 commit_all "$cwork" "single change"
