@@ -12,7 +12,7 @@ scope: shared:joharness.sh, shared:.agents/harness/selftest/checks.sh, .agents/d
 
 ## Goal
 
-A local-check that times out keeps nothing: the next `finish` re-runs every suite that already passed. In chrsctl/gx #2350 two 5400 s runs each ended with 16 to 17 suites green and 0 red, then a third full run (~3 h of runs, ~8 h blocked); #2341 hit the same bound earlier. Let a timed-out run with no red hand its green suites to the next run on the same head, the way a RETEST hands paths. Report: #798, F6 and the unblock note.
+A local-check that times out keeps nothing: the next `finish` re-runs every suite that already passed. In chrsctl/gx #2350 two 5400 s runs each ended with 16 to 17 suites green and 0 red, then a third full run (~3 h of runs, ~8 h blocked); #2341 hit the same bound earlier. Let a timed-out run with no red hand its green suites to the next run on the same head, the way a RETEST hands paths. Report: #798, F6 and the unblock note. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 

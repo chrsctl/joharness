@@ -12,13 +12,13 @@ scope: shared:joharness.sh, shared:.agents/harness/selftest/checks.sh, shared:.a
 
 ## Goal
 
-A manager that bounds `finish` with an outer `timeout` below `JOHARNESS_LOCAL_CHECK_MINUTES` kills `joharness.sh` but not the suites under it. In chrsctl/gx on 2026-12-02 an orphaned `timeout -k 30 2760 scripts/crm-all.sh` from a killed `finish` ran beside the next `finish`'s local-check, and both had to be killed (~30 min lost). `finish` also prints nothing until it ends, so a 0-byte log after 30 min looked like a hang. Report: #798, F4.
+A manager that bounds `finish` with an outer `timeout` below `JOHARNESS_LOCAL_CHECK_MINUTES` kills `joharness.sh` but not the suites under it. In chrsctl/gx on 2026-12-02 an orphaned `timeout -k 30 2760 scripts/crm-all.sh` from a killed `finish` ran beside the next `finish`'s local-check, and both had to be killed (~30 min lost). `finish` also prints nothing until it ends, so a 0-byte log after 30 min looked like a hang. Report: #798, F4. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 
 - `joharness.sh` — a TERM/INT/HUP to `finish`'s own pid reaches the local-check process group `checks_bounded` started, which today traps only inside `run_check`'s subshell. And `checks_local_check` says where its log is as the run starts, on stderr, which `run_check` does not capture.
 - `.agents/harness/selftest/checks.sh` — cases: TERM to finish's pid leaves no local-check process alive (a fixture local-check that sleeps and writes its pid); the log path line appears before the check ends.
-- `.agents/docs/manager-reference.md` § Waiting on finish — one line: never bound `finish` below `JOHARNESS_LOCAL_CHECK_MINUTES` plus a margin; follow the printed log path to tell progress from a hang.
+- `.agents/docs/manager-reference.md` § Waiting on finish — one line: follow the printed log path to tell progress from a hang. The rule to bound `finish` past `JOHARNESS_LOCAL_CHECK_MINUTES` already stands there; the gx manager broke it, so this plan makes breaking it harmless (the group dies with `finish`) rather than restating it.
 
 ## Assumptions
 

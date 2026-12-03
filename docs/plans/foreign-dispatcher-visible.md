@@ -12,7 +12,7 @@ scope: shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrated
 
 ## Goal
 
-A human-started session that spawns and archives managers acts as a second orchestrator, and the harness cannot see it. In chrsctl/gx (2026-12-02/03) the session "Open work and PRs review" spawned 6 managers, archived one, closed 5 issues and raised a knob; two managers held #2354 at once; the orchestrator's ledger kept #2023 closed after the human reopened it. The "two orchestrators" check keys on the title `🎼 orchestrator: <repo>`, which that session did not carry. And § Relay accepts only text typed in the orchestrator's own turn, which pushed the human around it. Make the orchestrator see managers it did not spawn and give a human session a sanctioned way to order spawns through it. Report: #798, F8.
+A human-started session that spawns and archives managers acts as a second orchestrator, and the harness cannot see it. In chrsctl/gx (2026-12-02/03) the session "Open work and PRs review" spawned 6 managers, archived one, closed 5 issues and raised a knob; two managers held #2354 at once; the orchestrator's ledger kept #2023 closed after the human reopened it. The "two orchestrators" check keys on the title `🎼 orchestrator: <repo>`, which that session did not carry. And § Relay accepts only text typed in the orchestrator's own turn, which pushed the human around it. Make the orchestrator see managers it did not spawn and give a human session a sanctioned way to order spawns through it. Report: #798, F8. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 
@@ -34,6 +34,7 @@ A human-started session that spawns and archives managers acts as a second orche
 
 ## Acceptance
 
+- A new spelling case in `.agents/harness/selftest/orchestrated.sh` pins the added sentence, and fails on the merge base (name it in the PR body).
 - `./joharness.sh ci` — `ci: pass`.
 - `grep -n "FOREIGN" .claude/commands/orchestrator.md` — at least one hit.
 - Consumer side: after the next harness sync into a consumer, that consumer's `./joharness.sh ci` prints `ci: pass`.

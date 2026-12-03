@@ -12,7 +12,7 @@ scope: shared:joharness.sh, .agents/harness/selftest/dispatch-park.sh, shared:.a
 
 ## Goal
 
-Under `HOLD — red base: #N` dispatch spawns only a plan that names #N. When #N's fix is itself parked on another defect #M, #M's fix plan names #M, not #N, and is held behind the very fix that waits on it. In chrsctl/gx on 2026-12-02 the #2354 fix parked on #2361; #2361's fix (`go-workflows-offered-serial`) was held behind #2354 until a human overrode the hold at 16:02Z; both merged together at 17:40Z. Treat as a fix any plan naming an issue a red-base fix's manager is parked on, transitively. Report: #798, F11.
+Under `HOLD — red base: #N` dispatch spawns only a plan that names #N. When #N's fix is itself parked on another defect #M, #M's fix plan names #M, not #N, and is held behind the very fix that waits on it. In chrsctl/gx on 2026-12-02 the #2354 fix parked on #2361; #2361's fix (`go-workflows-offered-serial`) was held behind #2354 until a human overrode the hold at 16:02Z; both merged together at 17:40Z. Treat as a fix any plan naming an issue a red-base fix's manager is parked on, transitively. Report: #798, F11. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 

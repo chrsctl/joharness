@@ -1,23 +1,24 @@
 ---
 plan: manager-abandon-owned-item
 urgency: normal
-agent: haiku
+agent: sonnet
 effort: medium
 needs: none
 requirement: none
 serves: all
 issue: none
-scope: shared:.claude/commands/manager.md, shared:.agents/docs/manager-reference.md
+scope: shared:.claude/commands/manager.md, shared:.agents/docs/manager-reference.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
 
-A manager that finds its item already owned by another branch stands down but leaves its claim, and a human has to release it. In chrsctl/gx on 2026-12-02 the second manager on #2354 stood down at 12:13Z; its branch `claude/deliver-oracle-clock` waited until a human ran `./joharness.sh release --human` at 18:02Z after a plain `release` refused (claim neither stale nor done). Before exit, such a manager writes `status: abandoned` with the owning branch in `next:`, and pushes. Report: #798, F13.
+A manager that finds its item already owned by another branch stands down but leaves its claim, and a human has to release it. In chrsctl/gx on 2026-12-02 the second manager on #2354 stood down at 12:13Z; its branch `claude/deliver-oracle-clock` waited until a human ran `./joharness.sh release --human` at 18:02Z after a plain `release` refused (claim neither stale nor done). Before exit, such a manager writes `status: abandoned` with the owning branch in `next:`, and pushes. Report: #798, F13. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 
 - `.claude/commands/manager.md` §1 Claim — one sentence: overlap found after claiming (`/who`, or the item's plan or fix already on another branch) = write `status: abandoned`, `next:` naming the owning branch, push, exit.
 - `.agents/docs/manager-reference.md` — the same under the section on claims, with what `release` then reads.
+- `.agents/harness/selftest/orchestrated.sh` — the spelling case.
 
 ## Assumptions
 
@@ -30,6 +31,7 @@ A manager that finds its item already owned by another branch stands down but le
 
 ## Acceptance
 
+- A new spelling case in `.agents/harness/selftest/orchestrated.sh` pins the added sentence, and fails on the merge base (name it in the PR body).
 - `./joharness.sh ci` — `ci: pass`.
 - `grep -n "abandoned" .claude/commands/manager.md` — a hit in §1.
 - Consumer side: after the next harness sync into a consumer, that consumer's `./joharness.sh ci` prints `ci: pass`.

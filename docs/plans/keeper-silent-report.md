@@ -12,7 +12,7 @@ scope: shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrator
 
 ## Goal
 
-When the keeper stops, nothing swaps the orchestrator, and nothing says so. In chrsctl/gx on 2026-12-03 the orchestrator's wakes carried `pass=350 retire=yes` against `JOHARNESS_ORCHESTRATOR_PASSES=6`, each answered "needed no action", its context at 393k; the keeper session was last updated 2026-11-22. `orchestrated.md` says "Without an up-to-date heartbeat nothing swaps" but no line reports it. The orchestrator reports a dead heartbeat to the human once, when its pass count passes a stated multiple of the bound. Report: #798, F7.
+When the keeper stops, nothing swaps the orchestrator, and nothing says so. In chrsctl/gx on 2026-12-03 the orchestrator's wakes carried `pass=350 retire=yes` against `JOHARNESS_ORCHESTRATOR_PASSES=6`, each answered "needed no action", its context at 393k; the keeper session was last updated 2026-11-22. `orchestrated.md` says "Without an up-to-date heartbeat nothing swaps" but no line reports it. The orchestrator reports a dead heartbeat to the human once, when its pass count passes a stated multiple of the bound. Report: #798, F7. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 
@@ -32,6 +32,7 @@ When the keeper stops, nothing swaps the orchestrator, and nothing says so. In c
 
 ## Acceptance
 
+- A new spelling case in `.agents/harness/selftest/orchestrated.sh` pins the added sentence, and fails on the merge base (name it in the PR body).
 - `./joharness.sh ci` — `ci: pass`.
 - `grep -n "keeper-reported=" .claude/commands/orchestrator.md` — one hit.
 - Consumer side: after the next harness sync into a consumer, that consumer's `./joharness.sh ci` prints `ci: pass`.

@@ -12,7 +12,7 @@ scope: shared:joharness.sh, .agents/harness/selftest/ci-churn.sh, .agents/docs/a
 
 ## Goal
 
-The churn gate counts commits touching one file over `merge-base..HEAD`, so its number only rises. `agent-selection.md` § Review churn tells the session to stop patching, do a research step, then fix once; doing exactly that adds commits, and the gate stays red until `JOHARNESS_CHURN_LIMIT=0`, the override meant for genuine large rework. In chrsctl/gx (web-main-server-deployed, 2026-12-03) `churn browser_half.py rewritten in 12 commits (ceiling 10)`, then 13, and the manager concluded `finish` needs the override. Give the gate an exit the prescribed path reaches. Report: #798, F5.
+The churn gate counts commits touching one file over `merge-base..HEAD`, so its number only rises. `agent-selection.md` § Review churn tells the session to stop patching, do a research step, then fix once; doing exactly that adds commits, and the gate stays red until `JOHARNESS_CHURN_LIMIT=0`, the override meant for genuine large rework. In chrsctl/gx (web-main-server-deployed, 2026-12-03) `churn browser_half.py rewritten in 12 commits (ceiling 10)`, then 13, and the manager concluded `finish` needs the override. Give the gate an exit the prescribed path reaches. Report: #798, F5. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 

@@ -12,7 +12,7 @@ scope: .claude/commands/clerk.md, shared:joharness.sh, .agents/harness/selftest/
 
 ## Goal
 
-Issues whose fix plan merged stay open for days and keep being cited as "red on main". In chrsctl/gx a human closed five by hand on 2026-12-03 (#2039, #2146, #2047, #2023, #2260), 6 to 12 days after their fixes, then had to reopen #2023 because CRM5020 had gone red again on 2026-12-02. The clerk reads only issues newer than its `last read`. Add a sweep: an open issue whose plan has retired is closed by the clerk only when nothing has cited it red since the retiring merge. Report: #798, F12.
+Issues whose fix plan merged stay open for days and keep being cited as "red on main". In chrsctl/gx a human closed five by hand on 2026-12-03 (#2039, #2146, #2047, #2023, #2260), 6 to 12 days after their fixes, then had to reopen #2023 because CRM5020 had gone red again on 2026-12-02. The clerk reads only issues newer than its `last read`. Add a sweep: an open issue whose plan has retired is closed by the clerk only when nothing has cited it red since the retiring merge. Report: #798, F12. Full report: `git show 1162adc8:docs/research/manager-wall-time-off-the-diff.md`.
 
 ## Scope
 
