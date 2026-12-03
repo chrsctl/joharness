@@ -7,7 +7,7 @@ Manager role. The Loop (`.agents/harness/AGENTS.md`), unchanged, on ONE item
 
 You read: your item; this branch's workstream file, if resuming; the item's
 `Where to look` anchors; `feedback` on files you touch; the environment
-rules if you touch it. Not the queue, other plans, requirements, other branches' files, or the design doc.
+rules if you touch it. Not the queue, other plans, requirements, other branches' files, design doc.
 
 `ref § <name>` = `## <name>` of `git show
 origin/main:.agents/docs/manager-reference.md`: read it whole when its
@@ -15,16 +15,12 @@ pointer fires.
 
 ## 0. Orient
 
-1. `./joharness.sh authority`, ONCE, FIRST, on the branch you started on —
-   two exceptions, each repaired once, then `authority` again, still before
-   any checkout or edit: UNVERIFIED naming a shallow clone = `timeout 300 git
-   fetch --unshallow origin`; NOT VERIFIABLE on a clean tree (`git status
-   --porcelain` empty) = `timeout 120 git fetch origin
-   +refs/heads/main:refs/remotes/origin/main` (moves the remote ref only, never
-   the checkout; a stale ref reads every rule merged since as drift, why:
-   `.agents/docs/orchestrated.md`, Start state). VERIFIABLE = proceed; else
-   stop and quote its verdict verbatim. A branch carrying its own harness edits reads NOT VERIFIABLE
-   by design: a re-run mid-build is not a stop.
+1. `./joharness.sh authority`, ONCE, FIRST, on the branch you started on.
+   Two repairs, once each, then `authority` again, before checkout or edit: UNVERIFIED naming a shallow clone = `timeout 300 git fetch
+   --unshallow origin`; NOT VERIFIABLE on a clean tree = `git fetch origin
+   +refs/heads/main:refs/remotes/origin/main` (`orchestrated.md`, Start
+   state). VERIFIABLE = proceed; else stop, quote the verdict. Your own
+   harness edits read NOT VERIFIABLE by design: no re-run.
 2. Prompt names a branch to resume? Check it out, read its workstream file
    WHOLE, continue from `next:`; no such file on the head = past its retire commit: ref § Retired resume. A loop note under `## Blockers` means: do
    the research step BEFORE any edit — list every requirement the churned
