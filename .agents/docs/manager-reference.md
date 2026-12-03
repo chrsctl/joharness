@@ -253,7 +253,9 @@ Why: a count of BEHIND refusals also counts red runs. chrsctl/gx, 2026-11-11
 1. Run `finish` as a background command bounded past
    `JOHARNESS_LOCAL_CHECK_MINUTES` plus `ci` and `verify`, so its exit wakes
    you. No sleep loop, Monitor or wakeup sized to the run's expected length:
-   a wake past the end idles a green while the base moves.
+   a wake past the end idles a green while the base moves. Progress or
+   hang? `finish` prints `progress: tail -f <log>` on stderr as `local-check`
+   starts: a growing log is progress.
 2. Before `finish`, no hand run of a suite the repo's `local-check` runs:
    `finish` runs it again on the same head. A red outside the diff that
    `local-check` already re-ran alone goes to the paired run on
