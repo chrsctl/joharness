@@ -312,12 +312,16 @@ full run.
 
 **Resuming a timed-out run.** The check MAY append `green <unit>` or `red
 <unit>` lines to `JOHARNESS_LOCAL_CHECK_UNITS` (a git-dir file). A timeout
-with no `red` keeps the head and its greens, plus any it was handed; the next
-run on the SAME head gets `JOHARNESS_RESUME_GREENS` (one unit per line; else
-UNSET), MAY skip them, and its green is SCOPED by `finish`: no certificate.
-Another head, a `red`, or a run that ends discards them. Why: gx, two 5400 s
-timeouts, 16-17 suites green, 0 red (WEAK; `git show
-1162adc8:docs/research/manager-wall-time-off-the-diff.md`, F6).
+with no `red` keeps the head, its pinned base, its greens, plus any handed
+as `JOHARNESS_RESUME_GREENS`; the next run on the SAME head gets
+`JOHARNESS_RESUME_GREENS` (one unit per line; else UNSET), MAY skip them, and
+its green is SCOPED by `finish`: no certificate. So does that head merged with
+the base as a CATCH-UP or RETEST would accept (same refusals and bound, from
+the oldest kept base; `joharness.sh:checks_resume_shape`) when no path changed
+on both sides. Else it gets `JOHARNESS_RESUME_RETEST_GREENS` and
+`JOHARNESS_RESUME_RETEST_PATHS`, never the first: skip only units no listed
+path feeds; a timeout keeps only units reported `green`. Anything else
+discards them.
 
 A scoped green certifies nothing. A consumer's `local-check` may run only
 part of its suites (chrsctl/gx #1499: the suites the paths changed on both
@@ -341,16 +345,12 @@ open as a plan:
   base outran finish`, and every block but `defect:` posts `decision needed:`
   and labels `human-review` (manager.md §3, manager-reference.md §
   Question); dispatch counts it blocked, never respawns. The pull request is
-  already green and drafted, and the draft alone stops the merge nobody meant.
-  Twice in chrsctl/gx a human removed the label and answered "catch up and
-  merge" (WEAK: gx's reading; `git show de9ca5eb`). So dispatch
+  already green and drafted, and the draft alone stops the merge nobody meant
+  (gx: `git show de9ca5eb`). So dispatch
   resumes such a claim itself once the base has moved, bounded by
   `JOHARNESS_STARVED_RESUMES` counted from the branch's git history, and
   only an exhausted bound asks the human the choice that is really theirs
   (manager-reference.md § Starved; a `PARKED #<n> RESUME — STARVED` row).
-
-Why a full run never lands there: in gx, `main` held still in 0 of 69
-33-minute windows (WEAK: gx's reading; command and numbers: `git show de9ca5eb`).
 
 The head's copy runs so a pull request repairing a check broken on base can
 pass; a branch can therefore weaken it. A branch changing `local-check`

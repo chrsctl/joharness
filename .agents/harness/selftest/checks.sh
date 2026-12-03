@@ -1639,6 +1639,145 @@ expect "resume: a caller's variable does not leak into the check" "greens=unset 
 git -C "$kcwork" checkout -q main
 rm -f "$ku_cert" "${ku_gitdir}/joharness-finish-green" "$ku_keep" "$ku_rec" "$ku_flag"
 
+# --- RESUME ACROSS: kept greens survive a merge of the base ------------------
+# A base that moves during a timed-out run makes the next finish refuse
+# BEHIND; the merge that follows was another head, so the greens were dropped
+# where the hand-off is needed most (plan-checker r1 on
+# local-check-keeps-greens). HEAD = the kept head merged clean with the base,
+# inside JOHARNESS_CATCHUP_COMMITS from the tip the timed-out run pinned:
+# no shared path = JOHARNESS_RESUME_GREENS; a shared path = the retest pair,
+# under names a same-head check does not read. Anything else drops them.
+kv_main() { # <file> <line>: one commit on origin/main, pushed
+  git -C "$kcwork" checkout -q main
+  git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+  printf '%s\n' "$2" >>"${kcwork}/$1"
+  commit_all "$kcwork" "main: $1"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -q kcv
+}
+kv_sync() { # merge origin/main into kcv, push
+  git -C "$kcwork" fetch -q origin main 2>/dev/null
+  git -C "$kcwork" merge -q --no-edit origin/main >/dev/null 2>&1
+  git -C "$kcwork" push -q origin HEAD 2>/dev/null
+}
+kv_cert() { # <name>: a resumed run wrote no certificate
+  if [ -e "$ku_cert" ]; then fail "$1"; else pass "$1"; fi
+}
+git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+seq 1 10 >"${kcwork}/kv-shared.txt"
+commit_all "$kcwork" "main: a file both sides may touch"
+git -C "$kcwork" push -q origin main 2>/dev/null
+git -C "$kcwork" checkout -qb kcv main
+cat >"${kcwork}/local-check" <<EOF
+m="\$(cat '${ku_flag}')"
+{ printf 'greens=%s\n' "\${JOHARNESS_RESUME_GREENS-unset}"
+  [ -z "\${JOHARNESS_RESUME_GREENS:-}" ] || cat "\$JOHARNESS_RESUME_GREENS"
+  printf 'rgreens=%s\n' "\${JOHARNESS_RESUME_RETEST_GREENS-unset}"
+  [ -z "\${JOHARNESS_RESUME_RETEST_GREENS:-}" ] || cat "\$JOHARNESS_RESUME_RETEST_GREENS"
+  printf 'rpaths=%s\n' "\${JOHARNESS_RESUME_RETEST_PATHS-unset}"
+  [ -z "\${JOHARNESS_RESUME_RETEST_PATHS:-}" ] || cat "\$JOHARNESS_RESUME_RETEST_PATHS"; } >'${ku_rec}'
+case "\$m" in
+  slow) printf 'green suite a\ngreen suite b\n' >>"\$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30 ;;
+  slow2) printf 'green suite c\n' >>"\$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30 ;;
+esac
+exit 0
+EOF
+sed -i '1s/.*/one/' "${kcwork}/kv-shared.txt"
+commit_all "$kcwork" "kcv: own work and a check that records the resume variables"
+git -C "$kcwork" push -qu origin kcv 2>/dev/null
+kv_r="${ku_gitdir}/joharness-resume-retest-greens"
+kv_p="${ku_gitdir}/joharness-resume-retest-paths"
+
+# A. CATCH-UP shape: the base moved on a path the branch never touched.
+ku_run slow >/dev/null
+kv_main kv-a.txt a
+kv_sync
+out="$(ku_run pass)"
+expect "resume across: a clean merge of the base hands the kept greens" \
+  "greens=${ku_gitdir}/joharness-resume-greens suite a suite b rgreens=unset rpaths=unset " "$(ku_handed)"
+expect "resume across: and names the merge it carried them across" \
+  "carried across a clean merge of origin/main: CATCH-UP shape, 1 first-parent commit(s)" "$out"
+expect "resume across: a carried green is SCOPED by the harness" \
+  "local-check: pass, SCOPED (resumed: handed 2 green unit(s))" "$out"
+kv_cert "resume across: a carried green writes no certificate"
+
+# B. RETEST shape: the base changed a path the branch changed too, merged
+# clean. The check gets the retest pair, never JOHARNESS_RESUME_GREENS, and
+# a timeout keeps only what it reported green again.
+ku_run slow >/dev/null
+kv_main kv-shared.txt eleven
+kv_sync
+out="$(ku_run slow2)"
+expect "resume across: a shared path hands the retest pair, not JOHARNESS_RESUME_GREENS" \
+  "greens=unset rgreens=${kv_r} suite a suite b rpaths=${kv_p} kv-shared.txt " "$(ku_handed)"
+expect "resume across: and names the paths the merge could have changed" \
+  "JOHARNESS_RESUME_RETEST_PATHS=${kv_p} (1 path(s)" "$out"
+expect "resume across: a retest-shape timeout keeps only what the check reported" \
+  "RESUME: kept 1 green unit(s)" "$out"
+out="$(ku_run pass)"
+expect "resume across: so the same head after it is handed that unit alone" \
+  "greens=${ku_gitdir}/joharness-resume-greens suite c rgreens=unset" "$(ku_handed)"
+kv_cert "resume across: a retest-shape run writes no certificate"
+
+# C. Over the bound: dropped, said, and the full run is not SCOPED.
+ku_run slow >/dev/null
+kv_main kv-b.txt b
+kv_main kv-c.txt c
+kv_sync
+out="$(JOHARNESS_CATCHUP_COMMITS=1 ku_run pass)"
+expect "resume across: over the bound hands nothing" \
+  "greens=unset rgreens=unset rpaths=unset " "$(ku_handed)"
+expect "resume across: and says why the kept units dropped" \
+  "kept unit(s) from" "$out"
+expect "resume across: the reason is the bound" \
+  "over JOHARNESS_CATCHUP_COMMITS=1" "$out"
+refute "resume across: and the run over the bound is not SCOPED" "SCOPED" "$out"
+
+# D. An own commit after the merge: another head, dropped, said.
+ku_run slow >/dev/null
+kv_main kv-d.txt d
+kv_sync
+printf 'own\n' >"${kcwork}/kv-own.txt"
+commit_all "$kcwork" "kcv: own commit after the merge"
+git -C "$kcwork" push -q origin kcv 2>/dev/null
+out="$(ku_run pass)"
+expect "resume across: an own commit after the merge hands nothing" \
+  "greens=unset rgreens=unset rpaths=unset " "$(ku_handed)"
+expect "resume across: and names the stray path" \
+  "HEAD changed kv-own.txt, which neither side nor the merge did" "$out"
+
+# E. A chain: a run handed greens across one merge times out again; the
+# bound still counts from the base the oldest carried green stands on.
+ku_run slow >/dev/null
+kv_main kv-e.txt e
+kv_sync
+ku_run slow >/dev/null
+kv_main kv-f.txt f
+kv_sync
+out="$(JOHARNESS_CATCHUP_COMMITS=1 ku_run pass)"
+expect "resume across: a chain counts the bound from the oldest kept base" \
+  "over JOHARNESS_CATCHUP_COMMITS=1" "$out"
+expect "resume across: so the second merge of a chain over the bound hands nothing" \
+  "greens=unset rgreens=unset rpaths=unset " "$(ku_handed)"
+
+# F. A chain, then an own commit on a path the branch changed, the base
+# unmoved: no merge since the last run, so nothing crosses (verifier r19).
+ku_run slow >/dev/null
+kv_main kv-g.txt g
+kv_sync
+ku_run slow >/dev/null
+sed -i '2s/.*/two/' "${kcwork}/kv-shared.txt"
+commit_all "$kcwork" "kcv: own commit, base unmoved"
+git -C "$kcwork" push -q origin kcv 2>/dev/null
+out="$(ku_run pass)"
+expect "resume across: after a chain, an own commit with the base unmoved hands nothing" \
+  "greens=unset rgreens=unset rpaths=unset " "$(ku_handed)"
+expect "resume across: and says the base has not moved since the last run" \
+  "origin/main has not moved since" "$out"
+
+git -C "$kcwork" checkout -q main
+rm -f "$ku_cert" "${ku_gitdir}/joharness-finish-green" "$ku_keep" "$ku_rec" "$ku_flag"
+
 # --- every run_check names a function check_call dispatches -----------------
 # A function with no arm in check_call dies at run time with the
 # registration message; this reds before that run.

@@ -1095,6 +1095,66 @@ expect "and its row is free" "  docs/plans/fix41.md (agent: sonnet)"$'\n' "$out"
 expect "every other row stays held" \
   "docs/plans/dh-free2.md (agent: sonnet)  HOLD — red base: #41 (2 parked), its fix not retired" "$out"
 refute "and no DEFECT-BOUND while the fix is free" "DEFECT-BOUND" "$out"
+# The fix's own manager parked on another defect #43: #43's fix is the
+# red base's fix too, transitively (chrsctl/gx, 2026-12-02: #2354's fix
+# parked on #2361, and #2361's fix sat held behind it until a human lifted it).
+dfplan fix43 43; dfplan fix44 44; dfplan dh-other 45
+dfpush 1 "fix43, fix44, dh-other"
+dfpark dh-fixer41 fix41 'defect: #43: the fix needs this first' 1
+out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
+# The row itself, never a needle ending in a newline: grep -F reads that as
+# a second, empty pattern, which every output matches.
+dhrow() { printf '%s\n' "$2" | grep "^  docs/plans/$1\.md (agent: "; }
+expect "a plan naming the issue the fix is parked on is listed" \
+  "  docs/plans/fix43.md (agent: sonnet)" "$(dhrow fix43 "$out")"
+refute "and fix43 spawns under the hold" "HOLD" "$(dhrow fix43 "$out")"
+expect "a plan naming neither stays held" \
+  "docs/plans/dh-free2.md (agent: sonnet)  HOLD — red base: #41 (2 parked), its fix not retired" "$out"
+expect "a plan naming an unrelated issue stays held" \
+  "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+expect "a plan naming an issue no fix waits on stays held" \
+  "docs/plans/fix44.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+# Two levels: #43's fix parked on #44 — the closure, not one step.
+dfpark dh-fixer43 fix43 'defect: #44: and this before that' 1
+out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
+expect "the closure is transitive: #44's fix is listed" \
+  "  docs/plans/fix44.md (agent: sonnet)" "$(dhrow fix44 "$out")"
+refute "and fix44 spawns under the hold" "HOLD" "$(dhrow fix44 "$out")"
+expect "and the unrelated plan stays held" \
+  "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+# A cycle: #44's fix parked back on #43. The set only grows, so the
+# closure stops; bounded, so a loop that never stops is a red, not a hang.
+dfpark dh-fixer44 fix44 'defect: #43: round and round' 1
+out="$(dfx timeout 120 env JOHARNESS_MAX_MANAGERS=8)"
+expect "a cycle of parked fixes still ends in a verdict" "verdict   : " "$out"
+expect "and the unrelated plan stays held" \
+  "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+# A park by a manager whose plan is no fix adds nothing, even when its own
+# branch edits that plan to name the red base: the plan is read on the base.
+dfplan dh-np none; dfplan fix46 46
+dfpush 1 "dh-np, fix46"
+dfpark dh-np-park dh-np 'defect: #46: unrelated' 2
+git -C "$dfwork" checkout -q dh-np-park
+sed -i 's/^issue: none$/issue: 41/' "${dfwork}/docs/plans/dh-np.md"
+dfcommit 1 "dh-np names #41 on its branch only"
+git -C "$dfwork" push -q origin dh-np-park
+git -C "$dfwork" checkout -q main
+out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
+expect "a non-fix manager's park is in view" "PARKED #46" "$out"
+expect "and a plan naming its issue stays held" \
+  "docs/plans/fix46.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+git -C "$dfwork" push -q origin --delete dh-np-park
+git -C "$dfwork" branch -qD dh-np-park
+git -C "$dfwork" update-ref -d refs/remotes/origin/dh-np-park
+git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md
+dfpush 1 "drop dh-np, fix46"
+for b in dh-fixer41 dh-fixer43 dh-fixer44; do
+  git -C "$dfwork" push -q origin --delete "$b"
+  git -C "$dfwork" branch -qD "$b"
+  git -C "$dfwork" update-ref -d "refs/remotes/origin/$b"
+done
+git -C "$dfwork" rm -q docs/plans/fix43.md docs/plans/fix44.md docs/plans/dh-other.md
+dfpush 1 "drop fix43, fix44, dh-other"
 # The fix retires on the base's first parent: RESUME, and the hold lifts.
 git -C "$dfwork" rm -q docs/plans/fix41.md
 dfpush 0 "retire fix41"
