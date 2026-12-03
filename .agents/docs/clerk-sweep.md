@@ -6,7 +6,7 @@ plan retired is never read again and stays open. The sweep closes it.
 `./joharness.sh clerk sweep` (git only) lists candidates, one row each:
 `#<N>`, the retiring merge, its date, the plan stem. A plan retires by
 deleting its file on the base branch; the deleted blob carries `issue:`. An
-issue a live plan still names is no row; a `?` row is unreadable.
+issue a live plan still names is no row; an issue several plans retired gets its newest retiring merge; a `?` row is unreadable.
 
 For each row still OPEN (`issue_read`), skip `human-review`, the label
 `human`, a scout issue and a `defect:` whose body opens `blocking:`:
@@ -21,4 +21,4 @@ For each row still OPEN (`issue_read`), skip `human-review`, the label
   in <merge> (<date>); nothing cites it red since`.
 - Unreadable: leave it, name it in the report.
 
-A closed issue is not swept again; a sweep verdict counts against no batch.
+The listing does not filter closed issues (`issue_read` does); a closed issue is skipped; a sweep verdict counts against no batch.

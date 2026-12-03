@@ -107,7 +107,7 @@ line after `clerk: <VERDICT>` is `answered: option <N>` or `answered:
 maintainer comment`; once that comment is posted, remove `human-review`
 (`issue_write` `update`, labels = the existing minus it).
 
-THE SWEEP, after §3: `./joharness.sh clerk sweep` lists issues of retired
+THE SWEEP, after the verdicts: `./joharness.sh clerk sweep` lists issues of retired
 plans; rules: `.agents/docs/clerk-sweep.md`.
 
 ## 3. Verify, then decide

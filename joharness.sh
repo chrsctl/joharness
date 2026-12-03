@@ -4968,7 +4968,7 @@ clerk_sweep() {
   base_id="$(git -C "$ROOT" rev-parse --verify -q \
     "refs/remotes/origin/${base_branch}^{commit}" </dev/null 2>/dev/null)"
   [ -n "$base_id" ] || { printf '?\n'; return 0; }
-  live=" $(clerk_issue_nums docs/plans base | tr '\n' ' ')"
+  live=" $(clerk_issue_nums docs/plans all | tr '\n' ' ')"
   case "$live" in *'?'*) printf '?\n'; return 0 ;; esac
   while IFS=$'\t' read -r c f; do
     [ -n "$c" ] || continue
@@ -4980,6 +4980,9 @@ clerk_sweep() {
     case "$v" in ok\ *) ;; *) continue ;; esac
     m="$(git -C "$ROOT" log --merges --first-parent --ancestry-path --reverse \
       --format=%H "${c}..${base_id}" </dev/null 2>/dev/null | head -1)"
+    # A direct commit on the base branch is no merge: the next merge on the
+    # path would be an unrelated one, so the merge must hold the deletion.
+    if [ -n "$m" ] && ! git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^2" 2>/dev/null; then m=""; fi
     [ -n "$m" ] || m="$c"
     d="$(git -C "$ROOT" log -1 --format=%cs "$m" </dev/null 2>/dev/null)"
     for n in ${v#ok }; do
@@ -4995,7 +4998,8 @@ cmd_clerk() {
   local hours batch due rows state why b w st n_inflight=0 n_ended
   if [ "${1:-}" = sweep ]; then
     [ "$#" -eq 1 ] || die "usage: $0 clerk [sweep]"
-    clerk_sweep
+    # One row an issue: the NEWEST retiring merge is the red-citation cut-off.
+    clerk_sweep | sort -t$'\t' -k1,1 -k3,3r | awk -F'\t' '!seen[$1]++'
     return 0
   fi
   [ "$#" -eq 0 ] || die "usage: $0 clerk [sweep]"

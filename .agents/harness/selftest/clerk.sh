@@ -571,3 +571,28 @@ refute "an issue a live plan still names is no candidate" "#902" "$out"
 refute "issue: none yields no row" "sweep-none" "$out"
 out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep extra 2>&1 )"
 expect "sweep takes no argument" "usage:" "$out"
+# Verifier r1-r4: a follow-up plan on an unmerged branch, a direct-commit
+# deletion, two plans for one issue, and the merge/date columns.
+clerk_plan sweep-two 904
+clerk_plan sweep-two2 904
+clerk_commit "two plans" '2026-02-03T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" rm -q docs/plans/sweep-two.md
+clerk_commit "retire first (direct commit)" '2026-02-04T00:00:00Z'
+git -C "$clerk_work" rm -q docs/plans/sweep-two2.md
+clerk_commit "retire second (direct commit)" '2026-02-05T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 )"
+expect "an issue two plans retired is one row" "1" "$(printf '%s\n' "$out" | grep -c '^#904')"
+expect "and carries the newest retire's date" $'#904\t' "$out"
+expect "and that date" "2026-02-05" "$(printf '%s\n' "$out" | grep '^#904')"
+expect "a direct-commit deletion names its own commit's date, not a later merge's" \
+  "2026-02-02" "$(printf '%s\n' "$out" | grep '^#901')"
+clerk_plan sweep-follow 901
+git -C "$clerk_work" add -A
+git -C "$clerk_work" checkout -q -b clerk-9-follow
+clerk_commit "follow-up plan names #901" '2026-02-06T00:00:00Z'
+git -C "$clerk_work" push -q origin clerk-9-follow
+git -C "$clerk_work" checkout -q main
+out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 )"
+refute "an issue a plan on an unmerged branch names is no candidate" $'#901\t' "$out"
