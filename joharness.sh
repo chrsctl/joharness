@@ -2431,8 +2431,9 @@ review_prior() {
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   [ -n "$base" ] || return 0
   # Only files in this diff are ever printed, so an empty diff has nothing
-  # to look up: skip the walk over every merged edge, which took tens of
-  # minutes in a shallow cloud checkout (gx, 2026-12-03).
+  # to look up: skip the walk over every merged edge. In chrsctl/gx,
+  # `timeout 120 ./joharness.sh review` with no commits past origin/main hit
+  # the timeout before this (2026-12-03).
   [ -n "$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null)" ] || return 0
   fb_collect || return 0
   hot="$(fb_hotspots)"
@@ -2571,18 +2572,24 @@ fb_keyable() {
 
 # Commits that ADD a finding bullet to a workstream file, paired with the other
 # paths that same commit touched.
+# The file listing this checkout's shallow roots, or nothing when it has none.
+# git diffs a shallow root against the empty tree: every file reads as added,
+# and every finding id in every workstream file it carries reads as new. A
+# walk that reads commit diffs skips those commits: their real change is
+# unknown here, so they count nothing — blind, never everything. Measured in
+# chrsctl/gx (shallow, 39 roots; `git show --name-only` on one lists 3903 of
+# 4142 files): `timeout 300 ./joharness.sh feedback` hit the timeout before
+# this, and finished in 21 s after (2026-12-03).
+shallow_roots_file() {
+  [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ] ||
+    return 0
+  (cd "$ROOT" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null &&
+    printf '%s/shallow' "$(pwd)")
+}
+
 fb_fix_map() {
-  local base="$1" tip="$2" shallow=""
-  # A shallow root diffs against the empty tree: every file in the repository
-  # reads as added, and every finding id in every workstream file it carries
-  # pairs with all of them. In gx (4142 files) that was ~3900 pairs per id and
-  # a `review` that ran for tens of minutes (2026-12-03). A shallow root's
-  # real change is unknown here, so it maps nothing: blind, never everything.
-  if [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
-    shallow="$(cd "$ROOT" 2>/dev/null &&
-      cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null &&
-      pwd)/shallow" || shallow=""
-  fi
+  local base="$1" tip="$2" shallow
+  shallow="$(shallow_roots_file)"
   git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@ %H' \
     --raw --unified=0 -p "${base}..${tip}" 2>/dev/null |
     awk -v sf="$shallow" '
@@ -3056,14 +3063,18 @@ upstream_edge() {
 
 # Finding ids whose fix commit carried MORE THAN ONE finding.
 upstream_multi_ids() {
-  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@' \
+  local shallow
+  shallow="$(shallow_roots_file)"
+  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@ %H' \
     --unified=0 -p "${1}..${2}" 2>/dev/null |
-    awk '
+    awk -v sf="$shallow" '
+      BEGIN { if (sf != "") while ((getline l < sf) > 0) root[l] = 1 }
       function flush(   i, n) {
         n = 0; for (i in id) n++
         if (n > 1) for (i in id) print i
       }
-      $0 == "@@joharness-commit@@" { flush(); split("", id); next }
+      $1 == "@@joharness-commit@@" { flush(); split("", id); skip = ($2 in root); next }
+      skip { next }
       /^\+\+\+ / { hand = ($0 ~ /^\+\+\+ b\/docs\/handover\//); next }
       hand && match($0, /^\+- r[0-9]+:/) { id[substr($0, 4, RLENGTH - 4)] = 1 }
       END { flush() }' |
@@ -7570,9 +7581,11 @@ checks_gate() {
   elif [ "$rc" -ne 0 ]; then
     # A red above already makes this head unmergeable, and a red run writes
     # no certificate: the suites would spend their whole budget on a result
-    # nothing can use (71 min in gx, 2026-12-02). Fix the red, run again.
-    printf '\n  %s: NOT run — ci or verify is red above, so no green here could\n' "$CHECKS_LOCAL_FILE"
-    printf '  certify this head. Fix that, then run finish again.\n'
+    # nothing can use. A chrsctl/gx finish printed `ci: FAILED`, then
+    # `local-check: pass` after `elapsed 4279s`, then `finish: FAIL`
+    # (2026-12-02). Fix the red, run again.
+    printf '\n  %s: NOT run — ci or verify did not pass above, so no green here\n' "$CHECKS_LOCAL_FILE"
+    printf '  could certify this head. Fix that, then run finish again.\n'
   else
     checks_local_check "$base" || rc=1
   fi

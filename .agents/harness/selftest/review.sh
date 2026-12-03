@@ -1189,7 +1189,8 @@ git -C "$rwork" checkout -q main
 rv_sw="${TMP}/rvshallow"
 git init -q "$rv_sw"
 mkdir -p "${rv_sw}/docs/handover"
-printf -- '- r1: old finding. (fixed)\n' >"${rv_sw}/docs/handover/live.md"
+printf -- '- r1: old finding. (fixed)\n- r3: another old finding. (fixed)\n' \
+  >"${rv_sw}/docs/handover/live.md"
 printf 'a\n' >"${rv_sw}/other.sh"
 commit_all "$rv_sw" "A"
 rv_a="$(git -C "$rv_sw" rev-parse HEAD)"
@@ -1204,8 +1205,24 @@ printf '%s\n' "$rv_b" >"${rv_sw}/.git/shallow"
 # Else the refutes below pass on a fixture git does not read as shallow.
 expect "the fixture is a shallow repository" "true" \
   "$(git -C "$rv_sw" rev-parse --is-shallow-repository)"
-out="$(rv_fn fb_fix_map -- 'ROOT="$1"; fb_fix_map "$2" "$3"' "$rv_sw" "$rv_a" "$rv_c")"
+out="$(rv_fn shallow_roots_file fb_fix_map -- 'ROOT="$1"; fb_fix_map "$2" "$3"' "$rv_sw" "$rv_a" "$rv_c")"
 expect "a real commit past a shallow root still maps" "r2	hot.sh" "$out"
 refute "a shallow root maps no id onto the whole tree" "r1	other.sh" "$out"
 refute "nor onto the files it touched" "r1	hot.sh" "$out"
+# upstream's multi-finding walk reads the same diffs: the root's tree carries
+# live.md's r1 and r3, which read as one commit fixing two findings.
+out="$(rv_fn shallow_roots_file upstream_multi_ids -- 'ROOT="$1"; upstream_multi_ids "$2" "$3"' "$rv_sw" "$rv_a" "$rv_c")"
+refute "a shallow root is no multi-finding fix commit" "r1" "$out"
 rm -f "${rv_sw}/.git/shallow"
+
+# --- review: an empty diff walks no merged edge ---------------------------------
+# Only files in the diff are printed, so with none there is nothing to look
+# up. In chrsctl/gx `timeout 120 ./joharness.sh review` on a branch with no
+# commits past origin/main hit the timeout, inside that walk (2026-12-03).
+git -C "$rv_sw" update-ref refs/remotes/origin/main HEAD
+out="$(rv_fn review_prior -- 'ROOT="$1"; fb_collect() { echo WALKED; return 1; }; review_prior' "$rv_sw")"
+refute "an empty diff walks no merged edge" "WALKED" "$out"
+printf 'e\n' >>"${rv_sw}/hot.sh"
+commit_all "$rv_sw" "E"
+out="$(rv_fn review_prior -- 'ROOT="$1"; fb_collect() { echo WALKED; return 1; }; review_prior' "$rv_sw")"
+expect "a diff still walks them" "WALKED" "$out"

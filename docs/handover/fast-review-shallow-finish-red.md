@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6fNVWZ8VUaMKy92Jr
 agent: opus
 updated: 2026-12-03
-next: Selftest green + fails without the fix, then verifier at haiku, ci, finish, PR
+next: Selftest both ways, ci, finish, then retire this file and open the PR
 ---
 
 ## Goal
@@ -44,6 +44,12 @@ failed. The `finding verdicts` hint prints a form `fb_marker` rejects.
   is a design change, not a fast-lane one.
 
 ## Review
+
+- r1: `upstream_multi_ids` still read a shallow root as adding every finding in its tree, so `upstream` reported false multi-finding ids (verifier) (fixed: both walks use `shallow_roots_file`; review.sh case)
+- r2: the skip message said "ci or verify is red", but a shellcheck-SKIPPED ci also reaches it (verifier) (fixed: "did not pass above")
+- r3: no test pinned review_prior's early return on an empty diff (verifier) (fixed: review.sh stubs fb_collect; an empty diff walks nothing, a diff still does)
+- r4: gx numbers in comments carried no command (verifier) (fixed: comments name the command, the repo and the date)
+- r5: edge review by the author, one pass over the diff (no change)
 
 ## Blockers
 

@@ -241,7 +241,7 @@ else
 fi
 # A red ci already decides the merge, and a red run certifies nothing: the
 # suites spent 71 min on such a head in gx (2026-12-02).
-expect "a red ci says local-check was not run" "NOT run — ci or verify is red above" "$out"
+expect "a red ci says local-check was not run" "NOT run — ci or verify did not pass above" "$out"
 if [ -e "${TMP}/kc-local-ran" ]; then
   fail "a red ci runs no local-check"
 else
