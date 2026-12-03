@@ -21,7 +21,7 @@ Settle docs/research/clerk-withdrawn-plan-noop-order.md and graduate the answer.
 
 ## Review
 
-- r1: clean pass, one-paragraph docs edit (no change)
+- r1: clerk.md over its byte bound by 181; addition shortened (fixed)
 
 ## Blockers
 
