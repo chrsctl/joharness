@@ -113,7 +113,9 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   one reason that is not a human's (ref § Defect.). Never on your plan's own
   `issue:`: dispatch reads that `INVALID BLOCK?` (ref § Defect.). None
   applies = the work is yours, do it. Block form and `human-review` labelling: Loop, Decide
-  alone (`next:` = `<reason>: <question>`). Waiting on a human PR =
+  alone (`next:` = `<reason>: <question>`). `finish` red only on a local-check timeout with no red suite
+  is `core path:` — a `human/<stem>` pull request raising `JOHARNESS_LOCAL_CHECK_MINUTES` in `joharness.conf`,
+  body quoting the elapsed seconds and the last suite reached; ref § Human remainder. Waiting on a human PR =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
   digits; any text may follow it): respawned once #<N> merges.
   Not a `defect:` block: post the `decision needed:` question and label:
