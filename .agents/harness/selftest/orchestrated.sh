@@ -299,10 +299,12 @@ expect "orchestrator.md names the control session exception to a peer message" \
   'a confirmed control session'"'"'s is ref § Relay.' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in '## Foreign managers' \
-  '<owner/repo>` of THIS repo (glossary, role title; a MATCH) = it is FOREIGN, claimed or not.' \
-  'Its stem is on this dispatch'"'"'s in-flight list: dispatch counts its slot and §2 judges it like any claimed manager.' \
+  'Walk it by SESSION, never by stem' \
+  '<owner/repo>` of THIS repo (glossary, role title; a MATCH); that `get_session` errors' \
+  'not in your ledger, not FOREIGN (§ Foreign managers; it is never ledgered)' \
+  'Never ledgered (step 3'"'"'s and § Duplicate'"'"'s rebuilds skip it' \
   'this turn spawns nothing on its stem and one manager fewer than `slots`' \
-  'Counted, never ledgered: a ledgered `@new` meets § Unclaimed spawn rows' \
+  'Two or more such rows share a stem, whatever their parents (yours, FOREIGN, none)' \
   'two managers on <stem>: <session> and <session>' \
   'never as the human'"'"'s own words' \
   '(v) `get_session` on it shows `session_context.sources` naming this repository' \

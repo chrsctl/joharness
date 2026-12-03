@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4u8fvmHwM9yccr1ai
 agent: opus
 updated: 2026-12-03
-next: rerun ci and selftest, verifier round 3, then finish
+next: rerun ci and selftest, verifier round 4 on the session-keyed walk, then finish
 ---
 
 ## Goal
@@ -26,6 +26,7 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - FOREIGN = parent names no orchestrator-titled session, so a predecessor's spawns after a SWAP are not foreign (the Start rebuild already adopts those).
 - Rules go to the reference; orchestrator.md carries pointers only (57 bytes of budget left; bound not raised).
 - The count runs after dispatch, never before: dispatch already counts a claimed manager; an unclaimed one costs the turn one spawn and its stem, and is never ledgered (§ Unclaimed spawn rows would archive it). Deviates from the base plan's "adopt into the ledger": a ledger entry is what archived it.
+- Review churn after round 3 (r22, r30, r37 each re-cut adoption): research step done. Requirements: see every live manager not spawned by you, at start too; never archive one; count an unclaimed one once; name two on one item. Conflicting pair: a stem-keyed ledger filter vs session-keyed sight, and step 3's ledgering vs never-archive. Resolved once: walk by session, FOREIGN never ledgered anywhere.
 - Built by the manager directly, no worker: the selftest pins sentences the doc edits write, so every file is sequential on one text.
 
 ## Rejected
@@ -66,8 +67,15 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - r32: (verifier) round 2: an order forwarded by a retired orchestrator fails check (iii) silently (fixed: reported, human told to message the live one)
 - r33: (verifier) round 2: out-of-band arm drops `foreign=` keys (fixed: carried into the new wake)
 - r34: (verifier) round 2: any of the human's sessions in any repo passes (fixed: check (v), `session_context.sources` names this repository)
-- r35: (verifier) round 2: plan's acceptance runs `verify`, which never runs the selftest (fixed: `.agents/harness/selftest.sh`; measured 18 failures on the merge base)
+- r35: (verifier) round 2: plan's acceptance runs `verify`, which never runs the selftest (fixed: `.agents/harness/selftest.sh` runs the cases)
 - r36: (verifier) round 2: FOREIGN is "no orchestrator of this repo", not "not this orchestrator" (no change: a second live orchestrator is § Duplicate's matter)
+- r37: (verifier) round 3: Start step 3 still ledgers a foreign manager present at start, so it is archived and never reported (fixed: step 3 and § Duplicate skip FOREIGN)
+- r38: (verifier) round 3: the stem-keyed "not in your ledger" filter hides a second manager on a ledgered stem (fixed: the walk is by session; two rows on one stem are reported whatever their parents)
+- r39: (verifier) round 3: a hand-made parentless manager beside ours goes unreported (fixed: same, the two-managers line needs no FOREIGN parent)
+- r40: (verifier) round 3: check (i) unverified; a fresh-session Routine's session may pass (iv) (wontfix: platform facts outside this checkout; fails closed on (i); named in the PR body)
+- r41: (verifier) round 3: r35's written count stale (fixed: count dropped from r35; the PR body carries the measured one)
+- r42: (verifier) round 3: incident history in reference rule text (fixed: removed from the reference; orchestrated.md is the why doc and keeps it)
+- r43: (verifier) round 3: the only FOREIGN in orchestrator.md is a pointer label (no change: the plan puts the rule in the reference)
 
 ## Blockers
 

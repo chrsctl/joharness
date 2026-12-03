@@ -126,7 +126,8 @@ queue cannot see").
    act: `set_session_title` yours to `👯 orchestrator (duplicate):
    <owner/repo>` (RUN END, §4). Else
    `set_session_title` yours to `🎼 orchestrator: <owner/repo>`. From the same result rebuild `@new`:
-   each `🔨 manager: <stem>` not `ARCHIVED` or `COMPLETED`, not in your ledger, whose item file
+   each `🔨 manager: <stem>` not `ARCHIVED` or `COMPLETED`, not in your ledger, not
+   FOREIGN (§ Foreign managers; it is never ledgered), whose item file
    still exists on `origin/main` (`git cat-file -e origin/main:<path>`) →
    ledger `<stem>@new respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
    from its title`.
@@ -226,32 +227,36 @@ A human control session (`.agents/docs/orchestrated.md`, A human control
 session) may spawn managers itself; you see them, never stop them. Every
 turn that runs `dispatch` (each pass, and an out-of-band order, § Relay,
 Control session), right after it: one `list_sessions` read, `mine` true (on
-pass 1 the same read serves "## 0. Start" step 3; that pass adds no second
-rebuild). Each `🔨 manager: <stem>` on it not `ARCHIVED` or `COMPLETED`,
-not in your ledger, whose item file still exists on `origin/main` (`git
-cat-file -e origin/main:<path>`):
+pass 1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never
+by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
+item file still exists on `origin/main` (`git cat-file -e
+origin/main:<path>`).
 
-- Its stem is on this dispatch's in-flight list: dispatch counts its slot
-  and §2 judges it like any claimed manager.
-- Else it is unclaimed: this turn spawns nothing on its stem and one
-  manager fewer than `slots` (dispatch never saw it). Counted, never
-  ledgered: a ledgered `@new` meets § Unclaimed spawn rows, which archive
-  a session they did not spawn. Every turn counts it again until it claims.
-
-Its parent is never a health signal: never nudge, kill or archive it on
-that ground. Its row shows `parent_session_id` and `get_session` on that
+FOREIGN = its row shows `parent_session_id` and `get_session` on that
 parent finds it not found, or titled other than `🎼 orchestrator:
 <owner/repo>`, `💤 orchestrator (retired): <owner/repo>` or `👯 orchestrator
-(duplicate): <owner/repo>` of THIS repo (glossary, role title; a MATCH) = it
-is FOREIGN, claimed or not. No ledger `foreign=<stem>` yet = report
-`foreign manager <stem>: parent <parent id> <parent title>`,
-`PushNotification` it once, ledger it; the ledger key
-`foreign=<stem>[,<stem>]` is run-scoped. Its stem also held by a manager
-you spawned (in your ledger, or another `🔨 manager: <stem>` on the read):
-the line and the push read `two managers on <stem>: <session> and
-<session>`; never stop either, the human picks (chrsctl/gx, 2026-12: two
-managers held #2354 at once). That `get_session` errors = report `foreign
-parent unread: <stem>`. A row with no `parent_session_id`: not reported. No
+(duplicate): <owner/repo>` of THIS repo (glossary, role title; a MATCH);
+that `get_session` errors = report `foreign parent unread: <stem>` and
+treat it as FOREIGN. A row with no `parent_session_id` is not FOREIGN: step
+3's rebuild and the ledger handle it as today.
+
+Each FOREIGN session, claimed or not:
+
+- Never ledgered (step 3's and § Duplicate's rebuilds skip it: a ledgered
+  `@new` meets § Unclaimed spawn rows, which archive a session you did not
+  spawn). Its parent is never a health signal: never nudge, kill or
+  archive it on that ground.
+- Its stem on this dispatch's in-flight list, or in your ledger: its slot
+  is counted already. Else: this turn spawns nothing on its stem and one
+  manager fewer than `slots` (dispatch never saw it); every turn counts it
+  again until it claims.
+- No ledger `foreign=<stem>` yet = report `foreign manager <stem>: parent
+  <parent id> <parent title>`, `PushNotification` it once, ledger it; the
+  ledger key `foreign=<stem>[,<stem>]` is run-scoped.
+
+Two or more such rows share a stem, whatever their parents (yours, FOREIGN,
+none): its `foreign=<stem>` report and push read `two managers on <stem>:
+<session> and <session>` instead; never stop either, the human picks. No
 `list_sessions`: skip this section, say so once.
 
 ## Held by human
