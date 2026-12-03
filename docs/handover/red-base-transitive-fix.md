@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4b9C7pCMgK9hxe7iz
 agent: opus
 updated: 2026-12-03
-next: Read st-red2/st-fix3 selftest logs (red needs the two spawn refutes FAIL), verifier, finish
+next: Check topic run (drv) green, mutant 9fd6a2d red on fix46, then full selftest, ci, verify, finish
 ---
 
 ## Goal
@@ -37,6 +37,13 @@ waits on it.
 - r8: (plan-checker) no two-hop or cycle case (fixed: both added to dispatch-park.sh)
 - r10: new spawn asserts passed on the merge base's joharness.sh: a needle ending in $'\n' is two grep -F patterns, the empty one matching all (fixed: assert on the row line, refute HOLD there)
 - r11: the same vacuous form guards two pre-existing rows, fix41 and fix6162, in dispatch-park.sh (wontfix: not this item; PR body)
+- r12: (verifier) spawn prompt carried focus text and a diff command beyond tier/branch/sha/stem (no change: noted; the verifier judged without it)
+- r13: (verifier) tree moved during review (f565b839) (no change: noted; that commit is r10's fix, reviewed by its red run)
+- r14: (verifier) spawn asserts vacuous, pass on the base (fixed: r10, f565b839; base run 2 failed)
+- r15: (verifier) no case tells the closure from "every parked issue is a fix" (fixed: dh-np, a non-fix park on #46, keeps fix46 held)
+- r16: (verifier) branch-read arm never exercised (fixed: carry41, a branch-only fix parked on #47, spawns fix47)
+- r17: (verifier) base-else-branch coded as base-or-branch: a branch edit of a base plan widens the closure (fixed: branch read only when the base lacks the plan; dh-np case)
+- r18: (verifier) cycle case can hang rather than fail (fixed: dispatch run under timeout 120)
 - r9: (plan-checker) ci/verify Acceptance names no failure form (no change: `ci: pass` / `0 failed` are the harness's standard counted lines)
 
 ## Blockers
