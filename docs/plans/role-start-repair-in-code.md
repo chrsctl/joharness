@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: joharness.sh, .agents/harness/selftest, .claude/commands/clerk.md, .claude/commands/orchestrator.md
+scope: joharness.sh, .agents/harness/selftest/authority.sh, .agents/harness/selftest/role.sh, .claude/commands/clerk.md, .claude/commands/orchestrator.md
 ---
 
 ## Goal

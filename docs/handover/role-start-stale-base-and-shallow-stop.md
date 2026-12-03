@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6fPEnT5XfBUGgTb49
 agent: sonnet
 updated: 2026-12-03
-next: Verify F1/F3 against code, graduate into manager.md §0.1, file follow-up plan for code, delete research file, PR
+next: ci red on one selftest case (finding which, bcr7wptal output); then verify, verifier, retire commit, PR, finish
 ---
 
 ## Goal
