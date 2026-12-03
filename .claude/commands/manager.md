@@ -7,7 +7,7 @@ Manager role. The Loop (`.agents/harness/AGENTS.md`), unchanged, on ONE item
 
 You read: your item; this branch's workstream file, if resuming; the item's
 `Where to look` anchors; `feedback` on files you touch; the environment
-rules if you touch it. Not the queue, other plans, requirements, branches' files, or the design doc.
+rules if you touch it. Not the queue, other plans, requirements, other branches' files, or the design doc.
 
 `ref § <name>` = `## <name>` of `git show
 origin/main:.agents/docs/manager-reference.md`: read it whole when its
