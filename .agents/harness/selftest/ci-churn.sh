@@ -159,6 +159,42 @@ out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
 expect "a record naming a new pair restarts the count" \
   "quiet (max 1 commits per file)" "$out"
 
+# A record for a file that is not the top one still prints: the reviewer reads
+# every pair, not only the hottest file's.
+for i in 1 2 3; do
+  printf 'cold %s\n' "$i" >>"${cwork}/cold.txt"
+  git -C "$cwork" add -- cold.txt && git -C "$cwork" commit -qm "cold $i"
+done
+out="$(ci_churn)"
+expect "every record prints, not only the top file's" \
+  "for hot file.txt (Churn-research trailer)" "$out"
+
+# The path is the one ci prints: unquoted non-ASCII, and a path holding ": ".
+churn_path() { # <path> <record message>: six commits, the last with the record
+  local i
+  for i in 1 2 3 4 5 6; do
+    printf 'n %s\n' "$i" >>"${cwork}/$1"
+    git -C "$cwork" add -- "$1"
+    if [ "$i" = 6 ]; then git -C "$cwork" commit -qm "$2"
+    else git -C "$cwork" commit -qm "edit $i"; fi
+  done; }
+git -C "$cwork" checkout -qb accents main
+churn_path "café.py" "$(printf 'fix\n\nChurn-research: café.py: x vs y')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a non-ASCII path is recorded as written" \
+  "for café.py (Churn-research trailer)" "$out"
+refute "and its count restarted" "rewritten in 6 commits" "$out"
+if ( : >"${cwork}/a: b.txt" ) 2>/dev/null; then
+  git -C "$cwork" checkout -qb colons main
+  churn_path "a: b.txt" "$(printf 'fix\n\nChurn-research: a: b.txt: x vs y')"
+  out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+  expect "a path holding ': ' is recorded whole" \
+    "for a: b.txt (Churn-research trailer)" "$out"
+  refute "and its count restarted" "rewritten in 6 commits" "$out"
+else
+  skip "a path holding ': ' is recorded whole" "the filesystem refuses ':' in a name"
+fi
+
 git -C "$cwork" checkout -qb calm main
 printf 'one\n' >"${cwork}/calm.txt"
 commit_all "$cwork" "single change"

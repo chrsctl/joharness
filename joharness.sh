@@ -636,10 +636,14 @@ ci_churn() {
     printf '  quiet\n'
     return 0
   fi
-  churn_n="${churn%%	*}" churn_f="${churn#*	}" churn_r="${churn_f##*	}"
-  churn_f="${churn_f%	*}"
-  [ -z "$churn_r" ] ||
-    printf '  counted from research record %s (Churn-research trailer)\n' "${churn_r:0:12}"
+  # Every record, not only the top file's: a reviewer reads each pair.
+  while IFS=$'\t' read -r churn_r churn_n churn_f; do
+    [ "$churn_r" = record ] || continue
+    printf '  counted from research record %s for %s (Churn-research trailer)\n' \
+      "${churn_n:0:12}" "$churn_f"
+  done <<<"$churn"
+  churn="${churn%%$'\n'*}"
+  churn_n="${churn%%	*}" churn_f="${churn#*	}"
   if [ "$ceiling" -gt 0 ] && [ "$churn_n" -ge "$ceiling" ]; then
     printf '  %s rewritten in %s commits on this branch (ceiling %s)\n' \
       "$churn_f" "$churn_n" "$ceiling"
@@ -823,7 +827,8 @@ base_ref() {
 }
 
 # Most-touched file on a branch since it left the base branch, as
-# "count<TAB>path" (with [record]=1: "count<TAB>path<TAB>record sha or empty").
+# "count<TAB>path"; with [record]=1, then one "record<TAB>sha<TAB>path" line
+# per research record that restarted a count, oldest first.
 # [<merge base> <tip sha>]: already read by the caller, so not asked again.
 #
 # The research step review churn prescribes adds commits, so a count over the
@@ -840,20 +845,25 @@ churn_top() {
   fi
   [ -n "$tip" ] || tip="$(git -C "$ROOT" rev-parse "$rev" 2>/dev/null)"
   [ "$base" != "$tip" ] || return 1
-  git -C "$ROOT" log --no-merges --no-renames --reverse --name-only \
+  git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames --reverse --name-only \
     --format='%x01%H%n%(trailers:key=Churn-research,valueonly,unfold)%x02' \
     "${base}..${rev}" 2>/dev/null |
     awk -v rec="$rec" '
       function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
-      function record(v,   i, f, pair, j, a, b, key) {
-        i = index(v, ": "); if (!i) return
-        f = trim(substr(v, 1, i - 1)); pair = substr(v, i + 2)
-        j = index(pair, " vs "); if (!j || f == "") return
-        a = trim(substr(pair, 1, j - 1)); b = trim(substr(pair, j + 4))
+      function record(v,   i, f, j, k, head, a, b, key) {
+        # The path ends at the LAST ": " before the first " vs ", so a path
+        # may hold ": " and a requirement may not.
+        j = index(v, " vs "); if (!j) return
+        head = substr(v, 1, j - 1); i = 0
+        for (k = 1; k < length(head); k++) if (substr(head, k, 2) == ": ") i = k
+        if (!i) return
+        f = trim(substr(head, 1, i - 1))
+        a = trim(substr(head, i + 2)); b = trim(substr(v, j + 4))
+        if (f == "") return
         if (a == "" || b == "" || a == b) return
         key = (a < b) ? a SUBSEP b : b SUBSEP a
         if ((f, key) in used) return
-        used[f, key] = 1; c[f] = 0; from[f] = sha
+        used[f, key] = 1; c[f] = 0; nrec++; rsha[nrec] = sha; rf[nrec] = f
       }
       /^\001/ { sha = substr($0, 2); inrec = 1; next }
       inrec && /\002$/ { v = substr($0, 1, length($0) - 1)
@@ -866,8 +876,8 @@ churn_top() {
         for (f in c) { n = c[f]
           if (n > max || (n == max && f > best)) { max = n; best = f } }
         if (!max) exit
-        if (rec) printf "%d\t%s\t%s\n", max, best, from[best]
-        else printf "%d\t%s\n", max, best }'
+        printf "%d\t%s\n", max, best
+        if (rec) for (k = 1; k <= nrec; k++) printf "record\t%s\t%s\n", rsha[k], rf[k] }'
 }
 
 # --- Selftest scope
