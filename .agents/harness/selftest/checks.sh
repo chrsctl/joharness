@@ -927,6 +927,10 @@ ko_main docs-o2.txt
 out="$(JOHARNESS_CATCHUP_COMMITS=0 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: a green head the base outran past the bound is OUTRUN" "$ko_outrun" "$out"
 expect "outrun: and the line says it counts" "(counts as finish behind" "$out"
+# And which refusal it is, not "past the bound or no certificate" (gx,
+# 2026-12-02: read as the bound when local-check itself had changed).
+expect "outrun: the line names catch-up switched off" \
+  "catch-up is off (JOHARNESS_CATCHUP_COMMITS=0)" "$out"
 expect "outrun: the refusal still runs nothing" "ci and verify NOT run" "$out"
 # Inside the bound the same refusal is IN REACH: the next lap is a catch-up
 # or retest, so a STARVED count skips it (chrsctl/gx #1696 blocked on an
@@ -947,6 +951,8 @@ out="$(JOHARNESS_CATCHUP_COMMITS=0 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: base merged in since the green is OUTRUN" "$ko_outrun" "$out"
 out="$(JOHARNESS_CATCHUP_COMMITS=1 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: two first-parent commits past a bound of 1 is OUTRUN" "$ko_outrun" "$out"
+expect "outrun: and names the count over the bound" \
+  "2 first-parent commit(s), over JOHARNESS_CATCHUP_COMMITS=1" "$out"
 refute "outrun: and never IN REACH" "$ko_reach" "$out"
 out="$(JOHARNESS_CATCHUP_COMMITS=2 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: two first-parent commits inside a bound of 2 is IN REACH" "$ko_reach" "$out"

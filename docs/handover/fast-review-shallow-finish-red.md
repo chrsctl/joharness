@@ -27,8 +27,21 @@ failed. The `finding verdicts` hint prints a form `fb_marker` rejects.
   prints files in the diff.
 - `checks_gate` skips local-check on any red before it, the shellcheck-SKIPPED
   red included: none of those can certify.
+- OUTRUN names the one refusal `checks_catch_up` found (probe mode already
+  computed it and dropped it), including "no certificate: only a full green
+  finish writes one, never a local-check run alone": gx's orchestrator ordered
+  local-check "warm-ups" that could never certify (report #798, F9).
+- Every new case sits in `review.sh` or `checks.sh`: the fast lane allows 3
+  paths besides this file, and `review.sh` already pinned the old hint.
+  `rv_fn` is review.sh's own copy of feedback.sh's `pe_fn`: topics may not
+  share a function name, and review runs before feedback.
 
 ## Rejected
+
+- Killing the suites when an outer `timeout` stops finish (report F4):
+  `checks_bounded` already kills its group on INT/TERM, but only inside
+  run_check's subshell, which a signal to finish's pid misses. Forwarding it
+  is a design change, not a fast-lane one.
 
 ## Review
 
