@@ -118,6 +118,36 @@ Ordered by measured cost.
   - Session go-worker-served, 01:41:49Z: the same during plan-check round 1, which the plan-checker recorded as its finding 1.
   - `subagents.md` says the tree holds still while a verifier lives. The handover guard's text names no exception.
 
+### Unblocks a human did by hand
+
+The source is the two human control sessions in gx ("Open work and PRs review", 12-02 08:13Z to 12-03 05:33Z, and "go-flip plan check against go-reasoning-calibration"), read in full by a subagent. Only the mechanical unblocks are kept here. Sign-off on a visual change, the go-flip hold itself, and how much to spend on speed-ups are the human's to decide and are left out.
+
+- **F11. The red-base hold blocks the fix of the fix.**
+  - Wait: 1.4 h, ended by a human override.
+  - Dispatch's `dfix` loop (`joharness.sh` ~10548) lets a plan spawn under `HOLD — red base: #N` only when `plan_names_issue` matches #N.
+  - In gx, the #2354 fix's manager parked on #2361. #2361's fix plan (`go-workflows-offered-serial`) names #2361, not #2354, so it was held behind the very fix that waited on it.
+  - At 16:02Z the human ordered a spawn "overriding that hold". Both fixes merged together as #2364 at 17:40Z.
+  - `orchestrated.md` only says STUCK tells the human.
+  - Proposal: dispatch counts as a fix any plan naming an issue on which a red-base fix's own manager is `PARKED` (the transitive closure).
+
+- **F12. Issues fixed on main stay open for 6 to 12 days.**
+  - The human closed five by hand: #2039, #2146, #2047, #2023 and #2260. Managers kept citing them as "red on main".
+  - #2023 had to be reopened two minutes later, because CRM5020 went red again on 12-02.
+  - The clerk's verdict pass reads only issues newer than its `last read`.
+  - Proposal: the clerk sweeps issues whose plan has retired, and closes one only when no session has cited it red since the merge.
+
+- **F13. A manager that finds its item owned by another plan leaves its claim behind.**
+  - Wait: 3.3 h until a human ran `release --human claude/deliver-oracle-clock`.
+  - A plain `release` refused because the claim was neither stale nor done.
+  - Proposal, in `manager.md`: write `status: abandoned` before exit when another branch owns the item.
+
+- **F14. A plan check waiting on a `deferred:` hold sits on the human list.**
+  - Wait: ≥2.6 h. The orchestrator listed "go-flip needs a plan check" as a human item from at least 03:12Z.
+  - The human then spawned the check, and routed its findings: plan defects to a manager, unowned routes to a clerk.
+  - Proposal: when a `deferred:` hold states a re-verify condition, the orchestrator spawns the plan-check manager itself.
+
+- **Not a harness gap.** The web-main manager sat ~4 h at `LOOP?` (churn 12) while the orchestrator repeated "not respawning: human-blocked". `orchestrator.md` §2 already puts the `LOOP?` row above HELD BY HUMAN, so this was the orchestrator misapplying the table. It is noted beside F7, because a long-lived orchestrator at 393k context is the likely cause.
+
 Dropped from this node: 4 observations that are agents' own mistakes or unrelated to canonical.
 - Lost logs, and a `go` row run without a blob store.
 - Opening PRs with `gh api` rather than the GitHub MCP server. That is the environment.
@@ -153,6 +183,9 @@ The reporter checked from a context that read no transcript.
 - **F8** WEAK: session records.
 - **F9** WEAK: session records. The catch-up's speed matches its design.
 - **F10** WEAK: session records.
+- **F11** GROUNDED: the `dfix`/`plan_names_issue` gate read in `joharness.sh`. The gx timeline is WEAK.
+- **F12** to **F14** WEAK: session records.
+- The `LOOP?` row order is GROUNDED: `orchestrator.md` §2 table read.
 
 ## Graduates to
 
