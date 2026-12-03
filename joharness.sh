@@ -6995,39 +6995,99 @@ checks_pushed_ref() {
 # consumer's alone (.agents/docs/consumer-repos.md, Local checks).
 CHECKS_LOCAL_FILE=local-check
 
+# checks_tree <pid>: pid and every live descendant, one per line. A group
+# kill misses a descendant that made its own group: a `timeout(1)` inside the
+# check does (setpgid), and a gx `timeout -k 30 2760 scripts/crm-all.sh`
+# outlived its finish that way (2026-12-02). Read before the first signal: a
+# dead parent hands its children to init and the tree loses them. No ps
+# answer = the pid alone, and the group kill still runs.
+checks_tree() {
+  { ps -A -o pid= -o ppid= 2>/dev/null || :; } | awk -v r="$1" '
+    { pp[$1] = $2 }
+    END {
+      t[r] = 1; print r
+      do {
+        n = 0
+        for (k in pp) if (!(k in t) && (pp[k] in t)) { t[k] = 1; print k; n++ }
+      } while (n)
+    }'
+}
+
+# checks_alive <pid>: running, not a zombie. kill -0 says yes for a zombie,
+# and a parent that never reaps its killed finish leaves one. No ps answer =
+# kill -0's answer.
+checks_alive() {
+  kill -0 "$1" 2>/dev/null || return 1
+  case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1 ;; esac
+}
+
+# checks_kill_tree <sig> <leader> [pids...]: the leader's group, and the pids
+# a checks_tree read named.
+checks_kill_tree() {
+  local sig="$1" pid="$2"
+  shift 2
+  kill "-${sig}" -- "-${pid}" 2>/dev/null
+  [ "$#" -eq 0 ] || kill "-${sig}" "$@" 2>/dev/null
+  return 0
+}
+
 # checks_bounded <secs> <log> <cmd...>: runs cmd from ROOT, output to log, in
 # its own process group so a bound kills what it started too: TERM, then KILL
-# for whatever outlives TERM by 5 s. Returns cmd's status, or 124 when the
-# bound fired. One path everywhere: no timeout(1), which macOS lacks.
+# for whatever outlives TERM by 5 s — the group and every descendant
+# (checks_tree). Returns cmd's status, or 124 when the bound fired. One path
+# everywhere: no timeout(1), which macOS lacks.
 checks_bounded() {
-  local secs="$1" log="$2" mark pid="" w="" rc
+  local secs="$1" log="$2" mark pid="" w="" rc top="$$"
   shift 2
   mark="$(mktemp)" && rm -f "$mark" || return 1
   # Its own group hides the check from the terminal's Ctrl-C: an abort of
   # finish takes the group and the watcher down with it. Set before the
   # start, so no Ctrl-C lands between them. It lives in run_check's
-  # subshell, so a signal to finish's pid alone does not reach it.
-  trap '[ -z "$pid" ] || kill -KILL -- "-${pid}" 2>/dev/null; [ -z "$w" ] || kill -TERM "$w" 2>/dev/null; rm -f "$mark" "$log"; exit 130' INT TERM HUP
+  # subshell, so a signal to finish's pid alone does not reach it — the
+  # watcher's parent poll below does.
+  # shellcheck disable=SC2046 # word splitting of the pid list is the point
+  trap '[ -z "$pid" ] || checks_kill_tree KILL "$pid" $(checks_tree "$pid"); [ -z "$w" ] || kill -TERM "$w" 2>/dev/null; rm -f "$mark" "$log"; exit 130' INT TERM HUP
   set -m
-  (cd "$ROOT" && exec "$@") >"$log" 2>&1 </dev/null &
+  # 8>&-: fd 8 is finish's own stderr (cmd_finish); a daemon the check
+  # leaves behind must not hold a caller's `finish 2>&1 | tee` open.
+  (cd "$ROOT" && exec "$@") >"$log" 2>&1 </dev/null 8>&- &
   pid=$!
   set +m
   # The watcher's own output is /dev/null: an orphan holding run_check's
-  # capture pipe would hold finish open for the whole bound.
+  # capture pipe would hold finish open for the whole bound. It wakes each
+  # second: past the bound, or finish's own pid gone ($$ is the script's
+  # pid in every subshell), it takes the check down. A trap in finish's
+  # shell cannot: bash runs it only once the $(…) it waits on returns, and
+  # an outer `timeout --foreground`, a tool's kill of one pid, or KILL
+  # signal that pid alone (gx, 2026-12-02).
   (
     # jobs -p, not $s: a TERM between `sleep &` and `s=$!` would orphan it.
     trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM
-    sleep "$secs" & s=$!
-    wait "$s"
-    : >"$mark"
-    kill -TERM -- "-${pid}" 2>/dev/null
-    for _ in 1 2 3 4 5; do
-      kill -0 -- "-${pid}" 2>/dev/null || exit 0
+    t0=$SECONDS
+    while [ $((SECONDS - t0)) -lt "$secs" ] && checks_alive "$top"; do
       sleep 1 & s=$!
       wait "$s"
     done
-    kill -KILL -- "-${pid}" 2>/dev/null
-  ) >/dev/null 2>&1 &
+    # Past here the watcher is killing: the mark keeps the check's shell
+    # from stopping it mid-kill. finish gone, nobody reads the 124.
+    : >"$mark"
+    # Pids read once, before TERM: the 5 s that follow are too short for
+    # one to come back as somebody else's.
+    t="$(checks_tree "$pid")"
+    # shellcheck disable=SC2086 # word splitting of the pid list is the point
+    checks_kill_tree TERM "$pid" $t
+    # finish gone: the check's shell dies on its next write to the dead
+    # capture, before its own rm, so the log is this watcher's to remove.
+    checks_alive "$top" || rm -f "$log"
+    for _ in 1 2 3 4 5; do
+      # shellcheck disable=SC2086
+      kill -0 -- "-${pid}" 2>/dev/null || kill -0 $t 2>/dev/null || exit 0
+      sleep 1 & s=$!
+      wait "$s"
+    done
+    # shellcheck disable=SC2086
+    checks_kill_tree KILL "$pid" $t
+  ) >/dev/null 2>&1 8>&- &
   w=$!
   wait "$pid"; rc=$?
   # The bound fired: the leader dying on TERM says nothing about its group,
@@ -7041,6 +7101,11 @@ checks_bounded() {
   fi
   return "$rc"
 }
+
+# 1 once cmd_finish has opened fd 8 on its own stderr: the one line
+# checks_local_check prints there reaches the caller while run_check still
+# captures everything else.
+CHECKS_NOTE_FD=0
 
 # Set by checks_local_check: 1 when the last run was green and SCOPED (the
 # check touched the marker), so checks_gate writes no certificate.
@@ -7095,6 +7160,13 @@ checks_local_check() {
       "$rf" "$(printf '%s\n' "$CHECKS_RETEST_SET" | wc -l | tr -d ' ')" "${CHECKS_RETEST_FROM:0:9}"
   else
     rf=""
+  fi
+  # Said as the run starts, past run_check's capture (fd 8, cmd_finish): finish
+  # prints nothing else until it ends, and a gx manager read 30 silent
+  # minutes as a hang (2026-12-02). The log's growth tells progress from one.
+  if [ "$CHECKS_NOTE_FD" = 1 ]; then
+    printf 'finish: %s running (bound %s min) — progress: tail -f %s\n' \
+      "$f" "$mins" "$log" >&8
   fi
   t0=$SECONDS
   if [ -n "$rf" ]; then
@@ -7753,6 +7825,7 @@ cmd_finish() {
     return 0
   fi
 
+  exec 8>&2 && CHECKS_NOTE_FD=1
   run_check "workstream files" finish_adds "$ref"
   run_check map finish_map "$ref"
   [ "$CHECK_VERBOSE" != 1 ] || fin_promote "$ref"
