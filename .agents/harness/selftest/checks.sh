@@ -226,15 +226,26 @@ git -C "$kcwork" checkout -qb kcbroken main
 mkdir -p "${kcwork}/.agents/scripts"
 printf '#!/usr/bin/env bash\nif [ 1 = 1 ; then\n' >"${kcwork}/.agents/scripts/broken.sh"
 # A passing check, so the red below is ci's and not a missing local-check's.
-printf 'exit 0\n' >"${kcwork}/local-check"
+# It leaves a mark, so the case below can tell whether it ran.
+printf '#!/usr/bin/env bash\n: >"%s"\nexit 0\n' "${TMP}/kc-local-ran" >"${kcwork}/local-check"
+chmod +x "${kcwork}/local-check"
 commit_all "$kcwork" "a script that does not parse"
 git -C "$kcwork" push -qu origin kcbroken 2>/dev/null
+rm -f "${TMP}/kc-local-ran"
 out="$(JOHARNESS_CHECKS=local kc_finish)"
 expect "a red ci is a red finish" "ci: FAILED — not mergeable" "$out"
 if JOHARNESS_CHECKS=local kc_rc; then
   fail "a red ci is a red merge"
 else
   pass "a red ci is a red merge"
+fi
+# A red ci already decides the merge, and a red run certifies nothing: the
+# suites spent 71 min on such a head in gx (2026-12-02).
+expect "a red ci says local-check was not run" "NOT run — ci or verify did not pass above" "$out"
+if [ -e "${TMP}/kc-local-ran" ]; then
+  fail "a red ci runs no local-check"
+else
+  pass "a red ci runs no local-check"
 fi
 
 # `ci` returns 0 with shellcheck SKIPPED when the tool is absent and
@@ -916,6 +927,10 @@ ko_main docs-o2.txt
 out="$(JOHARNESS_CATCHUP_COMMITS=0 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: a green head the base outran past the bound is OUTRUN" "$ko_outrun" "$out"
 expect "outrun: and the line says it counts" "(counts as finish behind" "$out"
+# And which refusal it is, not "past the bound or no certificate" (gx,
+# 2026-12-02: read as the bound when local-check itself had changed).
+expect "outrun: the line names catch-up switched off" \
+  "catch-up is off (JOHARNESS_CATCHUP_COMMITS=0)" "$out"
 expect "outrun: the refusal still runs nothing" "ci and verify NOT run" "$out"
 # Inside the bound the same refusal is IN REACH: the next lap is a catch-up
 # or retest, so a STARVED count skips it (chrsctl/gx #1696 blocked on an
@@ -936,6 +951,8 @@ out="$(JOHARNESS_CATCHUP_COMMITS=0 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: base merged in since the green is OUTRUN" "$ko_outrun" "$out"
 out="$(JOHARNESS_CATCHUP_COMMITS=1 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: two first-parent commits past a bound of 1 is OUTRUN" "$ko_outrun" "$out"
+expect "outrun: and names the count over the bound" \
+  "2 first-parent commit(s), over JOHARNESS_CATCHUP_COMMITS=1" "$out"
 refute "outrun: and never IN REACH" "$ko_reach" "$out"
 out="$(JOHARNESS_CATCHUP_COMMITS=2 JOHARNESS_CHECKS=local kc_finish)"
 expect "outrun: two first-parent commits inside a bound of 2 is IN REACH" "$ko_reach" "$out"

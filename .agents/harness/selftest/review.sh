@@ -817,7 +817,33 @@ refute "nor the prescribed clean-pass line" "r5: clean pass" "$out"
 
 # Red mid-build, with the exact fix printed, so the error surfaces before
 # the retire commit rather than after it.
-expect "it prints an example verdict" "- r2: <finding> — wontfix: <why>" "$out"
+expect "it prints an example verdict" "- r2: <finding> (wontfix: <why>)" "$out"
+# Each example is a form fb_marker reads as its own verdict. It printed
+# `— wontfix: <why>`, which fb_marker reads as unmarked, and gx managers spent
+# four ci runs a session finding the spelling (2026-12-02).
+rv_fn() { # <fn>... -- <command>: <command> with those functions of joharness.sh
+  local fns=() f
+  while [ "$1" != "--" ]; do fns+=("$1"); shift; done; shift
+  for f in "${fns[@]}"; do
+    sed -n "/^${f}() {/,/^}/p" "${ROOT}/joharness.sh"
+  done >"${TMP}/rv_fns.sh"
+  f="$1"; shift
+  # $1.. inside <command> are the arguments after it.
+  # shellcheck disable=SC1091
+  ( . "${TMP}/rv_fns.sh"; eval "$f" ) 2>&1
+}
+for rv_want in fixed wontfix no-change; do
+  case "$rv_want" in
+    fixed) rv_pat='- r1: <finding>' ;;
+    wontfix) rv_pat='- r2: <finding>' ;;
+    no-change) rv_pat='- r3: <finding>' ;;
+  esac
+  rv_line="$(printf '%s\n' "$out" | grep -F -- "$rv_pat" | head -n 1)"
+  rv_line="${rv_line#*- }"
+  # shellcheck disable=SC2016  # rv_fn expands it, not this shell
+  expect "the example ${rv_want} line reads as ${rv_want}" "$rv_want" \
+    "$(rv_fn fb_marker -- 'fb_marker "$1"' "$rv_line")"
+done
 if jr ci >/dev/null 2>&1; then
   fail "and ci is RED while the branch is still building"
 else
@@ -1154,3 +1180,54 @@ refute "a TEMPLATE draws no requirement stage either" \
   "== requirement authorship" "$out"
 
 git -C "$rwork" checkout -q main
+
+# --- a shallow root maps nothing ------------------------------------------------
+# A cloud checkout is shallow, and git diffs a shallow root against the empty
+# tree: every file reads as added, and every id in every workstream file that
+# tree carries pairs with all of them. In gx that was ~3900 pairs per id, and
+# `feedback` still running at 300 s; skipping the root, 21 s (2026-12-03).
+# A hand-written .git/shallow makes B the root of A..C.
+rv_sw="${TMP}/rvshallow"
+git init -q "$rv_sw"
+mkdir -p "${rv_sw}/docs/handover"
+printf -- '- r1: old finding. (fixed)\n- r3: another old finding. (fixed)\n' \
+  >"${rv_sw}/docs/handover/live.md"
+printf 'a\n' >"${rv_sw}/other.sh"
+commit_all "$rv_sw" "A"
+rv_a="$(git -C "$rv_sw" rev-parse HEAD)"
+printf 'b\n' >"${rv_sw}/hot.sh"
+commit_all "$rv_sw" "B"
+rv_b="$(git -C "$rv_sw" rev-parse HEAD)"
+printf 'c\n' >>"${rv_sw}/hot.sh"
+printf -- '- r2: new finding. (fixed)\n' >"${rv_sw}/docs/handover/edge.md"
+commit_all "$rv_sw" "C"
+rv_c="$(git -C "$rv_sw" rev-parse HEAD)"
+printf '%s\n' "$rv_b" >"${rv_sw}/.git/shallow"
+# Else the refutes below pass on a fixture git does not read as shallow.
+expect "the fixture is a shallow repository" "true" \
+  "$(git -C "$rv_sw" rev-parse --is-shallow-repository)"
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
+out="$(rv_fn shallow_roots_file fb_fix_map -- 'ROOT="$1"; fb_fix_map "$2" "$3"' "$rv_sw" "$rv_a" "$rv_c")"
+expect "a real commit past a shallow root still maps" "r2	hot.sh" "$out"
+refute "a shallow root maps no id onto the whole tree" "r1	other.sh" "$out"
+refute "nor onto the files it touched" "r1	hot.sh" "$out"
+# upstream's multi-finding walk reads the same diffs: the root's tree carries
+# live.md's r1 and r3, which read as one commit fixing two findings.
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
+out="$(rv_fn shallow_roots_file upstream_multi_ids -- 'ROOT="$1"; upstream_multi_ids "$2" "$3"' "$rv_sw" "$rv_a" "$rv_c")"
+refute "a shallow root is no multi-finding fix commit" "r1" "$out"
+rm -f "${rv_sw}/.git/shallow"
+
+# --- review: an empty diff walks no merged edge ---------------------------------
+# Only files in the diff are printed, so with none there is nothing to look
+# up. In chrsctl/gx `timeout 120 ./joharness.sh review` on a branch with no
+# commits past origin/main hit the timeout, inside that walk (2026-12-03).
+git -C "$rv_sw" update-ref refs/remotes/origin/main HEAD
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
+out="$(rv_fn review_prior -- 'ROOT="$1"; fb_collect() { echo WALKED; return 1; }; review_prior' "$rv_sw")"
+refute "an empty diff walks no merged edge" "WALKED" "$out"
+printf 'e\n' >>"${rv_sw}/hot.sh"
+commit_all "$rv_sw" "E"
+# shellcheck disable=SC2016  # rv_fn expands it, not this shell
+out="$(rv_fn review_prior -- 'ROOT="$1"; fb_collect() { echo WALKED; return 1; }; review_prior' "$rv_sw")"
+expect "a diff still walks them" "WALKED" "$out"

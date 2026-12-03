@@ -2030,8 +2030,8 @@ lint_finding_markers() {
   fi
   printf '\n  %d finding(s) with no verdict. End each with one of (joharness.sh:fb_marker):\n' "$unmarked"
   printf '    - r1: <finding> (fixed in <file or commit>)\n'
-  printf '    - r2: <finding> — wontfix: <why>\n'
-  printf '    - r3: <finding> — no change: <why>\n'
+  printf '    - r2: <finding> (wontfix: <why>)\n'
+  printf '    - r3: <finding> (no change: <why>)\n'
   return 1
 }
 
@@ -2430,6 +2430,11 @@ review_prior() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base hot f count shown=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   [ -n "$base" ] || return 0
+  # Only files in this diff are ever printed, so an empty diff has nothing
+  # to look up: skip the walk over every merged edge. In chrsctl/gx,
+  # `timeout 120 ./joharness.sh review` with no commits past origin/main hit
+  # the timeout before this (2026-12-03).
+  [ -n "$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null)" ] || return 0
   fb_collect || return 0
   hot="$(fb_hotspots)"
   [ -n "$hot" ] || return 0
@@ -2567,19 +2572,38 @@ fb_keyable() {
 
 # Commits that ADD a finding bullet to a workstream file, paired with the other
 # paths that same commit touched.
+# The file listing this checkout's shallow roots, or nothing when it has none.
+# git diffs a shallow root against the empty tree: every file reads as added,
+# and every finding id in every workstream file it carries reads as new. A
+# walk that reads commit diffs skips those commits: their real change is
+# unknown here, so they count nothing — blind, never everything. Measured in
+# chrsctl/gx (shallow, 39 roots; `git show --name-only` on one lists 3903 of
+# 4142 files): `timeout 300 ./joharness.sh feedback` hit the timeout before
+# this, and finished in 21 s after (2026-12-03).
+shallow_roots_file() {
+  [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ] ||
+    return 0
+  (cd "$ROOT" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null &&
+    printf '%s/shallow' "$(pwd)")
+}
+
 fb_fix_map() {
-  local base="$1" tip="$2"
-  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@' \
+  local base="$1" tip="$2" shallow
+  shallow="$(shallow_roots_file)"
+  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@ %H' \
     --raw --unified=0 -p "${base}..${tip}" 2>/dev/null |
-    awk '
+    awk -v sf="$shallow" '
+      BEGIN { if (sf != "") while ((getline l < sf) > 0) root[l] = 1 }
       function flush(   i, j) {
         for (i in id) for (j in path) print i "\t" j
       }
-      $0 == "@@joharness-commit@@" {
+      $1 == "@@joharness-commit@@" {
         # split("", a) and not `delete a`: the awk that ships with older
         # macOS cannot delete a whole array, and this file runs there.
-        flush(); split("", id); split("", path); hand = 0; next
+        flush(); split("", id); split("", path); hand = 0
+        skip = ($2 in root); next
       }
+      skip { next }
       # ":<modes> <blobs> <status>\t<path>[\t<path>]" — both paths of a
       # rename, as the older diff-tree walk also counted them.
       /^:/ {
@@ -3039,14 +3063,18 @@ upstream_edge() {
 
 # Finding ids whose fix commit carried MORE THAN ONE finding.
 upstream_multi_ids() {
-  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@' \
+  local shallow
+  shallow="$(shallow_roots_file)"
+  git -C "$ROOT" log --no-merges --format=tformat:'@@joharness-commit@@ %H' \
     --unified=0 -p "${1}..${2}" 2>/dev/null |
-    awk '
+    awk -v sf="$shallow" '
+      BEGIN { if (sf != "") while ((getline l < sf) > 0) root[l] = 1 }
       function flush(   i, n) {
         n = 0; for (i in id) n++
         if (n > 1) for (i in id) print i
       }
-      $0 == "@@joharness-commit@@" { flush(); split("", id); next }
+      $1 == "@@joharness-commit@@" { flush(); split("", id); skip = ($2 in root); next }
+      skip { next }
       /^\+\+\+ / { hand = ($0 ~ /^\+\+\+ b\/docs\/handover\//); next }
       hand && match($0, /^\+- r[0-9]+:/) { id[substr($0, 4, RLENGTH - 4)] = 1 }
       END { flush() }' |
@@ -7083,8 +7111,10 @@ checks_green_file() {
 # local-check on every move loop full runs uncounted (verifier r1). Reads only.
 CHECKS_REACH_STEPS=""
 CHECKS_REACH_FROM=""
+CHECKS_REACH_WHY=""
 checks_in_reach() {
   local rs="$CHECKS_RETEST_SET" rf="$CHECKS_RETEST_FROM" rc=1
+  CHECKS_REACH_WHY="catch-up is off (JOHARNESS_CATCHUP_COMMITS=0)"
   [ "$(num_knob JOHARNESS_CATCHUP_COMMITS)" -gt 0 ] || return 1
   checks_catch_up "$1" probe && rc=0
   CHECKS_RETEST_SET="$rs"
@@ -7117,8 +7147,10 @@ checks_outrun() {
     else
       printf '  OUTRUN       a green run at %s was outrun by %s: merge it in, finish again\n' \
         "${gh:0:9}" "$ref"
-      printf '               (counts as finish behind: the next merge is past\n'
-      printf '               JOHARNESS_CATCHUP_COMMITS or has no certificate, so the full run)\n'
+      # Which refusal, not "past the bound or no certificate": a manager read
+      # that as the bound when local-check itself had changed (gx, 2026-12-02).
+      printf '               (counts as finish behind: no catch-up from here, so the full run:\n'
+      printf '               %s)\n' "${CHECKS_REACH_WHY:-reason not recorded}"
     fi
   else
     printf '  NOT OUTRUN   no green run covers this head (last run red, unfinished, never\n'
@@ -7256,13 +7288,17 @@ checks_catch_up() {
   CHECKS_RETEST_FROM=""
   CHECKS_REACH_STEPS=""
   CHECKS_REACH_FROM=""
+  CHECKS_REACH_WHY="no certificate: only a full green finish writes one, never a local-check run alone"
   cf="$(checks_cert_file)" && [ -r "$cf" ] || return 1
   ch="$(sed -n 's/^head=//p' "$cf" | head -n 1)"
   cb="$(sed -n 's/^base=//p' "$cf" | head -n 1)"
+  CHECKS_REACH_WHY="the certificate is unreadable"
   [[ "$ch" =~ ^[0-9a-f]{40}$ && "$cb" =~ ^[0-9a-f]{40}$ ]] || return 1
   [ -n "$probe" ] || [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" != "$ch" ] || return 1
   # Another line of work's certificate: not this head's business, no line.
+  CHECKS_REACH_WHY="the certificate is not in this head's history"
   git -C "$ROOT" merge-base --is-ancestor "$ch" HEAD 2>/dev/null || return 1
+  CHECKS_REACH_WHY=""
   max="$(num_knob JOHARNESS_CATCHUP_COMMITS)"
   m="$(git -C "$ROOT" rev-list --count --first-parent --merges "${cb}..${ref}" 2>/dev/null)" || m="?"
   if ! git -C "$ROOT" merge-base --is-ancestor "$cb" "$ref" 2>/dev/null; then
@@ -7321,7 +7357,7 @@ checks_catch_up() {
     fi
   fi
   if [ -n "$probe" ]; then
-    [ -z "$reason" ] || return 1
+    [ -z "$reason" ] || { CHECKS_REACH_WHY="$reason"; return 1; }
     CHECKS_REACH_STEPS="$f"
     CHECKS_REACH_FROM="${ch:0:9}"
     return 0
@@ -7542,6 +7578,14 @@ checks_gate() {
   CHECKS_SCOPED=0
   if [ "$catchup" = 1 ]; then
     printf '\n  %s: carried by CATCH-UP above, NOT run on this head\n' "$CHECKS_LOCAL_FILE"
+  elif [ "$rc" -ne 0 ]; then
+    # A red above already makes this head unmergeable, and a red run writes
+    # no certificate: the suites would spend their whole budget on a result
+    # nothing can use. A chrsctl/gx finish printed `ci: FAILED`, then
+    # `local-check: pass` after `elapsed 4279s`, then `finish: FAIL`
+    # (2026-12-02). Fix the red, run again.
+    printf '\n  %s: NOT run — ci or verify did not pass above, so no green here\n' "$CHECKS_LOCAL_FILE"
+    printf '  could certify this head. Fix that, then run finish again.\n'
   else
     checks_local_check "$base" || rc=1
   fi
