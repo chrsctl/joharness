@@ -6969,6 +6969,14 @@ checks_tree() {
     }'
 }
 
+# checks_alive <pid>: running, not a zombie. kill -0 says yes for a zombie,
+# and a parent that never reaps its killed finish leaves one. No ps answer =
+# kill -0's answer.
+checks_alive() {
+  kill -0 "$1" 2>/dev/null || return 1
+  case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1 ;; esac
+}
+
 # checks_kill_tree <sig> <leader> [pids...]: the leader's group, and the pids
 # a checks_tree read named.
 checks_kill_tree() {
@@ -6996,7 +7004,9 @@ checks_bounded() {
   # shellcheck disable=SC2046 # word splitting of the pid list is the point
   trap '[ -z "$pid" ] || checks_kill_tree KILL "$pid" $(checks_tree "$pid"); [ -z "$w" ] || kill -TERM "$w" 2>/dev/null; rm -f "$mark" "$log"; exit 130' INT TERM HUP
   set -m
-  (cd "$ROOT" && exec "$@") >"$log" 2>&1 </dev/null &
+  # 8>&-: fd 8 is finish's own stderr (cmd_finish); a daemon the check
+  # leaves behind must not hold a caller's `finish 2>&1 | tee` open.
+  (cd "$ROOT" && exec "$@") >"$log" 2>&1 </dev/null 8>&- &
   pid=$!
   set +m
   # The watcher's own output is /dev/null: an orphan holding run_check's
@@ -7010,7 +7020,7 @@ checks_bounded() {
     # jobs -p, not $s: a TERM between `sleep &` and `s=$!` would orphan it.
     trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM
     t0=$SECONDS
-    while [ $((SECONDS - t0)) -lt "$secs" ] && kill -0 "$top" 2>/dev/null; do
+    while [ $((SECONDS - t0)) -lt "$secs" ] && checks_alive "$top"; do
       sleep 1 & s=$!
       wait "$s"
     done
@@ -7022,6 +7032,9 @@ checks_bounded() {
     t="$(checks_tree "$pid")"
     # shellcheck disable=SC2086 # word splitting of the pid list is the point
     checks_kill_tree TERM "$pid" $t
+    # finish gone: the check's shell dies on its next write to the dead
+    # capture, before its own rm, so the log is this watcher's to remove.
+    checks_alive "$top" || rm -f "$log"
     for _ in 1 2 3 4 5; do
       # shellcheck disable=SC2086
       kill -0 -- "-${pid}" 2>/dev/null || kill -0 $t 2>/dev/null || exit 0
@@ -7030,7 +7043,7 @@ checks_bounded() {
     done
     # shellcheck disable=SC2086
     checks_kill_tree KILL "$pid" $t
-  ) >/dev/null 2>&1 &
+  ) >/dev/null 2>&1 8>&- &
   w=$!
   wait "$pid"; rc=$?
   # The bound fired: the leader dying on TERM says nothing about its group,
