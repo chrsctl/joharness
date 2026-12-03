@@ -647,6 +647,9 @@ printf 'echo started\nsleep 30 &\necho $! >%q\nwait\n' "$kc_child" >"${kcwork}/l
 commit_all "$kcwork" "a check that would outlive its finish"
 git -C "$kcwork" push -qu origin kclcpid 2>/dev/null
 kc_err="${TMP}/kclcpid.err"
+# The timed-out run above leaves its pid file: a stale one ends the wait
+# below before this finish has started.
+rm -f "$kc_child"
 CLAUDE_PROJECT_DIR="$kcwork" JOHARNESS_CONF="${kcwork}/joharness.conf" \
   GITHUB_ACTIONS='' JOHARNESS_CHECKS=local "${kcwork}/joharness.sh" finish \
   >/dev/null 2>"$kc_err" &
@@ -688,6 +691,7 @@ git -C "$kcwork" checkout -qb kclcgrp main
 printf 'set -m\nsleep 30 &\necho $! >%q\nwait\n' "$kc_child" >"${kcwork}/local-check"
 commit_all "$kcwork" "a check whose child leaves its group"
 git -C "$kcwork" push -qu origin kclcgrp 2>/dev/null
+rm -f "$kc_child"
 JOHARNESS_LOCAL_CHECK_MINUTES=0 JOHARNESS_CHECKS=local kc_rc
 if [ "$kc_ps" != 1 ]; then
   skip "the bound takes down a child in a group of its own" "no ps -o stat= here"

@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK31gkmfv39dtTmYHHs
 agent: opus
 updated: 2026-12-03
-next: Confirm A1-A3 with a fixture, then build the finish signal trap and log-path line
+next: Selftest re-run and verifier pending; record findings in ## Review, then red-on-base run and finish
 ---
 
 ## Goal
