@@ -39,6 +39,7 @@ scope: shared:joharness.sh, shared:.agents/harness/selftest/checks.sh, .agents/d
 - `./joharness.sh verify` prints `0 failed`; any other count is red.
 - Every `resume across:` scenario (A-D in `checks.sh`) has at least one assertion that FAILS on the merge base's `joharness.sh`: in a worktree of `origin/main` with this branch's `checks.sh` copied in, `bash .agents/harness/selftest.sh 2>&1 | sed '/FAIL lines by topic/q' | grep 'FAIL.*resume across:'` lists at least one line per scenario; a scenario with none is red. Guard assertions the base passes (it hands nothing to another head) are allowed; the PR body names which fail.
 - `grep -c JOHARNESS_RESUME_RETEST_PATHS .agents/docs/consumer-repos.md` prints 1 or more; 0 is red.
+- Consumer side (ships): in a consumer whose `local-check` reports units, `JOHARNESS_CHECKS=local ./joharness.sh finish` after a timed-out run, a base move and a clean merge of it prints `RESUME: JOHARNESS_RESUME_GREENS=` or `RESUME: JOHARNESS_RESUME_RETEST_GREENS=`; a full run there instead is red.
 
 ## Where to look
 

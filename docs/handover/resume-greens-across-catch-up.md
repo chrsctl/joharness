@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7ZFfiwUqkgbrRk29e
 agent: opus
 updated: 2026-12-03
-next: Read ci run (scratchpad ci.out); then fail-on-base measurement in worktree, verifier, finish
+next: Verifier at opus on the branch diff; record (verifier) findings; then retire and finish
 ---
 
 ## Goal
@@ -46,6 +46,9 @@ during a long run.
 - r14: (plan-checker) KNOBS rows ambiguous and required by knobs-declared (fixed: own Scope bullet)
 - r15: (plan-checker) acceptance items 3-4 lack failure statement (fixed)
 - r16: (plan-checker) Goal cited r1 for the certificate-bound claim (fixed: cites checks_gate)
+
+- r17: paired run: `bash .agents/harness/selftest.sh` in an origin/main 63abe976 worktree with this branch's checks.sh, 2026-12-03: 4550 passed, 9 failed, all 9 `resume across:` (A 4, B 2, C 2, D 1) (no change)
+- r18: own ci caught checks_resume_shape run in $(): its globals lost, 5 resume across: reds (fixed: sets CHECKS_RESUME_SHAPE, called directly)
 
 ## Blockers
 
