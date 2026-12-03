@@ -1018,3 +1018,9 @@ if grep -q 'Harness commands never call the GitHub API' "${ROOT}/.agents/harness
 else
   fail "the harness says its commands never call the GitHub API"
 fi
+
+# A dead heartbeat is reported once, past twice the pass bound.
+expect "orchestrator-reference.md: a silent keeper is reported once, ledgered" \
+  "With no ledger \`keeper-reported=<pass>\` yet, once," "$reffold"
+expect "orchestrator-reference.md: the silent-keeper report wording" \
+  "keeper silent: heartbeat has not swapped this orchestrator" "$reffold"
