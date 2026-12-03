@@ -112,11 +112,10 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   one reason that is not a human's (ref § Defect.). Never on your plan's own
   `issue:`: dispatch reads that `INVALID BLOCK?` (ref § Defect.). None
   applies = the work is yours, do it. Block form and `human-review` labelling: Loop, Decide
-  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Waiting on a human PR =
+  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Human PR wait =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
   digits; any text may follow it): respawned once #<N> merges.
-  Not a `defect:` block: post the `decision needed:` question and label:
-  ref § Question. A block or park with a pull request
+  Not `defect:`: post `decision needed:` and label: ref § Question. A block or park with a pull request
   open on the head drafts it first and writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without it): ref § Block on an
   open pull request.
@@ -124,9 +123,8 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 - "Cannot run X here" is a hypothesis: read `.agents/env/<name>/` docs and
   the repo's setup notes first. Still impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment
-  truly lacks the tool). Never end a turn waiting for input while `status:
-  in-progress`; an interrupt or context exhaustion after `/handover` is not
-  that (Loop step 6).
+  truly lacks the tool). Never end a turn awaiting input while `status:
+  in-progress`; an interrupt after `/handover` is not that (Loop step 6).
 
 ## 4. Finish
 
