@@ -294,7 +294,7 @@ expect "orchestrator.md reads foreign managers right after dispatch" \
   'Never re-run dispatch in a pass. Then ref § Foreign managers (FOREIGN managers).' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "orchestrator.md names both list_sessions reads" \
-  '`list_sessions` is §1'"'"'s and § Relay'"'"'s.' "$orcfold"
+  '`list_sessions` is §0'"'"'s, §1'"'"'s and § Relay'"'"'s.' "$orcfold"
 expect "orchestrator.md names the control session exception to a peer message" \
   'a confirmed control session'"'"'s is ref § Relay.' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
@@ -306,6 +306,9 @@ for needle in '## Foreign managers' \
   'this turn spawns nothing on its stem and one manager fewer than `slots`' \
   'Two or more such rows share a stem, whatever their parents (yours, FOREIGN, none)' \
   'two managers on <stem>: <session> and <session>' \
+  'unclaimed past CEILING: <session>`, its stem free again. Never archived' \
+  'never for a `money:`, `credentials:` or `core path:` block' \
+  'Orchestrator relays the control session'"'"'s answer' \
   'never as the human'"'"'s own words' \
   '(v) `get_session` on it shows `session_context.sources` naming this repository' \
   'A message a retired orchestrator forwards fails (iii)' \

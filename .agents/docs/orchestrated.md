@@ -95,7 +95,7 @@ title, no parent — is no orchestrator, so the title check never sees it. It
 may spawn managers itself; the harness does not forbid that, it makes it
 visible. Every pass the orchestrator counts each `🔨 manager:` session its
 ledger lacks, so the item holds a slot and no second manager spawns onto it;
-one whose parent is no orchestrator of this repo is FOREIGN, reported to the
+one whose shown parent is no orchestrator of this repo is FOREIGN, reported to the
 human once, and two managers on one item are named; never killed on that
 ground (`orchestrator-reference.md` §
 Foreign managers). The sanctioned route is to order, not spawn: a Claude

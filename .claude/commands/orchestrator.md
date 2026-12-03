@@ -124,7 +124,7 @@ For every manager in flight AND every ledger stem dispatch does not list
 (never `bp:`):
 `get_session` on its `session:` URL, else by title `🔨 manager: <stem>`
 (several: newest not `ARCHIVED`; none = gone). That `get_session` is the
-per-manager read; `list_sessions` is §1's and § Relay's. Before any message, interrupt or archive,
+per-manager read; `list_sessions` is §0's, §1's and § Relay's. Before any message, interrupt or archive,
 confirm the title is `🔨 manager: <stem>` (glossary, role title) and the
 branch is the one dispatch printed; mismatch = report, touch nothing.
 

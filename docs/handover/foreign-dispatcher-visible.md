@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4u8fvmHwM9yccr1ai
 agent: opus
 updated: 2026-12-03
-next: rerun ci and selftest, verifier round 4 on the session-keyed walk, then finish
+next: rerun ci and selftest, then finish (retire commit, PR, merge)
 ---
 
 ## Goal
@@ -76,6 +76,16 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - r41: (verifier) round 3: r35's written count stale (fixed: count dropped from r35; the PR body carries the measured one)
 - r42: (verifier) round 3: incident history in reference rule text (fixed: removed from the reference; orchestrated.md is the why doc and keeps it)
 - r43: (verifier) round 3: the only FOREIGN in orchestrator.md is a pointer label (no change: the plan puts the rule in the reference)
+- r44: (verifier) round 4: an unclaimed FOREIGN session that never claims holds a slot and its stem forever (fixed: CEILING's bound frees it, reported every pass, never archived)
+- r45: (verifier) round 4: a control-session answer skipped the freeze and the money/credentials gates (fixed: same gates as a GitHub answer; money, credentials and core path take the human's own typing)
+- r46: (verifier) round 4: relay commit and nudge still say "the human's answer" (fixed: "the control session's answer")
+- r47: (verifier) round 4: check (i) unverified (wontfix: as r28, PR body)
+- r48: (verifier) round 4: two-managers line replaced a report never made when neither row is FOREIGN (fixed: its own report under the same once-key)
+- r49: (verifier) round 4: orchestrated.md calls a parentless manager FOREIGN (fixed: "shown parent")
+- r50: (verifier) round 4: orchestrator.md names only §1 and § Relay as list_sessions owners (fixed: §0 added)
+- r51: (verifier) round 4: only FOREIGN in orchestrator.md is a label (no change: as r43)
+- r52: (verifier) round 4: plan acceptance names needle `is FOREIGN` no case pins (fixed: plan names `Walk it by SESSION, never by stem`)
+- r53: (verifier) round 4: plan Scope rewritten from "adopt into the ledger" (no change: recorded in Decisions)
 
 ## Blockers
 

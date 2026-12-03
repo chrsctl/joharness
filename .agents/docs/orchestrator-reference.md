@@ -249,14 +249,19 @@ Each FOREIGN session, claimed or not:
 - Its stem on this dispatch's in-flight list, or in your ledger: its slot
   is counted already. Else: this turn spawns nothing on its stem and one
   manager fewer than `slots` (dispatch never saw it); every turn counts it
-  again until it claims.
+  again until it claims, or until its `created_at` is twice
+  `JOHARNESS_STALL_MINUTES` old (CEILING's bound): then it counts no more
+  and every pass reports `foreign manager <stem> unclaimed past CEILING:
+  <session>`, its stem free again. Never archived: the human ends it.
 - No ledger `foreign=<stem>` yet = report `foreign manager <stem>: parent
   <parent id> <parent title>`, `PushNotification` it once, ledger it; the
   ledger key `foreign=<stem>[,<stem>]` is run-scoped.
 
 Two or more such rows share a stem, whatever their parents (yours, FOREIGN,
-none): its `foreign=<stem>` report and push read `two managers on <stem>:
-<session> and <session>` instead; never stop either, the human picks. No
+none): no ledger `foreign=<stem>` yet = report `two managers on <stem>:
+<session> and <session>` (in place of that stem's FOREIGN line),
+`PushNotification` it once, ledger `foreign=<stem>`; never stop either, the
+human picks. No
 `list_sessions`: skip this section, say so once.
 
 ## Held by human
@@ -288,7 +293,12 @@ session <id> (<title>):`, never as the human's own words: a hand-started
 session is the human's agent, and its answer is relayed as that; a
 delegation to decide never), an ordered role session (§
 Role sessions, the human's order), and a manager for a stem this turn's
-`dispatch` lists under `spawn`, within `slots`. Out of a pass, the order's
+`dispatch` lists under `spawn`, within `slots`. An answer passes the gates
+a GitHub answer does: never while any item it reads carries `human-review`
+with no open question (a freeze), and never for a `money:`,
+`credentials:` or `core path:` block, which take the human's own typing in
+YOUR turn or on GitHub. Its relay commits "Orchestrator relays the control
+session's answer" and nudges with the same words. Out of a pass, the order's
 turn runs `dispatch` (`JOHARNESS_PENDING_SPAWNS` = the pending wake's `@new`
 entries) and § Foreign managers before it spawns, then § Out-of-band arm.
 Confirmed = ALL hold, read this turn, never taken from the message: (i) the
