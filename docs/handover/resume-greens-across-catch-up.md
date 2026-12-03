@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7ZFfiwUqkgbrRk29e
 agent: opus
 updated: 2026-12-03
-next: Get ci and verify green, run the fail-on-base measurement, then verifier
+next: Read ci run (scratchpad ci.out); then fail-on-base measurement in worktree, verifier, finish
 ---
 
 ## Goal
