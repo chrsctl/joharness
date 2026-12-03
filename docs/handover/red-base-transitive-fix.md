@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4b9C7pCMgK9hxe7iz
 agent: opus
 updated: 2026-12-03
-next: Check topic run (drv) green, mutant 9fd6a2d red on fix46, then full selftest, ci, verify, finish
+next: Read final selftest, ci, verify logs (scratchpad st-final, ci, verify); topic: head 293/0, mutant 9fd6a2d red on fix46; then retire, PR, finish
 ---
 
 ## Goal
