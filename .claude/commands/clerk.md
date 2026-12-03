@@ -215,7 +215,11 @@ verdict comment, and a pass with no plan, posts as decided.
 No plans written (UPSTREAM-only included) = no pull request: `git fetch
 origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
-= run again), report, exit. Otherwise the diff adds `docs/plans/*.md` and
+= run again), report, exit. A branch already pushed that ends with no plan
+(it dropped its plan) commits and pushes that withdrawal FIRST, the
+`clerk-noop-…` record AFTER it: the cadence reads `ended` only for a record
+stamped at or after the branch tip (`joharness.sh:clerk_walk`), so a record
+pushed before the tip leaves the branch IN FLIGHT for the stale window. Otherwise the diff adds `docs/plans/*.md` and
 nothing else. Before opening it: `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
 then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the

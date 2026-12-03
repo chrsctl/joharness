@@ -21,6 +21,8 @@ Settle docs/research/clerk-withdrawn-plan-noop-order.md and graduate the answer.
 
 ## Review
 
+- r1: clean pass, one-paragraph docs edit (no change)
+
 ## Blockers
 
 None.
