@@ -834,10 +834,11 @@ base_ref() {
 # The research step review churn prescribes adds commits, so a count over the
 # whole branch could only rise past it. A commit carrying the trailer
 #   Churn-research: <path>: <requirement> vs <requirement>
-# restarts <path>'s count at that commit (it counts). History, not the
-# workstream file: the retire commit deletes that file, the record stays.
-# Once per pair: a record with no pair, or a pair (either order) an earlier
-# record for that path named, restarts nothing.
+# on a commit that touches <path> restarts <path>'s count there (it counts).
+# History, not the workstream file: the retire commit deletes that file, the
+# record stays. Once per pair: a record with no pair, on a commit not touching
+# its path, or naming a pair (either order, case and spacing folded) an
+# earlier record for that path named, restarts nothing.
 churn_top() {
   local rev="${1:-HEAD}" over="${2:-origin/${HANDOVER_BASE_BRANCH:-main}}" base="${3:-}" tip="${4:-}" rec="${5:-}"
   if [ -z "$base" ]; then
@@ -849,29 +850,29 @@ churn_top() {
     --format='%x01%H%n%(trailers:key=Churn-research,valueonly,unfold)%x02' \
     "${base}..${rev}" 2>/dev/null |
     awk -v rec="$rec" '
-      function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
-      function record(v,   i, f, j, k, head, a, b, key) {
-        # The path ends at the LAST ": " before the first " vs ", so a path
-        # may hold ": " and a requirement may not.
-        j = index(v, " vs "); if (!j) return
-        head = substr(v, 1, j - 1); i = 0
-        for (k = 1; k < length(head); k++) if (substr(head, k, 2) == ": ") i = k
-        if (!i) return
-        f = trim(substr(head, 1, i - 1))
-        a = trim(substr(head, i + 2)); b = trim(substr(v, j + 4))
-        if (f == "") return
-        if (a == "" || b == "" || a == b) return
-        key = (a < b) ? a SUBSEP b : b SUBSEP a
-        if ((f, key) in used) return
-        used[f, key] = 1; c[f] = 0; nrec++; rsha[nrec] = sha; rf[nrec] = f
-      }
-      /^\001/ { sha = substr($0, 2); inrec = 1; next }
+      function norm(s) { s = tolower(s); gsub(/[[:space:]]+/, " ", s)
+        gsub(/^ | $/, "", s); return s }
+      # A record takes effect on a commit that touches its own path: the
+      # path is matched against the commit'"'"'s names, so it may hold ": " or
+      # " vs "; a requirement may not hold " vs ". Pair compared folded.
+      function apply(n,   k, r, j, x, y, key) {
+        for (k = 1; k <= np; k++) {
+          r = pend[k]
+          if (substr(r, 1, length(n) + 2) != n ": ") continue
+          r = substr(r, length(n) + 3); j = index(r, " vs "); if (!j) continue
+          x = norm(substr(r, 1, j - 1)); y = norm(substr(r, j + 4))
+          if (x == "" || y == "" || x == y) continue
+          key = (x < y) ? x SUBSEP y : y SUBSEP x
+          if ((n, key) in used) continue
+          used[n, key] = 1; c[n] = 0; nrec++; rsha[nrec] = sha; rf[nrec] = n
+        } }
+      /^\001/ { sha = substr($0, 2); inrec = 1; np = 0; next }
       inrec && /\002$/ { v = substr($0, 1, length($0) - 1)
-        if (v != "") record(v)
+        if (v != "") pend[++np] = v
         inrec = 0; next }
-      inrec { record($0); next }
+      inrec { if ($0 != "") pend[++np] = $0; next }
       !NF || /^docs\/(handover|plans|product)\// { next }
-      { c[$0]++ }
+      { if (np) apply($0); c[$0]++ }
       END {
         for (f in c) { n = c[f]
           if (n > max || (n == max && f > best)) { max = n; best = f } }

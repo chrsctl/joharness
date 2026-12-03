@@ -154,6 +154,18 @@ out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
 expect "a second record for the same pair, either order, is churn again" \
   "hot file.txt rewritten in 7 commits on this branch (ceiling 6)" "$out"
 
+churn_rec "$(printf 'case\n\nChurn-research: hot file.txt: Review  Speed vs round ORDER')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "the same pair in other case or spacing is churn again" \
+  "hot file.txt rewritten in 8 commits on this branch (ceiling 6)" "$out"
+
+git -C "$cwork" commit -q --allow-empty -m "$(printf 'empty\n\nChurn-research: hot file.txt: cache key vs path case')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a record on a commit not touching its path restarts nothing" \
+  "hot file.txt rewritten in 8 commits on this branch (ceiling 6)" "$out"
+expect "and prints only the one record that restarted it" "records: 1" \
+  "records: $(printf '%s\n' "$out" | grep -c 'counted from research record')"
+
 churn_rec "$(printf 'new pair\n\nChurn-research: hot file.txt: cache key vs path case')"
 out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
 expect "a record naming a new pair restarts the count" \
@@ -191,6 +203,11 @@ if ( : >"${cwork}/a: b.txt" ) 2>/dev/null; then
   expect "a path holding ': ' is recorded whole" \
     "for a: b.txt (Churn-research trailer)" "$out"
   refute "and its count restarted" "rewritten in 6 commits" "$out"
+  git -C "$cwork" checkout -qb versus main
+  churn_path "a vs b.md" "$(printf 'fix\n\nChurn-research: a vs b.md: x vs y')"
+  out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+  expect "a path holding ' vs ' is recorded whole" \
+    "for a vs b.md (Churn-research trailer)" "$out"
 else
   skip "a path holding ': ' is recorded whole" "the filesystem refuses ':' in a name"
 fi

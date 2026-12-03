@@ -44,6 +44,12 @@ prescribes cannot turn it green. Give it an exit the prescribed path reaches.
 - r12: (verifier) a path holding `: ` was split at its first `: ` (fixed: path ends at the last `: ` before ` vs `; selftest case, skipped where the filesystem refuses `:`)
 - r13: (verifier) `ci` named a record only when its file was the top one (fixed: every record prints; selftest case)
 - r14: (verifier) Acceptance narrowed to restart cases; 2 guard cases pass on base by construction (no change: they assert no restart, which base also does; PR body names them)
+- r15: (verifier) a record on a commit touching no counted file restarted the count and printed nothing (fixed: a record applies only on a commit touching its path; selftest case)
+- r16: (verifier) the same pair in other case or spacing restarted again (fixed: pair folded for case and spacing; selftest case)
+- r17: (verifier) a record for a path the commit never touched printed as a restart (fixed: same as r15, path matched against the commit's names)
+- r18: (verifier) a path holding ` vs ` could never be recorded (fixed: path matched against the commit's names; selftest case)
+- r19: (verifier) Acceptance narrowed on the branch; 2 guard cases pass on base (no change: as r14, PR body names them)
+- r20: (verifier) `--reverse` follows date order, so a merged side commit dated before a record may be reset by it (wontfix: outside this plan, in PR body)
 
 ## Blockers
 

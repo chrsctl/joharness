@@ -107,11 +107,12 @@ Warning at `JOHARNESS_CHURN_THRESHOLD`, red at `JOHARNESS_CHURN_LIMIT`
 past the limit no honest edit rewrites one file that often, and the session
 inside the churn cannot see it. The research step's record is a trailer on
 the fix commit, `Churn-research: <path>: <requirement> vs <requirement>`,
-naming the conflicting pair (`<path>` as `ci` prints it; a requirement holds
-no `: ` and no ` vs `); that file's count restarts at that commit, and `ci`
-names every record so a reviewer reads each pair. Once per pair: a record
-with no pair, or one naming a pair (either order) already recorded for that
-file, restarts nothing. History, not the workstream file, so the retire
+naming the conflicting pair (`<path>` as `ci` prints it, the commit touching
+it; a requirement holds no ` vs `); that file's count restarts at that commit,
+and `ci` names every record so a reviewer reads each pair. Once per pair: a record
+with no pair, on a commit not touching its path, or naming a pair (either
+order, case and spacing folded) already recorded for that file, restarts
+nothing. History, not the workstream file, so the retire
 commit keeps it. A genuine large rework lifts the gate with
 `JOHARNESS_CHURN_LIMIT=0`, on the record.
 
