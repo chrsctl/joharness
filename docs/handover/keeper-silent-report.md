@@ -22,6 +22,11 @@ Orchestrator reports a dead heartbeat once, past 2x the pass bound (plan keeper-
 
 ## Review
 
+- r1: trigger read as pass == 2N, may never fire after out-of-band arms (verifier) (fixed: "at or past")
+- r2: keeper-reported carry-forward unstated (verifier) (no change: run-scoped ledger keys stay, step 4)
+- r3: no fallback when no keeper id or updated_at (verifier) (fixed: `<id or none>`)
+- r4: report lacks re-register command (verifier) (fixed: names /keeper on a schedule)
+
 ## Blockers
 
 None.
