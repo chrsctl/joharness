@@ -107,6 +107,24 @@ line after `clerk: <VERDICT>` is `answered: option <N>` or `answered:
 maintainer comment`; once that comment is posted, remove `human-review`
 (`issue_write` `update`, labels = the existing minus it).
 
+THE SWEEP, after the verdicts of §3 and independent of `last read`: the
+issue walk above reads only issues newer than it, so an issue whose plan
+retired is never read again. `./joharness.sh clerk sweep` lists the
+candidates (git only): `#<N>`, the retiring merge, its date, the plan stem.
+For each still OPEN (`issue_read`), skipping `human-review`, the label
+`human`, a scout issue and a `defect:` whose body opens `blocking:`:
+
+- A counting comment dated after the merge, or a `## Review` line of a
+  workstream file on any unmerged branch, that cites the issue as still red
+  (failing again, reproduced, "red on main") = `STILL RED`: comment
+  `clerk: STILL RED — #<N> cited red since <merge>: <the line>` and leave it
+  open. A footed comment is no citation.
+- Nothing cites it = close it (`issue_write` `update`, `state: closed`,
+  `state_reason: completed`) with a comment `clerk: RETIRED — plan <stem>
+  merged in <merge> (<date>); nothing cites it red since`.
+- Unreadable (`?` row, a failing read) = leave it, name it in the report.
+A closed issue is not swept again; a sweep verdict counts against no batch.
+
 ## 3. Verify, then decide
 
 Every claim in an issue is a HYPOTHESIS (`.agents/docs/plans.md`).

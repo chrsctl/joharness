@@ -548,3 +548,26 @@ expect "a list's second #13 reads as a comment: the dangling comma is red" \
   "issue-hashlist.md: issue '#12,' — empty entry" "$out"
 rm -f "${lwork}/docs/plans/issue-word.md" "${lwork}/docs/plans/issue-ok.md" \
   "${lwork}/docs/plans/issue-list.md" "${lwork}/docs/plans/issue-hashlist.md"
+
+# --- the sweep: issues of retired plans (plan clerk-retired-plan-issue-sweep) -
+step "joharness.sh clerk sweep"
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-done 901
+clerk_plan sweep-live 902
+clerk_plan sweep-both '903, 902'
+clerk_plan sweep-none
+clerk_commit "plans" '2026-02-01T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 )"
+refute "a plan that merely exists closes nothing" "#901" "$out"
+git -C "$clerk_work" rm -q docs/plans/sweep-done.md docs/plans/sweep-both.md docs/plans/sweep-none.md
+clerk_commit "retire plans" '2026-02-02T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 )"
+expect "a retired plan's issue is a candidate, with its plan" "#901"$'\t' "$out"
+expect "and names the plan stem" "sweep-done" "$out"
+expect "a list yields each issue" "#903"$'\t' "$out"
+refute "an issue a live plan still names is no candidate" "#902" "$out"
+refute "issue: none yields no row" "sweep-none" "$out"
+out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep extra 2>&1 )"
+expect "sweep takes no argument" "usage:" "$out"
