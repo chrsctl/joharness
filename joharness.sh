@@ -44,7 +44,8 @@
 #   map             INDEX.md drift per product folder: missing, stale, orphan
 #                   or broken. Report-only
 #   scout           whether a scout may run, which is in flight. Report-only
-#   clerk           whether a clerk is due, issues already planned or claimed
+#   clerk [sweep]   whether a clerk is due, issues already planned or claimed;
+#                   `sweep` lists issues of retired plans (git only)
 #   retro --audit   whether an audit reviewer is due, its sample, the ledger
 #                   tally (alias: conduct). Report-only
 #   retro           whether a trace reviewer is due, its sample of sessions
@@ -4956,9 +4957,52 @@ clerk_yield_lines() {
   done <<<"$1"
 }
 
+# The sweep's candidates: open-issue numbers a RETIRED plan named. A plan
+# retires by deleting its file on the base branch (RETIRED.md lines only name
+# the stem; the deleted file is what carries `issue:`). One row each, git only:
+# `#<N>\t<retiring merge, short>\t<its date>\t<plan stem>`. An issue a live
+# plan on the base branch still names is no candidate. Closing is the
+# session's (GitHub MCP), after it checks nothing cited the issue red since.
+clerk_sweep() {
+  local base_branch="${HANDOVER_BASE_BRANCH:-main}" base_id live c f stem line v n m d
+  base_id="$(git -C "$ROOT" rev-parse --verify -q \
+    "refs/remotes/origin/${base_branch}^{commit}" </dev/null 2>/dev/null)"
+  [ -n "$base_id" ] || { printf '?\n'; return 0; }
+  live=" $(clerk_issue_nums docs/plans all | tr '\n' ' ')"
+  case "$live" in *'?'*) printf '?\n'; return 0 ;; esac
+  while IFS=$'\t' read -r c f; do
+    [ -n "$c" ] || continue
+    stem="${f#docs/plans/}"; stem="${stem%.md}"
+    case "$stem" in */* | RETIRED | TEMPLATE | README) continue ;; esac
+    line="$(git -C "$ROOT" show "${c}^:${f}" </dev/null 2>/dev/null |
+      sed -n '1,/^---$/{/^issue:/{s/^issue:[[:space:]]*//;s/[[:space:]][[:space:]]*#.*$//;s/[[:space:]]*$//;p;q;}}')"
+    v="$(issue_list_verdict "${line%$'\r'}")"
+    case "$v" in ok\ *) ;; *) continue ;; esac
+    m="$(git -C "$ROOT" log --merges --first-parent --ancestry-path --reverse \
+      --format=%H "${c}..${base_id}" </dev/null 2>/dev/null | head -1)"
+    # A direct commit on the base branch is no merge: the next merge on the
+    # path would be an unrelated one, so the merge must hold the deletion.
+    if [ -n "$m" ] && ! git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^2" 2>/dev/null; then m=""; fi
+    [ -n "$m" ] || m="$c"
+    d="$(git -C "$ROOT" log -1 --format=%cs "$m" </dev/null 2>/dev/null)"
+    for n in ${v#ok }; do
+      case "$live" in *" ${n} "*) continue ;; esac
+      printf '#%s\t%s\t%s\t%s\n' "$n" "$(git -C "$ROOT" rev-parse --short "$m")" "$d" "$stem"
+    done
+  done < <(git -C "$ROOT" log --no-merges --diff-filter=D --name-only \
+    --format='%x01%H' "$base_id" -- 'docs/plans/*.md' </dev/null 2>/dev/null |
+    awk -F'\001' '/^\001/{h=$2;next} NF{print h "\t" $0}')
+}
+
 cmd_clerk() {
   local hours batch due rows state why b w st n_inflight=0 n_ended
-  [ "$#" -eq 0 ] || die "usage: $0 clerk"
+  if [ "${1:-}" = sweep ]; then
+    [ "$#" -eq 1 ] || die "usage: $0 clerk [sweep]"
+    # One row an issue: the NEWEST retiring merge is the red-citation cut-off.
+    clerk_sweep | sort -t$'\t' -k1,1 -k3,3r | awk -F'\t' '!seen[$1]++'
+    return 0
+  fi
+  [ "$#" -eq 0 ] || die "usage: $0 clerk [sweep]"
   hours="$(num_knob JOHARNESS_CLERK_HOURS)"
   batch="$(num_knob JOHARNESS_CLERK_BATCH)"
   printf '== clerk (every %sh: JOHARNESS_CLERK_HOURS; at most %s issue(s) a pass: JOHARNESS_CLERK_BATCH)\n\n' \
