@@ -556,6 +556,12 @@ duplicated>` and keep arming. RUN END's retitle is no retire in this
 sense: a run's end has nothing in flight to hand over and starts no
 successor.
 
+Silent keeper: `retire=yes` still armed at pass 2 × `JOHARNESS_ORCHESTRATOR_PASSES`
+means no swap came. With no ledger `keeper-reported=<pass>` yet, once, `PushNotification` and report `keeper silent:
+heartbeat has not swapped this orchestrator; keeper session <id>, updated_at
+<updated_at>; re-register the heartbeat`, ledger `keeper-reported=<pass>`; later
+wakes report nothing more. You still never start a keeper or an orchestrator.
+
 ## Retired session woken
 
 A session titled `💤 orchestrator (retired): <owner/repo>` or `👯 orchestrator
