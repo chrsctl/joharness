@@ -27,6 +27,16 @@ waits on it.
 
 ## Review
 
+- r1: (plan-checker) spawn prompt carried more than the plan path (no change: anchors pointer only; the checker judged the plan without it)
+- r2: (plan-checker) A2 wrong: `dpark` holds numbers only, no plan/branch (fixed: A2 and Scope rewritten; `dpark_rows` added)
+- r3: (plan-checker) Scope names one `dfix` loop, there are two (fixed: Scope names both; build changed both)
+- r4: (plan-checker) "PARKED" ambiguous: one state or the four `dpark` reads; where `issue:` is read (fixed: Scope says the four states, base else branch)
+- r5: (plan-checker) one park, not two, adds #M; `dhold_n` reuse would miss gx (fixed: Scope says one park suffices; closure reads `dpark_rows`)
+- r6: (plan-checker) consumer Acceptance unrunnable and tests nothing (fixed: reworded; selftest is canonical-only, consumer ci is smoke)
+- r7: (plan-checker) red-check Acceptance has no command or expected FAIL names (fixed: command and FAIL lines named)
+- r8: (plan-checker) no two-hop or cycle case (fixed: both added to dispatch-park.sh)
+- r9: (plan-checker) ci/verify Acceptance names no failure form (no change: `ci: pass` / `0 failed` are the harness's standard counted lines)
+
 ## Blockers
 
 None.

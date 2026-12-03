@@ -1117,7 +1117,14 @@ expect "the closure is transitive: #44's fix spawns" \
   "  docs/plans/fix44.md (agent: sonnet)"$'\n' "$out"
 expect "and the unrelated plan stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-for b in dh-fixer41 dh-fixer43; do
+# A cycle: #44's fix parked back on #43. The set only grows, so the
+# closure stops; the unrelated plan stays held.
+dfpark dh-fixer44 fix44 'defect: #43: round and round' 1
+out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
+expect "a cycle of parked fixes still ends in a verdict" "verdict   : " "$out"
+expect "and the unrelated plan stays held" \
+  "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+for b in dh-fixer41 dh-fixer43 dh-fixer44; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"
   git -C "$dfwork" update-ref -d "refs/remotes/origin/$b"
