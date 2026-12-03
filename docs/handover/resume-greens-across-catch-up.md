@@ -54,6 +54,7 @@ during a long run.
 - r21: (verifier) plan said an own commit after the merge = unset; on a branch path it is the RETEST shape (fixed: plan reworded; same as from a certificate)
 - r22: (verifier) consumer-repos.md 2 bytes under its reading budget; STARVED cut forced by it (no change: cut text was history, reachable via git show de9ca5eb)
 - r23: (verifier) consumer-side acceptance unverified here: needs a consumer repo (no change: fixture evidence only; PR body says so)
+- r24: paired runs 2026-12-03 on 38f15b67: `./joharness.sh ci` ci: pass; `bash .agents/harness/selftest.sh` on origin/main 63abe976 with this checks.sh: 4552 passed, 11 failed, all `resume across:` (A 4, B 2, C 2, D 1, E 1, F 1); same on this head with `kb="$tip"` (r12 mutated out): 4561 passed, 2 failed, both scenario E (no change)
 
 ## Blockers
 
