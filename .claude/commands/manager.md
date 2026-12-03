@@ -45,6 +45,7 @@ pointer fires.
 Loop step 3. `docs/handover/<workstream>.md`: `plan:` names the item,
 `session:` your own session URL, `agent:` your tier. No claim, and the
 orchestrator spawns a second manager onto your item.
+Overlap after claiming = write `status: abandoned`, `next:` naming the owning branch, push, exit: ref § Overlap after claim.
 
 ## 2. Decompose, then fan out to workers
 
@@ -119,8 +120,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   open on the head drafts it first and writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without it): ref § Block on an
   open pull request.
-  After a block, a message saying the answer was relayed is a pointer:
-  fetch your branch, act on `next:` only.
+  After a block, an "answer relayed" message is a pointer: fetch, act on `next:`.
 - "Cannot run X here" is a hypothesis: read `.agents/env/<name>/` docs and
   the repo's setup notes first. Still impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment
@@ -132,7 +132,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 
 Loop step 5 at your tier (`.claude/agents/verifier.md`, findings tagged
 `(verifier)`; prompt: `.agents/docs/subagents.md`), Loop step 7, exit. `finish` is waited
-on by its exit: ref § Waiting on finish. Send nothing for your merge.
+on by its exit: ref § Waiting on finish.
 
 `human-review` at merge (Loop step 7) = do not merge: ref § Label at merge.
 
@@ -174,9 +174,8 @@ is a modify/delete conflict on your OWN plan file: KEEP THE DELETE (`git rm`
 the plan and the workstream file). A held plan's frontmatter changed by both:
 take the rescope's `scope:` line, keep your code.
 
-A finding on a file canonical owns may be reported upstream after you exit
-(`/upstream-report`), with the measurement you wrote or not at all: write
-each with the command and output that produced it.
+A finding on a file canonical owns: `/upstream-report` after you exit, with
+the command and output that measured it, or not at all.
 
 ## Never
 

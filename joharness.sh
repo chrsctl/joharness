@@ -10177,6 +10177,7 @@ cmd_dispatch() {
   local n_parked=0 n_fixed=0 n_resume=0 n_recheck=0 parked_lines="" dst dn dplan dage di ri rtext dresume=0 bkind selfpark n_ownpark=0
   local sk spr sunasked smax=""
   local dpark="" dhold="" dhold_n="" dhn dfix dfix_held="" wave_moot dwv dfix_minw n_dhold=0
+  local dpark_rows="" dfix_n="" dgrew dpn dpp
   local fx_label fx_wait fx_k fx_r fx_c fx_slot fx_lim
   local bts redge rstem rts n_release=0 release_due="" hseen hst
   local -a fx_rows=() fx_lines=() fx_n=() fx_plan=() fx_di=() fx_kind=()
@@ -10600,7 +10601,9 @@ cmd_dispatch() {
           # UNPLANNED tells the human.
           case "$dst" in
             PARKED | UNPLANNED | STUCK | RECHECK)
-              dpark="${dpark}${dn}"$'\n' ;;
+              dpark="${dpark}${dn}"$'\n'
+              # Who waits on #<dn>: the fix closure below reads it.
+              dpark_rows="${dpark_rows}${dn}"$'\t'"${path}"$'\n' ;;
           esac
           case "$dst" in
             RESUME | RECHECK)
@@ -10957,6 +10960,27 @@ cmd_dispatch() {
     awk '$1 >= 2 { printf "%s#%s (%s parked)", (n++ ? ", " : ""), $2, $1 }')"
   dhold_n="$(printf '%s' "$dpark" | grep -v '^$' | sort -n | uniq -c |
     awk '$1 >= 2 { print $2 }')"
+  # The fixes' issues: the red base's, closed over "a fix's manager is parked
+  # on #<m>" — #<m>'s fix is the fix's own fix, and held behind it neither
+  # ever merges (chrsctl/gx, 2026-12-02, #2354 parked on #2361). Computed,
+  # never listed.
+  dfix_n="$dhold_n"
+  dgrew=1
+  while [ -n "$dfix_n" ] && [ "$dgrew" -eq 1 ]; do
+    dgrew=0
+    while IFS=$'\t' read -r dpn dpp; do
+      [ -n "$dpn" ] || continue
+      case $'\n'"${dfix_n}"$'\n' in *$'\n'"${dpn}"$'\n'*) continue ;; esac
+      case "$dpp" in docs/plans/*) ;; *) continue ;; esac
+      # Read on the base, as the fix rows are: a claimed row is a base plan
+      # (the queue lists the base), and a branch's own edit of it is no fix.
+      while IFS= read -r dhn; do
+        [ -n "$dhn" ] || continue
+        plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$dpp" "$dhn" &&
+          { dfix_n="${dfix_n}"$'\n'"${dpn}"; dgrew=1; break; }
+      done <<<"$dfix_n"
+    done <<<"$dpark_rows"
+  done
   # Under a red-base hold only fix rows spawn, so waves order fixes among
   # themselves alone: the earliest wave holding a free fix spawns (one wave
   # never overlaps itself), a later fix waits. A wave's note names the first
@@ -10975,7 +10999,7 @@ cmd_dispatch() {
         [ -n "$dhn" ] || continue
         plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
           { dfix=1; break; }
-      done <<<"$dhold_n"
+      done <<<"$dfix_n"
       [ "$dfix" -eq 1 ] || continue
       case "$wave" in '' | *[!0-9]*) wave=1 ;; esac
       { [ -z "$dfix_minw" ] || [ "$wave" -lt "$dfix_minw" ]; } && dfix_minw="$wave"
@@ -11016,15 +11040,16 @@ cmd_dispatch() {
     done <<<"$TR_ALL"
     dfix=0
     if [ -n "$dhold" ]; then
-      # The fix: a plan on the base whose issue: names a held issue. Held,
-      # it would hold the one row that lifts the hold.
+      # The fix: a plan on the base whose issue: names a held issue, or one
+      # a fix's manager is parked on (dfix_n). Held, it would hold the one
+      # row that lifts the hold.
       case "$path" in
         docs/plans/*)
           while IFS= read -r dhn; do
             [ -n "$dhn" ] || continue
             plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
               { dfix=1; break; }
-          done <<<"$dhold_n" ;;
+          done <<<"$dfix_n" ;;
       esac
     fi
     if [ -n "$dhold" ] && [ "$dfix" -eq 0 ]; then
