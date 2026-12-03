@@ -210,14 +210,12 @@ prints `CATCH-UP`, re-runs `ci` (and `verify` when needed) and carries
 `local-check`'s verdict. A shared path or a hand-resolved conflict is a
 `RETEST`, not a full run ("The finish loop"); any other shape is the full run,
 naming why. A catch-up never re-certifies: each one measures from a full run.
-Why: a 27-minute check on a base moving 3-20 commits a run never reached 0
-behind (chrsctl/gx #1417, WEAK: a consumer's reading). The cost, named: `ci`
+Why: chrsctl/gx #1417 (`git log`). The cost, named: `ci`
 is the harness's own checks, not the consumer's suites, so a semantic clash
 across disjoint files (base renames a function, the branch adds a call in
 another file) passes a catch-up and lands red; the next `finish` cut from
 that base is what sees it. The bound (10 pull requests, no shared file) keeps that
-window bounded; the status quo it replaces merged 172 commits stale with no
-check at all. `JOHARNESS_CATCHUP_COMMITS=0` turns it off. A BEHIND refusal
+window bounded. `JOHARNESS_CATCHUP_COMMITS=0` turns it off. A BEHIND refusal
 prints `OUTRUN` when a green run covers the head (base merged in at most
 since) and merging the base in would pass the bound or no certificate
 stands; `IN REACH` when `checks_catch_up`, probed on the clean merge, would
@@ -227,8 +225,7 @@ can still push it past); else
 counts toward STARVED (`.claude/commands/manager.md` §4).
 
 Why first-parent commits: one per pull request a merge commit lands, one per
-commit pushed or squashed onto the base. Counting every commit refused
-ordinary traffic where a pull request carries 5-8 (chrsctl/gx #1696). The semantic-clash window grows with pull requests.
+commit pushed or squashed onto the base (chrsctl/gx #1696). The semantic-clash window grows with pull requests.
 Renumbering ids after a merge lands in `RETEST`
 when the ids are edited in place (their paths sit inside conflicted ∪ branch
 ∪ base); an edit to a path neither side changed falls to the full run.
@@ -312,6 +309,16 @@ quote in the set = full run. Why: a retest that removed `C` would leave the
 next retest nothing to measure from; a chain of scoped runs would stand on no
 full run.
 
+**Resuming a timed-out run.** Every run gets `JOHARNESS_LOCAL_CHECK_UNITS`
+(a file in the git dir, removed first); the check MAY append `green <unit>` or
+`red <unit>`, one line per finished unit. A timeout with no `red` line keeps
+the head and its greens, unioned with any it was handed. The next run on the
+SAME head gets `JOHARNESS_RESUME_GREENS` (a file, one unit per line; else
+UNSET) and MAY skip those units; its green is SCOPED by `finish`, marker or
+not: no certificate. Another head, a `red`, or a run that ends discards them.
+Why: gx timed out twice at 5400 s with 16-17 suites green, 0 red (`git show
+1162adc8:docs/research/manager-wall-time-off-the-diff.md`, F6).
+
 A scoped green certifies nothing. A consumer's `local-check` may run only
 part of its suites (chrsctl/gx #1499: the suites the paths changed on both
 sides feed, measured from its own last full green). That green is real for
@@ -335,20 +342,15 @@ open as a plan:
   and labels `human-review` (manager.md §3, manager-reference.md §
   Question); dispatch counts it blocked, never respawns. The pull request is
   already green and drafted, and the draft alone stops the merge nobody meant.
-  Twice in chrsctl/gx on 2026-11-11 a human removed the label and the relayed
-  answer was "catch up and merge" (WEAK: a consumer's reading of its own
-  handover history, gx `2a0e04316`, `0847989f7`; not re-taken here). So dispatch
+  Twice in chrsctl/gx a human removed the label and answered "catch up and
+  merge" (`git log`). So dispatch
   resumes such a claim itself once the base has moved, bounded by
   `JOHARNESS_STARVED_RESUMES` counted from the branch's git history, and
   only an exhausted bound asks the human the choice that is really theirs
   (manager-reference.md § Starved; a `PARKED #<n> RESUME — STARVED` row).
 
-Why a full run never lands there, measured in gx over the 12 hours before
-2026-11-11T13:50Z (WEAK: gx's reading, `git rev-list --count --since --until`
-over 69 33-minute windows 600 s apart): `main` was still in 0 of 69; a path
-changed on both sides in 47 and 33 of 69 for two branches, so CATCH-UP
-refused about half of them or more. Scoping turned 47 -> 20 and 33 -> 10 of those into full
-runs and most of the rest into a 25 s one.
+Why a full run never lands there: in gx, `main` held still in 0 of 69
+33-minute windows (2026-11-11; the measurement is in `git log`).
 
 The head's copy runs so a pull request repairing a check broken on base can
 pass; a branch can therefore weaken it. A branch changing `local-check`

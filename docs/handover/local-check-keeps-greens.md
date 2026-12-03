@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5BySwrYwuHcPDFyBP
 agent: opus
 updated: 2026-12-03
-next: Build the timeout hand-off in checks_local_check, doc contract, selftest resume: cases
+next: Run ci, verify, base-swap red check, verifier at opus; then finish
 ---
 
 ## Goal

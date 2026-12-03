@@ -162,6 +162,8 @@ JOHARNESS_SELFTEST_JOBS|computed|session|Parallel selftest workers; default the 
 JOHARNESS_LOCAL_CHECK_SCOPED|computed|session|Set by finish for local-check only: a path in the git dir; local-check touching it = green, do not certify.
 JOHARNESS_RETEST_PATHS|computed|session|Set by finish for local-check only, on a RETEST: a file in the git dir listing the paths to retest, one per line; unset on every other run.
 JOHARNESS_RETEST_FROM|computed|session|Set by finish for local-check only, on a RETEST: the certified head the retest set is measured from; unset on every other run.
+JOHARNESS_LOCAL_CHECK_UNITS|computed|session|Set by finish for local-check only: a file in the git dir, removed before each run; the check appends green <unit> or red <unit>, one per line.
+JOHARNESS_RESUME_GREENS|computed|session|Set by finish for local-check only, after a timed-out run with no red on this same head: a file in the git dir naming the units it reported green, one per line; the check may skip them, and its green is SCOPED; unset on every other run.
 JOHARNESS_SESSION_SOURCE||session|The SessionStart hook source (startup, resume, clear, compact), set by session-start.
 JOHARNESS_FORCE_SETUP|0|session|1 = provision at session start outside the remote sandbox.
 JOHARNESS_SHIP||session|all = ci treats every harness file as shipping.
@@ -7115,6 +7117,8 @@ CHECKS_SCOPED=0
 # verdict; non-zero = red.
 checks_local_check() {
   local base="$1" f="$CHECKS_LOCAL_FILE" mins secs log rc t0 el last stat sf="" rf=""
+  local uf="" kf="" gf="" head kept="" n to=0
+  local -a ev
   CHECKS_SCOPED=0
   # Review is the guard, not immutability: a branch repairing a check broken
   # on the base branch must be able to pass, so the head's copy runs. A
@@ -7168,21 +7172,51 @@ checks_local_check() {
     printf 'finish: %s running (bound %s min) — progress: tail -f %s\n' \
       "$f" "$mins" "$log" >&8
   fi
-  t0=$SECONDS
-  if [ -n "$rf" ]; then
-    JOHARNESS_LOCAL_CHECK_SCOPED="$sf" JOHARNESS_RETEST_PATHS="$rf" \
-      JOHARNESS_RETEST_FROM="$CHECKS_RETEST_FROM" \
-      checks_bounded "$secs" "$log" bash "$f"; rc=$?
+  # The check's units (.agents/docs/consumer-repos.md § Local checks,
+  # "Resuming a timed-out run"): it appends `green <unit>` or `red <unit>`
+  # to this file, removed first so a killed run's lines say nothing here.
+  # A timed-out run with no red keeps its greens for the next run on the
+  # SAME head (kf); any other head finds them stale and drops them. Why:
+  # chrsctl/gx re-ran 16-17 green suites after each 5400 s timeout.
+  head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"
+  if uf="$(checks_units_file)"; then
+    rm -f "$uf"
+    kf="${uf%/*}/joharness-local-check-resume"
+    gf="${uf%/*}/joharness-resume-greens"
+    rm -f "$gf"
+    if [ -r "$kf" ] && [ -n "$head" ] &&
+       [ "$(sed -n 's/^head=//p' "$kf" | head -n 1)" = "$head" ] &&
+       kept="$(sed -n 's/^unit=//p' "$kf")" && [ -n "$kept" ] &&
+       printf '%s\n' "$kept" >"$gf" 2>/dev/null; then
+      n="$(printf '%s\n' "$kept" | wc -l | tr -d ' ')"
+      printf '  RESUME: JOHARNESS_RESUME_GREENS=%s (%s unit(s) green in a timed-out run on %s)\n' \
+        "$gf" "$n" "${head:0:9}"
+    else
+      rm -f "$kf" "$gf"
+      kept=""
+      gf=""
+    fi
   else
-    JOHARNESS_LOCAL_CHECK_SCOPED="$sf" checks_bounded "$secs" "$log" \
-      env -u JOHARNESS_RETEST_PATHS -u JOHARNESS_RETEST_FROM bash "$f"; rc=$?
+    uf=""
   fi
+  t0=$SECONDS
+  # Every variable unset first, so none leaks in from the caller's
+  # environment; set again only for the run it describes.
+  ev=(env -u JOHARNESS_RETEST_PATHS -u JOHARNESS_RETEST_FROM
+    -u JOHARNESS_LOCAL_CHECK_UNITS -u JOHARNESS_RESUME_GREENS
+    "JOHARNESS_LOCAL_CHECK_SCOPED=${sf}")
+  [ -z "$rf" ] || ev+=("JOHARNESS_RETEST_PATHS=${rf}" "JOHARNESS_RETEST_FROM=${CHECKS_RETEST_FROM}")
+  [ -z "$uf" ] || ev+=("JOHARNESS_LOCAL_CHECK_UNITS=${uf}")
+  [ -z "$gf" ] || ev+=("JOHARNESS_RESUME_GREENS=${gf}")
+  checks_bounded "$secs" "$log" "${ev[@]}" bash "$f"; rc=$?
   el=$((SECONDS - t0))
   last="$(grep -v '^[[:space:]]*$' "$log" | tail -n 1)"
   printf '  elapsed %ss; last line: %s\n' "$el" "${last:-(no output)}"
   if [ "$rc" -eq 124 ] && [ "$el" -ge "$secs" ]; then
     printf '  %s: FAILED — timeout after %ss (JOHARNESS_LOCAL_CHECK_MINUTES=%s), not mergeable\n' \
       "$f" "$secs" "$mins"
+    checks_keep_greens "$uf" "$kf" "$head" "$kept"
+    to=1
     rc=1
   elif [ "$rc" -ne 0 ]; then
     printf '  last 20 lines:\n'
@@ -7191,12 +7225,59 @@ checks_local_check() {
   elif [ -n "$sf" ] && [ -f "$sf" ]; then
     printf '  %s: pass, SCOPED — this green certifies nothing (.agents/docs/consumer-repos.md § Local checks)\n' "$f"
     CHECKS_SCOPED=1
+  elif [ -n "$gf" ]; then
+    # Handed greens it may have skipped: no full run saw this head, whether
+    # or not the check touched the marker.
+    printf '  %s: pass, SCOPED (resumed: handed %s green unit(s)) — this green certifies nothing\n' "$f" "$n"
+    CHECKS_SCOPED=1
   else
     printf '  %s: pass\n' "$f"
   fi
+  # A run that ended, green or red, consumes what a timed-out one kept.
+  [ "$to" = 1 ] || [ -z "$kf" ] || rm -f "$kf"
   [ -z "$sf" ] || rm -rf "$sf"
+  [ -z "$uf" ] || rm -f "$uf"
+  [ -z "$gf" ] || rm -f "$gf"
   rm -f "$log"
   [ "$rc" -eq 0 ]
+}
+
+# Where a local-check reports its units: the git dir, never the tree.
+checks_units_file() {
+  local d
+  d="$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null)" && [ -n "$d" ] ||
+    return 1
+  printf '%s/joharness-local-check-units' "$d"
+}
+
+# checks_keep_greens <units file> <keep file> <head> <handed units>: after a
+# timeout, keep head= and one unit= line per unit reported green, unioned
+# with the units this run was handed. A red line, or nothing green, keeps
+# nothing. Prints one line saying which.
+checks_keep_greens() {
+  local uf="$1" kf="$2" head="$3" kept="$4" units n
+  [ -n "$kf" ] || return 0
+  rm -f "$kf"
+  if [ -n "$uf" ] && grep -q '^red ' "$uf" 2>/dev/null; then
+    printf '  RESUME: nothing kept — the check reported red: %s\n' \
+      "$(sed -n 's/^red //p' "$uf" | head -n 1)"
+    return 0
+  fi
+  units="$({ printf '%s\n' "$kept"
+    [ -z "$uf" ] || sed -n 's/^green //p' "$uf" 2>/dev/null; } |
+    grep -v '^[[:space:]]*$' | sort -u)"
+  if [ -z "$units" ] || [ -z "$head" ]; then
+    printf '  RESUME: nothing kept — the check reported no green unit\n'
+    return 0
+  fi
+  if { printf 'head=%s\n' "$head"; printf '%s\n' "$units" | sed 's/^/unit=/'; } \
+       >"$kf" 2>/dev/null; then
+    n="$(printf '%s\n' "$units" | wc -l | tr -d ' ')"
+    printf '  RESUME: kept %s green unit(s) for the next run on %s (JOHARNESS_RESUME_GREENS)\n' \
+      "$n" "${head:0:9}"
+  else
+    rm -f "$kf"
+  fi
 }
 
 # Where a full local green is remembered: the git dir, never the tree, so the
