@@ -7,8 +7,7 @@ Manager role. The Loop (`.agents/harness/AGENTS.md`), unchanged, on ONE item
 
 You read: your item; this branch's workstream file, if resuming; the item's
 `Where to look` anchors; `feedback` on files you touch; the environment
-rules if you touch it. Not the queue, other plans or requirements, other
-branches' files, or the design doc.
+rules if you touch it. Not the queue, other plans, requirements, branches' files, or the design doc.
 
 `ref § <name>` = `## <name>` of `git show
 origin/main:.agents/docs/manager-reference.md`: read it whole when its
@@ -112,7 +111,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   one reason that is not a human's (ref § Defect.). Never on your plan's own
   `issue:`: dispatch reads that `INVALID BLOCK?` (ref § Defect.). None
   applies = the work is yours, do it. Block form and `human-review` labelling: Loop, Decide
-  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES` (ref § Human remainder). Waiting on a human PR =
+  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Waiting on a human PR =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
   digits; any text may follow it): respawned once #<N> merges.
   Not a `defect:` block: post the `decision needed:` question and label:
@@ -143,8 +142,7 @@ Count only `OUTRUN` (never `IN REACH`) refusals, one per green head, as
 `finish behind: <n>` (`## Blockers`; retired: PR body), pushed. Three = STARVED: under its
 bound, block `resume <k>/<max>` unasked. ref § Starved.
 
-Resumed head whose pull request is a draft? Un-draft it after the delete
-commit, before the merge: ref § Block on an open pull request.
+Resumed draft head? Un-draft after the delete commit, before the merge: ref § Block on an open pull request.
 
 Carried plan (§0 item 2)? ref § Carried plan at retire.
 
