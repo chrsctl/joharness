@@ -437,6 +437,9 @@ four managers spawned behind the planned fix of #1449 between its plan
 fix itself is the one row the hold passes: a plan on the base whose
 `issue:` names #<n> spawns, so the hold never holds what lifts it (a fix
 whose `needs:` waits on a held row stays held: STUCK tells the human). A fix
+whose manager parks on #<m> makes a plan naming #<m> a fix too, closed
+transitively, or each fix waits on the other (chrsctl/gx, 2026-12-02, #2354
+on #2361, lifted by hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A fix
 itself held by an overlap with work in flight prints `red base (…) waits on
 its own fix, itself held`, so the red base stays in view whatever verdict
 the overlap gives. Under the hold only fixes spawn, so waves order fixes

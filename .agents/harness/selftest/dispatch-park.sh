@@ -1095,6 +1095,35 @@ expect "and its row is free" "  docs/plans/fix41.md (agent: sonnet)"$'\n' "$out"
 expect "every other row stays held" \
   "docs/plans/dh-free2.md (agent: sonnet)  HOLD — red base: #41 (2 parked), its fix not retired" "$out"
 refute "and no DEFECT-BOUND while the fix is free" "DEFECT-BOUND" "$out"
+# The fix's own manager parked on another defect #43: #43's fix is the
+# red base's fix too, transitively (chrsctl/gx, 2026-12-02: #2354's fix
+# parked on #2361, and #2361's fix sat held behind it until a human lifted it).
+dfplan fix43 43; dfplan fix44 44; dfplan dh-other 45
+dfpush 1 "fix43, fix44, dh-other"
+dfpark dh-fixer41 fix41 'defect: #43: the fix needs this first' 1
+out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
+expect "a plan naming the issue the fix is parked on spawns under the hold" \
+  "  docs/plans/fix43.md (agent: sonnet)"$'\n' "$out"
+expect "a plan naming neither stays held" \
+  "docs/plans/dh-free2.md (agent: sonnet)  HOLD — red base: #41 (2 parked), its fix not retired" "$out"
+expect "a plan naming an unrelated issue stays held" \
+  "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+expect "a plan naming an issue no fix waits on stays held" \
+  "docs/plans/fix44.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+# Two levels: #43's fix parked on #44 — the closure, not one step.
+dfpark dh-fixer43 fix43 'defect: #44: and this before that' 1
+out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
+expect "the closure is transitive: #44's fix spawns" \
+  "  docs/plans/fix44.md (agent: sonnet)"$'\n' "$out"
+expect "and the unrelated plan stays held" \
+  "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+for b in dh-fixer41 dh-fixer43; do
+  git -C "$dfwork" push -q origin --delete "$b"
+  git -C "$dfwork" branch -qD "$b"
+  git -C "$dfwork" update-ref -d "refs/remotes/origin/$b"
+done
+git -C "$dfwork" rm -q docs/plans/fix43.md docs/plans/fix44.md docs/plans/dh-other.md
+dfpush 1 "drop fix43, fix44, dh-other"
 # The fix retires on the base's first parent: RESUME, and the hold lifts.
 git -C "$dfwork" rm -q docs/plans/fix41.md
 dfpush 0 "retire fix41"
