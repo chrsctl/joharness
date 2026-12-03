@@ -268,6 +268,8 @@ Why: a count of BEHIND refusals also counts red runs. chrsctl/gx, 2026-11-11
 
 ## Waiting on finish
 
+Send nothing to the orchestrator for your merge.
+
 1. Run `finish` as a background command bounded past
    `JOHARNESS_LOCAL_CHECK_MINUTES` plus `ci` and `verify`, so its exit wakes
    you. No sleep loop, Monitor or wakeup sized to the run's expected length:

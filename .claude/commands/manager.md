@@ -45,7 +45,7 @@ pointer fires.
 Loop step 3. `docs/handover/<workstream>.md`: `plan:` names the item,
 `session:` your own session URL, `agent:` your tier. No claim, and the
 orchestrator spawns a second manager onto your item.
-Overlap found after claiming = write `status: abandoned`, `next:` naming the owning branch, push, exit: ref § Overlap after claim.
+Overlap after claiming = write `status: abandoned`, `next:` naming the owning branch, push, exit: ref § Overlap after claim.
 
 ## 2. Decompose, then fan out to workers
 
@@ -146,7 +146,7 @@ Resumed draft head? Un-draft after the delete commit, before the merge: ref § B
 
 Carried plan (§0 item 2)? ref § Carried plan at retire.
 
-Plan names `issue: N`? ref § Plan issue. A follow-up plan filed as
+Plan names `issue: N`? ref § Plan issue. A follow-up plan you filed as
 its own plan-only pull request is yours too: drive it to merged, step 7
 whole, before you exit.
 
