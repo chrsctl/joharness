@@ -3,8 +3,7 @@ description: Manager role — own ONE plan, research file or requirement to its 
 ---
 
 Manager role. The Loop (`.agents/harness/AGENTS.md`), unchanged, on ONE item
-— the one `$ARGUMENTS` names. This adds decomposition and the contract with
-the orchestrator; it removes nothing.
+— the one `$ARGUMENTS` names. This adds decomposition and the orchestrator contract.
 
 You read: your item; this branch's workstream file, if resuming; the item's
 `Where to look` anchors; `feedback` on files you touch; the environment
@@ -113,9 +112,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   one reason that is not a human's (ref § Defect.). Never on your plan's own
   `issue:`: dispatch reads that `INVALID BLOCK?` (ref § Defect.). None
   applies = the work is yours, do it. Block form and `human-review` labelling: Loop, Decide
-  alone (`next:` = `<reason>: <question>`). `finish` red only on a local-check timeout with no red suite
-  is `core path:` — a `human/<stem>` pull request raising `JOHARNESS_LOCAL_CHECK_MINUTES` in `joharness.conf`,
-  body quoting the elapsed seconds and the last suite reached; ref § Human remainder. Waiting on a human PR =
+  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES` (ref § Human remainder). Waiting on a human PR =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
   digits; any text may follow it): respawned once #<N> merges.
   Not a `defect:` block: post the `decision needed:` question and label:
@@ -136,8 +133,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 
 Loop step 5 at your tier (`.claude/agents/verifier.md`, findings tagged
 `(verifier)`; prompt: `.agents/docs/subagents.md`), Loop step 7, exit. `finish` is waited
-on by its exit: ref § Waiting on finish. The orchestrator reads your merge from git;
-send nothing for it.
+on by its exit: ref § Waiting on finish. Send nothing for your merge.
 
 `human-review` at merge (Loop step 7) = do not merge: ref § Label at merge.
 

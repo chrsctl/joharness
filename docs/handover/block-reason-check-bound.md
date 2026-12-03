@@ -4,7 +4,7 @@ plan: docs/plans/block-reason-check-bound.md
 status: in-progress
 agent: sonnet
 session: https://claude.ai/code/session_01J1YMK6vf1NKCczEmrsBm61
-next: verify, review, retire
+next: ci green after manager.md trim; then verify, verifier review, retire
 ---
 
 ## Decisions
