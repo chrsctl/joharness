@@ -17,7 +17,11 @@ Settle docs/research/role-start-stale-base-and-shallow-stop.md and graduate the 
 
 ## Decisions
 
+- Settled YES (F1, F3 confirmed in code at origin/main). Graduated: manager.md §0.1 exception + orchestrated.md Start state; code half filed as plan role-start-repair-in-code.
+
 ## Review
+
+- r1: edge review of the docs/plan diff, clean pass (no change)
 
 ## Blockers
 

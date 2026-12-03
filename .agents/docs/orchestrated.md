@@ -505,6 +505,21 @@ only when the rules this checkout runs (`joharness.sh`, `.agents/harness`,
 `.claude`, `joharness.conf`) equal `origin/main`'s — proof of review, not of a
 human hand.
 
+## Start state: stale remote ref, shallow clone
+
+A container can start on current `main` beside a `refs/remotes/origin/main`
+from an older snapshot (gx 2026-12-03: 155 commits behind), so `authority`
+reads every rule merged since as drift and says NOT VERIFIABLE on a clean,
+unedited tree. The role prelude (`role_prelude`, step 1) fetches that ref
+first; a manager's bare `authority` does not, so manager.md §0.1 allows the
+same one fetch, clean tree only (a dirty tree is a rule edit, still a stop).
+A shallow clone with a fresh ref reads VERIFIABLE, so the prelude's unshallow
+(on UNVERIFIED only) never runs and `cycle_unreadable` prints `STOP`, which
+clerk.md says to report. Both stops cost an orchestrator pass of latency
+(46 minutes for the clerk). `clone_depth` at spawn does not settle it: the
+platform's seeding decides more (a depth-5000 clone of a 22k-commit repo is
+still shallow). The code half is a plan: `role-start-repair-in-code`.
+
 ## Start each run fresh
 
 Start each run in a new session at the Lineup's orchestrator tier; never
