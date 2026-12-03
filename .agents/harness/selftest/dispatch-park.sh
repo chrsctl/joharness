@@ -1143,11 +1143,9 @@ out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
 expect "a non-fix manager's park is in view" "PARKED #46" "$out"
 expect "and a plan naming its issue stays held" \
   "docs/plans/fix46.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-for b in dh-np-park; do
-  git -C "$dfwork" push -q origin --delete "$b"
-  git -C "$dfwork" branch -qD "$b"
-  git -C "$dfwork" update-ref -d "refs/remotes/origin/$b"
-done
+git -C "$dfwork" push -q origin --delete dh-np-park
+git -C "$dfwork" branch -qD dh-np-park
+git -C "$dfwork" update-ref -d refs/remotes/origin/dh-np-park
 git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md
 dfpush 1 "drop dh-np, fix46"
 for b in dh-fixer41 dh-fixer43 dh-fixer44; do
