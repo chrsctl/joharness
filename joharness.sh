@@ -7238,6 +7238,7 @@ checks_local_check() {
     pf="${uf%/*}/joharness-resume-retest-paths"
     rm -f "$gf" "$qf" "$pf"
     shape=""
+    CHECKS_RESUME_WHY=""
     if [ -r "$kf" ] && [ -n "$head" ] &&
        kept="$(sed -n 's/^unit=//p' "$kf")" && [ -n "$kept" ]; then
       kh="$(sed -n 's/^head=//p' "$kf" | head -n 1)"
@@ -7245,7 +7246,8 @@ checks_local_check() {
       if [ "$kh" = "$head" ]; then
         shape=same
       else
-        shape="$(checks_resume_shape "$ref" "$kh" "$kb")"
+        checks_resume_shape "$ref" "$kh" "$kb"
+        shape="$CHECKS_RESUME_SHAPE"
       fi
     fi
     n="$(printf '%s\n' "$kept" | wc -l | tr -d ' ')"
@@ -7349,14 +7351,17 @@ checks_local_check() {
   [ "$rc" -eq 0 ]
 }
 
-# checks_resume_shape <ref> <kept head> <kept base>: prints catchup or retest
-# when HEAD is the kept head merged with <ref> as a CATCH-UP or RETEST from a
-# certificate would accept it (checks_catch_up resume: same bound, same
-# refusals); prints nothing and sets CHECKS_RESUME_WHY otherwise. Keeps the
-# caller's retest state. Reads only.
+# checks_resume_shape <ref> <kept head> <kept base>: sets CHECKS_RESUME_SHAPE
+# to catchup or retest when HEAD is the kept head merged with <ref> as a
+# CATCH-UP or RETEST from a certificate would accept it (checks_catch_up
+# resume: same bound, same refusals); to empty, with CHECKS_RESUME_WHY,
+# otherwise. Call it directly, never in $(): its results are globals. Keeps
+# the caller's retest state. Reads only.
 CHECKS_RESUME_WHY=""
+CHECKS_RESUME_SHAPE=""
 checks_resume_shape() {
   local rs="$CHECKS_RETEST_SET" rf="$CHECKS_RETEST_FROM" cu
+  CHECKS_RESUME_SHAPE=""
   CHECKS_RESUME_WHY="another head, and no base to measure a merge from"
   [ -n "$1" ] || return 0
   CHECKS_RESUME_WHY="catch-up is off (JOHARNESS_CATCHUP_COMMITS=0)"
@@ -7365,8 +7370,8 @@ checks_resume_shape() {
   CHECKS_RETEST_SET="$rs"
   CHECKS_RETEST_FROM="$rf"
   case "$cu" in
-    0) printf 'catchup' ;;
-    2) printf 'retest' ;;
+    0) CHECKS_RESUME_SHAPE=catchup ;;
+    2) CHECKS_RESUME_SHAPE=retest ;;
     *) CHECKS_RESUME_WHY="$CHECKS_REACH_WHY" ;;
   esac
 }
