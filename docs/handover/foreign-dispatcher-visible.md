@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4u8fvmHwM9yccr1ai
 agent: opus
 updated: 2026-12-03
-next: Plan-checker round 2 on the fixed plan, then write the reference sections
+next: Write § Foreign managers and the § Relay exception, then orchestrator.md pointers and selftest
 ---
 
 ## Goal
@@ -43,6 +43,15 @@ through the orchestrator, sender confirmed from the control plane. Report #798, 
 - r10: (plan-checker) anchor `orchestrator.md:## The loop` wrong (fixed: `## 1. Read`, `## 2. Health pass`)
 - r11: (plan-checker) acceptance misses Relay and control-session text; #2023 and A1 unaddressed (fixed: grep acceptance added; #2023 and the title check named out of scope)
 - r12: (plan-checker) overlap with other queued plans on shared paths (no change: all `shared:`, reconcile merge expected)
+- r13: (plan-checker) round 2: "Never: carve…" readable as a ban, contradicting § Relay's exception (fixed: Never bullet gains the exception, spelled as an edit)
+- r14: (plan-checker) round 2: §2's "list_sessions … once per session" left standing (fixed: amended to once per pass, §1's, before dispatch)
+- r15: (plan-checker) round 2: keeper-silent-report competes for the same 57 bytes (fixed: this plan nets zero or fewer bytes on orchestrator.md, a `wc -c` acceptance)
+- r16: (plan-checker) round 2: "live" manager undefined (fixed: not `ARCHIVED` or `COMPLETED`, the Start rebuild's words)
+- r17: (plan-checker) round 2: FOREIGN gaps: no field, parent gone, repo of the title, item-file filter (fixed: each named)
+- r18: (plan-checker) round 2: `git stash` revert check is a no-op after commit (fixed: merge-base checkout of the three docs, FAIL count)
+- r19: (plan-checker) round 2: spelling-case acceptance has no command or needles (fixed: needles and command named)
+- r20: (plan-checker) round 2: consumer acceptance not runnable here (no change: `ci` requires it for a shipping change)
+- r21: (plan-checker) round 2: acceptance lacks failure shapes (fixed: merge-base baselines given)
 
 ## Blockers
 
