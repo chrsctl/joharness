@@ -105,7 +105,13 @@ own model: raise effort in place, or record the wanted tier and hand off.
 Warning at `JOHARNESS_CHURN_THRESHOLD`, red at `JOHARNESS_CHURN_LIMIT`
 (defaults: [`orchestrated.md`](orchestrated.md), The numbers are the human's):
 past the limit no honest edit rewrites one file that often, and the session
-inside the churn cannot see it. A genuine large rework lifts the gate with
+inside the churn cannot see it. The research step's record is a trailer on
+the fix commit, `Churn-research: <path>: <requirement> vs <requirement>`,
+naming the conflicting pair; that file's count restarts at that commit, and
+`ci` names the record so a reviewer reads the pair. Once per pair: a record
+with no pair, or one naming a pair (either order) already recorded for that
+file, restarts nothing. History, not the workstream file, so the retire
+commit keeps it. A genuine large rework lifts the gate with
 `JOHARNESS_CHURN_LIMIT=0`, on the record.
 
 ## Cost levers

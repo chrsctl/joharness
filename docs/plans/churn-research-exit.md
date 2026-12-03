@@ -16,8 +16,8 @@ The churn gate counts commits touching one file over `merge-base..HEAD`, so its 
 
 ## Scope
 
-- `joharness.sh` — `ci_churn`/`churn_top`: count from a recorded research step when the branch has one, or count only commits after it. Pick ONE mechanism and record why in `## Decisions`; candidates: a `## Review` line of a fixed form naming the conflicting pair (the research record § Review churn asks for), or a commit trailer.
-- `.agents/harness/selftest/ci-churn.sh` — cases: past the ceiling and no research record = red, as today; the same history with the record = counted from it; commits after the record past the ceiling again = red.
+- `joharness.sh` — `churn_top` (so `ci_churn`, `analysis` and `dispatch`'s `LOOP?` agree): count a file from the last research record for it, the record commit included. The record is a commit trailer `Churn-research: <path>: <requirement> vs <requirement>`: it lives in history, so the retire commit that deletes the workstream file does not take it away (a `## Review` line would). A record that names no pair, or a pair (either order) an earlier record for that file named, restarts nothing. `ci_churn` names the record it counts from, and its red message names the trailer.
+- `.agents/harness/selftest/ci-churn.sh` — cases: past the ceiling and no research record = red, as today; the same history with the record = counted from it, ci green; commits after the record past the ceiling again = red; a second record for the same pair (swapped) = still red; a record naming another file or no pair = still red; a new pair = counted from it.
 - `.agents/docs/agent-selection.md` § Review churn — say what the record is and that the count restarts at it.
 
 ## Assumptions
@@ -32,9 +32,9 @@ The churn gate counts commits touching one file over `merge-base..HEAD`, so its 
 
 ## Acceptance
 
-- `./joharness.sh ci` — `ci: pass`.
-- `./joharness.sh verify` — `0 failed`.
-- Each new selftest case FAILS on the merge base's `joharness.sh` (swap it in, run `.agents/harness/selftest.sh`, name the red cases in the PR body).
+- `./joharness.sh ci` — `ci: pass` (red: `ci: FAILED`).
+- `./joharness.sh verify` — `0 failed` (red: a non-zero failed count).
+- Each new selftest case that expects the restart FAILS on the merge base's `joharness.sh`: in a detached worktree at this head, copy `git show <merge base>:joharness.sh` over `joharness.sh`, run `.agents/harness/selftest.sh` whole, and name the red cases (`FAIL: <case>`) in the PR body. The working tree is never edited.
 - Consumer side: after the next harness sync into a consumer, that consumer's `./joharness.sh ci` prints `ci: pass`.
 
 ## Where to look

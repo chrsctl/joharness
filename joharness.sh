@@ -625,10 +625,10 @@ sh_squote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 # Review churn: the session inside it is the one least able to see it.
 # Warning from the threshold, red from the ceiling (0 lifts both).
 ci_churn() {
-  local churn threshold ceiling churn_n churn_f
+  local churn threshold ceiling churn_n churn_f churn_r
   threshold="$(num_knob JOHARNESS_CHURN_THRESHOLD)"
   ceiling="$(num_knob JOHARNESS_CHURN_LIMIT $((threshold * 2)))"
-  if ! churn="$(churn_top)"; then
+  if ! churn="$(churn_top "" "" "" "" 1)"; then
     printf '  not measurable here (no merge-base; shallow checkout or base branch)\n'
     return 0
   fi
@@ -636,13 +636,18 @@ ci_churn() {
     printf '  quiet\n'
     return 0
   fi
-  churn_n="${churn%%	*}" churn_f="${churn#*	}"
+  churn_n="${churn%%	*}" churn_f="${churn#*	}" churn_r="${churn_f##*	}"
+  churn_f="${churn_f%	*}"
+  [ -z "$churn_r" ] ||
+    printf '  counted from research record %s (Churn-research trailer)\n' "${churn_r:0:12}"
   if [ "$ceiling" -gt 0 ] && [ "$churn_n" -ge "$ceiling" ]; then
     printf '  %s rewritten in %s commits on this branch (ceiling %s)\n' \
       "$churn_f" "$churn_n" "$ceiling"
     printf '  Past the ceiling this is churn, not a judgment call. Stop\n'
     printf '  patching — take the research step at a raised tier or effort\n'
-    printf '  (.agents/docs/agent-selection.md, review churn). Genuine large rework?\n'
+    printf '  (.agents/docs/agent-selection.md, review churn), then record it on\n'
+    printf '  the fix commit: trailer Churn-research: <path>: <req> vs <req>.\n'
+    printf '  The count restarts there, once per pair. Genuine large rework?\n'
     printf '  JOHARNESS_CHURN_LIMIT=0 lifts the gate, on the record.\n'
     return 1
   elif [ "$threshold" -gt 0 ] && [ "$churn_n" -ge "$threshold" ]; then
@@ -818,22 +823,51 @@ base_ref() {
 }
 
 # Most-touched file on a branch since it left the base branch, as
-# "count<TAB>path".
+# "count<TAB>path" (with [record]=1: "count<TAB>path<TAB>record sha or empty").
 # [<merge base> <tip sha>]: already read by the caller, so not asked again.
+#
+# The research step review churn prescribes adds commits, so a count over the
+# whole branch could only rise past it. A commit carrying the trailer
+#   Churn-research: <path>: <requirement> vs <requirement>
+# restarts <path>'s count at that commit (it counts). History, not the
+# workstream file: the retire commit deletes that file, the record stays.
+# Once per pair: a record with no pair, or a pair (either order) an earlier
+# record for that path named, restarts nothing.
 churn_top() {
-  local rev="${1:-HEAD}" over="${2:-origin/${HANDOVER_BASE_BRANCH:-main}}" base="${3:-}" tip="${4:-}"
+  local rev="${1:-HEAD}" over="${2:-origin/${HANDOVER_BASE_BRANCH:-main}}" base="${3:-}" tip="${4:-}" rec="${5:-}"
   if [ -z "$base" ]; then
     base="$(git -C "$ROOT" merge-base "$rev" "$over" 2>/dev/null)" || return 1
   fi
   [ -n "$tip" ] || tip="$(git -C "$ROOT" rev-parse "$rev" 2>/dev/null)"
   [ "$base" != "$tip" ] || return 1
-  git -C "$ROOT" log --no-merges --no-renames --format='' --name-only \
+  git -C "$ROOT" log --no-merges --no-renames --reverse --name-only \
+    --format='%x01%H%n%(trailers:key=Churn-research,valueonly,unfold)%x02' \
     "${base}..${rev}" 2>/dev/null |
-    awk '
+    awk -v rec="$rec" '
+      function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
+      function record(v,   i, f, pair, j, a, b, key) {
+        i = index(v, ": "); if (!i) return
+        f = trim(substr(v, 1, i - 1)); pair = substr(v, i + 2)
+        j = index(pair, " vs "); if (!j || f == "") return
+        a = trim(substr(pair, 1, j - 1)); b = trim(substr(pair, j + 4))
+        if (a == "" || b == "" || a == b) return
+        key = (a < b) ? a SUBSEP b : b SUBSEP a
+        if ((f, key) in used) return
+        used[f, key] = 1; c[f] = 0; from[f] = sha
+      }
+      /^\001/ { sha = substr($0, 2); inrec = 1; next }
+      inrec && /\002$/ { v = substr($0, 1, length($0) - 1)
+        if (v != "") record(v)
+        inrec = 0; next }
+      inrec { record($0); next }
       !NF || /^docs\/(handover|plans|product)\// { next }
-      { n = ++c[$0]
-        if (n > max || (n == max && $0 > best)) { max = n; best = $0 } }
-      END { if (max) printf "%d\t%s\n", max, best }'
+      { c[$0]++ }
+      END {
+        for (f in c) { n = c[f]
+          if (n > max || (n == max && f > best)) { max = n; best = f } }
+        if (!max) exit
+        if (rec) printf "%d\t%s\t%s\n", max, best, from[best]
+        else printf "%d\t%s\n", max, best }'
 }
 
 # --- Selftest scope

@@ -107,6 +107,54 @@ else
 fi
 printf 'JOHARNESS_ENV=none\n' >"${cwork}/joharness.conf"
 
+# The exit the research step reaches: a Churn-research trailer restarts the
+# count for its file at its commit, once per conflicting pair. Same six-commit
+# history, ceiling 6: red without a record (above), counted from it with one.
+git -C "$cwork" checkout -qb researched hammering
+churn_rec() { # <message> — one commit touching the hot file, message as given
+  printf 'fix %s\n' "$RANDOM" >>"${cwork}/hot file.txt"
+  git -C "$cwork" add -A && git -C "$cwork" commit -qm "$1"; }
+
+churn_rec "$(printf 'not a record\n\nChurn-research: hot file.txt: order alone')"
+churn_rec "$(printf 'wrong file\n\nChurn-research: other.txt: order vs speed')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a record with no pair, or for another file, restarts nothing" \
+  "hot file.txt rewritten in 8 commits on this branch (ceiling 6)" "$out"
+
+churn_rec "$(printf 'fix once\n\nChurn-research: hot file.txt: round order vs review speed')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a research record restarts the count at its commit" \
+  "quiet (max 1 commits per file)" "$out"
+expect "ci names the record it counts from" \
+  "counted from research record $(git -C "$cwork" rev-parse --short=12 HEAD)" "$out"
+if JOHARNESS_CHURN_LIMIT=6 ci_rc; then
+  pass "the recorded research step turns the churn gate green"
+else
+  fail "the recorded research step turns the churn gate green"
+fi
+
+for i in 2 3 4 5 6; do
+  churn_rec "patch again $i"
+done
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "commits after the record past the ceiling are red again" \
+  "hot file.txt rewritten in 6 commits on this branch (ceiling 6)" "$out"
+if JOHARNESS_CHURN_LIMIT=6 ci_rc; then
+  fail "churn after the record fails ci"
+else
+  pass "churn after the record fails ci"
+fi
+
+churn_rec "$(printf 'again\n\nChurn-research: hot file.txt: review speed vs round order')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a second record for the same pair, either order, is churn again" \
+  "hot file.txt rewritten in 7 commits on this branch (ceiling 6)" "$out"
+
+churn_rec "$(printf 'new pair\n\nChurn-research: hot file.txt: cache key vs path case')"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn)"
+expect "a record naming a new pair restarts the count" \
+  "quiet (max 1 commits per file)" "$out"
+
 git -C "$cwork" checkout -qb calm main
 printf 'one\n' >"${cwork}/calm.txt"
 commit_all "$cwork" "single change"
