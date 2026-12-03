@@ -215,8 +215,8 @@ verdict comment, and a pass with no plan, posts as decided.
 No plans written (UPSTREAM-only included) = no pull request: `git fetch
 origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
-= run again), report, exit. A pushed branch ending with no plan pushes its withdrawal commit FIRST, the
-record AFTER (`ended` needs a record at or after the tip). Otherwise the diff adds `docs/plans/*.md` and
+= run again), report, exit. A pushed branch ending with no plan pushes its net-empty withdrawal FIRST, the
+record AFTER (`ended` needs a record at or after the tip). Plans written: the diff adds `docs/plans/*.md` and
 nothing else. Before opening it: `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
 then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the

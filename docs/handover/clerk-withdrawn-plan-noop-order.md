@@ -22,6 +22,7 @@ Settle docs/research/clerk-withdrawn-plan-noop-order.md and graduate the answer.
 ## Review
 
 - r1: clerk.md over its byte bound by 181; addition shortened (fixed)
+- r2: (verifier) "Otherwise" followed the order rule, reading as its contrary; rule did not say net-empty (fixed); rule vs §1 "later" wording at the boundary, §1 left as is (wontfix: same-second record is the harness's own >= and §1 is the loose gloss)
 
 ## Blockers
 
