@@ -23,6 +23,9 @@ Fix flaky `status is running` selftest case (#843).
 
 ## Review
 
+- r1: branch behind origin/main (verifier) (fixed: merged origin/main in)
+- r2: edge review: change is 2 lines, bgjo untouched, later STUB_SLEEP=0 call intact (no change)
+
 ## Blockers
 
 None.
