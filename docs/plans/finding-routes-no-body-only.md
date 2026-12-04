@@ -7,143 +7,190 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: joharness.sh, .agents/harness/selftest/review.sh, .agents/docs/manager-reference.md, .claude/commands/manager.md, .claude/commands/clerk.md
+scope: joharness.sh, .agents/harness/selftest/review.sh, .agents/harness/selftest/orchestrated.sh, .agents/docs/manager-reference.md, .claude/commands/manager.md
 ---
 
 ## Goal
 
 A manager's leftover work (a finding outside its item, an untested path, a
 gap, an observation) can end with a merged pull request body as its only
-record. No role reads a merged body again: dispatch reads plans and
-requirements, the clerk reads open issues. So it is lost. The maintainer:
-"we don't want to lose anything". After this plan, `PR body` alone routes
-nothing: every leftover ends in an issue (`#<n>`, the clerk judges it) or a
-plan file in the pull request, and `ci` stage `finding routes` reds a verdict
-that cites only the body. The body may still repeat the line, citing the
-number.
-
-Reported from a consumer (claims, not re-read here; the builder needs none
-of them): three merged pull requests on 2026-12-04 whose `## Review` lines
-read `wontfix: <reason>; PR body` — a missing differential test on a
-permission path, a behaviour contradicting its module's doc worded as an
-"observation", a duplicate check "pre-existing, not this plan's" — plus one
-"Left open" body line with no `## Review` line at all.
+record, and no role reads a merged body again: dispatch reads plans and
+requirements, the clerk reads open issues. The maintainer: "we don't want to
+lose anything". After this plan, `PR body` routes nothing: every leftover
+ends in an issue that stays open (`#<n>`, the clerk judges it) or a plan
+file on the branch, and `ci` stage `finding routes` reds a `## Review`
+verdict that cites only the body; the body may still repeat the line,
+citing the number. Reported from a consumer (claims, not re-read here; the
+build needs none of them): merged pull requests whose `## Review` lines read
+`wontfix: <reason>; PR body` for a missing test on a permission path, a
+behaviour contradicting its module's doc worded as an "observation", and an
+unowned duplicate check.
 
 ## Scope
 
-- `joharness.sh:fr_routed` — passes a verdict only when it (a) cites an
-  issue (`fr_cites_issue`, unchanged), or (b) says `defect not filed` or
-  `leftover not filed` (widen `fr_defect_unfiled`), or (c) names a plan:
-  the words `plan <stem>` where `docs/plans/<stem>.md` exists in HEAD's tree
-  (`git cat-file -e HEAD:docs/plans/<stem>.md`) and `<stem>` is none of
-  `TEMPLATE`, `RETIRED`, `README`. `PR body` (`fr_cites_body`) passes
-  nothing any more, alone or after an earlier filed defect: drop the second
-  argument and the `filed`/`was` bookkeeping in `lint_finding_routes`.
-  Delete a helper left with no caller.
-- `joharness.sh:lint_finding_routes` — which lines it judges widens. Today:
-  `wontfix` lines whose verdict `fr_out_of_item` matches. New: those, PLUS
-  every `wontfix` or `no-change` line (`fb_marker`) whose verdict
-  `fr_cites_body` matches, out-of-item wording or not: a verdict that says
-  "PR body" declares a leftover by itself. The `canonical` exemption inside
-  `fr_out_of_item` keeps winning for both (a canonical finding routes
-  through `upstream`). For a `no-change` line the verdict is the trailing
-  `(no change…` parenthetical, cut as the `(wontfix` one is. Pass text,
-  count line and the header comment above `fr_out_of_item` stay true;
-  failure text becomes: route each to an issue (`filed #<n>`) or a plan in
-  this pull request (`plan <stem>`), `PR body` alone is no route, and the
-  two example lines show those two forms.
-- `.agents/harness/selftest/review.sh` — the `finding routes` block. Existing
-  fixtures change meaning: `routes` r4 and r9 are now unrouted (count 10 →
-  12, their two `refute`s become `expect`s); `routesdef` r2, r3, r4, r8 are
-  now unrouted, r5 stays routed; `routesdef2` r2 is now unrouted (its
-  `expect` of the pass text becomes an `expect` of `r2: a second old bug`).
-  New cases: an in-item wontfix citing only the body (`wontfix: needs a
-  fixture of its own; PR body`) is unrouted; a `no change: an observation;
-  PR body` line is unrouted; `wontfix: pre-existing, plan <stem>` is routed
-  when the branch adds `docs/plans/<stem>.md` and unrouted when no such file
-  exists; `plan TEMPLATE` is unrouted; `leftover not filed` is routed; body
-  plus issue (`in PR body, filed #7`) is routed. The new cases must fail on
-  the base's `joharness.sh`.
-- `.agents/docs/manager-reference.md` § Lead — rewrite the routing sentences
-  and "The gate checks the citation" paragraph to the rule above. New
-  procedure, placed in § Lead:
-  - ONE leftover issue per pull request (`issue_write` `create`), before the
-    retire commit, when at least one leftover is not a defect § Defect
-    files and not in a plan: title `leftover: <item stem>: <n> open
-    point(s)`; body = one bullet per leftover: its `rN`, what is open, the
-    evidence (`path:symbol` or command), why this item did not do it, your
-    branch; no labels. Every such `## Review` verdict cites that one `#<n>`.
-    Pull request body: `Refs #<n>`, never `Closes`.
-  - A leftover the manager can already scope = a plan file in the pull
-    request instead (`manager.md`: follow-up work that must outlive the
-    session), verdict `plan <stem>`. An existing plan on the base that
-    already covers it: verdict names that plan; the manager checked its
-    `## Scope` says so.
-  - What counts: anything the pull request body or the final report would
-    call left open, not done, not tested, a gap, a follow-up or an
-    observation. Each gets a `## Review` line FIRST (`rN: … (wontfix: …,
-    filed #<n>)`); body and report lines cite `rN` and `#<n>`. A decline on
-    merit inside the item (`wontfix: costs more than it catches`) is a
-    decision, not a leftover: no route, and no "left open" line anywhere.
-  - `issue_write` fails: text goes in the body under `leftover not filed:
-    <error, 40 chars>`, verdict says `leftover not filed`, the final report
-    line names it. Never block for it.
-  § Defect step 4: an unmatched second or later defect is no longer body
-  only; it is a bullet in the leftover issue (file one if none), verdict
-  cites it. Step 3's "ONE issue per session" becomes one `defect:` issue
-  plus at most one `leftover:` issue. § Challenge, "Any other open finding:
-  `wontfix: PR body`" becomes the leftover issue. Name no plan stem and no
-  consumer pull request number: the file ships.
-- `.claude/commands/manager.md` — the "A LEAD, when you have one" paragraph:
-  "or goes in your PR body, and its `wontfix` cites `#<n>` or `PR body`"
-  becomes: filed (§ Defect when it reproduces, else the leftover issue,
-  ref § Lead) or planned, and its verdict cites `#<n>` or `plan <stem>`;
-  `PR body` alone reds `finding routes`. One added rule line at step 7:
-  nothing is "left open" in the body or final report without a `## Review`
-  line citing where it lives on.
-- `.claude/commands/clerk.md` §3 — one sentence: an issue titled
-  `leftover:` is a manager's open points, one bullet each; verify each
-  bullet as its own claim, NARROWER is the usual verdict, `urgency: normal`.
-  No other clerk change: it is taken oldest-first like any issue.
+- `joharness.sh:fr_routed` — one argument. Passes a verdict only when it
+  (a) cites an issue (`fr_cites_issue`, unchanged), or (b) says `defect not
+  filed` (`fr_defect_unfiled`, unchanged), or (c) names a plan: new helper
+  `fr_cites_plan`. `fr_cites_plan`: lowercase the verdict; every match of
+  the word `plan`, then spaces or tabs, then an optional backtick, then a
+  stem `[a-z0-9][a-z0-9-]*` is a candidate; pass when for any candidate
+  `git -C "$ROOT" cat-file -e "HEAD:docs/plans/<stem>.md"` succeeds and the
+  stem is none of `template`, `retired`, `readme`. `fr_cites_body` passes
+  nothing any more.
+- `joharness.sh:lint_finding_routes` — drop the `filed`/`was` bookkeeping.
+  Delete `fr_defect_claim` (no caller remains). Which lines it judges, in
+  this order:
+  1. marker (`fb_marker`) is `wontfix`, or is `no-change` AND the line holds
+     a `(no change` parenthetical in either case (`(No change` too). A
+     `no-change` line without one (a `clean pass` line) is never judged.
+     Verdict = from the LAST such `(wontfix` / `(no change` / `(No change`
+     to the line's end.
+  2. canonical exemption first: split the canonical test out of
+     `fr_out_of_item` into `fr_canonical` (same three patterns);
+     `fr_canonical` true = skip the line, body cited or not.
+     `fr_out_of_item` calls it, behaviour unchanged.
+  3. a `wontfix` line is judged when `fr_out_of_item` OR `fr_cites_body`
+     matches the verdict; a `no-change` line only when `fr_cites_body`
+     matches. A verdict that says "PR body" declares a leftover by itself.
+  4. judged and not `fr_routed` = named and counted, as today.
+- `joharness.sh` texts, edited until true: the header comment above
+  `fr_out_of_item` (routes are an issue or a plan; "a false red costs one
+  issue bullet"), the comments above `fr_cites_issue` and `fr_routed`, the
+  failure text. Failure text: keep the count line's wording
+  (`out-of-item finding(s) recorded only here`), then say: route each to an
+  issue or a plan on this branch (`manager-reference.md` § Lead), and
+  `PR body alone is no route: no role reads a merged body again.`, with
+  the example lines `(wontfix: pre-existing, filed #<n>)` and
+  `(wontfix: outside this plan, plan <stem>)`. Drop the FIRST-defect
+  paragraph. The pass text stays word for word.
+- `.agents/harness/selftest/review.sh`, the `finding routes` block:
+  - `routes`: r4 and r9 are now unrouted: count `10` becomes `12`, their two
+    `refute`s become `expect`s, labels reworded, the commit message's "ten"
+    too.
+  - `routesdef`: r2, r3, r4, r8 are now unrouted (`refute` → `expect`); r5
+    stays routed; r1, r6, r7 stay unrouted. Reword the eight labels to what
+    they now pin (a body citation routes nothing, whatever the wording);
+    the block comment likewise. `expect "and the failure names the case"
+    "FIRST defect"` becomes an `expect` of `PR body alone is no route`.
+  - `routesdef2`: r2 is now unrouted: the `expect` of the pass text becomes
+    an `expect` of `r2: a second old bug`.
+  - New branch `routesbody`, off `main`, adding `docs/plans/followup.md`
+    (any content) and a workstream file with these lines; expectations
+    beside each:
+    - `- r1: a missing test (wontfix: needs a fixture of its own; PR body)` — unrouted. FAILS ON BASE.
+    - `- r2: odd paging (no change: an observation; PR body)` — unrouted. FAILS ON BASE.
+    - `- r3: odd paging (No change: an observation, in the pull request body)` — unrouted. FAILS ON BASE.
+    - `- r4: an old leak (wontfix: pre-existing, plan followup)` — routed. FAILS ON BASE.
+    - ``- r5: an old race (wontfix: pre-existing, in PR body, plan `followup`)`` — routed.
+    - `- r6: an old bug (wontfix: pre-existing, plan nosuchstem)` — unrouted.
+    - `- r7: an old nit (wontfix: pre-existing, plan TEMPLATE)` — unrouted.
+    - `- r8: an old gap (wontfix: pre-existing, in PR body, filed #7)` — routed.
+    - `- r9: a canonical gate (wontfix: canonical's file, in PR body)` — routed (exempt).
+    - `- r10: clean pass, nothing in the PR body` — not judged.
+    - count line: `5 out-of-item finding(s) recorded only here` (r1, r2, r3, r6, r7).
+- `.agents/harness/selftest/orchestrated.sh` — two needles pin text this
+  plan rewrites: `"goes in your pull request body"` (label "and where a lead
+  with no stem goes instead") becomes the new sentence's needle, `is no
+  record: file it`; `"ONE issue per session"` (label "and capped at one per
+  session") becomes `ONE \`defect:\` issue per session`. No other edit there.
+- `.agents/docs/manager-reference.md` — name no plan stem and no consumer
+  pull request number: the file ships.
+  - § Lead, first paragraph and "The gate checks the citation" paragraph
+    and its two bullets and the "Why:" paragraph: rewrite to the rule above
+    (routes: `#<n>`, `plan <stem>`, `defect not filed`; `PR body` cited
+    alone reds on any `wontfix` or `(no change` line; the gate still reads
+    `## Review` only, never the body).
+  - § Lead, new procedure, **Leftover**:
+    - What counts: anything the pull request body or the final report would
+      call left open, not done, not fixed here, not filed, not tested, a
+      gap, a follow-up or an observation. Each gets a `## Review` line
+      FIRST, verdict citing its route; body and report lines repeat `rN`
+      and the route. A decline on merit inside the item (`wontfix: costs
+      more than it catches`) is a decision, not a leftover: no route, and
+      no "left open" line anywhere.
+    - Route, first that fits: a defect that reproduces = § Defect. An
+      undone part of the plan's own `issue: N` = verdict cites `#N`, § Plan
+      issue's `Refs #N` and `not done:` comment carry it, nothing new is
+      filed. Work the manager can scope = a plan file, verdict `plan
+      <stem>`: on this branch, or its own plan-only pull request merged and
+      the base merged in before the retire commit (the gate reads HEAD's
+      tree), or a plan already on the base whose `## Scope` the manager
+      read and found to cover it. Everything else = the leftover issue.
+    - The leftover issue: ONE per item (`issue_write` `create`), before the
+      retire commit: title `leftover: <item stem>: <n> open point(s)`; body
+      = one bullet per leftover: its `rN`, what is open, the evidence
+      (`path:symbol` or command), why this item did not do it; last line
+      your branch; no labels. Each such verdict cites that `#<n>`; pull
+      request body `Refs #<n>`.
+    - An issue this pull request closes is no route: a verdict never cites
+      a `Closes` target; that issue goes `Refs` (§ Plan issue) or the
+      leftover goes elsewhere.
+    - `issue_write` fails: the leftovers become a plan file on this branch
+      (`docs/plans/<item stem>-leftover.md`, `/plan`, `agent: sonnet`,
+      Scope = the bullets), verdicts `plan <item stem>-leftover`. Never
+      block for it, never fall back to the body.
+  - § Lead, last paragraph: "A lead with no such stem (an issue, a merged
+    item, the harness) goes in your pull request body instead" becomes: "A
+    lead with no such stem (an issue, a merged item, the harness) is no
+    record: file it as a leftover (above)".
+  - § Defect step 3: "ONE issue per session" becomes "ONE `defect:` issue
+    per session". Step 4: an unmatched second or later defect is a bullet
+    in the leftover issue (§ Lead), never body only. Step 5 unchanged.
+  - § Challenge: "Any other open finding: `wontfix: PR body`" becomes "Any
+    other open finding: a leftover (§ Lead)".
+- `.claude/commands/manager.md` — the "A LEAD, when you have one"
+  paragraph only: "is filed (§ Defect, when it reproduces) or goes in your
+  PR body, and its `wontfix` cites `#<n>` or `PR body`" becomes text saying:
+  filed or planned (ref § Lead, Leftover), its verdict cites `#<n>` or
+  `plan <stem>`, `PR body` alone reds. The file must NOT grow by one net
+  byte: `wc -c` is 10278, the reading-budget bound 10279. Replacement no
+  longer than the text replaced; trim inside that paragraph only.
 
 ## Assumptions
 
 - A1: `fr_routed` passes `PR body` for any non-defect verdict, and for a defect after an earlier filed one — evidence: `joharness.sh:fr_routed` — confidence: high
 - A2: `lint_finding_routes` skips every wontfix line `fr_out_of_item` does not match, so an in-item-worded `wontfix: …; PR body` is never judged — evidence: `joharness.sh:lint_finding_routes`, the `fr_out_of_item "$verdict" || continue` line — confidence: high
-- A3: no harness command reads a pull request body, so "a body line has a `## Review` line" cannot be a gate — evidence: `.agents/harness/AGENTS.md` step 7, "Harness commands never call the GitHub API" — confidence: high
-- A4: the clerk needs no marker beyond the title prefix: it takes any issue by a write-access author oldest-first and already splits a multi-part issue with NARROWER — evidence: `.claude/commands/clerk.md` §2, §3 — confidence: medium
-- A5: the manager's own plan file is deleted by the retire commit, so `plan <own stem>` cannot pass (c) after retire — evidence: `.agents/harness/AGENTS.md` step 7, "LAST commit before the PR opens deletes" — confidence: high
-- A6: no other text tells a role that `PR body` routes a finding — evidence: `git grep -n -i 'PR body\|pull request body' -- joharness.sh .agents/docs .claude .agents/harness` (re-run; fix a hit this plan missed, inside the declared scope, else record it) — confidence: medium
+- A3: no harness command reads a pull request body, so "a body line has a `## Review` line" cannot be a gate — evidence: `.agents/harness/AGENTS.md`, "Harness commands never call the GitHub API" — confidence: high
+- A4: the clerk needs no change: it takes any issue by a write-access author oldest-first, checks each claim, and writes one plan for what holds (HOLDS, or NARROWER when a bullet does not) — evidence: `.claude/commands/clerk.md:## 3. Verify, then decide` — confidence: medium
+- A5: the manager's own plan file is deleted by the retire commit, so `plan <own stem>` cannot pass after retire — evidence: `.agents/harness/AGENTS.md`, "LAST commit before the PR opens deletes" — confidence: high
+- A6: `manager.md` has one byte of reading budget left and `manager-reference.md` is unbounded — evidence: `wc -c .claude/commands/manager.md`, `.agents/harness/selftest/reading-budget.sh:rb_bound manager.md` — confidence: high
+- A7: `fr_defect_claim` has no caller outside `fr_routed` and `lint_finding_routes` — evidence: `grep -n fr_defect_claim joharness.sh` — confidence: high
 
 ## Out of scope
 
 - A gate that reads the pull request body or the final report. A3: git has
   neither. The rule is text plus the widened `## Review` gate.
+- Other roles' pull request bodies (clerk, surveyor, planning-only, retro,
+  upstream-report: `.claude/commands/clerk.md` "its findings and your fixes
+  go in the pull request body", `retro.md`, `upstream-report.md`,
+  `.agents/docs/feedback.md` "CANONICAL pull request body"). They write no
+  workstream file, so this gate has nothing to read. Filed apart: the plan
+  pull request's body names the issue.
+- `.claude/commands/clerk.md`, `.agents/harness/AGENTS.md`,
+  `.agents/harness/selftest/reading-budget.sh`: no edit, no bound raised.
 - Scanning `## Decisions`, `next:` or worker returns for "left open"
-  wording. Prose guessing with no measured false-red rate; § Lead's
-  existing rule (a defect noticed elsewhere gets its own `## Review` line)
-  is widened in text only.
-- A new label for leftover issues. The title prefix is the marker, as
-  `defect:` and `scout:` are; a label needs a write per repository and the
-  clerk does not read labels for this.
-- One issue per leftover. Noise: at most one `leftover:` issue per pull
-  request, bullets inside.
-- Routing in-item declines on merit. They are decisions, recorded in
-  `## Review`, and stay there.
-- Syncing to consumers, filing the consumer's three leftovers, any
-  `.github`, `joharness.conf` or `.claude/settings.json` edit.
-- `.claude/agents/verifier.md`, retro-audit sampling of merged bodies:
-  a separate plan if the text rule proves not enough.
+  wording: prose guessing with no measured false-red rate.
+- A label for leftover issues. The title prefix is the marker, as
+  `defect:` and `scout:` are.
+- One issue per leftover. Noise bound: one `leftover:` issue per item.
+- Routing in-item declines on merit: decisions, they stay in `## Review`.
+- A check that a cited issue is open: needs the GitHub API.
+- Syncing to consumers, filing any consumer's leftovers, any `.github`,
+  `joharness.conf` or `.claude/settings.json` edit.
 
 ## Acceptance
 
-- `.agents/harness/selftest.sh` — 0 failed, the new `finding routes` cases
-  included.
-- With the base's `joharness.sh` alone (`git show origin/main:joharness.sh >
-  joharness.sh`, new selftest kept): the new cases fail, among them "an
-  in-item wontfix citing only the PR body is unrouted". Restore after.
-- `git grep -n "or \`PR body\`" -- .claude/commands/manager.md .agents/docs/manager-reference.md`
+- `.agents/harness/selftest.sh` — last line counts 0 failed; a red names
+  its case. The `routesbody` cases and topic `reading budget` are in it.
+- Fails without the fix. Commit the build first. Then
+  `git show "$(git merge-base HEAD origin/main)":joharness.sh > joharness.sh
+  && .agents/harness/selftest.sh; git checkout HEAD -- joharness.sh` —
+  the run is red and names at least the four cases marked FAILS ON BASE;
+  `git status --short joharness.sh` prints nothing after. Quote the red
+  lines in the workstream file.
+- `git grep -n -e 'or \`PR body\`' -e 'goes in your pull request body' -e 'wontfix: PR body' -- .claude/commands/manager.md .agents/docs/manager-reference.md`
   — no output.
+- `wc -c < .claude/commands/manager.md` — at most 10278.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed.
 - SHIPS: in a consumer after sync, a branch whose workstream file holds
@@ -154,27 +201,29 @@ permission path, a behaviour contradicting its module's doc worded as an
 
 - `joharness.sh:fr_routed` — the route test.
 - `joharness.sh:lint_finding_routes` — line selection, failure text.
-- `joharness.sh:fr_out_of_item` — the canonical exemption to keep first.
-- `joharness.sh:fr_cites_body` — the body citation matcher, now a trigger.
+- `joharness.sh:fr_out_of_item` — holds the canonical test to split out.
+- `joharness.sh:fr_cites_body` — the body matcher, now a trigger.
 - `joharness.sh:fb_marker` — `wontfix` / `no-change` markers.
-- `.agents/harness/selftest/review.sh:ci_routes` — the fixtures to change.
+- `.agents/harness/selftest/review.sh:ci_routes` — the fixtures.
+- `.agents/harness/selftest/orchestrated.sh:mgrreftext` — the two needles.
+- `.agents/harness/selftest/reading-budget.sh:rb_bound manager.md` — the bound.
 - `.agents/docs/manager-reference.md:## Lead` — rule text.
 - `.agents/docs/manager-reference.md:## Defect` — steps 3–5.
 - `.agents/docs/manager-reference.md:## Challenge` — "Any other open finding".
+- `.agents/docs/manager-reference.md:## Plan issue` — the own-issue route.
 - `.claude/commands/manager.md:A LEAD, when you have one` — role text.
-- `.claude/commands/clerk.md:## 3. Verify, then decide` — the one sentence.
 
 ## Traps
 
-- Test for a fix must FAIL without it: run the new cases on the base's
-  `joharness.sh` and quote the red.
-- The guess leans red: a false red costs one issue line, a false green
-  loses the finding. Do not add an exemption to quiet a fixture.
+- Test for a fix must FAIL without it: Acceptance names the cases.
+- The guess leans red: a false red costs one issue bullet, a false green
+  loses the finding. Add no exemption to quiet a fixture.
+- Never skip or weaken a selftest case to get green: every flipped
+  assertion is named in Scope; any other flip is a finding.
+- Never raise a reading-budget bound to fit this text.
 - `.agents/harness/` names no specific environment; shipped docs name no
   plan stem and no consumer's pull request.
-- Harness commands never call the GitHub API: the plan-stem test reads
-  git's tree, nothing else.
-- Never skip or weaken an existing selftest case to get green: each changed
-  `refute` → `expect` is named in Scope; any other flip is a finding.
+- Harness commands never call the GitHub API: `fr_cites_plan` reads git's
+  tree, nothing else.
 - Your own leftovers follow the new rule: this branch's `ci` runs the new
   gate on its own workstream file.
