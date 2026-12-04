@@ -115,7 +115,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Human PR wait =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
   digits; any text may follow it): respawned once #<N> merges.
-  Not `defect:`: post `decision needed:` and label: ref § Question. A block or park with a pull request
+  Not `defect:`: post the `decision needed:` question and label: ref § Question. A block or park with a pull request
   open on the head drafts it first and writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without it): ref § Block on an
   open pull request.
@@ -124,7 +124,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   the repo's setup notes first. Still impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment
   truly lacks the tool). Never end a turn awaiting input while `status:
-  in-progress`; an interrupt after `/handover` is not that (Loop step 6).
+  in-progress` (an interrupt after `/handover` is not).
 
 ## 4. Finish
 
