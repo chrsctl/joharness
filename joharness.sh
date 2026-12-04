@@ -470,6 +470,10 @@ CHECK_VERBOSE="${JOHARNESS_VERBOSE:-0}"
 CHECK_FAILS=0
 CHECK_FAILED=""
 CHECK_SKIPPED=0
+# Status 75 = UNMEASURED: infrastructure failed (a fetch), re-run, no
+# attempt spent. Neither a pass nor a fail; finish exits 75 on it.
+CHECK_UNMEASURED=0
+CHECK_UNMEASURED_NAMES=""
 
 # check_call <function> [args]: run a check run_check names. One arm per
 # check, so shellcheck sees every call; a name with no arm dies.
@@ -501,7 +505,8 @@ check_call() {
 }
 
 # run_check <name> <function> [args]: run one check, print its output only
-# when it fails (or verbose). Status 3 = skipped, said in the verdict line.
+# when it fails (or verbose). Status 3 = skipped, said in the verdict line;
+# 75 = UNMEASURED (CHECK_UNMEASURED), printed as a failure is.
 run_check() {
   local name="$1" out rc
   shift
@@ -519,6 +524,8 @@ run_check() {
   case "$rc" in
     0) ;;
     3) CHECK_SKIPPED=1 ;;
+    75) CHECK_UNMEASURED=$((CHECK_UNMEASURED + 1))
+        CHECK_UNMEASURED_NAMES="${CHECK_UNMEASURED_NAMES:+${CHECK_UNMEASURED_NAMES}, }${name}" ;;
     *) CHECK_FAILS=$((CHECK_FAILS + 1)); CHECK_FAILED="${CHECK_FAILED:+${CHECK_FAILED}, }${name}" ;;
   esac
   return 0
@@ -765,6 +772,7 @@ cmd_ci() {
   local -a targets=()
   check_args "$@"
   CHECK_FAILS=0; CHECK_FAILED=""; CHECK_SKIPPED=0
+  CHECK_UNMEASURED=0; CHECK_UNMEASURED_NAMES=""
   if ! listing="$(check_targets)"; then
     warn "could not enumerate all shell scripts; a partial list is no lint bar"
     CHECK_FAILS=$((CHECK_FAILS + 1)); CHECK_FAILED="script listing"
@@ -792,7 +800,12 @@ cmd_ci() {
   fs="$(fin_strength)"
   [ -z "$fs" ] || run_check finish fin_gate "$fs"
 
-  # The environment smoke test is not part of this: run `verify`.
+  # The environment smoke test is not part of this: run `verify`. ci keeps
+  # its two exit codes: a check it could not measure is no pass.
+  if [ "$CHECK_UNMEASURED" -ne 0 ]; then
+    CHECK_FAILS=$((CHECK_FAILS + CHECK_UNMEASURED))
+    CHECK_FAILED="${CHECK_FAILED:+${CHECK_FAILED}, }${CHECK_UNMEASURED_NAMES} (UNMEASURED)"
+  fi
   if [ "$CHECK_FAILS" -ne 0 ]; then
     printf 'ci: FAIL (%s: %s)\n' "$CHECK_FAILS" "$CHECK_FAILED"
     return 1
@@ -7847,7 +7860,7 @@ checks_catch_up() {
 
 # checks_level_end <ref>: after a green run, fetch the base again
 # (same switch and bound as the first fetch) and red when it moved past
-# HEAD. A failed fetch leaves the end unmeasured and green, as at the start.
+# HEAD. A failed fetch leaves the end unmeasured: 75, never a pass.
 checks_level_end() {
   local ref="$1" fresh="as of the last fetch" behind
   if [ "${HANDOVER_FETCH:-1}" = "1" ]; then
@@ -7856,8 +7869,8 @@ checks_level_end() {
       fresh="fetched just now"
     else
       printf '\n  level        UNMEASURED at end of run: the fetch of %s failed;\n' "$ref"
-      printf '               level stands as measured at the start\n'
-      return 0
+      printf '               retry finish; never merge on this run\n'
+      return 75
     fi
   fi
   # Behind at all is red, not only a moved base: HEAD moved mid-run can be
@@ -7881,6 +7894,8 @@ checks_level_end() {
 checks_gate() {
   local ref="$1" branch="$2" is_local="$3" ready="$4"
   local rc=0 extra n=0 f pushed behind base behind_said fresh catchup=0 cu cf tip="" pin=""
+  local unmeasured=0 le
+  local -a wrote=()
   if [ "$is_local" = 1 ] && [ "$ready" != 1 ]; then
     printf '\nchecks: local (JOHARNESS_CHECKS=local) — NOT run. This merge is red\n'
     printf 'above, and no suite run changes that. Fix it and run this again; the\n'
@@ -7936,11 +7951,17 @@ checks_gate() {
 
   # Behind the base branch is step 7's own condition in both modes, and a red
   # in this one only.
+  # A fetch that fails leaves step 7's "fresh-fetched" unmet: the gate runs
+  # on, so a real red still wins, and returns 75 (retry), never a pass.
   fresh="as of the last fetch"
-  if [ "${HANDOVER_FETCH:-1}" = "1" ] &&
-     tmo 15 git -C "$ROOT" fetch --quiet origin \
-       "${HANDOVER_BASE_BRANCH:-main}" >/dev/null 2>&1; then
-    fresh="fetched just now"
+  if [ "${HANDOVER_FETCH:-1}" = "1" ]; then
+    if tmo 15 git -C "$ROOT" fetch --quiet origin \
+         "${HANDOVER_BASE_BRANCH:-main}" >/dev/null 2>&1; then
+      fresh="fetched just now"
+    else
+      printf '  level        UNMEASURED: the fetch of %s failed\n' "$ref"
+      unmeasured=1
+    fi
   fi
   behind_said="behind not measurable"
   if base="$(git -C "$ROOT" merge-base HEAD "$ref" 2>/dev/null)" && [ -n "$base" ]; then
@@ -8050,30 +8071,38 @@ checks_gate() {
   # mid-run is a head no check saw, so it gets no certificate. A SCOPED
   # green is no full run either: still a green (the file below), never the
   # certificate, or scoped runs chain with no full run under them.
-  if [ "$rc" -eq 0 ] && [ "$catchup" = 0 ] && [ "$CHECKS_SCOPED" = 0 ] &&
+  if [ "$rc" -eq 0 ] && [ "$unmeasured" = 0 ] && [ "$catchup" = 0 ] && [ "$CHECKS_SCOPED" = 0 ] &&
      [ -n "$tip" ] && [ -n "$pin" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
      cf="$(checks_cert_file)"; then
-    printf 'head=%s\nbase=%s\n' "$pin" "$tip" >"$cf" 2>/dev/null || :
+    printf 'head=%s\nbase=%s\n' "$pin" "$tip" >"$cf" 2>/dev/null && wrote+=("$cf")
   fi
-  if [ "$rc" -eq 0 ] && [ -n "$pin" ] &&
+  if [ "$rc" -eq 0 ] && [ "$unmeasured" = 0 ] && [ -n "$pin" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
      cf="$(checks_green_file)"; then
-    printf 'head=%s\n' "$pin" >"$cf" 2>/dev/null || :
+    printf 'head=%s\n' "$pin" >"$cf" 2>/dev/null && wrote+=("$cf")
   fi
   # A green SCOPED RETEST: what the next retest of this chain may carry
   # from (checks_retest_carry). Pinned like the certificate.
-  if [ "$rc" -eq 0 ] && [ "$cu" -eq 2 ] && [ "$CHECKS_SCOPED" = 1 ] &&
+  if [ "$rc" -eq 0 ] && [ "$unmeasured" = 0 ] && [ "$cu" -eq 2 ] && [ "$CHECKS_SCOPED" = 1 ] &&
      [ -n "$tip" ] && [ -n "$pin" ] && [ -n "$CHECKS_RETEST_FROM" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
      cf="$(checks_retest_green_file)"; then
-    printf 'from=%s\nhead=%s\nbase=%s\n' "$CHECKS_RETEST_FROM" "$pin" "$tip" >"$cf" 2>/dev/null || :
+    printf 'from=%s\nhead=%s\nbase=%s\n' "$CHECKS_RETEST_FROM" "$pin" "$tip" >"$cf" 2>/dev/null &&
+      wrote+=("$cf")
   fi
   # Level again at the END, after the green above, so checks_outrun reads
   # this run's green: a long run leaves a window the base moves in unseen
   # (chrsctl/gx #1553). The certificate keeps the pinned tip.
   if [ "$rc" -eq 0 ] && [ -n "$tip" ]; then
-    checks_level_end "$ref" || rc=1
+    checks_level_end "$ref"; le=$?
+    if [ "$le" -eq 75 ]; then
+      unmeasured=1
+      # What this run wrote above is a green no fresh fetch backs: gone.
+      [ "${#wrote[@]}" -eq 0 ] || rm -f "${wrote[@]}"
+    elif [ "$le" -ne 0 ]; then
+      rc=1
+    fi
   fi
 
   # What a green above does NOT cover.
@@ -8095,6 +8124,8 @@ checks_gate() {
   fi
   printf '  Branch protection is untouched — a repo with required checks still\n'
   printf '  blocks the merge button until they report.\n'
+  # A real red beats UNMEASURED: 1 is final, 75 asks for a re-run.
+  [ "$rc" -ne 0 ] || [ "$unmeasured" = 0 ] || return 75
   return "$rc"
 }
 
@@ -8139,6 +8170,7 @@ cmd_finish() {
   local ref branch is_local=0 cf
   check_args "$@"
   CHECK_FAILS=0; CHECK_FAILED=""; CHECK_SKIPPED=0
+  CHECK_UNMEASURED=0; CHECK_UNMEASURED_NAMES=""
   ref="$(decide_ref)" || die \
     "no ref for base branch '${HANDOVER_BASE_BRANCH:-main}' in this checkout" \
     "— a gate cannot pass on a comparison it could not make." \
@@ -8172,6 +8204,11 @@ cmd_finish() {
   if [ "$CHECK_FAILS" -ne 0 ]; then
     printf 'finish: FAIL (%s)\n' "$CHECK_FAILS"
     return 1
+  elif [ "$CHECK_UNMEASURED" -ne 0 ]; then
+    # Exit 75: infrastructure, not the head. Re-run; never the merge signal.
+    printf 'finish: UNMEASURED (%s): a fetch failed; retry, never merge on this run\n' \
+      "$CHECK_UNMEASURED_NAMES"
+    return 75
   elif [ "$is_local" = 1 ] &&
        git -C "$ROOT" cat-file -e "HEAD:${CHECKS_LOCAL_FILE}" 2>/dev/null; then
     # A pass leaves a certificate for an OLDER head only after a CATCH-UP: a

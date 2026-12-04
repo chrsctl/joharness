@@ -200,6 +200,14 @@ red, never a skip. The sync never writes it. Windows with
 clone (`local-check text eol=lf` in
 `.git/info/attributes`); a pin in the root `.gitattributes` marks that file AHEAD.
 
+`finish` exits 0 on a pass, 1 on a fail, 75 on UNMEASURED: a fetch of the
+base it relies on (at the start or at the end of the run) failed, so step 7's
+"fresh-fetched" is unmet (`joharness.sh:checks_gate`,
+`joharness.sh:checks_level_end`). A real red in the same run still exits 1.
+0 = merge on the other step 7 conditions; 1 = fix the red; 75 = run `finish`
+again, never merge on that run. An UNMEASURED run writes no certificate.
+`HANDOVER_FETCH=0` fetches nothing, so it is never UNMEASURED.
+
 A full local green certifies its head and base (a file in the git dir,
 never the tree). Behind again, the manager merges `origin/main` in and runs
 `finish` once more: when HEAD is exactly that certified head merged clean
