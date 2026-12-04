@@ -17,9 +17,15 @@ Plan docs/plans/trust-boundaries.md: one trust table (sources, sinks, rules, gap
 
 ## Decisions
 
+- AGENTS.md link added (`Untrusted text: .agents/docs/trust.md.`), 6920 bytes ≤ 7228.
 - A1: confirmed — `git grep -il trust -- .agents/docs` hits handover.md, orchestrated.md, subagents.md; none is a sources/sinks table.
 
 ## Review
+
+- r1: trust.md retro/clerk citations pointed at wrong sections (verifier) (fixed)
+- r2: sibling-merge → `next:` row claimed a rule that is none; now a Gap (verifier) (fixed)
+- r3: restated clerk/relay rules in Sources and Rules (verifier) (fixed)
+- r4: unverified writer claims and non-exhaustive gap greps (verifier) (wontfix: reasoned table entries, plan asks for findings not proof)
 
 ## Blockers
 
