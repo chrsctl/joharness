@@ -8,7 +8,7 @@ issue: 820
 session: https://claude.ai/code/session_01J1YMK6reAKWd4jz1DBgoYY
 agent: opus
 updated: 2026-12-04
-next: Run verify, spawn the verifier at the tier review names, record findings, finish
+next: Read the selftest + mutation runs (scratchpad run-*.out), record them, ci, re-verify, finish
 ---
 
 ## Goal
@@ -41,6 +41,10 @@ waits 72 h for STUCK. Dispatch must see the cycle at once and say so.
 - r11: (plan-checker) SHIPS acceptance not runnable here (no change: it is the consumer-side check, the selftest fixture is the same shape)
 - r12: (plan-checker) ci/verify/selftest acceptance names no failure form (no change: `ci: pass` / `0 failed` are the harness's counted lines, as PR813 r9)
 - r13: (plan-checker) Where to look anchors dispatch_age_text, misses cmd_dispatch and clerk_park_early (fixed: plan's Where to look)
+- r14: (verifier) the live-row half of cycle detection is untested: deleting that loop leaves the topic green (fixed: #114 live cyclic namer, #115 base cyclic beside live acyclic; mutation run named in Decisions)
+- r15: (verifier) a fix needing the parked plan's own requirement is a cycle the walk misses (fixed: needs_reaches takes the parked plan's `requirement:`; #116 case)
+- r16: (verifier) an unreadable live namer on the primed path is skipped, not counted acyclic: fails open (fixed: unreadable live plan in the cycle loop = acyclic, holds)
+- r17: (verifier) clerk_park_early still counts a cyclic namer as planned, against the orchestrated.md sentence (wontfix: that caller is unprimed, `unk=1`, no cycle verdict there by design; the cycle STUCK tells the human in the same dispatch pass, and an early clerk has nothing to plan — the namer exists)
 
 ## Blockers
 

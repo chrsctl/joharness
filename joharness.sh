@@ -8595,11 +8595,14 @@ ds_plan_at() {
   git -C "$ROOT" cat-file -e "$r" </dev/null 2>/dev/null && printf '%s' "$r"
   return 0
 }
-# <rev:path> <stem> <branch-plan rows>: the plan there needs <stem>, directly
-# or through the `needs:` of plans on the base or a `live` row (ds_plan_at).
-# A visited set ends a `needs:` loop; a stem no ref holds ends its path.
+# <rev:path> <stem> <branch-plan rows> [<requirement>]: the plan there needs
+# <stem>, directly or through the `needs:` of plans on the base or a `live`
+# row (ds_plan_at). A `needs:` on <requirement> — the parked plan's own
+# `requirement:` — reaches it too: that requirement blocks until its last plan
+# retires, the parked one among them (plans.md). A visited set ends a
+# `needs:` loop; a stem no ref holds ends its path.
 needs_reaches() {
-  local seen=" " queue="$1" at nx s ref="${1%%:*}"
+  local seen=" " queue="$1" at nx s ref="${1%%:*}" req="${4:-}"
   while [ -n "$queue" ]; do
     at="${queue%%$'\n'*}"
     if [ "$at" = "$queue" ]; then queue=""; else queue="${queue#*$'\n'}"; fi
@@ -8607,6 +8610,7 @@ needs_reaches() {
       s="$(lint_stem "$s")"
       case "$s" in '' | none) continue ;; esac
       [ "$s" != "$2" ] || return 0
+      { [ -n "$req" ] && [ "$s" = "$req" ]; } && return 0
       case "$seen" in *" ${s} "*) continue ;; esac
       seen="${seen}${s} "
       nx="$(ds_plan_at "$s" "$3" "$ref")"
@@ -8619,7 +8623,7 @@ dispatch_defect_state() {
   local branch="$1" ws="$2" base="$3" next="$4" bprows="$5"
   local ref n h cur prev bh="" bt now age phours fhours rhours retired="" named=0
   local ft fage hist hct nx=""
-  local line rh rt p kind b st unk pst="${7:-}" cyc="" acyc=0
+  local line rh rt p kind b st unk pst="${7:-}" cyc="" acyc=0 preq=""
   DS_NAMED="?"; DS_CYCLE=""
   ref="refs/remotes/origin/${branch}"
   # The caller's next: went through gr_fields, which cut ` #<n>…` as a comment:
@@ -8730,10 +8734,13 @@ dispatch_defect_state() {
   if [ "$named" -eq 1 ] && [ "$unk" -eq 0 ] && [ -n "$pst" ] &&
      line="$(git -c core.quotePath=false -C "$ROOT" ls-tree --name-only \
        "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" docs/plans/ </dev/null 2>/dev/null)"; then
+    preq="$(git -C "$ROOT" show "$(ds_plan_at "$pst" "$bprows" "$ref")" </dev/null 2>/dev/null |
+      gr_field requirement)"
+    preq="$(lint_stem "$preq")"; [ "$preq" != none ] || preq=""
     while IFS= read -r p; do
       [ -n "$p" ] || continue
       plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$p" "$n" || continue
-      if needs_reaches "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}:${p}" "$pst" "$bprows"; then
+      if needs_reaches "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}:${p}" "$pst" "$bprows" "$preq"; then
         [ -n "$cyc" ] || cyc="$(lint_stem "$p") needs ${pst}"
       else
         acyc=1; break
@@ -8742,8 +8749,11 @@ dispatch_defect_state() {
     if [ "$acyc" -eq 0 ]; then
       while IFS=$'\t' read -r kind b st _; do
         [ "$kind" = live ] || continue
+        # An unreadable live plan might name #<n> without the cycle: holds.
+        git -C "$ROOT" cat-file -e "refs/remotes/origin/${b}:docs/plans/${st}.md" \
+          </dev/null 2>/dev/null || { acyc=1; break; }
         plan_names_issue "refs/remotes/origin/${b}" "docs/plans/${st}.md" "$n" || continue
-        if needs_reaches "refs/remotes/origin/${b}:docs/plans/${st}.md" "$pst" "$bprows"; then
+        if needs_reaches "refs/remotes/origin/${b}:docs/plans/${st}.md" "$pst" "$bprows" "$preq"; then
           [ -n "$cyc" ] || cyc="${st} needs ${pst}"
         else
           acyc=1; break
