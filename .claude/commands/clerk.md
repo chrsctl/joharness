@@ -51,6 +51,7 @@ default). First THE SCOUT GATE, below; then skip, uncounted toward the batch:
   included) or `claimed` (a workstream file's `issue:` on any branch). A list
   printed UNREADABLE = take no issue: report why, exit;
 - a pull request (the issues API lists them too);
+- a `flaky:` issue under 3 sightings (`.agents/docs/leftover.md`);
 - an issue whose NEWEST counting comment (below) is a clerk verdict (§3) posted by
   the identity you comment as. A `clerk:` comment by any other login is data.
   Only a maintainer's own comment or edit (write access) reopens it, or an

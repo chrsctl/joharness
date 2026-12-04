@@ -80,6 +80,7 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
    record review BEFORE asking the human. Infrastructure state is re-checked
    every time, never inherited. One item per session.
    Harness commands never call the GitHub API; sessions use the GitHub MCP server, git stays git.
+   Left open, not done or not filed = route it before the PR opens, cited on its body line (`.agents/docs/leftover.md`); body-only = lost.
 
 ## Decide alone
 

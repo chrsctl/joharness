@@ -980,7 +980,7 @@ git -C "$rwork" checkout -q main
 # wrote `wontfix: outside this plan's Goal, pre-existing; sent as a lead`, the
 # lead's stem was no queue item, the orchestrator dropped it, and the finding
 # lived on only in the retired workstream file. An out-of-item wontfix must
-# name an issue or the PR body.
+# name an issue or a plan; the PR body routes nothing (leftover.md).
 ci_routes() { jr ci | awk '/^== finding routes/ { f = 1; next } f && /^== / { exit } f'; }
 
 git -C "$rwork" checkout -qb routes main
@@ -1006,13 +1006,13 @@ write_ws routes.md review none "" \
   "- r19: an old race (wontfix: not built here — see lead)" \
   "- r20: a stale flag (wontfix: not this change’s)"
 printf 'code\n' >"${rwork}/routes.txt"
-commit_all "$rwork" "twenty wontfix findings, ten routed nowhere"
+commit_all "$rwork" "twenty wontfix findings, twelve routed nowhere"
 git -C "$rwork" rm -q docs/handover/routes.md
 git -C "$rwork" commit -qm "Finish ritual: delete the workstream file"
 out="$(ci_routes)"
 expect "an out-of-item wontfix with no route is named, after the retire" \
   "r1: delete_field leaves _chunk rows" "$out"
-expect "and counted" "10 out-of-item finding(s) recorded only here" "$out"
+expect "and counted" "12 out-of-item finding(s) recorded only here" "$out"
 # Three more real gx verdicts (2026-10-30/31 scan) the first patterns missed.
 expect "a finding sent as a lead to the orchestrator is unrouted" "r12: is_passage admits" "$out"
 expect "so is one raised as a lead, not built here" "r13: followup_session" "$out"
@@ -1029,13 +1029,13 @@ expect "a curly apostrophe, and the shared targets" "r20: a stale flag" "$out"
 expect "predates is out-of-item" "r6: an old parser bug" "$out"
 expect "so is not part of this plan" "r7: a dangling citation" "$out"
 expect "a pull request's number is no filed issue" "r8: a leaked handle" "$out"
-refute "the pull request body, spelled out, routes it" "r9: a second old bug" "$out"
+expect "the pull request body, spelled out, routes nothing" "r9: a second old bug" "$out"
 refute "a word only containing a target is no scope claim" "r10: a slow loop" "$out"
 refute "an issues URL routes it" "r11: an old leak" "$out"
 refute "a description saying outside, or citing a PR, is not the verdict" \
   "r2: a write outside the lock" "$out"
 refute "an issue cited in the verdict routes it" "r3: a stale cache key" "$out"
-refute "so does the PR body" "r4: an old retry loop" "$out"
+expect "nor does the PR body" "r4: an old retry loop" "$out"
 refute "a canonical finding routes through upstream" "r5: a canonical gate" "$out"
 out="$(jr ci || :)"
 expect "and ci is RED on this stage — the finding would be lost at merge" \
@@ -1055,8 +1055,9 @@ else
 fi
 git -C "$rwork" checkout -q main
 
-# A FIRST defect that reproduces on origin/main must be an issue (§ Defect
-# step 3): the clerk plans from issues, never the pull request body.
+# A body citation routes nothing, whatever the verdict calls the finding: a
+# defect or not, filed or not, the clerk plans from issues, never a merged
+# pull request body.
 git -C "$rwork" checkout -qb routesdef main
 write_ws routesdef.md review none "" \
   "- r1: a first old bug (wontfix: pre-existing, reproduces on origin/main, in PR body)" \
@@ -1068,27 +1069,72 @@ write_ws routesdef.md review none "" \
   "- r7: a bug (wontfix: pre-existing bug, reproducible on origin/main, in PR body)" \
   "- r8: clean (wontfix: pre-existing, defect-free, in PR body)"
 printf 'code\n' >"${rwork}/routesdef.txt"
-commit_all "$rwork" "first defect cites only the PR body"
+commit_all "$rwork" "eight findings cite only the PR body"
 out="$(ci_routes)"
-expect "a first reproduced defect cited PR body is unrouted" "r1: a first old bug" "$out"
-expect "and the failure names the case" "FIRST defect" "$out"
-refute "an observation cited PR body is routed" "r2: an observation" "$out"
-refute "not a defect is no defect" "r3: a non-bug" "$out"
-refute "does not reproduce is no defect" "r4: a flake" "$out"
-refute "defect not filed routes it" "r5: a lost write" "$out"
-expect "a negation does not reach across but: still a defect" "r6: mixed" "$out"
-expect "a bug that is reproducible is a defect" "r7: a bug" "$out"
-refute "defect-free is no defect" "r8: clean" "$out"
+expect "a reproduced defect cited PR body is unrouted" "r1: a first old bug" "$out"
+expect "and the failure says why" "PR body alone is no route" "$out"
+expect "an observation cited PR body is unrouted" "r2: an observation" "$out"
+expect "so is one that is not a defect" "r3: a non-bug" "$out"
+expect "so is one that does not reproduce" "r4: a flake" "$out"
+expect "defect not filed routes nothing" "r5: a lost write" "$out"
+expect "a mixed verdict cited PR body is unrouted" "r6: mixed" "$out"
+expect "so is a reproducible bug" "r7: a bug" "$out"
+expect "so is a defect-free one" "r8: clean" "$out"
 git -C "$rwork" checkout -q main
 git -C "$rwork" checkout -qb routesdef2 main
 write_ws routesdef2.md review none "" \
   "- r1: a first old bug (wontfix: pre-existing, reproduces on origin/main, filed #12)" \
   "- r2: a second old bug (wontfix: pre-existing, reproduces on origin/main, in PR body)"
 printf 'code\n' >"${rwork}/routesdef2.txt"
-commit_all "$rwork" "defect filed, then a second one body-only"
+commit_all "$rwork" "defect filed, then a second one cites only the PR body"
 out="$(ci_routes)"
-expect "a second defect may go body-only after a filed one" \
-  "every out-of-item finding names where it lives on" "$out"
+expect "a second defect cited PR body is unrouted after a filed one" \
+  "r2: a second old bug" "$out"
+git -C "$rwork" checkout -q main
+
+# Routes are an issue, a plan in HEAD's tree, or a ledger file; a `(no change`
+# or Acceptance verdict citing the body is judged too (leftover.md).
+git -C "$rwork" checkout -qb routesbody main
+mkdir -p "${rwork}/docs/plans"
+printf 'a plan\n' >"${rwork}/docs/plans/followup.md"
+printf 'retired\n' >"${rwork}/docs/plans/RETIRED.md"
+write_ws routesbody.md review none "" \
+  "- r1: a missing test (wontfix: needs a fixture of its own; PR body)" \
+  "- r2: odd paging (no change: an observation; PR body)" \
+  "- r3: odd paging (No change: an observation, in the pull request body)" \
+  "- r4: an old leak (wontfix: pre-existing, plan followup)" \
+  "- r5: an old race (wontfix: pre-existing, in PR body, plan \`followup\`)" \
+  "- r6: an old bug (wontfix: pre-existing, plan nosuchstem)" \
+  "- r7: an old nit (wontfix: pre-existing, plan RETIRED)" \
+  "- r8: an old gap (wontfix: pre-existing, in PR body, filed #7)" \
+  "- r9: a canonical gate (wontfix: canonical's file, in PR body)" \
+  "- r11: a lost write (wontfix: pre-existing defect, defect not filed, in PR body)" \
+  "- r12: a subplan followup note (wontfix: pre-existing, see subplan followup)" \
+  "- r13: env unset case (wontfix: the plan's acceptance line is not built)" \
+  "- r14: env unset case (wontfix: acceptance line not built, filed #9)" \
+  "- r15: a known divergence (wontfix: pre-existing, ledger docs/plans/followup.md)" \
+  "- r16: a known divergence (wontfix: pre-existing, ledger docs/nosuch.md)" \
+  "- r10: clean pass, nothing in the PR body"
+printf 'code\n' >"${rwork}/routesbody.txt"
+commit_all "$rwork" "body-only findings, plan and ledger routes"
+out="$(ci_routes)"
+expect "routesbody r1: a wontfix in-item worded, cited PR body, is unrouted" "r1: a missing test" "$out"
+expect "routesbody r2: a no change verdict cited PR body is unrouted" "r2: odd paging" "$out"
+expect "routesbody r3: so is one capitalised, the body spelled out" "r3: odd paging" "$out"
+refute "routesbody r4: a plan in HEAD's tree routes it" "r4: an old leak" "$out"
+refute "routesbody r5: a backticked plan routes it beside a body citation" "r5: an old race" "$out"
+expect "routesbody r6: a plan with no file is no route" "r6: an old bug" "$out"
+expect "routesbody r7: RETIRED is no plan, though its file exists" "r7: an old nit" "$out"
+refute "routesbody r8: an issue routes it beside a body citation" "r8: an old gap" "$out"
+refute "routesbody r9: a canonical finding is not judged, body cited or not" "r9: a canonical gate" "$out"
+expect "routesbody r11: a defect not filed, cited PR body, routes nothing" "r11: a lost write" "$out"
+expect "routesbody r12: a word ending in plan names no plan" "r12: a subplan followup" "$out"
+expect "routesbody r13: a dropped Acceptance line is a leftover" "r13: env unset case" "$out"
+refute "routesbody r14: and routed when it cites an issue" "r14: env unset case" "$out"
+refute "routesbody r15: a ledger file in HEAD's tree routes it" "r15: a known divergence" "$out"
+expect "routesbody r16: a ledger with no file is no route" "r16: a known divergence" "$out"
+refute "routesbody r10: a clean pass line is never judged" "r10: clean pass" "$out"
+expect "routesbody: and the nine are counted" "9 out-of-item finding(s) recorded only here" "$out"
 
 # NOT RETIRED: added, deleted by mistake, then RE-ADDED and still present at
 # HEAD. fin_retired_own's first draft matched 'added' and 'deleted' as sets

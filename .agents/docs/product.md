@@ -154,9 +154,10 @@ gone holds nothing.
 - **Red outside the diff** = one paired run. Search open issues first. Then
   run same suite on `origin/main` in a `git worktree`, at same time as the
   branch re-run, each on own instance of any shared service. Red on
-  `origin/main` too = not this branch's: file it, cite it, move on. Why: a
-  stashed or partly reverted diff still holds product changes, measures
-  nothing.
+  `origin/main` too = not this branch's: file it, cite it, move on. Green on
+  `origin/main` and green alone = a sighting (`leftover.md`), never nothing.
+  Why: a stashed or partly reverted diff still holds product changes,
+  measures nothing.
 - **Partial run** says `SCOPED`, never the pass. Red that repeats when run
   alone is real. Why: a subset green proves only the subset.
 - **Measure after the merge**, not before. Merge fetched `origin/main` in

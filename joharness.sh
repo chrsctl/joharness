@@ -2085,19 +2085,28 @@ lint_finding_markers() {
   return 1
 }
 
-# A wontfix finding about code outside this item — the reason says outside
+# A finding this item leaves open has no home once the workstream file
+# retires: a wontfix about code outside this item (the reason says outside
 # the plan/item/goal/scope, pre-existing, sent as a lead, not built here, or
-# not this branch's — has no home once the workstream
-# file retires. It must name where it lives on: an issue (`#<n>`) or the pull
-# request body (`PR body`). A lead is no record (manager-reference.md § Lead).
-# `canonical` findings route through `upstream` and are exempt. Prose is
-# guessed at, so the guess leans red: a false red costs one PR body line,
-# a false green loses the finding.
-fr_out_of_item() {
+# not this branch's), a wontfix on an Acceptance line, or any wontfix or
+# `(no change` verdict citing the pull request body. It must name where it
+# lives on: an issue (`#<n>`) or a plan (`plan <stem>`), or a ledger file the
+# repository keeps (`ledger <path>`). A lead is no record, nor is the PR body:
+# no role reads a merged body again (leftover.md). `canonical` findings route
+# through `upstream` and are exempt. Prose is guessed at, so the guess leans
+# red: a false red costs one issue bullet, a false green loses the finding.
+fr_canonical() {
   printf '%s\n' "$1" | awk '{
     t = " " tolower($0) " "
     # Exempt only the canonical routing words, not every "canonical".
-    if (t ~ /canonical.s[ \t]+file|canonical[ \t]+owns|upstream[- ]report/) exit 1
+    if (t ~ /canonical.s[ \t]+file|canonical[ \t]+owns|upstream[- ]report/) exit 0
+    exit 1
+  }'
+}
+fr_out_of_item() {
+  fr_canonical "$1" && return 1
+  printf '%s\n' "$1" | awk '{
+    t = " " tolower($0) " "
     b = "[^a-z0-9]"; sp = "[ \t]+"; det = "((this|the|our|my|its)" sp ")?"
     tgt = "(plan|item|goal|scope|diff|branch|change|pr|pull|work)s?" b
     if (t ~ (b "outside" sp "(of" sp ")?" det tgt)) exit 0
@@ -2120,53 +2129,81 @@ fr_out_of_item() {
   }'
 }
 
-# Routed = an issue cited (`#<n>` or an issues URL; a pull request's number
-# given as evidence is no filed issue) or the pull request body named.
+# Routes. An issue cited (`#<n>` or an issues URL; a pull request's number
+# given as evidence is no filed issue).
 fr_cites_issue() {
   printf '%s\n' "$1" | awk '{ t = " " tolower($0)
     gsub(/[^a-z0-9](pr|pull[ \t]+request)[ \t]*#[0-9]+/, " ", t)
     if (t ~ /#[0-9]+|\/issues\/[0-9]+/) exit 0
     exit 1 }'
 }
+# A plan named: `plan <stem>` (any case, a backtick allowed) whose
+# docs/plans/<stem>.md is in HEAD's tree. RETIRED, README and TEMPLATE are no
+# plan. Reads git's tree only.
+fr_cites_plan() {
+  local stem
+  while IFS= read -r stem; do
+    [ -n "$stem" ] || continue
+    case "$stem" in RETIRED | README | TEMPLATE) continue ;; esac
+    git -C "$ROOT" cat-file -e "HEAD:docs/plans/${stem}.md" 2>/dev/null && return 0
+  done <<<"$(printf '%s\n' "$1" | awk '{
+    t = " " $0
+    while (match(t, /[^A-Za-z0-9][Pp][Ll][Aa][Nn][ \t]+`?[A-Za-z0-9][A-Za-z0-9_-]*/)) {
+      s = substr(t, RSTART + 1, RLENGTH - 1)
+      sub(/^[Pp][Ll][Aa][Nn][ \t]+`?/, "", s)
+      print s
+      # Past the word only: "plan plan x" still offers "x".
+      t = substr(t, RSTART + 5)
+    }
+  }')"
+  return 1
+}
+# A ledger file named: `ledger <path>` (any case, a backtick allowed), a file
+# in HEAD's tree, never a workstream file (it retires with the branch).
+fr_cites_ledger() {
+  local path
+  while IFS= read -r path; do
+    path="${path%"${path##*[!.]}"}"
+    while [ "${path#./}" != "$path" ]; do path="${path#./}"; done
+    [ -n "$path" ] || continue
+    case "$path" in docs/handover/*) continue ;; esac
+    # A blob, not a tree: `ledger docs` names no file.
+    [ "$(git -C "$ROOT" cat-file -t "HEAD:${path}" 2>/dev/null)" = blob ] && return 0
+  done <<<"$(printf '%s\n' "$1" | awk '{
+    t = " " $0
+    while (match(t, /[^A-Za-z0-9][Ll][Ee][Dd][Gg][Ee][Rr][ \t]+`?[A-Za-z0-9._\/-]+/)) {
+      s = substr(t, RSTART + 1, RLENGTH - 1)
+      sub(/^[Ll][Ee][Dd][Gg][Ee][Rr][ \t]+`?/, "", s)
+      print s
+      t = substr(t, RSTART + 7)
+    }
+  }')"
+  return 1
+}
+# Triggers, not routes. A verdict citing the pull request body declares a
+# leftover by itself: body-only is lost.
 fr_cites_body() {
   printf '%s\n' "$1" | awk '{ t = " " tolower($0)
     if (t ~ /[^a-z0-9](pr|pull[ \t]+request).?s?[ \t]+(body|description)/) exit 0
     exit 1 }'
 }
-# `defect not filed`: issue_write failed (manager-reference.md § Defect step 5).
-fr_defect_unfiled() {
-  printf '%s\n' "$1" | awk '{ t = " " tolower($0)
-    if (t ~ /[^a-z0-9]defect[ \t]+not[ \t]+filed/) exit 0
+# A wontfix on an Acceptance line: a dropped Acceptance line is a leftover.
+fr_cites_acceptance() {
+  printf '%s\n' "$1" | awk '{ t = " " tolower($0) " "
+    if (t ~ /[^a-z0-9]acceptance[^a-z0-9]/) exit 0
     exit 1 }'
 }
-# The verdict says the finding is a defect that reproduces. A negated keyword
-# (`not a defect`, `does not reproduce`, `no ... reproduced`) is not one.
-fr_defect_claim() {
-  printf '%s\n' "$1" | awk '{ t = " " tolower($0)
-    # A clause break ends the reach of a negation.
-    gsub(/[ \t]+(but|and|yet|however|though|although|while)[ \t]+/, " , ", t)
-    gsub(/defect[- ]free/, " ", t)
-    gsub(/[^a-z0-9](not|no|never|without|non)[- \t]+([a-z]+[ \t]+)?([a-z]+[ \t]+)?([a-z]+[ \t]+)?(defect|bug|reproduc[a-z]*)/, " ", t)
-    gsub(/n.t[ \t]+([a-z]+[ \t]+)?([a-z]+[ \t]+)?([a-z]+[ \t]+)?(defect|bug|reproduc[a-z]*)/, " ", t)
-    if (t ~ /[^a-z0-9](defects?|bugs?|reproduc[a-z]*)[^a-z0-9]/) exit 0
-    exit 1 }'
-}
-# Routed: an issue; or the PR body, except that a defect that reproduces may
-# go body-only only as the second or later one ($2 = 1 once an earlier wontfix
-# cited an issue for a defect, § Defect step 4); or `defect not filed`.
+# Routed: an issue, a plan, or a ledger file. `PR body` routes nothing.
 fr_routed() {
   fr_cites_issue "$1" && return 0
-  fr_defect_unfiled "$1" && return 0
-  if fr_cites_body "$1"; then
-    fr_defect_claim "$1" || return 0
-    [ "${2:-0}" -eq 1 ] && return 0
-  fi
+  fr_cites_plan "$1" && return 0
+  fr_cites_ledger "$1" && return 0
   return 1
 }
 
 lint_finding_routes() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base ws content text
-  local bad=0 seen=0 here short verdict filed was
+  local bad=0 seen=0 here short verdict mark lo up
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s; unrelated history)\n' "$over"
@@ -2178,18 +2215,35 @@ lint_finding_routes() {
     [ -n "$content" ] || continue
     seen=$((seen + 1))
     here=0
-    filed=0
     while IFS= read -r text; do
       [ -n "$text" ] || continue
-      [ "$(fb_marker "$text")" = "wontfix" ] || continue
+      mark="$(fb_marker "$text")"
       # The verdict only: "a write outside the lock" in the description, or
       # "PR #12" cited as evidence, says nothing about where this lives on.
-      verdict="(wontfix${text##*"(wontfix"}"
-      # Filed before this line? Then a later defect may go body-only.
-      was="$filed"
-      if fr_defect_claim "$verdict" && fr_cites_issue "$verdict"; then filed=1; fi
-      fr_out_of_item "$verdict" || continue
-      fr_routed "$verdict" "$was" && continue
+      case "$mark" in
+        wontfix) verdict="(wontfix${text##*"(wontfix"}" ;;
+        no-change)
+          # A `clean pass` line holds no `(no change` parenthetical: no verdict.
+          case "$text" in
+            *"(no change"* | *"(No change"*) ;;
+            *) continue ;;
+          esac
+          # The LAST of either spelling: the shorter tail is the later one.
+          lo="${text##*"(no change"}"
+          up="${text##*"(No change"}"
+          if [ "${#lo}" -le "${#up}" ]; then verdict="(no change${lo}"
+          else verdict="(No change${up}"; fi
+          ;;
+        *) continue ;;
+      esac
+      fr_canonical "$verdict" && continue
+      if [ "$mark" = wontfix ]; then
+        fr_out_of_item "$verdict" || fr_cites_body "$verdict" ||
+          fr_cites_acceptance "$verdict" || continue
+      else
+        fr_cites_body "$verdict" || continue
+      fi
+      fr_routed "$verdict" && continue
       bad=$((bad + 1))
       [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$ws"; }
       short=""
@@ -2214,15 +2268,12 @@ lint_finding_routes() {
     return 0
   fi
   printf '\n  %d out-of-item finding(s) recorded only here. This file retires;\n' "$bad"
-  printf '  route each (manager-reference.md § Lead): a defect that reproduces\n'
-  printf '  is filed (§ Defect) and cited, anything else is one line in the\n'
-  printf '  pull request body, and the verdict says so:\n'
+  printf '  route each to an issue or a plan on this branch (manager-reference.md\n'
+  printf '  § Lead), and the verdict says so:\n'
   printf '    - r2: <finding> (wontfix: pre-existing, filed #<n>)\n'
-  printf '    - r3: <finding> (wontfix: outside this plan, in PR body)\n'
-  printf '  A FIRST defect that reproduces on origin/main cannot cite PR body: the\n'
-  printf '  clerk plans from issues. File it (§ Defect step 3) and cite #<n>; PR\n'
-  printf '  body is legal only after an earlier wontfix cited an issue for a\n'
-  printf '  defect, or as "defect not filed" when issue_write failed.\n'
+  printf '    - r3: <finding> (wontfix: outside this plan, plan <stem>)\n'
+  printf '    - r4: <finding> (wontfix: accepted divergence, ledger <path>)\n'
+  printf '  PR body alone is no route: the queue never reads a merged body.\n'
   return 1
 }
 

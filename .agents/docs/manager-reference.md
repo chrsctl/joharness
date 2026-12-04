@@ -314,7 +314,7 @@ A planning pass's review is bounded on top of that:
   refutes it fixes the plan before any worker (`manager.md` §2):
   `A<n>: <the plan's claim> — evidence: <the finding's evidence> —
   confidence: low`, recorded `wontfix: A<n> in <plan>`. Any other open
-  finding: `wontfix: PR body`.
+  finding: a leftover (§ Lead).
 - **Tier:** plan-checker and verifier at the pass's tier with fable
   lowered to opus (`./joharness.sh review` prints it; `agent-selection.md`,
   Review depth). Challengers stay at sonnet.
@@ -358,38 +358,67 @@ A lead is a heads-up to a LIVE queue item, never a finding's record: it can
 be dropped (its stem is no item dispatch lists, the orchestrator retired) and
 it is never filed. A finding outside your item — a review line `wontfix`
 because it is outside the Goal or scope, or pre-existing — leaves with the
-workstream file unless routed: one that reproduces on `origin/main` is a
-defect, § Defect (an issue, `Refs #M`, or a PR body line for a second
-unmatched one); anything else (an observation, a declined design change) is
-one line in your pull request body. The `## Review` verdict cites where it
-went, `#<n>` or `PR body`. `ci`
-stage `finding routes` reds one that cites neither (`joharness.sh:lint_finding_routes`);
-a verdict naming `canonical's file` routes through `upstream` instead.
+workstream file unless routed, and so does any leftover (below): it ends in
+an issue that stays open or a plan file. The `## Review` verdict cites
+where it went, `#<n>` or `plan <stem>`. `ci` stage `finding routes` reds one
+that cites neither (`joharness.sh:lint_finding_routes`); a verdict naming
+`canonical's file` routes through `upstream` instead.
 
 **The gate checks the citation, mostly; the route is yours.** It
-reads `## Review` bullets only (`fb_findings`). `fr_routed` passes a verdict
-naming `#<n>`, `defect not filed`, or `PR body`, except that a verdict saying
-the finding is a defect that reproduces (`defect`, `bug`, `reproduc…`, not negated)
-cannot cite `PR body` alone unless an EARLIER wontfix line cited `#<n>` for a
-defect: a FIRST reproduced defect cited `PR body` reds. It cannot tell an
-observation worded with those keywords from a defect, and it never reads
-`## Decisions` or the pull request body. Two rules follow, both the manager's
-to keep:
+reads `## Review` bullets only (`fb_findings`), never `## Decisions` or the
+pull request body. It judges every `wontfix` line it reads as outside the
+item, every `wontfix` naming `acceptance`, and every `wontfix` or `(no
+change` line citing `PR body`; a canonical finding excepted. `fr_routed`
+passes a verdict naming `#<n>`, `plan <stem>` with `docs/plans/<stem>.md` in
+HEAD's tree, or `ledger <path>` (a file the repository keeps). `PR body`
+cited alone reds; the body may repeat the line, citing the number. Two
+rules follow, both the manager's to keep:
 
 - A defect that reproduces on `origin/main` cites `#<n>` (filed or
-  matched, § Defect steps 2–3). `PR body` is legal for it only as the
-  unmatched second or later one (§ Defect step 4), or as `defect not
-  filed` when `issue_write` failed (§ Defect step 5).
-- A defect noticed anywhere else — `## Decisions`, `## Rejected`, a
+  matched, § Defect steps 2–4), or `plan <item stem>-leftover` when
+  `issue_write` failed (§ Defect step 5).
+- A finding noticed anywhere else — `## Decisions`, `## Rejected`, a
   worker's return, the pull request body — gets its own `## Review` line
   too. Outside `## Review` the gate never sees it.
 
-Why: the clerk plans from issues, never pull request bodies. A defect that
-leaves only through the body drops out of the queue unless a human files
-it. A consumer edge reported exactly that: a reproducible defect, recorded
-as a `## Decisions` bullet and a pull request body line, reached the queue
-only because a human filed the issue after the merge (reported, not
-re-read here).
+Why: dispatch reads plans and requirements, the clerk reads open issues;
+no role reads a merged pull request body again. A finding that leaves only
+through the body drops out of the queue unless a human files it.
+
+**Leftover.** Rule and routes for every role: `.agents/docs/leftover.md`.
+The manager's part:
+
+- What counts: anything the pull request body or the final report would
+  call left open, not done, not fixed here, not filed, not tested, a gap,
+  a follow-up or an observation. Each gets a `## Review` line FIRST, its
+  verdict citing its route; body and report lines repeat `rN` and the
+  route. A decline on merit inside the item (`wontfix: costs more than it
+  catches`) is a decision, not a leftover: no route, and no "left open"
+  line anywhere.
+- Route, first that fits: a defect that reproduces = § Defect. An undone
+  part of the plan's own `issue: N` = verdict cites `#N`, § Plan issue's
+  `Refs #N` and `not done:` comment carry it, nothing new is filed. Work
+  you can scope = a plan file, verdict `plan <stem>`: on this branch, or its
+  own plan-only pull request merged and the base merged in before the
+  retire commit (the gate reads HEAD's tree), or a plan already on the base
+  whose `## Scope` you read and found to cover it. Your own plan file is
+  no route: the retire commit deletes it. Everything else = the leftover
+  issue.
+- The leftover issue: ONE per item (`issue_write` `create`), before the
+  retire commit: title `leftover: <item stem>: <n> open point(s)`; body =
+  one bullet per leftover: its `rN`, what is open, the evidence
+  (`path:symbol` or command), why this item did not do it; last line your
+  branch; no labels. Each such verdict cites that `#<n>`; pull request body
+  `Refs #<n>`.
+- An issue this pull request closes is no route: a verdict never cites a
+  `Closes` target; that issue goes `Refs` (§ Plan issue) or the leftover
+  goes elsewhere.
+- `issue_write` fails: the leftovers become a plan file on this branch
+  (`docs/plans/<item stem>-leftover.md`, `/plan`, `agent: sonnet`, Scope =
+  the bullets), verdicts `plan <item stem>-leftover`. Never fall back to
+  the body. A `plan: fast` branch may add no plan (`ci` stage `fast lane`):
+  there it blocks, `github: leftover not filed: <error, 40 chars>`, the
+  bullets under `## Blockers`.
 
 After the merge, send it as one message on the transport your prompt
 names, in the orchestrator's grammar — `lead <stem>: <text>`, text at most
@@ -402,8 +431,8 @@ lead seat-limits: its create path skips the same check
 A session id target: Claude Code Remote send_message. A name: SendMessage.
 **The stem must be a QUEUE ITEM's name** — from your plan's `needs:`, its
 `scope:` collisions, or the reconcile your prompt named. A lead with no such
-stem (an issue, a merged item, the harness) goes in your pull request body
-instead; a stem-less DEFECT goes to § Defect. Nothing to say is the normal case: send nothing, just exit.
+stem (an issue, a merged item, the harness) is no record: file it as a
+leftover (above); a stem-less DEFECT goes to § Defect. Nothing to say is the normal case: send nothing, just exit.
 Never send your own findings. One lead, its own line, nothing after the
 text, no quotes or newlines. No transport line, or one refusal: just exit,
 no retry, no second transport. Run no queue command.
@@ -450,7 +479,7 @@ no retry, no second transport. Run no queue command.
      pull request).
    - `issue_write` fails: block `github: defect not filed: <error, 40 chars>`,
      issue text under `## Blockers`.
-3. Otherwise ONE issue per session (`issue_write` `create`) on this
+3. Otherwise ONE `defect:` issue per session (`issue_write` `create`) on this
    repository, before the retire commit: title
    `defect: <test or command>: <symptom, one line>`; body = the command, at
    most 20 lines of output, the `origin/main` sha, your branch; no labels.
@@ -460,10 +489,10 @@ no retry, no second transport. Run no queue command.
    `human-review` go on it at filing (§ Question, steps 2 and 3); the clerk
    plans on the answer (`.agents/docs/orchestrated.md`, A human's answer). Pull request body: `Refs #N`, never `Closes`.
 4. A second defect in the same session: step 2 runs for EVERY defect. A
-   match = step 2's `Refs #M` line. Only an unmatched second or later defect
-   is pull request body only, one line each.
-5. Non-blocking, `issue_write` fails: the issue text goes in the pull
-   request body under `defect not filed: <error, 40 chars>`. Never block or
-   delay the item.
+   match = step 2's `Refs #M` line. An unmatched second or later defect is a
+   bullet in the leftover issue (§ Lead), never body only.
+5. Non-blocking, `issue_write` fails: a bullet (command, output, sha)
+   in the leftover plan file, verdict `plan <item stem>-leftover` (§ Lead).
+   Never block or delay the item.
 6. Not for harness defects found in a consumer (canonical's,
    `.agents/docs/feedback.md` §4) nor core-path edits (§ Human remainder).
