@@ -33,14 +33,17 @@ the frozen one, retitles it retired and proceeds.
   `session_status` `RUNNING`, `updated_at` older than
   `JOHARNESS_STALL_MINUTES` (the value `./joharness.sh conf` prints) from
   now (`date -u`), and no pending `/orchestrator pass` wake bound to it. A
-  FROZEN session is not LIVE. When every older session that would be LIVE
-  but for FROZEN is FROZEN, the new orchestrator fences each, oldest first,
-  in this order: `interrupt_session` it; `set_session_title` it
+  FROZEN session is not LIVE. The fence takes the place of today's
+  "another LIVE one with an earlier `created_at`" check, before the own
+  `🎼` retitle: older sessions LIVE by today's definition, any one not
+  FROZEN = today's exit, fence nothing; all of them FROZEN (one or more) =
+  the new orchestrator fences each, oldest first, in this order: `interrupt_session` it; `set_session_title` it
   `💤 orchestrator (retired): <owner/repo>`; report `fenced frozen <id>:
   updated_at <t>`; `PushNotification` once with the same text (absent =
   reported only); then proceeds as the one orchestrator. Either call
-  refused or erroring = report it verbatim, do NOT proceed, exit as
-  today's "another LIVE one" branch does (two live orchestrators are worse
+  refused or erroring = report it verbatim, do NOT proceed, run today's
+  "another LIVE one" branch whole (step 5 report-only, the `👯` duplicate
+  retitle as its last act) (two live orchestrators are worse
   than none for an hour). This refusal rule is the fence's own: § Optional
   tools' `interrupt_session` and `set_session_title` rows do not apply to it.
 - `.claude/commands/keeper.md` step 2 — the "Each counts when ... `RUNNING`
@@ -72,7 +75,7 @@ the frozen one, retitles it retired and proceeds.
 
 - A1: step 3 makes a newer orchestrator exit whenever an older session titled orchestrator is `RUNNING`, with no freshness test — evidence: `.agents/docs/orchestrator-reference.md:One orchestrator per repo` — confidence: high
 - A2: a retired title is never LIVE and its next wake does nothing — evidence: `.claude/commands/keeper.md:SWAP — the one place`, `.claude/commands/orchestrator.md:Retired` — confidence: high
-- A3: a working pass emits events well inside 45 minutes, so `updated_at` older than `JOHARNESS_STALL_MINUTES` while `RUNNING` is not a slow pass — evidence: `.agents/docs/orchestrated.md:JOHARNESS_HEALTH_MINUTES` (10-minute cadence, ~23k tokens a pass) — confidence: medium; the manager confirms against one orchestrator transcript (`list_events`) before building
+- A3: a working pass emits events well inside 45 minutes, so `updated_at` older than `JOHARNESS_STALL_MINUTES` while `RUNNING` is not a slow pass — evidence: `.agents/docs/orchestrated.md:JOHARNESS_HEALTH_MINUTES` (10-minute cadence), `.agents/docs/orchestrated.md:JOHARNESS_ORCHESTRATOR_PASSES` (~23k tokens a pass) — confidence: medium; the manager confirms against one orchestrator transcript (`list_events`) before building
 - A4: `interrupt_session` stops a turn at its next checkpoint, so a frozen session that is merely slow cannot keep spawning after the fence — evidence: tool description of `interrupt_session` — confidence: medium
 
 ## Out of scope
@@ -87,7 +90,7 @@ the frozen one, retitles it retired and proceeds.
 ## Acceptance
 
 - `git grep -c FROZEN -- .agents/docs/orchestrator-reference.md .claude/commands/keeper.md` — both files listed with 1 or more.
-- `git grep -n -A1 'A frozen orchestrator still reading' -- .agents/docs/orchestrated.md | grep -c Unresolved` — prints `0`, while `git grep -c 'A frozen orchestrator still reading' -- .agents/docs/orchestrated.md` prints 1 (the bullet kept, not reworded away).
+- `git grep -n -A1 'A frozen orchestrator still reading' -- .agents/docs/orchestrated.md | grep -c Unresolved` — prints `0`, while `git grep -c 'A frozen orchestrator still reading' -- .agents/docs/orchestrated.md` prints `.agents/docs/orchestrated.md:1` (the bullet kept, not reworded away).
 - `wc -c < .claude/commands/keeper.md` — at most 7643.
 - `.agents/harness/selftest.sh` — 0 failed; `grep -c 'fenced frozen' .agents/harness/selftest/orchestrated.sh` prints 1 or more; reverting the reference's step 3 edit alone turns it red.
 - `./joharness.sh ci` — `ci: pass`.

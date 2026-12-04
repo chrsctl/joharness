@@ -39,6 +39,12 @@ no pending pass wake) so a successor fences it instead of exiting.
 - r7: (plan-checker) traps cite merged plans (fixed: generic shared-file trap)
 - r8: (plan-checker) orchestrated.md keeper paragraph and keeper.md human-start paragraph go stale (fixed: both in scope, pins kept)
 - r9: (plan-checker) A3/A4 unverified by reader (no change: manager confirmed, see Decisions)
+- r10: (plan-checker) round 2: which older sessions get fenced, and where in step 3 (fixed: fence replaces the earlier-created_at check; any non-FROZEN older LIVE = today's exit)
+- r11: (plan-checker) round 2: "exit as today's branch" two readings (fixed: run that branch whole, duplicate retitle included)
+- r12: (plan-checker) round 2: acceptance items lack failure shape; SHIPS item not runnable here (wontfix: SHIPS is checked by sync after merge; the rest are counts that read red before the build)
+- r13: (plan-checker) round 2: git grep -c prints path:N (fixed)
+- r14: (plan-checker) round 2: A3 cites wrong row for 23k tokens (fixed)
+- r15: (plan-checker) round 2: A3/A4 and the Gas City claim unverified by reader (no change: A3/A4 in Decisions; Gas City claim carries nothing)
 
 ## Blockers
 
