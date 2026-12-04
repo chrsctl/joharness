@@ -201,8 +201,8 @@ clone (`local-check text eol=lf` in
 `.git/info/attributes`); a pin in the root `.gitattributes` marks that file AHEAD.
 
 `finish` exits 0 pass, 1 fail, 75 UNMEASURED: a base fetch failed
-(`joharness.sh:checks_gate`); a real red still exits 1. 75 = rerun `finish`,
-never merge on that run (no certificate).
+(`joharness.sh:checks_gate`); a red still exits 1. 75 = rerun `finish`,
+never merge on that run (no suite, no certificate).
 
 A full local green certifies its head and base (a file in the git dir,
 never the tree). Behind again, the manager merges `origin/main` in and runs
@@ -214,7 +214,7 @@ prints `CATCH-UP`, re-runs `ci` (and `verify` when needed) and carries
 `local-check`'s verdict. A shared path or a hand-resolved conflict is a
 `RETEST`, not a full run ("The finish loop"); any other shape is the full run,
 naming why. A catch-up never re-certifies: each one measures from a full run.
-Why: chrsctl/gx #1417. The cost, named: `ci`
+Why: chrsctl/gx #1417 (WEAK). The cost, named: `ci`
 is the harness's own checks, not the consumer's suites, so a semantic clash
 across disjoint files (base renames a function, the branch adds a call in
 another file) passes a catch-up and lands red; the next `finish` cut from
@@ -240,7 +240,7 @@ number (`0390-x.md`) to the base and renames the file after the merge: a
 rename in the same directory, names equal but for digits, from a source in
 `conflicted ∪ branch ∪ base` counts as known (`git diff -M`), so it is
 retested, not stray; `resolved` alone (`--no-renames`) would name the new path
-stray. Any other new path
+stray (GROUNDED). Any other new path
 still runs in full. Cheaper, no rename: reserve the number in the plan's own
 pull request when it merges ahead of the build (plan
 `reserve-numbered-artefact`).
@@ -348,9 +348,8 @@ open as a plan:
   base outran finish`, and every block but `defect:` posts `decision needed:`
   and labels `human-review` (manager.md §3, manager-reference.md §
   Question); dispatch counts it blocked, never respawns. The pull request is
-  already green and drafted, and the draft alone stops the merge nobody meant
-  (gx: `git show de9ca5eb`). So dispatch
-  resumes such a claim itself once the base has moved, bounded by
+  already green and drafted, and the draft alone stops the merge nobody meant.
+  So dispatch resumes such a claim itself once the base has moved, bounded by
   `JOHARNESS_STARVED_RESUMES` counted from the branch's git history, and
   only an exhausted bound asks the human the choice that is really theirs
   (manager-reference.md § Starved; a `PARKED #<n> RESUME — STARVED` row).

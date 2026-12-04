@@ -7951,8 +7951,10 @@ checks_gate() {
 
   # Behind the base branch is step 7's own condition in both modes, and a red
   # in this one only.
-  # A fetch that fails leaves step 7's "fresh-fetched" unmet: the gate runs
-  # on, so a real red still wins, and returns 75 (retry), never a pass.
+  # A fetch that fails leaves step 7's "fresh-fetched" unmet: the refusals
+  # below still run, so a real red they find still wins; then 75 (retry),
+  # never a pass, before any suite — a run that cannot certify would spend
+  # the local-check budget and erase the last green and certificate.
   fresh="as of the last fetch"
   if [ "${HANDOVER_FETCH:-1}" = "1" ]; then
     if tmo 15 git -C "$ROOT" fetch --quiet origin \
@@ -7987,6 +7989,11 @@ checks_gate() {
   if [ "$rc" -ne 0 ]; then
     printf '\n  ci and verify NOT run: they would answer about the wrong tree.\n'
     return 1
+  fi
+  if [ "$unmeasured" = 1 ]; then
+    printf '\n  ci and verify NOT run: no fresh base to certify against. The last\n'
+    printf '  green and certificate stand; retry finish, never merge on this run.\n'
+    return 75
   fi
 
   printf '  head       %s, pushed, clean, %s\n' \
@@ -8071,20 +8078,20 @@ checks_gate() {
   # mid-run is a head no check saw, so it gets no certificate. A SCOPED
   # green is no full run either: still a green (the file below), never the
   # certificate, or scoped runs chain with no full run under them.
-  if [ "$rc" -eq 0 ] && [ "$unmeasured" = 0 ] && [ "$catchup" = 0 ] && [ "$CHECKS_SCOPED" = 0 ] &&
+  if [ "$rc" -eq 0 ] && [ "$catchup" = 0 ] && [ "$CHECKS_SCOPED" = 0 ] &&
      [ -n "$tip" ] && [ -n "$pin" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
      cf="$(checks_cert_file)"; then
     printf 'head=%s\nbase=%s\n' "$pin" "$tip" >"$cf" 2>/dev/null && wrote+=("$cf")
   fi
-  if [ "$rc" -eq 0 ] && [ "$unmeasured" = 0 ] && [ -n "$pin" ] &&
+  if [ "$rc" -eq 0 ] && [ -n "$pin" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
      cf="$(checks_green_file)"; then
     printf 'head=%s\n' "$pin" >"$cf" 2>/dev/null && wrote+=("$cf")
   fi
   # A green SCOPED RETEST: what the next retest of this chain may carry
   # from (checks_retest_carry). Pinned like the certificate.
-  if [ "$rc" -eq 0 ] && [ "$unmeasured" = 0 ] && [ "$cu" -eq 2 ] && [ "$CHECKS_SCOPED" = 1 ] &&
+  if [ "$rc" -eq 0 ] && [ "$cu" -eq 2 ] && [ "$CHECKS_SCOPED" = 1 ] &&
      [ -n "$tip" ] && [ -n "$pin" ] && [ -n "$CHECKS_RETEST_FROM" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
      cf="$(checks_retest_green_file)"; then

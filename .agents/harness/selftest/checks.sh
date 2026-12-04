@@ -196,6 +196,16 @@ if [ "$kc_um" = 75 ]; then
 else
   fail "a failed base fetch exits 75 (UNMEASURED)" "exit ${kc_um}"
 fi
+# No suite runs on a stale base: it could certify nothing, and its start
+# would erase the green and certificate the run before left (verifier).
+refute "an unmeasured start runs no suite" "ci: pass" "$out"
+if [ -e "${kcgit}/joharness-finish-cert" ] && [ -e "${kcgit}/joharness-finish-green" ]; then
+  pass "an unmeasured start keeps the last green and certificate"
+else
+  fail "an unmeasured start keeps the last green and certificate"
+fi
+rm -f "${kcgit}/joharness-finish-cert" "${kcgit}/joharness-finish-green"
+kc_um_rc >/dev/null
 if [ -e "${kcgit}/joharness-finish-cert" ] || [ -e "${kcgit}/joharness-finish-green" ]; then
   fail "an unmeasured run writes no certificate and no green"
 else
