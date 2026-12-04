@@ -65,3 +65,5 @@ t3="$(ts)"
 commit_all "$tswork" "advance"
 t4="$(ts)"
 ts_case "a commit changes head" ts_differs "$(ts_head "$t4")" "$(ts_head "$t3")"
+
+ts_case "manager.md names tree-state" grep -q 'tree-state' "${ROOT}/.claude/commands/manager.md"
