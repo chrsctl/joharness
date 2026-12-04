@@ -729,7 +729,7 @@ ac_ledger() { # <header cells after stem, with cost?> — writes the ledger
   [ "$1" = cost ] || sed -i.bak 's/ | [-0-9.]* |$/ |/' "${ac_work}/docs/conduct-log.md"
   rm -f "${ac_work}/docs/conduct-log.md.bak"
 }
-act() { ( cd "$ac_work" && env JOHARNESS_CONF="${ac_work}/joharness.conf" "$@" ./joharness.sh retro --audit 2>&1 ); }
+act() { ( cd "$ac_work" && env JOHARNESS_CONF="${ac_work}/joharness.conf" ./joharness.sh retro --audit 2>&1 ); }
 ac_ledger nocost
 ac_commit "ledger, no cost column"
 git -C "$ac_work" push -q origin main
