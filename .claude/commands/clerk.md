@@ -3,10 +3,9 @@ description: Clerk role — turn open GitHub issues that hold into plans, one pl
 ---
 
 Clerk role, tier sonnet. ONE pass over the open issues, at most one
-plan-only pull request, exit. No manager slot. Spawned on `clerk DUE`
-(`./joharness.sh dispatch`), or by a human at any time in a fresh session
-(`/clerk`, or `/clerk --ordered` as an orchestrator spawns it); an issue
-reaches the queue only through you.
+plan-only pull request, exit. No manager slot. Spawned on `clerk DUE`,
+or by a human in a fresh session (`/clerk`; `/clerk --ordered` as an
+orchestrator spawns it); an issue reaches the queue only through you.
 
 Read: `./joharness.sh clerk`, the `reviewer  :` line of
 `./joharness.sh scout`, the open issues on THIS repository, the source each
@@ -21,17 +20,14 @@ Run it (Bash `timeout` 600 s; arguments at the end of this file open with
 `--ordered` = add it, a no-op for clerk). Its LAST line decides. `STOP: <reason>` =
 report that line, exit (`not due` is no exit). `GO <branch>` = you are on `clerk-<UTC date>` (`-b`, `-c`, …
 when taken), cut from fresh `origin/main`, nothing pushed.
+One prelude `GO` a session; a later answer is the next pass's.
 
 ## 1. Branch — no workstream file
 
 No workstream file, no retire round-trip: the plan-only pull request and its
-body are the record. `./joharness.sh clerk` reads the cycle from git: your
-merge on `origin/main`'s first parent (GitHub's default subject `Merge pull
-request #N from <owner>/clerk-…`) dates it; your unmerged branch reads IN
-FLIGHT until its tip is `JOHARNESS_CLERK_STALE_HOURS` old (24 by default),
-then abandoned, or until a later no-op record lands while it carries no net
-change (`ended`), or while a parked defect calls a clerk early and your tip
-predates that park (`yielded`: one more clerk, at most two).
+body are the record. `./joharness.sh clerk` dates the cycle from your merge
+(§4); your unmerged branch reads IN FLIGHT until abandoned, `ended` (net
+empty) or `yielded` (tip predates a parked defect's early clerk).
 Push (`git push -u origin <branch>`) once the first plan is committed.
 
 **Twin check** after that push: `./joharness.sh role clerk --twin`. `GO` =
@@ -76,14 +72,12 @@ else skip it, uncounted, reason in the report and pull request body:
    author with write access (the author gate) does not open `scout:
    revision` (`scout: revised` closes it). Else `REVISION OPEN`.
 
-A label carries no author or time through the MCP tools, so the clerk cannot
-see who applied it or whether a revision followed it. The scout removes
+The scout removes
 `approved` when it posts `scout: revision`, the reviewer applies it again
 after `scout: revised`, and a question removes it before it is posted
 (§3): a label still on an issue is read as that approval. A failing `get_labels` read = skip,
 `APPROVAL UNREADABLE: <error>`. A comment approves nothing. `reviewer  :
-none` = take no proposal. CLOSED = declined. A passing proposal still meets the skip list and the
-author gate; a closed-then-reopened issue still carrying the label is read afresh.
+none` = take no proposal. CLOSED = declined; reopened with the label = read afresh.
 
 Then the AUTHOR GATE, before reading further: only an issue whose author has
 write access (collaborator permission `write`, `maintain` or `admin`) is
@@ -192,6 +186,12 @@ duplicate of an issue a queued plan names goes into that plan's `issue:`
 (a plan-only edit), never a second plan. A park on either number resumes
 when it retires (`.agents/docs/orchestrated.md`, The one stop). Comment
 `clerk: HOLDS — duplicate of #<N>, plan <stem> in PR #<M>` on the twin.
+
+AN ANSWER THAT EDITS OTHER PLANS (deletes, adds or rewrites one): HOLDS,
+ONE plan, its steps the option as §2 read it, and a `needs:` edit on each
+target: `orchestrated.md`, An answer whose work edits other plans. No
+rescope, no spawn.
+
 A plan's `issue:` is how the issue closes: the manager's pull request says
 `Closes #<N>` when no other queued plan names that issue and no part of it
 is left undone at pull request open, `Refs #<N>` otherwise (`manager.md` §4).
@@ -216,8 +216,8 @@ No plans written (UPSTREAM-only included) = no pull request: `git fetch
 origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
 = run again), report, exit. A pushed branch ending with no plan pushes its net-empty withdrawal FIRST, the
-record AFTER (`ended` needs a record at or after the tip). Plans written: the diff adds `docs/plans/*.md` and
-nothing else. Before opening it: `./joharness.sh curate --apply`, then
+record AFTER (`ended` needs a record at or after the tip). Plans written: the diff touches `docs/plans/*.md`
+only (edits: §3's). Before opening it: `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
 then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the
 diff; its findings and your fixes go in the pull request body. The body lists every issue read with its
@@ -230,7 +230,8 @@ A plan from a scout proposal (§2)?
 Title `scout: plan <stems>` (every stem in the pull request) and label
 `scout` on the pull request (`issue_write` update, labels).
 
-Merge it yourself under Loop step 7; a diff touching more than plans is not
+Merge it yourself under Loop step 7, default merge commit subject (`Merge pull
+request #N from <owner>/clerk-…`: the cycle reads it); a diff touching more than plans is not
 yours to merge. Gate red and not fixable in a plan-only diff: leave it open,
 say what blocks, report, exit. After the merge re-run `./joharness.sh clerk`:
 each planned issue must list under `planned`; missing = fix the `issue:`
@@ -245,7 +246,7 @@ written, comments posted (link comments counted).
   artefacts); the one
   requirement is a scout proposal's, as above.
 - Edit anything under `./joharness.sh protocol-paths`, or any plan you did
-  not write this pass.
+  not write this pass (but §3's `issue:` and `needs:` edits).
 - Close an issue, open an issue, or edit an issue's labels or body. Four
   carve-outs: DOES NOT HOLD and DUPLICATE close the issue they decide (§3); `human-review` goes on with a HUMAN verdict or a NARROWER
   verdict with a human remainder, and comes off only an issue whose open
@@ -259,6 +260,7 @@ written, comments posted (link comments counted).
 - Take an issue the skip list, the author gate or the scout gate excludes.
 - Read or write issues on any repository other than this one, except
   `CANONICAL_REPO` on the UPSTREAM route.
-- Take a queue item, spawn a session, or run a second pass.
+- Take a queue item, spawn a session (Loop step 2's included), or run a
+  second pass.
 
 $ARGUMENTS
