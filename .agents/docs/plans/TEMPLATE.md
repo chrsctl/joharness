@@ -53,7 +53,7 @@ Why this work exists, requester's terms. One paragraph.
 
 - `command` — expected output, exact.
 - Project suite — all green.
-- Plan `ci` calls SHIPS: one check a consumer runs, not only a local one.
+- A plan whose acceptance runs `ci` calls SHIPS: one check a consumer runs, not only a local one.
 
 ## Escape
 
