@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 826
-scope: joharness.sh, .agents/harness/selftest/review.sh, .agents/harness/selftest/orchestrated.sh, .agents/docs/manager-reference.md, .agents/docs/leftover.md, .agents/docs/product.md, .agents/harness/AGENTS.md, .claude/commands/manager.md, .claude/commands/clerk.md
+scope: joharness.sh, .agents/harness/selftest/review.sh, .agents/harness/selftest/orchestrated.sh, .agents/docs/manager-reference.md, .agents/docs/leftover.md, .agents/docs/product.md, .agents/docs/glossary.md, .agents/harness/AGENTS.md, .claude/commands/manager.md, .claude/commands/clerk.md
 ---
 
 ## Goal
@@ -24,7 +24,11 @@ citing the number. Reported from a consumer (claims, not re-read here; the
 build needs none of them): merged pull requests whose `## Review` lines read
 `wontfix: <reason>; PR body` for a missing test on a permission path, a
 behaviour contradicting its module's doc worded as an "observation", and an
-unowned duplicate check.
+unowned duplicate check. Issue #826 widens it, on the maintainer's order:
+every role's body follows the same rule (text: `leftover.md`, one Loop
+line), a dropped Acceptance line is judged by the gate, a red that passed
+its paired run leaves a countable sighting, and an accepted divergence may
+route to the repository's own ledger file (`ledger <path>`).
 
 ## Scope
 
@@ -101,9 +105,11 @@ unowned duplicate check.
   plan rewrites: `"goes in your pull request body"` (label "and where a lead
   with no stem goes instead") becomes the new sentence's needle, `is no
   record: file it`; `"ONE issue per session"` (label "and capped at one per
-  session") becomes `ONE \`defect:\` issue per session`; `"defect not filed:"` (label "and a failed filing never blocks
-  the item") becomes `in the leftover plan file`, which step 5's new text
-  carries. Each needle sits on ONE line of `manager-reference.md` (`expect`
+  session") becomes `ONE \`defect:\` issue per session`; the `expect` with needle `"defect not filed:"` KEEPS its needle (step
+  2's block line still carries it), its label reworded to "and a blocking
+  defect's failed filing blocks on github:"; ONE `expect` is added after
+  it, label "and a non-blocking one becomes a plan, never a body line",
+  needle `in the leftover plan file`, which step 5's new text carries. Each needle sits on ONE line of `manager-reference.md` (`expect`
   greps per line). No other edit there.
 - `.agents/docs/manager-reference.md` — name no plan stem and no consumer
   pull request number: the file ships.
@@ -159,7 +165,8 @@ unowned duplicate check.
 - `.claude/commands/manager.md` — the "A LEAD, when you have one"
   paragraph only: "is filed (§ Defect, when it reproduces) or goes in your
   PR body, and its `wontfix` cites `#<n>` or `PR body`" becomes text saying:
-  filed or planned (ref § Lead, Leftover), its verdict cites `#<n>` or
+  filed or planned, pointer written exactly `ref § Lead.` (the selftest
+  accepts a section name only when a period follows it), its verdict cites `#<n>` or
   `plan <stem>`, `PR body` alone reds. The file must NOT grow by one net
   byte: `wc -c` is 10278, the reading-budget bound 10279. Replacement no
   longer than the text replaced; trim inside that paragraph only.
@@ -172,7 +179,8 @@ unowned duplicate check.
     left open, not done, not fixed here, not filed, not tested, no plan
     owns it, or flagged for a human cites ON THAT LINE an open issue
     (`#<n>`) this pull request does not close, or `plan <stem>`. No route
-    yet = route first, then write the line. Body-only = lost: the queue
+    yet = route first, then write the line. `Closes #N` only when what N
+    names is gone: a workaround = `Refs #N`, the rest a leftover. Body-only = lost: the queue
     reads plans and open issues, never a merged body.
   - **Routes**, first that fits, one destination per kind so issues stay
     few: a defect that reproduces on `origin/main` = a `defect:` issue
@@ -229,6 +237,12 @@ unowned duplicate check.
     - `- r15: a known divergence (wontfix: pre-existing, ledger docs/plans/followup.md)` — routed. FAILS ON BASE.
     - `- r16: a known divergence (wontfix: pre-existing, ledger docs/nosuch.md)` — unrouted.
   - failure text adds the example `(wontfix: accepted divergence, ledger <path>)`.
+- `.agents/docs/glossary.md` — one row, in the file's own format:
+  `leftover` has two meanings and the row says which is which: a dispatch
+  ROW state (a branch whose item is gone, `joharness.sh`, unchanged) and a
+  leftover FINDING (`leftover.md`). Docs this plan writes say "leftover
+  issue", "leftover plan" or "a leftover" for the finding, never "leftover
+  row" or "leftover branch". Check `ci`'s glossary stage stays green.
 
 ## Assumptions
 
@@ -263,6 +277,11 @@ unowned duplicate check.
 - A check that a cited issue is open: needs the GitHub API.
 - `.agents/docs/feedback.md` §8 ("no path-keyed destination can reach"): it
   speaks of feedback keyed by path, still true.
+- Issue #826's three tooling reports (`review` 30 min silent, `feedback`
+  hanging, `finish` leaving processes): unmeasured here, not built. So the
+  pull request says `Refs #826`, never `Closes`, and its comment names
+  `not done: the three tooling reports` (§ Plan issue): the issue stays
+  open for the clerk.
 - Syncing to consumers, filing any consumer's leftovers, any `.github`,
   `joharness.conf` or `.claude/settings.json` edit.
 
@@ -273,7 +292,8 @@ unowned duplicate check.
 - Fails without the fix. Commit the build first. Then
   `git show "$(git merge-base HEAD origin/main)":joharness.sh > joharness.sh
   && .agents/harness/selftest.sh; git checkout HEAD -- joharness.sh` —
-  the run is red and names at least the four cases marked FAILS ON BASE;
+  the run is red and names all seven cases marked FAILS ON BASE (r1, r2, r3, r4, r11, r13,
+  r15 of `routesbody`);
   `git status --short joharness.sh` prints nothing after. Quote the red
   lines in the workstream file.
 - ``git grep -n -F -e 'or `PR body`' -e 'goes in your pull request body' -e 'wontfix: PR body' -e 'body under `defect not filed' -- .claude/commands/manager.md .agents/docs/manager-reference.md``
@@ -282,11 +302,12 @@ unowned duplicate check.
 - ``git grep -c -F 'plan <stem>' -- .claude/commands/manager.md`` — prints
   `.claude/commands/manager.md:1` or more; no output = the role text was
   not edited.
-- `wc -c < .claude/commands/manager.md` — at most 10278; more = topic
-  `reading budget` reds.
+- `wc -c < .claude/commands/manager.md` — at most 10278 (no growth; 10280 reds
+  topic `reading budget`).
 - `wc -l < .agents/docs/leftover.md` — at most 60; `git grep -c -F 'leftover.md' -- .agents/harness/AGENTS.md .claude/commands/clerk.md .agents/docs/product.md .agents/docs/manager-reference.md` — four lines, each count 1 or more; a missing file = that role never learns the rule.
 - `./joharness.sh ci` — last line `ci: pass`; `ci: FAIL` names the stage.
-- `./joharness.sh verify` — 0 failed in the count the layer prints.
+- `./joharness.sh verify` — 0 failed in the count the layer prints; a
+  failure prints its case name.
 - SHIPS: in a consumer after sync, a branch whose workstream file holds
   `- r1: x (wontfix: pre-existing, in PR body)` gets `ci` red on stage
   `finding routes`, the line named; with `, filed #1` appended, green.

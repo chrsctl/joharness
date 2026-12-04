@@ -8,7 +8,7 @@ issue: 826
 session: https://claude.ai/code/session_01J1YMK3XGFKK58uBEeaMk9U
 agent: opus
 updated: 2026-12-04
-next: Plan-checker on the extended plan, then spawn the opus worker (joharness.sh + selftests), then the docs worker
+next: Spawn the opus worker (joharness.sh + selftests), then the docs worker
 ---
 
 ## Goal
@@ -32,7 +32,8 @@ use opus.
 
 ## Review
 
-- r0: none yet (no change)
+- r1: plan-checker round 3 (plan-checker): manager.md pointer form, Goal vs #826 scope, kept needle, workaround-as-fix rule, `leftover` term clash, seven not four base-fail cases, failure shapes (fixed in docs/plans/finding-routes-no-body-only.md)
+- r2: SHIPS acceptance item is not runnable in this checkout (plan-checker) (no change: plans.md, Does this plan reach consumers, requires a consumer-side check; the sync to the consumer runs it)
 
 ## Blockers
 
