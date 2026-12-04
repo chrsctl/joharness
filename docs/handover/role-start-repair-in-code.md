@@ -22,6 +22,8 @@ Plan docs/plans/role-start-repair-in-code.md: the code repairs start-state facts
 
 ## Review
 
+- r1: clean pass, no defect found; its ci/verify/selftest claims were unrun, so I ran them: ci pass, verify 0 failed, all new cases fail on origin/main code (verifier) (no change)
+
 ## Blockers
 
 None.
