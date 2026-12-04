@@ -76,9 +76,6 @@ selftest fails the old runner.
   `.agents/scripts/c2-run.sh role-start-repair-in-code 2>&1 | grep -c 'first name not listed'`
   prints `0`. Quote both in the workstream file with the date.
 - `./joharness.sh ci` — last line `ci: pass`.
-- SHIPS: `.agents/scripts/c2-run.sh` syncs to consumers; in a consumer,
-  `.agents/scripts/c2-run.sh <a retired stem with a selftest change>` prints
-  no `first name not listed` line.
 
 ## Escape
 
