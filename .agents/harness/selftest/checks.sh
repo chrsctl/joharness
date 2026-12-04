@@ -173,6 +173,106 @@ else
   fail "local mode is green when ci is"
 fi
 
+# --- a failed base fetch is UNMEASURED: exit 75, never the merge signal -----
+# Step 7 measures behind from a FRESH fetch; a failed one used to measure on
+# the stale ref and print `finish: pass`. An origin whose URL is a path that
+# does not exist fails the fetch at once; the remote-tracking refs stay, so
+# every other refusal reads as before.
+kc_um_rc() {
+  CLAUDE_PROJECT_DIR="$kcwork" JOHARNESS_CONF="${kcwork}/joharness.conf" \
+    GITHUB_ACTIONS='' HANDOVER_FETCH="${HANDOVER_FETCH:-1}" JOHARNESS_CHECKS=local \
+    "${kcwork}/joharness.sh" finish >/dev/null 2>&1
+  printf '%s' "$?"
+}
+kcgit="$(git -C "$kcwork" rev-parse --absolute-git-dir)"
+git -C "$kcwork" remote set-url origin "${TMP}/no-such-origin.git"
+out="$(HANDOVER_FETCH=1 JOHARNESS_CHECKS=local kc_finish)"
+expect "a failed base fetch is named UNMEASURED" \
+  "level        UNMEASURED: the fetch of origin/main failed" "$out"
+expect "a failed base fetch ends finish UNMEASURED" "finish: UNMEASURED" "$out"
+refute "a failed base fetch is no finish pass" "finish: pass" "$out"
+kc_um="$(HANDOVER_FETCH=1 kc_um_rc)"
+if [ "$kc_um" = 75 ]; then
+  pass "a failed base fetch exits 75 (UNMEASURED)"
+else
+  fail "a failed base fetch exits 75 (UNMEASURED)" "exit ${kc_um}"
+fi
+# No suite runs on a stale base: it could certify nothing, and its start
+# would erase the green and certificate the run before left (verifier).
+refute "an unmeasured start runs no suite" "ci: pass" "$out"
+if [ -e "${kcgit}/joharness-finish-cert" ] && [ -e "${kcgit}/joharness-finish-green" ]; then
+  pass "an unmeasured start keeps the last green and certificate"
+else
+  fail "an unmeasured start keeps the last green and certificate"
+fi
+rm -f "${kcgit}/joharness-finish-cert" "${kcgit}/joharness-finish-green"
+HANDOVER_FETCH=1 kc_um_rc >/dev/null
+if [ -e "${kcgit}/joharness-finish-cert" ] || [ -e "${kcgit}/joharness-finish-green" ]; then
+  fail "an unmeasured run writes no certificate and no green"
+else
+  pass "an unmeasured run writes no certificate and no green"
+fi
+# A real red beats UNMEASURED: 1 is final, 75 would ask only for a re-run.
+printf 'stray\n' >"${kcwork}/kc-stray.txt"
+out="$(HANDOVER_FETCH=1 JOHARNESS_CHECKS=local kc_finish)"
+kc_um="$(HANDOVER_FETCH=1 kc_um_rc)"
+rm -f "${kcwork}/kc-stray.txt"
+expect "a real red with a failed fetch is still finish: FAIL" "finish: FAIL" "$out"
+refute "and not UNMEASURED at the verdict" "finish: UNMEASURED" "$out"
+if [ "$kc_um" = 1 ]; then
+  pass "a real red with a failed fetch exits 1"
+else
+  fail "a real red with a failed fetch exits 1" "exit ${kc_um}"
+fi
+# The fetch switched off is no fetch failed: today's verdict.
+out="$(HANDOVER_FETCH=0 JOHARNESS_CHECKS=local kc_finish)"
+kc_um="$(HANDOVER_FETCH=0 kc_um_rc)"
+expect "with the fetch off a bad origin changes nothing" \
+  "finish: pass (ci and verify ran here, local-check too: JOHARNESS_CHECKS=local)" "$out"
+refute "with the fetch off nothing is UNMEASURED" "UNMEASURED" "$out"
+if [ "$kc_um" = 0 ]; then
+  pass "with the fetch off a bad origin still exits 0"
+else
+  fail "with the fetch off a bad origin still exits 0" "exit ${kc_um}"
+fi
+# A consumer with no local-check is red whatever the fetch did: no retry
+# changes it, so it is no UNMEASURED (verifier round 2 r1).
+git -C "$kcwork" remote set-url origin "$kcorigin"
+git -C "$kcwork" checkout -qb kcnocheck main
+printf 'note\n' >"${kcwork}/kc-nocheck.md"
+commit_all "$kcwork" "a consumer branch with no local-check"
+git -C "$kcwork" push -qu origin kcnocheck 2>/dev/null
+git -C "$kcwork" remote set-url origin "${TMP}/no-such-origin.git"
+out="$(HANDOVER_FETCH=1 JOHARNESS_CHECKS=local kc_finish)"
+kc_um="$(HANDOVER_FETCH=1 kc_um_rc)"
+expect "a failed fetch does not hide NO CHECK (unmeasured)" "NO CHECK" "$out"
+expect "and the verdict is FAIL, not UNMEASURED" "finish: FAIL" "$out"
+if [ "$kc_um" = 1 ]; then
+  pass "a consumer with no check and an unmeasured fetch exits 1"
+else
+  fail "a consumer with no check and an unmeasured fetch exits 1" "exit ${kc_um}"
+fi
+git -C "$kcwork" remote set-url origin "$kcorigin"
+# The END fetch failing (the start one fine): the green this run wrote is
+# taken back. The local-check breaks the origin mid-run.
+git -C "$kcwork" checkout -qb kcendfetch kcdocs
+printf '#!/usr/bin/env bash\ngit -C "%s" remote set-url origin "%s"\nexit 0\n' \
+  "$kcwork" "${TMP}/no-such-origin.git" >"${kcwork}/local-check"
+chmod +x "${kcwork}/local-check"
+commit_all "$kcwork" "a local-check that breaks the origin"
+git -C "$kcwork" push -qu origin kcendfetch 2>/dev/null
+out="$(HANDOVER_FETCH=1 JOHARNESS_CHECKS=local kc_finish)"
+git -C "$kcwork" remote set-url origin "$kcorigin"
+expect "a failed END fetch is named" "UNMEASURED at end of run" "$out"
+expect "and says retry, never merge" "retry finish; never merge on this run" "$out"
+expect "and ends finish UNMEASURED" "finish: UNMEASURED" "$out"
+if [ -e "${kcgit}/joharness-finish-cert" ] || [ -e "${kcgit}/joharness-finish-green" ]; then
+  fail "a failed END fetch leaves no certificate and no green"
+else
+  pass "a failed END fetch leaves no certificate and no green"
+fi
+git -C "$kcwork" checkout -q kcdocs
+
 # A non-*.md file under a gated path is what makes step 7 ask for `verify`,
 # and the environment layer's own answer carries through: `none` ships no
 # smoke test, so this passes and the note above says such a pass proves
