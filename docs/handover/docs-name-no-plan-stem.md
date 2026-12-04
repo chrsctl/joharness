@@ -25,6 +25,8 @@ Lint: shipped docs name no plan stem.
 ## Review
 
 - r1: ci red: TEMPLATE.md:56 "Plan `ci`" hit the new lint (fixed: reworded); SC2016 in fixtures (fixed: disable)
+- r2: (verifier) root AGENTS.md linted though consumer-owned (fixed: excluded); no word boundary before plan (fixed); one red per line only (wontfix: rare, fix loop converges)
+- r3: (verifier) stem class lowercase only, wrapped lines uncaught (wontfix: matches real stems; one-line shape is the decay form)
 
 ## Blockers
 

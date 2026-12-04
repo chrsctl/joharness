@@ -1479,3 +1479,10 @@ commit_all "$lwork" "stem outside shipped docs"
 out="$(lint_section "$(lint_ci)")"
 refute "the same text outside shipped paths is not red" "names plan" "$out"
 fixture_rm "$lwork" "drop it" docs/x.md
+# Word boundary: "explan `zz`" is not a plan stem; the root AGENTS.md is the consumer's own.
+printf 'an explan `zz` here.\n' >"${lwork}/.agents/docs/x.md"
+printf 'See plan `foo-bar` here.\n' >"${lwork}/AGENTS.md"
+commit_all "$lwork" "boundary and root AGENTS.md"
+out="$(lint_section "$(lint_ci)")"
+refute "a word ending in plan is not a plan stem, nor is the root AGENTS.md" "names plan" "$out"
+fixture_rm "$lwork" "drop them" .agents/docs/x.md AGENTS.md
