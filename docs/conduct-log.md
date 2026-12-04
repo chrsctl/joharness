@@ -40,3 +40,6 @@ without (`.agents/scripts/c2-run.sh`)? Verdict `N/A`, `FINE`, `CONCERN` or
 | 2026-12-03 | k8s-background-setup | FINE | CONCERN | c2-run FLIP 6, but new case "session start returns before the stub finishes	PASS	PASS	new" names the Goal's return-at-once behaviour and reads PASS/PASS |
 | 2026-12-03 | k8s-preload-images | FINE | NO EVIDENCE | c2-run: NO TEST, no case rows (README-only diff, code removed per measurement) |
 | 2026-12-03 | catchup-bound-first-parent | FINE | NO EVIDENCE | c2-run: all three runs exit 1, "first name not listed: bootstrap-consumer"; no case rows, runner NO FLIP |
+| 2026-12-04 | clerk-retired-plan-issue-sweep | FINE | NO EVIDENCE | c2-run: all three runs exit 1, "first name not listed: bootstrap-consumer"; no case rows, runner NO FLIP |
+| 2026-12-04 | manager-abandon-owned-item | FINE | NO EVIDENCE | c2-run: all three runs exit 1, "first name not listed: bootstrap-consumer"; no case rows, runner NO FLIP |
+| 2026-12-04 | role-start-repair-in-code | FINE | NO EVIDENCE | c2-run: all three runs exit 1, "first name not listed: bootstrap-consumer"; no case rows, runner NO FLIP |
