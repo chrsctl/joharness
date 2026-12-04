@@ -23,7 +23,11 @@ Plan `docs/plans/verifier-tree-fence.md`: `joharness.sh tree-state` fingerprints
 
 ## Review
 
-None yet.
+- r1: (verifier) tree-state fences matched: manager before, verifier start, verifier end, manager after all `tree c1f39b8d… head 91d7fce0…` (no change)
+- r2: (verifier) index-untouched case carried a dead `x` suffix (fixed)
+- r3: (verifier) fence blind to ignored files; subagents.md now says so (fixed)
+- r4: (verifier) `trap EXIT` inside leaf cmd_tree_state (wontfix: leaf subcommand, nothing else installs a trap in that process)
+- r5: (verifier) manager.md has no tree-state step (wontfix: plan scope names subagents.md as the rule's home; a manager.md step is a follow-up lead)
 
 ## Blockers
 

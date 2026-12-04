@@ -57,9 +57,9 @@ git -C "$tswork" add s.txt
 st_before="$(git -C "$tswork" diff --cached --name-status)"
 t_s="$(ts)"
 st_after="$(git -C "$tswork" diff --cached --name-status)"
-ts_case "the real index is untouched (staged set identical)" \
-  ts_same "${st_before}${t_s:+x}" "${st_after}${t_s:+x}"
 [ -n "$st_before" ] || fail "a change was staged for the index case"
+ts_case "the real index is untouched (staged set identical)" \
+  ts_same "$(ts_tree "$t_s")$st_before" "$(ts_tree "$t_s")$st_after"
 
 t3="$(ts)"
 commit_all "$tswork" "advance"
