@@ -483,6 +483,7 @@ check_call() {
     lint_glossary) lint_glossary "$@" ;;
     lint_graph) lint_graph "$@" ;;
     lint_plans_in_diff) lint_plans_in_diff "$@" ;;
+    lint_retire_outcome) lint_retire_outcome "$@" ;;
     lint_fast_lane) lint_fast_lane "$@" ;;
     lint_finding_ids) lint_finding_ids "$@" ;;
     lint_finding_markers) lint_finding_markers "$@" ;;
@@ -780,6 +781,7 @@ cmd_ci() {
   run_check glossary lint_glossary
   run_check "graph lint" lint_graph
   run_check "plans on this branch" lint_plans_in_diff
+  run_check "retire outcome" lint_retire_outcome
   run_check "fast lane" lint_fast_lane
   run_check "finding ids" lint_finding_ids
   run_check "finding verdicts" lint_finding_markers
@@ -9721,6 +9723,65 @@ lint_plans_in_diff() {
   fi
   printf '\n  %s problem(s) in plans this branch adds.\n' "$bad"
   return 1
+}
+
+# Every commit on this branch that deletes a plan file carries one
+# `Outcome: shipped|no-op` trailer, and the branch's diff agrees with it
+# (.agents/docs/plans.md, Lifecycle). Merge commits are not judged.
+lint_retire_outcome() {
+  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
+  local vals v n code bad=0
+  base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
+  if [ -z "$base" ]; then
+    printf '  not measurable here (no merge-base with %s)\n' "$over"
+    return 0
+  fi
+  code="$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
+    grep -Ev '^docs/(handover|plans|research|product)/' | head -n 1)"
+  while IFS= read -r sha; do
+    [ -n "$sha" ] || continue
+    rel="$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r \
+      --no-renames --diff-filter=D "$sha" 2>/dev/null |
+      grep -E '^docs/plans/[^/]+\.md$' |
+      grep -Ev '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' | head -n 1)"
+    [ -n "$rel" ] || continue
+    short="${sha:0:8}"
+    vals="$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome,valueonly,unfold)' "$sha" |
+      sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')"
+    n=0
+    [ -z "$vals" ] || n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
+    if [ "$n" -eq 0 ]; then
+      bad=$((bad + 1))
+      printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
+      continue
+    elif [ "$n" -gt 1 ]; then
+      bad=$((bad + 1))
+      printf '  %s: deletes %s with %s Outcome: trailers, exactly one (shipped|no-op)\n' "$short" "$rel" "$n"
+      continue
+    fi
+    v="$vals"
+    case "$v" in
+      shipped)
+        if [ -z "$code" ]; then
+          bad=$((bad + 1))
+          printf '  %s: Outcome: shipped but the branch changes only queue files\n' "$short"
+        fi ;;
+      no-op)
+        if [ -n "$code" ]; then
+          bad=$((bad + 1))
+          printf '  %s: Outcome: no-op but the branch changes %s\n' "$short" "$code"
+        fi ;;
+      *)
+        bad=$((bad + 1))
+        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v" ;;
+    esac
+  done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" 2>/dev/null)
+  if [ "$bad" -gt 0 ]; then
+    printf '\n  A plan leaves the queue with its outcome on the record:\n'
+    printf '  .agents/docs/plans.md, Lifecycle (trailer Outcome: shipped|no-op).\n'
+    return 1
+  fi
+  return 0
 }
 
 # Every path this checkout changed against <base>, NUL-terminated, once

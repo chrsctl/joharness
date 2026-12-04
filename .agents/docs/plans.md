@@ -209,6 +209,9 @@ filename.
   field (`graph.md`, Edges).
 - **Done** = the implementing PR deletes the plan file, same PR as code. PR =
   edge to main: in-depth review first (Loop step 5).
+  The deleting commit carries a trailer `Outcome: shipped` or `Outcome: no-op`;
+  `ci` stage `retire outcome` checks it against the diff, curate's and the
+  clerk's deletions included.
 - **Same-session plan** = plan for an issue or direct ask the writing session
   executes itself. Lives on the work branch, never `main`; deleted in the
   same PR as the code. Handed off instead = a PR adding only the plan.

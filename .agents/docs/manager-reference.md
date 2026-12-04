@@ -102,6 +102,10 @@ already done? Still a pull request: the ledger line, the plan copy's and the
 workstream file's deletion, step 7 whole — never `pr: none` and exit, which
 leaves the retire on a branch only.
 
+The retire commit (any commit deleting a plan file) carries one trailer line,
+`Outcome: shipped` (the branch changes code outside `docs/handover|plans|research|product/`)
+or `Outcome: no-op` (it changes none); `ci` stage `retire outcome` checks it.
+
 ## Question
 
 A block that is not `defect:`, nor a STARVED block under its bound (`resume
