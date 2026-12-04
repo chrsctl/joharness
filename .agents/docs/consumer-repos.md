@@ -200,6 +200,10 @@ red, never a skip. The sync never writes it. Windows with
 clone (`local-check text eol=lf` in
 `.git/info/attributes`); a pin in the root `.gitattributes` marks that file AHEAD.
 
+`finish` exits 0 pass, 1 fail, 75 UNMEASURED: a base fetch failed (at the
+start: no suite runs); a red still exits 1. 75 = rerun `finish`, never merge
+on that run; it certifies nothing.
+
 A full local green certifies its head and base (a file in the git dir,
 never the tree). Behind again, the manager merges `origin/main` in and runs
 `finish` once more: when HEAD is exactly that certified head merged clean
@@ -210,12 +214,11 @@ prints `CATCH-UP`, re-runs `ci` (and `verify` when needed) and carries
 `local-check`'s verdict. A shared path or a hand-resolved conflict is a
 `RETEST`, not a full run ("The finish loop"); any other shape is the full run,
 naming why. A catch-up never re-certifies: each one measures from a full run.
-Why: chrsctl/gx #1417 (WEAK; `git show 89b19b71`). The cost, named: `ci`
+Why: chrsctl/gx #1417 (WEAK). The cost, named: `ci`
 is the harness's own checks, not the consumer's suites, so a semantic clash
 across disjoint files (base renames a function, the branch adds a call in
 another file) passes a catch-up and lands red; the next `finish` cut from
-that base is what sees it. The bound (10 pull requests, no shared file) keeps that
-window bounded (the 172-commit status quo: `git show 0d0639d9`).
+that base is what sees it. The bound keeps that window bounded.
 `JOHARNESS_CATCHUP_COMMITS=0` turns it off. A BEHIND refusal
 prints `OUTRUN` when a green run covers the head (base merged in at most
 since) and merging the base in would pass the bound or no certificate
@@ -226,7 +229,7 @@ can still push it past); else
 counts toward STARVED (`.claude/commands/manager.md` §4).
 
 Why first-parent commits: one per pull request a merge commit lands, one per
-commit pushed or squashed onto the base (chrsctl/gx #1696; `git show b090c8e8`). The semantic-clash window grows with pull requests.
+commit pushed or squashed onto the base (chrsctl/gx #1696). The semantic-clash window grows with pull requests.
 Renumbering ids after a merge lands in `RETEST`
 when the ids are edited in place (their paths sit inside conflicted ∪ branch
 ∪ base); an edit to a path neither side changed falls to the full run.
@@ -237,7 +240,7 @@ number (`0390-x.md`) to the base and renames the file after the merge: a
 rename in the same directory, names equal but for digits, from a source in
 `conflicted ∪ branch ∪ base` counts as known (`git diff -M`), so it is
 retested, not stray; `resolved` alone (`--no-renames`) would name the new path
-stray (GROUNDED: step 3's commands replayed on a fixture). Any other new path
+stray (GROUNDED). Any other new path
 still runs in full. Cheaper, no rename: reserve the number in the plan's own
 pull request when it merges ahead of the build (plan
 `reserve-numbered-artefact`).
@@ -345,9 +348,8 @@ open as a plan:
   base outran finish`, and every block but `defect:` posts `decision needed:`
   and labels `human-review` (manager.md §3, manager-reference.md §
   Question); dispatch counts it blocked, never respawns. The pull request is
-  already green and drafted, and the draft alone stops the merge nobody meant
-  (gx: `git show de9ca5eb`). So dispatch
-  resumes such a claim itself once the base has moved, bounded by
+  already green and drafted, and the draft alone stops the merge nobody meant.
+  So dispatch resumes such a claim itself once the base has moved, bounded by
   `JOHARNESS_STARVED_RESUMES` counted from the branch's git history, and
   only an exhausted bound asks the human the choice that is really theirs
   (manager-reference.md § Starved; a `PARKED #<n> RESUME — STARVED` row).
