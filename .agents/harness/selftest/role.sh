@@ -86,8 +86,17 @@ expect "a rule edited in the checkout still stops the prelude" \
   "STOP: authority NOT VERIFIABLE" "$(role_last "$out")"
 
 # --- a shallow clone, fresh ref: the prelude unshallows before the cycle read
+# A copy of the origin with 60 more commits, so --depth 50 really cuts.
+role_do="${TMP}/roledeeporigin.git"
+role_dp="${TMP}/roledeeppush"
 role_dw="${TMP}/roleshallowwork"
-if git clone -q --depth 50 "file://${role_origin}" "$role_dw" 2>/dev/null &&
+git clone -q --bare "$role_origin" "$role_do"
+git clone -q -b main "$role_do" "$role_dp"
+for role_i in $(seq 1 60); do
+  git -C "$role_dp" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "c${role_i}"
+done
+git -C "$role_dp" push -q origin main
+if git clone -q --depth 50 -b main "file://${role_do}" "$role_dw" 2>/dev/null &&
    [ "$(git -C "$role_dw" rev-parse --is-shallow-repository)" = true ]; then
   out="$( cd "$role_dw" && env JOHARNESS_CONF="${role_dw}/joharness.conf" ./joharness.sh role clerk --ordered 2>&1 )"
   expect "a --depth 50 clone: role clerk ends GO" "GO " "$(role_last "$out")"

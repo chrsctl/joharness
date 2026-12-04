@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6oFGCsyrryMUim8Ws
 agent: sonnet
 updated: 2026-12-04
-next: Wait for ci and verify results, confirm new selftest cases fail on origin/main, review, retire, PR
+next: Read verifier result, record in ## Review, retire commit, PR, finish, merge
 ---
 
 ## Goal
