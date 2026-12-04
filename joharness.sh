@@ -1326,6 +1326,21 @@ lint_anchors() {
   done < <(anchor_refs "$f" 'Where to look')
 }
 
+# A backticked plan stem after the word plan in a shipped doc: consumers have
+# no such plan and the name decays here.
+lint_doc_plan_stems() {
+  local r f rest n stem
+  # shellcheck disable=SC2016  # backticks are the pattern's text
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    f="${r%%:*}"; rest="${r#*:}"; n="${rest%%:*}"; rest="${rest#*:}"
+    stem="${rest#*\`}"; stem="${stem%\`}"
+    lint_red "${f}:${n}: names plan '${stem}'" \
+      "— shipped docs name no plan stem (consumers have none; it decays here):" \
+      "say what the rule is, not which plan builds it"
+  done < <(cd "$ROOT" && grep -noH -E '(^|[^A-Za-z])[Pp]lan:? `[a-z0-9][a-z0-9-]*`' "$@" 2>/dev/null)
+}
+
 # Backticked path:symbol refs in the rule docs. A path absent from the root is
 # prose naming a file relative to another dir: skipped silently.
 lint_doc_refs() {
@@ -1338,6 +1353,12 @@ lint_doc_refs() {
   done < <(cd "$ROOT" && find .agents/docs .claude/commands .claude/agents \
     -name '*.md' 2>/dev/null | sort)
   [ "${#files[@]}" -gt 0 ] || return 0
+  # The root AGENTS.md is the consumer's own file, not a shipped one.
+  local shipped=()
+  for f in "${files[@]}"; do
+    [ "$f" = AGENTS.md ] || shipped+=("$f")
+  done
+  [ "${#shipped[@]}" -eq 0 ] || lint_doc_plan_stems "${shipped[@]}"
   # shellcheck disable=SC2016  # backticks are the pattern's text
   while IFS= read -r r; do
     [ -n "$r" ] || continue
