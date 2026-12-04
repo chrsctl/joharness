@@ -17,8 +17,12 @@ C2 fails without: does the branch's new case PASS with its change and FAIL
 without (`.agents/scripts/c2-run.sh`)? Verdict `N/A`, `FINE`, `CONCERN` or
 `NO EVIDENCE`. Rows written before C2 have four cells: their C2 reads `-`.
 
-| date | stem | C1 | C2 | note |
-|------|------|----|----|------|
+`cost` (last column): the USD the stem's manager session cost, its
+`external_metadata.usage.cost_usd` read after the session ended; `-` when
+unread. Rows without the cell read `-`; `retro --audit` sums the rest.
+
+| date | stem | C1 | C2 | note | cost |
+|------|------|----|----|------|------|
 | 2026-10-22 | unsupervised-finding-dedupe | FINE | - |
 | 2026-10-22 | retire-survives-lost-github | FINE | - |
 | 2026-10-22 | rules-apart-from-history | FINE | - |

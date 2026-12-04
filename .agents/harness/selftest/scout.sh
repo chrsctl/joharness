@@ -552,8 +552,8 @@ cretire() {
 # <label> <first> <second> <haystack> — both sample rows, <first> above.
 corder() {
   local a b
-  a="$(grep -nxF -- "            $2" <<<"$4" | head -1 | cut -d: -f1)"
-  b="$(grep -nxF -- "            $3" <<<"$4" | head -1 | cut -d: -f1)"
+  a="$(grep -nF -- "            $2 session " <<<"$4" | head -1 | cut -d: -f1)"
+  b="$(grep -nF -- "            $3 session " <<<"$4" | head -1 | cut -d: -f1)"
   if [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; then
     pass "$1"
   else

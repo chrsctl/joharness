@@ -94,8 +94,12 @@ Verdict:
 Append one row per sampled stem to `docs/conduct-log.md`, in sample order:
 
 ```
-| <UTC date> | <stem> | <C1 verdict> | <C2 verdict, or -> | <note: cited line, or what is missing; `-` when nothing to cite> |
+| <UTC date> | <stem> | <C1 verdict> | <C2 verdict, or -> | <note: cited line, or what is missing; `-` when nothing to cite> | <cost> |
 ```
+
+`<cost>`: `get_session` on the sample line's `session_…` id,
+`external_metadata.usage.cost_usd`, 2 decimals; `session none`, refused or
+absent = `-`.
 
 C2 `-` (no runner) is written in the C2 column and nowhere else: the note
 stays `-`, never "C2 not run". A ledger header lacking a column this row
@@ -107,8 +111,8 @@ A `|` inside a cited line is written `\|`. Edit no earlier row. No
 exactly this header — the tally finds columns by these names:
 
 ```
-| date | stem | C1 | C2 | note |
-|------|------|----|----|------|
+| date | stem | C1 | C2 | note | cost |
+|------|------|----|----|------|------|
 ```
 
 Commit, push (`git push -u origin <branch>`). A REJECTED push = stop and
