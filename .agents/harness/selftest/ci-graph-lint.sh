@@ -6,6 +6,7 @@
 # is inlining — a topic that builds state a later topic reads behaves
 # exactly as it did when they shared one file.
 # shellcheck shell=bash
+# shellcheck disable=SC2016  # fixtures hold literal backticks
 
 step "joharness.sh ci: graph lint"
 

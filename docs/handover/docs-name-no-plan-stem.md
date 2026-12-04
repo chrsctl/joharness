@@ -24,6 +24,8 @@ Lint: shipped docs name no plan stem.
 
 ## Review
 
+- r1: ci red: TEMPLATE.md:56 "Plan `ci`" hit the new lint (fixed: reworded); SC2016 in fixtures (fixed: disable)
+
 ## Blockers
 
 None.
