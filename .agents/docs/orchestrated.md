@@ -460,7 +460,12 @@ fix itself is the one row the hold passes: a plan on the base whose
 whose `needs:` waits on a held row stays held: STUCK tells the human). A fix
 whose manager parks on #<m> makes a plan naming #<m> a fix too, closed
 transitively, or each fix waits on the other (chrsctl/gx, 2026-12-02, #2354
-on #2361, lifted by hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A fix
+on #2361, lifted by hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A
+plan naming #<n> whose `needs:` reaches the parked item, directly or through
+plans on the base or a live branch, can never retire first: it is no plan
+naming #<n>, and with no other one the park reads `PARKED #<n> STUCK —
+cycle: <plan> needs <stem>` at once, scope released, notified once
+(#820; `joharness.sh:needs_reaches`). A fix
 itself held by an overlap with work in flight prints `red base (…) waits on
 its own fix, itself held`, so the red base stays in view whatever verdict
 the overlap gives. Under the hold only fixes spawn, so waves order fixes

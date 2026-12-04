@@ -8563,6 +8563,8 @@ own_defect_park() {
 # succeeded), or ? (a read failed, or none was made: UNREADABLE).
 DEFECT_STATE=""
 DS_NAMED="?"
+# `<plan> needs <stem>` when the state is a cycle's STUCK, else empty.
+DS_CYCLE=""
 # <commit>: DS_NEXT = the raw next: of dispatch_defect_state's file <ws> at
 # <commit>, kept in its local `nx` (dynamic scope): one `show` per commit
 # though both of its walks read it.
@@ -8575,12 +8577,47 @@ ds_next() {
     nx="${nx}"$'\n'"${1}"$'\t'"${DS_NEXT}"
   fi
 }
+# <stem> <branch-plan rows> <ref>: the rev:path plan <stem> reads at — the
+# base's, else a `live` row's, else <ref>'s; nothing when none has it.
+ds_plan_at() {
+  local r kind b st _
+  r="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}:docs/plans/${1}.md"
+  git -C "$ROOT" cat-file -e "$r" </dev/null 2>/dev/null && { printf '%s' "$r"; return 0; }
+  while IFS=$'\t' read -r kind b st _; do
+    { [ "$kind" = live ] && [ "$st" = "$1" ]; } || continue
+    r="refs/remotes/origin/${b}:docs/plans/${1}.md"
+    git -C "$ROOT" cat-file -e "$r" </dev/null 2>/dev/null && { printf '%s' "$r"; return 0; }
+  done <<<"$2"
+  r="${3}:docs/plans/${1}.md"
+  git -C "$ROOT" cat-file -e "$r" </dev/null 2>/dev/null && printf '%s' "$r"
+  return 0
+}
+# <rev:path> <stem> <branch-plan rows>: the plan there needs <stem>, directly
+# or through the `needs:` of plans on the base or a `live` row (ds_plan_at).
+# A visited set ends a `needs:` loop; a stem no ref holds ends its path.
+needs_reaches() {
+  local seen=" " queue="$1" at nx s ref="${1%%:*}"
+  while [ -n "$queue" ]; do
+    at="${queue%%$'\n'*}"
+    if [ "$at" = "$queue" ]; then queue=""; else queue="${queue#*$'\n'}"; fi
+    for s in $(git -C "$ROOT" show "$at" </dev/null 2>/dev/null | gr_field needs | tr ',' ' '); do
+      s="$(lint_stem "$s")"
+      case "$s" in '' | none) continue ;; esac
+      [ "$s" != "$2" ] || return 0
+      case "$seen" in *" ${s} "*) continue ;; esac
+      seen="${seen}${s} "
+      nx="$(ds_plan_at "$s" "$3" "$ref")"
+      [ -z "$nx" ] || queue="${queue:+${queue}$'\n'}${nx}"
+    done
+  done
+  return 1
+}
 dispatch_defect_state() {
   local branch="$1" ws="$2" base="$3" next="$4" bprows="$5"
   local ref n h cur prev bh="" bt now age phours fhours rhours retired="" named=0
   local ft fage hist hct nx=""
-  local line rh rt p kind b st unk
-  DS_NAMED="?"
+  local line rh rt p kind b st unk pst="${7:-}" cyc="" acyc=0
+  DS_NAMED="?"; DS_CYCLE=""
   ref="refs/remotes/origin/${branch}"
   # The caller's next: went through gr_fields, which cut ` #<n>…` as a comment:
   # the raw line, from the claim file the caller read ($6) or from git.
@@ -8683,12 +8720,45 @@ dispatch_defect_state() {
         </dev/null 2>/dev/null || unk=1
     done <<<"$bprows"
   fi
+  # A cycle (#820): every plan naming #<n> needs the parked plan <pst>, so
+  # none can retire first. Such a plan is no "plan naming #<n>": named 0,
+  # the scope released, and STUCK at once. Only when every read succeeded;
+  # a namer whose needs: is unreadable counts as acyclic (holds).
+  if [ "$named" -eq 1 ] && [ "$unk" -eq 0 ] && [ -n "$pst" ] &&
+     line="$(git -c core.quotePath=false -C "$ROOT" ls-tree --name-only \
+       "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" docs/plans/ </dev/null 2>/dev/null)"; then
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$p" "$n" || continue
+      if needs_reaches "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}:${p}" "$pst" "$bprows"; then
+        [ -n "$cyc" ] || cyc="$(lint_stem "$p") needs ${pst}"
+      else
+        acyc=1; break
+      fi
+    done < <(printf '%s\n' "$line" | gr_docs)
+    if [ "$acyc" -eq 0 ]; then
+      while IFS=$'\t' read -r kind b st _; do
+        [ "$kind" = live ] || continue
+        plan_names_issue "refs/remotes/origin/${b}" "docs/plans/${st}.md" "$n" || continue
+        if needs_reaches "refs/remotes/origin/${b}:docs/plans/${st}.md" "$pst" "$bprows"; then
+          [ -n "$cyc" ] || cyc="${st} needs ${pst}"
+        else
+          acyc=1; break
+        fi
+      done <<<"$bprows"
+    fi
+    if [ "$acyc" -eq 0 ] && [ -n "$cyc" ]; then named=0; else cyc=""; fi
+  fi
   if [ "$named" -eq 1 ]; then DS_NAMED=1
   elif [ "$unk" -eq 1 ]; then DS_NAMED="?"
   else DS_NAMED=0
   fi
   if [ -n "$retired" ] && [ "$named" -eq 0 ]; then
     printf -v DEFECT_STATE 'RESUME\t%s\t%s\t%s' "$n" "$retired" "$age"; return 0
+  fi
+  if [ -n "$cyc" ]; then
+    DS_CYCLE="$cyc"
+    printf -v DEFECT_STATE 'STUCK\t%s\t%s\t%s' "$n" "${retired:--}" "$fage"; return 0
   fi
   # Read once a call by cmd_dispatch (DS_*), or here when it did not.
   fhours="${DS_FIX_HOURS:-$(num_knob JOHARNESS_DEFECT_FIX_HOURS)}"
@@ -10592,7 +10662,7 @@ cmd_dispatch() {
           fi
           # Not in `$(...)`: PNI_MEMO, filled by one parked row, serves the next.
           dispatch_defect_state "$branch" "$ws" "$base" "$next" "$bprows" \
-            "$(printf '%s\n' "$doc" | gr_field_raw next)"
+            "$(printf '%s\n' "$doc" | gr_field_raw next)" "$(lint_stem "$path")"
           IFS=$'\t' read -r dst dn dplan dage <<<"$DEFECT_STATE"
           di="$(lint_stem "$path") (${branch})"
           # A park whose fix has not retired on the base's first parent,
@@ -10623,8 +10693,13 @@ cmd_dispatch() {
               flag="  PARKED UNREADABLE: the commit that wrote next: is not in this clone's history, or next: names no issue number — no RESUME, holds no slot: notify the human once"
               parked_lines="${parked_lines}            PARKED UNREADABLE ${di}: notify the human once"$'\n' ;;
             STUCK)
+              if [ -n "$DS_CYCLE" ]; then
+              flag="  PARKED #${dn} STUCK — cycle: ${DS_CYCLE}: the only plans naming #${dn} need the parked item, holds no slot: notify the human once"
+              parked_lines="${parked_lines}            PARKED #${dn} STUCK ${di}: cycle: ${DS_CYCLE}: notify the human once"$'\n'
+              else
               flag="  PARKED #${dn} STUCK: no fix retired in $(dispatch_age_text "$dage") (>= JOHARNESS_DEFECT_FIX_HOURS), holds no slot: notify the human once"
-              parked_lines="${parked_lines}            PARKED #${dn} STUCK ${di}: no fix retired in $(dispatch_age_text "$dage"): notify the human once"$'\n' ;;
+              parked_lines="${parked_lines}            PARKED #${dn} STUCK ${di}: no fix retired in $(dispatch_age_text "$dage"): notify the human once"$'\n'
+              fi ;;
             UNPLANNED)
               flag="  PARKED #${dn} UNPLANNED: no plan names #${dn} $(dispatch_age_text "$dage") after the first park (>= JOHARNESS_DEFECT_PLAN_HOURS), holds no slot: notify the human once"
               parked_lines="${parked_lines}            PARKED #${dn} UNPLANNED ${di}: no plan names #${dn}: notify the human once"$'\n' ;;

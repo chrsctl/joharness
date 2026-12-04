@@ -315,6 +315,39 @@ for b in park-i clerk-i; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"
 done
+# A cycle (#820): the only plan naming #111 needs the parked item, so it can
+# never retire first. STUCK at once, under JOHARNESS_DEFECT_FIX_HOURS, scope
+# released; through a middle plan too; an acyclic second namer still waits.
+dfplan own-cy none; dfplan fixcy 111
+sed -i 's/^effort: high$/effort: high\nneeds: own-cy/' "${dfwork}/docs/plans/fixcy.md"
+dfplan own-cz none; dfplan mid-cz none; dfplan fixcz 112
+sed -i 's/^effort: high$/effort: high\nneeds: own-cz/' "${dfwork}/docs/plans/mid-cz.md"
+sed -i 's/^effort: high$/effort: high\nneeds: mid-cz, own-q-none/' "${dfwork}/docs/plans/fixcz.md"
+dfplan own-cw none; dfplan fixcw 113; dfplan fixcw2 113
+sed -i 's/^effort: high$/effort: high\nneeds: own-cw/' "${dfwork}/docs/plans/fixcw.md"
+dfpush 3 "cycle fixtures"
+dfpark park-cy own-cy 'defect: #111: the fix needs me' 2
+dfpark park-cz own-cz 'defect: #112: the fix needs me, twice removed' 2
+dfpark park-cw own-cw 'defect: #113: one fix needs me, one does not' 2
+out="$(timeout 120 bash -c 'cd "$1" && JOHARNESS_CONF="$2" DRAIN_FETCH=0 DISPATCH_FETCH=0 ./joharness.sh dispatch 2>&1' _ "$dfwork" "$dfconf")"
+expect "a cycle is STUCK at once, naming the edge" \
+  "PARKED #111 STUCK — cycle: fixcy needs own-cy" "$out"
+expect "and on the listing line" "PARKED #111 STUCK own-cy (park-cy): cycle: fixcy needs own-cy: notify the human once" "$out"
+refute "never waits for a fix that needs it" "PARKED #111: a defect's" "$out"
+expect "a cycle through a middle plan is STUCK too" \
+  "PARKED #112 STUCK — cycle: fixcz needs own-cz" "$out"
+expect "an acyclic second namer still waits for its fix" \
+  "PARKED #113 own-cw (park-cw): waits for the fix, report only" "$out"
+refute "and is no cycle" "PARKED #113 STUCK" "$out"
+for b in park-cy park-cz park-cw; do
+  git -C "$dfwork" push -q origin --delete "$b"
+  git -C "$dfwork" branch -qD "$b"
+done
+for p in own-cy fixcy own-cz mid-cz fixcz own-cw fixcw fixcw2; do
+  git -C "$dfwork" rm -q "docs/plans/${p}.md"
+done
+dfpush 1 "retire the cycle fixtures"
+mkdir -p "${dfwork}/docs/plans"
 
 # RECHECK: no plan names #<n>, the block is JOHARNESS_DEFECT_RECHECK_HOURS
 # old, and the base's first parent moved since it.
