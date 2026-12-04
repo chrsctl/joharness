@@ -383,12 +383,22 @@ The rules that bind every session.
     clerk's, never the scout's. Closing an issue still declines it.
   - **An answer whose work edits other plans** (deletes one, adds one
     beside it, rewrites another's body, `needs:` or entry condition): the
-    clerk writes ONE plan whose code is those plan edits, and adds that
-    plan's stem to each target's `needs:` so dispatch cannot build a target
-    the answer deletes; a manager builds it (`clerk.md` §3). Why this
-    shape: no role owned the work (gx #2401: the clerk's § Never forbade
-    the edit, and the clerk spawned a free-form session to do it, breaking
-    its Never in favour of Loop step 2). A plan gives the work a tier, a
+    clerk writes ONE plan whose code is those plan edits (`clerk.md` §3).
+    Its `scope:` and `## Where to look` name each target plan file AND each
+    plan whose `needs:` names a target it deletes (deleting a file
+    satisfies the edge: that plan would unblock as if the target shipped).
+    Its `## Assumptions` carries `A1`: no branch claims a target. The clerk
+    adds the new plan's stem to each target's `needs:`, so dispatch builds
+    no target the answer deletes. A manager builds it, reading the target
+    plans its scope names. A1 refuted (a target was claimed before the
+    `needs:` edit landed; the clerk reads no other branch): the replan
+    manager blocks `conflict:` with the question; the target's own manager
+    keeps its delete at finish (`manager.md` §4, as for a rescope). Why
+    this shape: no role owned the work (gx #2401, as reported by the
+    consumer's research node `clerk-answer-replan-no-owner`; its
+    transcripts were not re-read from canonical: the clerk's § Never
+    forbade the edit, and the clerk spawned a free-form session for it,
+    following Loop step 2). A plan gives the work a tier, a
     claim, a review and a merge. Rejected: a new `/manager replan` kind
     (dispatch, the spawn table and three docs for what a plan already
     carries); widening § R (the surveyor is sonnet, `scope:` lines only, by

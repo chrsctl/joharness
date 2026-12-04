@@ -52,6 +52,13 @@ maintainer's answer whose work rewrites other plans, and graduate the answer.
 - r5: (verifier) §1 compression dropped the default merge subject the cycle reader greps (fixed: §4 merge line names the default title and why)
 - r6: (verifier) "One GO a session" collides with the twin check's GO (fixed: "One prelude GO a session")
 - r7: (verifier) design reasons live only in the workstream file, lost at retire (fixed: orchestrated.md A human's answer, "An answer whose work edits other plans")
+- r8: (verifier) round 2 spawn prompt carried the checkout path and head (no change: location only, judged without it)
+- r9: (verifier) deleting a target releases plans whose `needs:` name it (fixed: orchestrated.md rule puts those plans in the replan plan's scope)
+- r10: (verifier) a `needs:` edit cannot hold a target already claimed (fixed: rule states the race, replan manager blocks `conflict:`, target's manager keeps its delete per manager.md §4)
+- r11: (verifier) clerk.md §4 "adds docs/plans/*.md and nothing else" contradicts the `needs:` edit (fixed: "touches docs/plans/*.md only (edits: §3's)")
+- r12: (verifier) § Never carve-out let any `needs:` edit through (fixed: bound to §3's `issue:` and `needs:` edits)
+- r13: (verifier) gx #2401 account stated as fact in permanent text though unverified here (fixed: attributed to the consumer's node, marked not re-read)
+- r14: (verifier) "default title" read beside the scout PR title; A1 lacked evidence/confidence form; diff touches manager.md beyond `graduates:` (fixed: "merge commit subject"; A1 rule moved to orchestrated.md as a described assumption, the plan writes it in plans.md form; wontfix for manager.md: the node's own Graduates-to names manager.md as a landing, and the owner chosen needs it)
 
 ## Blockers
 

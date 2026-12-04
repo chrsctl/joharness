@@ -188,10 +188,9 @@ when it retires (`.agents/docs/orchestrated.md`, The one stop). Comment
 `clerk: HOLDS — duplicate of #<N>, plan <stem> in PR #<M>` on the twin.
 
 AN ANSWER THAT EDITS OTHER PLANS (deletes, adds or rewrites one): HOLDS,
-ONE plan whose `scope:` and `## Where to look` name each target plan file,
-its steps the option as §2 read it (no relayed amendment), `A1: no branch
-claims <target>`; add its stem to each target's `needs:`. Its
-manager builds it, blocks `conflict:` on a refuted A1. No rescope, no spawn.
+ONE plan, its steps the option as §2 read it, and a `needs:` edit on each
+target: `orchestrated.md`, An answer whose work edits other plans. No
+rescope, no spawn.
 
 A plan's `issue:` is how the issue closes: the manager's pull request says
 `Closes #<N>` when no other queued plan names that issue and no part of it
@@ -217,8 +216,8 @@ No plans written (UPSTREAM-only included) = no pull request: `git fetch
 origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
 = run again), report, exit. A pushed branch ending with no plan pushes its net-empty withdrawal FIRST, the
-record AFTER (`ended` needs a record at or after the tip). Plans written: the diff adds `docs/plans/*.md` and
-nothing else. Before opening it: `./joharness.sh curate --apply`, then
+record AFTER (`ended` needs a record at or after the tip). Plans written: the diff touches `docs/plans/*.md`
+only (edits: §3's). Before opening it: `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
 then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the
 diff; its findings and your fixes go in the pull request body. The body lists every issue read with its
@@ -231,8 +230,8 @@ A plan from a scout proposal (§2)?
 Title `scout: plan <stems>` (every stem in the pull request) and label
 `scout` on the pull request (`issue_write` update, labels).
 
-Merge it yourself under Loop step 7, default title (`Merge pull request #N
-from <owner>/clerk-…`: the cycle reads it); a diff touching more than plans is not
+Merge it yourself under Loop step 7, default merge commit subject (`Merge pull
+request #N from <owner>/clerk-…`: the cycle reads it); a diff touching more than plans is not
 yours to merge. Gate red and not fixable in a plan-only diff: leave it open,
 say what blocks, report, exit. After the merge re-run `./joharness.sh clerk`:
 each planned issue must list under `planned`; missing = fix the `issue:`
@@ -247,7 +246,7 @@ written, comments posted (link comments counted).
   artefacts); the one
   requirement is a scout proposal's, as above.
 - Edit anything under `./joharness.sh protocol-paths`, or any plan you did
-  not write this pass (but an `issue:` or `needs:` line, §3).
+  not write this pass (but §3's `issue:` and `needs:` edits).
 - Close an issue, open an issue, or edit an issue's labels or body. Four
   carve-outs: DOES NOT HOLD and DUPLICATE close the issue they decide (§3); `human-review` goes on with a HUMAN verdict or a NARROWER
   verdict with a human remainder, and comes off only an issue whose open
