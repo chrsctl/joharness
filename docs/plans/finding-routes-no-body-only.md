@@ -14,7 +14,7 @@ scope: joharness.sh, .agents/harness/selftest/review.sh, .agents/harness/selftes
 
 A manager's leftover work (a finding outside its item, an untested path, a
 gap, an observation) can end with a merged pull request body as its only
-record, and no role reads a merged body again: dispatch reads plans and
+record, and the queue never reads a merged body: dispatch reads plans and
 requirements, the clerk reads open issues. The maintainer: "we don't want to
 lose anything". After this plan, `PR body` routes nothing: every leftover
 ends in an issue that stays open (`#<n>`, the clerk judges it) or a plan
@@ -29,22 +29,24 @@ unowned duplicate check.
 ## Scope
 
 - `joharness.sh:fr_routed` — one argument. Passes a verdict only when it
-  (a) cites an issue (`fr_cites_issue`, unchanged), or (b) says `defect not
-  filed` (`fr_defect_unfiled`, unchanged), or (c) names a plan: new helper
-  `fr_cites_plan`. `fr_cites_plan`: lowercase the verdict; every match of
-  the word `plan`, then spaces or tabs, then an optional backtick, then a
-  stem `[a-z0-9][a-z0-9-]*` is a candidate; pass when for any candidate
-  `git -C "$ROOT" cat-file -e "HEAD:docs/plans/<stem>.md"` succeeds and the
-  stem is none of `template`, `retired`, `readme`. `fr_cites_body` passes
-  nothing any more.
+  (a) cites an issue (`fr_cites_issue`, unchanged), or (b) names a plan:
+  new helper `fr_cites_plan`. `fr_cites_body` passes nothing any more, and
+  `defect not filed` passes nothing either: delete `fr_defect_unfiled`.
+  `fr_cites_plan`, on the verdict as written (case kept): a candidate is
+  the word `plan` in any case, preceded by a character outside
+  `[A-Za-z0-9]`, followed by spaces or tabs, an optional backtick, then a
+  stem `[A-Za-z0-9][A-Za-z0-9_-]*` (longest match). Pass when for any
+  candidate the stem is none of `RETIRED`, `README`, `TEMPLATE` and
+  `git -C "$ROOT" cat-file -e "HEAD:docs/plans/<stem>.md"` succeeds.
 - `joharness.sh:lint_finding_routes` — drop the `filed`/`was` bookkeeping.
   Delete `fr_defect_claim` (no caller remains). Which lines it judges, in
   this order:
   1. marker (`fb_marker`) is `wontfix`, or is `no-change` AND the line holds
      a `(no change` parenthetical in either case (`(No change` too). A
      `no-change` line without one (a `clean pass` line) is never judged.
-     Verdict = from the LAST such `(wontfix` / `(no change` / `(No change`
-     to the line's end.
+     Verdict = from the LAST occurrence of the line's OWN marker text to
+     the line's end: `(wontfix` for a `wontfix` line (today's cut), the
+     last of `(no change` / `(No change` for a `no-change` line.
   2. canonical exemption first: split the canonical test out of
      `fr_out_of_item` into `fr_canonical` (same three patterns);
      `fr_canonical` true = skip the line, body cited or not.
@@ -67,15 +69,20 @@ unowned duplicate check.
   - `routes`: r4 and r9 are now unrouted: count `10` becomes `12`, their two
     `refute`s become `expect`s, labels reworded, the commit message's "ten"
     too.
-  - `routesdef`: r2, r3, r4, r8 are now unrouted (`refute` → `expect`); r5
-    stays routed; r1, r6, r7 stay unrouted. Reword the eight labels to what
+  - `routesdef`: r2, r3, r4, r5, r8 are now unrouted (`refute` →
+    `expect`); r1, r6, r7 stay unrouted. Reword the eight labels to what
     they now pin (a body citation routes nothing, whatever the wording);
     the block comment likewise. `expect "and the failure names the case"
     "FIRST defect"` becomes an `expect` of `PR body alone is no route`.
   - `routesdef2`: r2 is now unrouted: the `expect` of the pass text becomes
     an `expect` of `r2: a second old bug`.
+  - Every label, comment and fixture commit message in the `finding routes`
+    block that the new rule makes false is reworded to what it now pins
+    (among them the `routes` block comment "must name an issue or the PR
+    body" and the `routesdef2` label and commit message). A reworded label
+    is no flip; an assertion changing direction is, and Scope names each.
   - New branch `routesbody`, off `main`, adding `docs/plans/followup.md`
-    (any content) and a workstream file with these lines; expectations
+    and `docs/plans/RETIRED.md` (any content) and a workstream file with these lines; expectations
     beside each:
     - `- r1: a missing test (wontfix: needs a fixture of its own; PR body)` — unrouted. FAILS ON BASE.
     - `- r2: odd paging (no change: an observation; PR body)` — unrouted. FAILS ON BASE.
@@ -83,23 +90,26 @@ unowned duplicate check.
     - `- r4: an old leak (wontfix: pre-existing, plan followup)` — routed. FAILS ON BASE.
     - ``- r5: an old race (wontfix: pre-existing, in PR body, plan `followup`)`` — routed.
     - `- r6: an old bug (wontfix: pre-existing, plan nosuchstem)` — unrouted.
-    - `- r7: an old nit (wontfix: pre-existing, plan TEMPLATE)` — unrouted.
+    - `- r7: an old nit (wontfix: pre-existing, plan RETIRED)` — unrouted (fails without the exclusion: the file exists).
     - `- r8: an old gap (wontfix: pre-existing, in PR body, filed #7)` — routed.
-    - `- r9: a canonical gate (wontfix: canonical's file, in PR body)` — routed (exempt).
+    - `- r9: a canonical gate (wontfix: canonical's file, in PR body)` — not judged (`upstream` routes it).
+    - `- r11: a lost write (wontfix: pre-existing defect, defect not filed, in PR body)` — unrouted. FAILS ON BASE.
+    - `- r12: a subplan followup note (wontfix: pre-existing, see subplan followup)` — unrouted.
     - `- r10: clean pass, nothing in the PR body` — not judged.
-    - count line: `5 out-of-item finding(s) recorded only here` (r1, r2, r3, r6, r7).
+    - count line: `7 out-of-item finding(s) recorded only here` (r1, r2, r3, r6, r7, r11, r12).
 - `.agents/harness/selftest/orchestrated.sh` — two needles pin text this
   plan rewrites: `"goes in your pull request body"` (label "and where a lead
   with no stem goes instead") becomes the new sentence's needle, `is no
   record: file it`; `"ONE issue per session"` (label "and capped at one per
-  session") becomes `ONE \`defect:\` issue per session`. No other edit there.
+  session") becomes `ONE \`defect:\` issue per session`. Each needle sits on ONE line of `manager-reference.md` (`expect`
+  greps per line). No other edit there.
 - `.agents/docs/manager-reference.md` — name no plan stem and no consumer
   pull request number: the file ships.
   - § Lead, first paragraph and "The gate checks the citation" paragraph
     and its two bullets and the "Why:" paragraph: rewrite to the rule above
-    (routes: `#<n>`, `plan <stem>`, `defect not filed`; `PR body` cited
-    alone reds on any `wontfix` or `(no change` line; the gate still reads
-    `## Review` only, never the body).
+    (routes: `#<n>` or `plan <stem>`; `PR body` cited alone reds on any
+    `wontfix` or `(no change` line, a canonical finding excepted: `upstream`
+    routes it; the gate still reads `## Review` only, never the body).
   - § Lead, new procedure, **Leftover**:
     - What counts: anything the pull request body or the final report would
       call left open, not done, not fixed here, not filed, not tested, a
@@ -128,14 +138,20 @@ unowned duplicate check.
     - `issue_write` fails: the leftovers become a plan file on this branch
       (`docs/plans/<item stem>-leftover.md`, `/plan`, `agent: sonnet`,
       Scope = the bullets), verdicts `plan <item stem>-leftover`. Never
-      block for it, never fall back to the body.
+      fall back to the body. A `plan: fast` branch may add no plan (`ci`
+      stage `fast lane`): there it blocks, `github: leftover not filed:
+      <error, 40 chars>`, the bullets under `## Blockers`.
   - § Lead, last paragraph: "A lead with no such stem (an issue, a merged
     item, the harness) goes in your pull request body instead" becomes: "A
     lead with no such stem (an issue, a merged item, the harness) is no
     record: file it as a leftover (above)".
   - § Defect step 3: "ONE issue per session" becomes "ONE `defect:` issue
     per session". Step 4: an unmatched second or later defect is a bullet
-    in the leftover issue (§ Lead), never body only. Step 5 unchanged.
+    in the leftover issue (§ Lead), never body only. Step 5: a non-blocking defect whose `issue_write` fails
+    is a bullet (command, output, sha) in that leftover plan file, verdict
+    `plan <item stem>-leftover`; the `defect not filed` body route is gone.
+    Step 2's blocking `github: defect not filed:` stays word for word
+    (`orchestrated.sh` pins `defect not filed:`).
   - § Challenge: "Any other open finding: `wontfix: PR body`" becomes "Any
     other open finding: a leftover (§ Lead)".
 - `.claude/commands/manager.md` — the "A LEAD, when you have one"
@@ -164,8 +180,8 @@ unowned duplicate check.
   upstream-report: `.claude/commands/clerk.md` "its findings and your fixes
   go in the pull request body", `retro.md`, `upstream-report.md`,
   `.agents/docs/feedback.md` "CANONICAL pull request body"). They write no
-  workstream file, so this gate has nothing to read. Filed apart: the plan
-  pull request's body names the issue.
+  workstream file, so this gate has nothing to read. Not planned here; the
+  plan's own pull request body lists it for the maintainer.
 - `.claude/commands/clerk.md`, `.agents/harness/AGENTS.md`,
   `.agents/harness/selftest/reading-budget.sh`: no edit, no bound raised.
 - Scanning `## Decisions`, `next:` or worker returns for "left open"
@@ -175,6 +191,8 @@ unowned duplicate check.
 - One issue per leftover. Noise bound: one `leftover:` issue per item.
 - Routing in-item declines on merit: decisions, they stay in `## Review`.
 - A check that a cited issue is open: needs the GitHub API.
+- `.agents/docs/feedback.md` §8 ("no path-keyed destination can reach"): it
+  speaks of feedback keyed by path, still true.
 - Syncing to consumers, filing any consumer's leftovers, any `.github`,
   `joharness.conf` or `.claude/settings.json` edit.
 
@@ -188,11 +206,16 @@ unowned duplicate check.
   the run is red and names at least the four cases marked FAILS ON BASE;
   `git status --short joharness.sh` prints nothing after. Quote the red
   lines in the workstream file.
-- `git grep -n -e 'or \`PR body\`' -e 'goes in your pull request body' -e 'wontfix: PR body' -- .claude/commands/manager.md .agents/docs/manager-reference.md`
-  — no output.
-- `wc -c < .claude/commands/manager.md` — at most 10278.
-- `./joharness.sh ci` — `ci: pass`.
-- `./joharness.sh verify` — 0 failed.
+- ``git grep -n -F -e 'or `PR body`' -e 'goes in your pull request body' -e 'wontfix: PR body' -e 'body under `defect not filed' -- .claude/commands/manager.md .agents/docs/manager-reference.md``
+  — no output; a printed line is text still routing to the body. (Today:
+  five lines or more.)
+- ``git grep -c -F 'plan <stem>' -- .claude/commands/manager.md`` — prints
+  `.claude/commands/manager.md:1` or more; no output = the role text was
+  not edited.
+- `wc -c < .claude/commands/manager.md` — at most 10278; more = topic
+  `reading budget` reds.
+- `./joharness.sh ci` — last line `ci: pass`; `ci: FAIL` names the stage.
+- `./joharness.sh verify` — 0 failed in the count the layer prints.
 - SHIPS: in a consumer after sync, a branch whose workstream file holds
   `- r1: x (wontfix: pre-existing, in PR body)` gets `ci` red on stage
   `finding routes`, the line named; with `, filed #1` appended, green.
@@ -203,6 +226,7 @@ unowned duplicate check.
 - `joharness.sh:lint_finding_routes` — line selection, failure text.
 - `joharness.sh:fr_out_of_item` — holds the canonical test to split out.
 - `joharness.sh:fr_cites_body` — the body matcher, now a trigger.
+- `joharness.sh:fr_defect_unfiled` — deleted with its route.
 - `joharness.sh:fb_marker` — `wontfix` / `no-change` markers.
 - `.agents/harness/selftest/review.sh:ci_routes` — the fixtures.
 - `.agents/harness/selftest/orchestrated.sh:mgrreftext` — the two needles.
