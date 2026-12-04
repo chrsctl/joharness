@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5v5VfqT33fHwt1gnR
 agent: opus
 updated: 2026-12-04
-next: Re-measure selftest, ci, verify, fails-without-fix after r12-r15; verifier round 2 at review tier; then retire and PR
+next: Verifier round 2 at opus on the head; then retire commit, PR, finish, merge
 ---
 
 ## Goal
@@ -27,6 +27,7 @@ A failed base fetch in `finish` must not end in `finish: pass`: exit 75,
 - Fails without the fix (2026-12-04, plan's command, base `joharness.sh`): grep count 10; FAIL lines: "a failed base fetch is named UNMEASURED", "a failed base fetch ends finish UNMEASURED", "a failed base fetch is no finish pass", "a failed base fetch exits 75 (UNMEASURED) exit 0", "an unmeasured run writes no certificate and no green", "a failed END fetch leaves no certificate and no green", "and ends finish UNMEASURED", "and says retry, never merge" — 4657 passed, 8 failed.
 - With the fix (2026-12-04, `.agents/harness/selftest.sh`): 4665 passed, 0 failed, 1 skipped. `./joharness.sh ci`: `ci: pass`; `./joharness.sh verify`: 6 passed, 0 failed. `wc -c < .agents/harness/AGENTS.md`: 7054.
 - Scratch clone (2026-12-04; branch + retire commit pushed to a local bare origin, then `git remote set-url origin <missing path>`), `JOHARNESS_CHECKS=local ./joharness.sh finish; echo rc=$?`: `level        UNMEASURED: the fetch of origin/main failed` … `ci: pass` … `verify: pass` … `level        UNMEASURED at end of run: the fetch of origin/main failed;` … `finish: UNMEASURED (checks (local)): a fetch failed; retry, never merge on this run` / `rc=75`. An earlier run there red on `verify` (docker-smoke container-name collision with a concurrent `verify` in the main checkout); rerun alone, green.
+- After r12-r15 (2026-12-04): `./joharness.sh ci` → `ci: pass`; `./joharness.sh verify` → `6 passed, 0 failed`; fails-without-fix (plan's command) count 12, 4658 passed, 9 failed — the 8 above plus "an unmeasured start runs no suite".
 - Built by the manager directly: four files, one coupled change; no disjoint split worth a worker.
 
 ## Rejected
