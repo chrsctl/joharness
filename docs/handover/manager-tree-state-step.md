@@ -1,6 +1,6 @@
 ---
 workstream: manager-tree-state-step
-status: in-progress
+status: review
 branch: claude/manager-tree-state-step
 pr: none
 plan: manager-tree-state-step
@@ -22,6 +22,8 @@ Make `manager.md` §4 tell a manager to run `./joharness.sh tree-state` around t
 - A3: confirmed — fence rule present in subagents.md line 87.
 
 ## Review
+
+- r1: (verifier) clean pass, tree-state fence held (four lines equal); selftest case checks word presence only (no change: plan asks exactly that)
 
 ## Blockers
 
