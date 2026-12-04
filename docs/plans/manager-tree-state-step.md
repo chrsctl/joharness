@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 837
-scope: .claude/commands/manager.md, .agents/docs/manager-reference.md, shared:.agents/harness/selftest/tree-state.sh
+scope: shared:.claude/commands/manager.md, .agents/docs/manager-reference.md, .agents/harness/selftest/tree-state.sh
 ---
 
 ## Goal
@@ -29,9 +29,9 @@ points at the one full statement, so a manager performs the fence.
 - `.agents/docs/manager-reference.md` — only if the clause needs a longer
   sentence than `manager.md` can carry: one short subsection, cited from
   `manager.md` by name. Do not restate the void rule a second time anywhere.
-- `.agents/harness/selftest/tree-state.sh` — add one needle (`expect`-style
-  grep, copy the file's existing helper) that `manager.md` contains
-  `tree-state`.
+- `.agents/harness/selftest/tree-state.sh` — add one case, in the file's own
+  `ts_case` style, with a label `manager.md names tree-state`, that
+  `manager.md` contains `tree-state`.
 
 ## Assumptions
 
@@ -49,7 +49,8 @@ points at the one full statement, so a manager performs the fence.
 
 - `git grep -c tree-state -- .claude/commands/manager.md` — prints 1 or more.
 - `wc -c < .claude/commands/manager.md` — at most 10279.
-- `.agents/harness/selftest.sh` — 0 failed, the new needle present.
+- `.agents/harness/selftest.sh` — 0 failed, and the output holds the line labelled `manager.md names tree-state`.
+- `./joharness.sh verify` — 0 failed (the diff touches a non-`.md` file under `.agents/harness/`).
 - `./joharness.sh ci` — `ci: pass`.
 - SHIPS: `.claude/commands/` syncs; in a consumer `git grep -c tree-state .claude/commands/manager.md` after sync prints 1 or more.
 
