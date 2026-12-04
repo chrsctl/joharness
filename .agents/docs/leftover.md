@@ -25,9 +25,9 @@ First that fits, one destination per kind, so issues stay few:
   comment and `human-review` (`manager-reference.md` § Question, steps 2–3);
 - harness finding made in a consumer = canonical's (`feedback.md` §4,
   `/upstream-report`);
-- accepted divergence the repository keeps in its ledger file = verdict
-  `ledger <path>`: a `.md` whose file name says ledger, findings or
-  divergences, outside `docs/{plans,handover,product,research}/`;
+- accepted divergence kept in the repository's ledger file, already on the
+  base branch = verdict `ledger <path>`: a `.md` whose file name says ledger,
+  findings or divergences, outside `docs/{plans,handover,product,research}/`;
 - everything else = the ONE `leftover:` issue of the item, or a plan file.
 
 ## Roles with no workstream file

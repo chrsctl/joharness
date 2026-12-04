@@ -1094,14 +1094,20 @@ git -C "$rwork" checkout -q main
 
 # Routes are an issue, a plan in HEAD's tree, or a ledger file; a `(no change`
 # or Acceptance verdict citing the body is judged too (leftover.md).
-git -C "$rwork" checkout -qb routesbody main
+# A ledger routes only from the merge base: one this branch adds is read by
+# nobody yet.
+git -C "$rwork" checkout -q main
 mkdir -p "${rwork}/docs/plans"
-printf 'a plan\n' >"${rwork}/docs/plans/followup.md"
-printf 'retired\n' >"${rwork}/docs/plans/RETIRED.md"
 printf 'ledger\n' >"${rwork}/docs/findings-ledger.md"
 printf 'readme\n' >"${rwork}/README.md"
 printf 'divergences\n' >"${rwork}/DIVERGENCES.md"
+commit_all "$rwork" "ledger files on the base"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -qb routesbody main
+printf 'a plan\n' >"${rwork}/docs/plans/followup.md"
+printf 'retired\n' >"${rwork}/docs/plans/RETIRED.md"
 printf 'findings\n' >"${rwork}/docs/plans/findings.md"
+printf 'new\n' >"${rwork}/docs/new-findings.md"
 write_ws routesbody.md review none "" \
   "- r1: a missing test (wontfix: needs a fixture of its own; PR body)" \
   "- r2: odd paging (no change: an observation; PR body)" \
@@ -1122,6 +1128,8 @@ write_ws routesbody.md review none "" \
   "- r19: a known divergence (wontfix: pre-existing, in PR body, ledger README.md)" \
   "- r21: a known divergence (wontfix: pre-existing, ledger DIVERGENCES.md)" \
   "- r22: a known divergence (wontfix: pre-existing, in PR body, ledger docs/plans/findings.md)" \
+  "- r23: half done (fixed in a.txt; the rest in PR body)" \
+  "- r24: a known divergence (wontfix: pre-existing, ledger docs/new-findings.md)" \
   "- r10: clean pass, nothing in the PR body"
 printf 'code\n' >"${rwork}/routesbody.txt"
 commit_all "$rwork" "body-only findings, plan and ledger routes"
@@ -1139,14 +1147,16 @@ expect "routesbody r11: a defect not filed, cited PR body, routes nothing" "r11:
 expect "routesbody r12: a word ending in plan names no plan" "r12: a subplan followup" "$out"
 expect "routesbody r13: a dropped Acceptance line is a leftover" "r13: env unset case" "$out"
 refute "routesbody r14: and routed when it cites an issue" "r14: env unset case" "$out"
-refute "routesbody r15: a ledger file in HEAD's tree routes it" "r15: a known divergence" "$out"
+refute "routesbody r15: a ledger file on the base routes it" "r15: a known divergence" "$out"
 expect "routesbody r16: a ledger with no file is no route" "r16: a known divergence" "$out"
 refute "routesbody r10: a clean pass line is never judged" "r10: clean pass" "$out"
 expect "routesbody r18: a plan file is no ledger" "r18: a known divergence" "$out"
 expect "routesbody r19: README.md is no ledger" "r19: a known divergence" "$out"
 refute "routesbody r21: a ledger file name at the root routes it" "r21: a known divergence" "$out"
 expect "routesbody r22: a ledger-named file under docs/plans is no ledger" "r22: a known divergence" "$out"
-expect "routesbody: and the twelve are counted" "12 out-of-item finding(s) recorded only here" "$out"
+refute "routesbody r23: a fixed line naming the body is not judged" "r23: half done" "$out"
+expect "routesbody r24: a ledger this branch adds is no route" "r24: a known divergence" "$out"
+expect "routesbody: and the thirteen are counted" "13 out-of-item finding(s) recorded only here" "$out"
 
 # NOT RETIRED: added, deleted by mistake, then RE-ADDED and still present at
 # HEAD. fin_retired_own's first draft matched 'added' and 'deleted' as sets

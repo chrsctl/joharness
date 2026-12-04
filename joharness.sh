@@ -2160,10 +2160,12 @@ fr_cites_plan() {
 }
 # The repository's ledger file named: `ledger <path>` (any case, a backtick
 # allowed), a `.md` whose file name says `ledger`, `finding` or `divergen`, a
-# blob in HEAD's tree. Never under docs/plans/, docs/handover/, docs/product/
-# or docs/research/: each retires or is no ledger. `README.md` names none.
+# blob at the merge base ($2): a ledger this branch adds is read by nobody
+# yet. Never under docs/plans/, docs/handover/, docs/product/ or
+# docs/research/: each retires or is no ledger. `README.md` names none.
 fr_cites_ledger() {
-  local path low
+  local path low base="${2:-}"
+  [ -n "$base" ] || return 1
   while IFS= read -r path; do
     path="${path%"${path##*[!.]}"}"
     while [ "${path#./}" != "$path" ]; do path="${path#./}"; done
@@ -2179,7 +2181,7 @@ fr_cites_ledger() {
       *) continue ;;
     esac
     # A blob, not a tree.
-    [ "$(git -C "$ROOT" cat-file -t "HEAD:${path}" 2>/dev/null)" = blob ] && return 0
+    [ "$(git -C "$ROOT" cat-file -t "${base}:${path}" 2>/dev/null)" = blob ] && return 0
   done <<<"$(printf '%s\n' "$1" | awk '{
     t = " " $0
     while (match(t, /[^A-Za-z0-9][Ll][Ee][Dd][Gg][Ee][Rr][ \t]+`?[A-Za-z0-9._\/-]+/)) {
@@ -2204,11 +2206,12 @@ fr_cites_acceptance() {
     if (t ~ /[^a-z0-9]acceptance[^a-z0-9]/) exit 0
     exit 1 }'
 }
-# Routed: an issue, a plan, or a ledger file. `PR body` routes nothing.
+# Routed: an issue, a plan in HEAD's tree, or a ledger file at the merge base
+# ($2). `PR body` routes nothing.
 fr_routed() {
   fr_cites_issue "$1" && return 0
   fr_cites_plan "$1" && return 0
-  fr_cites_ledger "$1" && return 0
+  fr_cites_ledger "$1" "${2:-}" && return 0
   return 1
 }
 
@@ -2255,7 +2258,7 @@ lint_finding_routes() {
         # `(no change`: judged only when the body is cited.
         fr_cites_body "$verdict" || continue
       fi
-      fr_routed "$verdict" && continue
+      fr_routed "$verdict" "$base" && continue
       bad=$((bad + 1))
       [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$ws"; }
       short=""
