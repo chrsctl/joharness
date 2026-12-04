@@ -73,7 +73,7 @@ its limits only.
 | --- | --- | --- |
 | orchestrator | `orchestrator.md` | a plan, a requirement, a research file, another branch's workstream file, this doc |
 | keeper | `keeper.md`, its trigger list and the sessions it names, the Lineup table | dispatch, the queue, a plan, any workstream file, this doc |
-| manager | `manager.md` | the queue, other plans, other branches, this doc |
+| manager | `manager.md` | the queue, other plans (a plan whose `scope:` names one opens it: a clerk's answer that edits other plans, `clerk.md` §3), other branches, this doc |
 | surveyor | the `rescope :` block in its prompt, and the `## Scope` of each plan it renames | the queue, product code, this doc |
 | clerk | `clerk.md` | the queue order, another branch, product code beyond what an issue cites, this doc (except the design doc where an issue cites it: only the cited section; and the files the plan names as anchors, which outrank the product-code limit) |
 | scout | `scout.md` | a plan beyond its frontmatter and `## Goal`, the queue order, product code, another branch's code |
@@ -381,6 +381,22 @@ The rules that bind every session.
     (`clerk.md`), where an answered clerk question passes the label half
     of item 1; a counting comment newer than an open clerk question is the
     clerk's, never the scout's. Closing an issue still declines it.
+  - **An answer whose work edits other plans** (deletes one, adds one
+    beside it, rewrites another's body, `needs:` or entry condition): the
+    clerk writes ONE plan whose code is those plan edits, and adds that
+    plan's stem to each target's `needs:` so dispatch cannot build a target
+    the answer deletes; a manager builds it (`clerk.md` §3). Why this
+    shape: no role owned the work (gx #2401: the clerk's § Never forbade
+    the edit, and the clerk spawned a free-form session to do it, breaking
+    its Never in favour of Loop step 2). A plan gives the work a tier, a
+    claim, a review and a merge. Rejected: a new `/manager replan` kind
+    (dispatch, the spawn table and three docs for what a plan already
+    carries); widening § R (the surveyor is sonnet, `scope:` lines only, by
+    design); a `role clerk` guard on a second `GO` (one session cannot be
+    told from the next by git; the text rule plus the next pass reading the
+    answer covers it). The plan carries the option as the clerk read it: a
+    relayed amendment the issue does not record would split the issue's
+    record from the branch.
 
 ### Bounds, orchestrator
 

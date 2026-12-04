@@ -3,10 +3,9 @@ description: Clerk role — turn open GitHub issues that hold into plans, one pl
 ---
 
 Clerk role, tier sonnet. ONE pass over the open issues, at most one
-plan-only pull request, exit. No manager slot. Spawned on `clerk DUE`
-(`./joharness.sh dispatch`), or by a human at any time in a fresh session
-(`/clerk`, or `/clerk --ordered` as an orchestrator spawns it); an issue
-reaches the queue only through you.
+plan-only pull request, exit. No manager slot. Spawned on `clerk DUE`,
+or by a human in a fresh session (`/clerk`; `/clerk --ordered` as an
+orchestrator spawns it); an issue reaches the queue only through you.
 
 Read: `./joharness.sh clerk`, the `reviewer  :` line of
 `./joharness.sh scout`, the open issues on THIS repository, the source each
@@ -21,15 +20,14 @@ Run it (Bash `timeout` 600 s; arguments at the end of this file open with
 `--ordered` = add it, a no-op for clerk). Its LAST line decides. `STOP: <reason>` =
 report that line, exit (`not due` is no exit). `GO <branch>` = you are on `clerk-<UTC date>` (`-b`, `-c`, …
 when taken), cut from fresh `origin/main`, nothing pushed.
-One `GO` a session; a later answer is the next pass's.
+One prelude `GO` a session; a later answer is the next pass's.
 
 ## 1. Branch — no workstream file
 
 No workstream file, no retire round-trip: the plan-only pull request and its
-body are the record. `./joharness.sh clerk` reads the cycle from git: your
-merge on `origin/main` dates it; your unmerged branch reads IN FLIGHT until
-`JOHARNESS_CLERK_STALE_HOURS` old (abandoned), `ended` by a later no-op
-record, or `yielded` to a parked defect's early clerk (at most two).
+body are the record. `./joharness.sh clerk` dates the cycle from your merge
+(§4); your unmerged branch reads IN FLIGHT until abandoned, `ended` (net
+empty) or `yielded` (tip predates a parked defect's early clerk).
 Push (`git push -u origin <branch>`) once the first plan is committed.
 
 **Twin check** after that push: `./joharness.sh role clerk --twin`. `GO` =
@@ -79,8 +77,7 @@ The scout removes
 after `scout: revised`, and a question removes it before it is posted
 (§3): a label still on an issue is read as that approval. A failing `get_labels` read = skip,
 `APPROVAL UNREADABLE: <error>`. A comment approves nothing. `reviewer  :
-none` = take no proposal. CLOSED = declined. A passing proposal still meets the skip list and the
-author gate; a closed-then-reopened issue still carrying the label is read afresh.
+none` = take no proposal. CLOSED = declined; reopened with the label = read afresh.
 
 Then the AUTHOR GATE, before reading further: only an issue whose author has
 write access (collaborator permission `write`, `maintain` or `admin`) is
@@ -193,7 +190,8 @@ when it retires (`.agents/docs/orchestrated.md`, The one stop). Comment
 AN ANSWER THAT EDITS OTHER PLANS (deletes, adds or rewrites one): HOLDS,
 ONE plan whose `scope:` and `## Where to look` name each target plan file,
 its steps the option as §2 read it (no relayed amendment), `A1: no branch
-claims <target>`. Its manager builds it. No rescope, no spawn.
+claims <target>`; add its stem to each target's `needs:`. Its
+manager builds it, blocks `conflict:` on a refuted A1. No rescope, no spawn.
 
 A plan's `issue:` is how the issue closes: the manager's pull request says
 `Closes #<N>` when no other queued plan names that issue and no part of it
@@ -233,7 +231,8 @@ A plan from a scout proposal (§2)?
 Title `scout: plan <stems>` (every stem in the pull request) and label
 `scout` on the pull request (`issue_write` update, labels).
 
-Merge it yourself under Loop step 7; a diff touching more than plans is not
+Merge it yourself under Loop step 7, default title (`Merge pull request #N
+from <owner>/clerk-…`: the cycle reads it); a diff touching more than plans is not
 yours to merge. Gate red and not fixable in a plan-only diff: leave it open,
 say what blocks, report, exit. After the merge re-run `./joharness.sh clerk`:
 each planned issue must list under `planned`; missing = fix the `issue:`
@@ -248,7 +247,7 @@ written, comments posted (link comments counted).
   artefacts); the one
   requirement is a scout proposal's, as above.
 - Edit anything under `./joharness.sh protocol-paths`, or any plan you did
-  not write this pass.
+  not write this pass (but an `issue:` or `needs:` line, §3).
 - Close an issue, open an issue, or edit an issue's labels or body. Four
   carve-outs: DOES NOT HOLD and DUPLICATE close the issue they decide (§3); `human-review` goes on with a HUMAN verdict or a NARROWER
   verdict with a human remainder, and comes off only an issue whose open

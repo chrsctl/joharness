@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK3a9tceN16DNHuKMxG
 agent: opus
 updated: 2026-12-04
-next: ci green, verifier at opus on the diff, then retire and PR
+next: ci, second verifier round on the fixes, then retire and PR
 ---
 
 ## Goal
@@ -45,7 +45,13 @@ maintainer's answer whose work rewrites other plans, and graduate the answer.
 
 ## Review
 
-- r1: edge review: budget bound forced moving tool-behaviour text out of clerk.md §1 and §2 (fixed: cycle sentence compressed, label why-sentence dropped)
+- r1: edge review: budget bound forced moving tool-behaviour text out of clerk.md §1 and §2 (fixed: cycle sentence compressed, label why-sentence dropped; it lives in orchestrated.md A human's answer)
+- r2: (verifier) spawn prompt carried the research node's path beyond the allowed fields (no change: a location, no explanation; verifier judged the diff without it)
+- r3: (verifier) a target plan the answer deletes stays dispatchable beside the replan plan; reproduced both in wave 1 (fixed: clerk adds the replan stem to each target's `needs:`, carve-out in § Never; manager blocks `conflict:` on a refuted A1)
+- r4: (verifier) manager.md:10, manager.md § R heading and orchestrated.md role table forbid a manager opening other plans (fixed: manager reads other plans its scope names; § R renamed "rescopes"; role table row names the case)
+- r5: (verifier) §1 compression dropped the default merge subject the cycle reader greps (fixed: §4 merge line names the default title and why)
+- r6: (verifier) "One GO a session" collides with the twin check's GO (fixed: "One prelude GO a session")
+- r7: (verifier) design reasons live only in the workstream file, lost at retire (fixed: orchestrated.md A human's answer, "An answer whose work edits other plans")
 
 ## Blockers
 
