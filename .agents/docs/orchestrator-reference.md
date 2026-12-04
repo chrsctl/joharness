@@ -119,7 +119,22 @@ queue cannot see").
    bare spellings match too) = report
    `retired: <title>`, answer as §4's forwarding paragraph does, stop; the
    next run starts in a fresh session.
-   `list_sessions`: another LIVE one with an earlier `created_at` than
+   FROZEN: titled `🎼 orchestrator: <owner/repo>`, `session_status`
+   `RUNNING`, `updated_at` older than the larger of
+   `JOHARNESS_STALL_MINUTES` (`./joharness.sh conf`) and 45 minutes from
+   now (`date -u`; a pass holds no wake, so a small knob must never fence
+   one at work), and no pending `/orchestrator pass` wake bound to it (the
+   wakes read above, `list_triggers`): all three, never `updated_at`
+   alone. A FROZEN session is not LIVE.
+   Sessions with an earlier `created_at` than yours (`list_sessions`): none
+   LIVE and one or more FROZEN = fence each FROZEN one, oldest first: `interrupt_session` it;
+   `set_session_title` it `💤 orchestrator (retired): <owner/repo>`;
+   report and `PushNotification` once (absent = reported only) `fenced
+   frozen <id>: updated_at <t>`; then go on below as if none were older.
+   Either call refused or erroring = report it verbatim and take the
+   duplicate exit below whole, that session counted LIVE; § Optional tools' rows for those two calls do
+   not apply to the fence (two live orchestrators are worse than none for
+   an hour). Then `list_sessions`: another LIVE one with an earlier `created_at` than
    yours = run step 5 report-only (no REGISTER, no replace), then exit,
    report its `updated_at`, `status_detail` and step 5's line. The older
    one proceeds, so two started together never both exit. The exit's last
