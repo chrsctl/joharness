@@ -8,7 +8,7 @@ issue: 820
 session: https://claude.ai/code/session_01J1YMK6reAKWd4jz1DBgoYY
 agent: opus
 updated: 2026-12-04
-next: Read the selftest + mutation runs (scratchpad run-*.out), record them, ci, re-verify, finish
+next: ci, verify, retire commit, open PR, finish, merge
 ---
 
 ## Goal
@@ -25,6 +25,8 @@ waits 72 h for STUCK. Dispatch must see the cycle at once and say so.
 - Cycle only when every read succeeded and every namer (base + live rows) is cyclic; one acyclic namer keeps the wait. A namer whose needs: chain is unreadable reads acyclic (fails closed).
 - Transitive walk resolves a stem on the base, else a live row, else the namer's own ref; visited set ends loops (`needs_reaches`).
 - Measured 2026-12-04: `.agents/harness/selftest.sh` on a copy with the base `joharness.sh` and the new case = `4616 passed, 4 failed` (the 4 cycle asserts); fixed tree = `4620 passed, 0 failed`; `./joharness.sh ci` = `ci: pass`.
+
+- Measured 2026-12-04 after r14-r16: fixed tree `4624 passed, 0 failed`; requirement-edge line removed = `1 failed` (#116 case); live-row cycle loop disabled = `3 failed` (#114, #115 cases).
 
 ## Review
 
