@@ -33,30 +33,40 @@ the frozen one, retitles it retired and proceeds.
   `session_status` `RUNNING`, `updated_at` older than
   `JOHARNESS_STALL_MINUTES` (the value `./joharness.sh conf` prints) from
   now (`date -u`), and no pending `/orchestrator pass` wake bound to it. A
-  FROZEN session is not LIVE. When the only older LIVE-by-title sessions
-  are FROZEN, the new orchestrator, in this order: `interrupt_session` it;
-  `set_session_title` it `💤 orchestrator (retired): <owner/repo>`;
-  report `fenced frozen <id>: updated_at <t>`; `PushNotification` once
-  with the same text; proceed as the one orchestrator. Either call refused
-  or erroring = report it verbatim, do NOT proceed, exit as today's
-  "another LIVE one" branch does (two live orchestrators are worse than
-  none for an hour).
-- `.claude/commands/keeper.md` step 2 — a candidate that reads `RUNNING`
-  but meets FROZEN (same definition, refer to
-  `orchestrator-reference.md` "## 0. Start" step 3 by name rather than
-  restating it) is NOT LIVE. The keeper itself never interrupts or
-  retitles it ("Never nudge or archive an orchestrator from here" stays):
-  the orchestrator it starts does. Must fit `keeper.md`'s reading budget:
-  bound 7643 bytes (`reading-budget.sh`, counted 6949 + 10%); today 6949.
+  FROZEN session is not LIVE. When every older session that would be LIVE
+  but for FROZEN is FROZEN, the new orchestrator fences each, oldest first,
+  in this order: `interrupt_session` it; `set_session_title` it
+  `💤 orchestrator (retired): <owner/repo>`; report `fenced frozen <id>:
+  updated_at <t>`; `PushNotification` once with the same text (absent =
+  reported only); then proceeds as the one orchestrator. Either call
+  refused or erroring = report it verbatim, do NOT proceed, exit as
+  today's "another LIVE one" branch does (two live orchestrators are worse
+  than none for an hour). This refusal rule is the fence's own: § Optional
+  tools' `interrupt_session` and `set_session_title` rows do not apply to it.
+- `.claude/commands/keeper.md` step 2 — the "Each counts when ... `RUNNING`
+  or `PENDING`" clause (last-started id, `parent_session_id`; trigger
+  candidates hold a wake, so never meet FROZEN): one that reads `RUNNING`
+  but meets FROZEN (same definition, refer to `orchestrator-reference.md`
+  "## 0. Start" step 3 by name rather than restating it) is NOT LIVE. The
+  pinned sentence "Neither, and no pending wake = NOT LIVE, whatever its
+  title." stays verbatim. The closing "An orchestrator a human started"
+  paragraph gains that a FROZEN one is fenced, not exited on. The keeper
+  itself never interrupts or retitles it ("Never nudge or archive an
+  orchestrator from here" stays): the orchestrator it starts does. Must fit
+  `keeper.md`'s reading budget: bound 7643 bytes (`reading-budget.sh`,
+  counted 6949 + 10%); today 6949.
 - `.agents/docs/orchestrated.md`, Heartbeat, the bullet "A frozen
   orchestrator still reading `RUNNING`" — replace "Unresolved." with one
-  sentence naming the FROZEN rule and where it lives.
-- `.agents/harness/selftest/orchestrated.sh` — add needles (`expect` greps
-  one line each) pinning: the word `FROZEN` in `orchestrator-reference.md`
-  step 3, `fenced frozen` in the same file, `FROZEN` in `keeper.md`, and
-  that `orchestrated.md` no longer holds `RUNNING\`** makes every started` followed by
-  `Unresolved` on the next line (pin the absence with the existing
-  `refute`-style helper the file uses).
+  sentence naming the FROZEN rule and where it lives. Same file, the keeper
+  paragraph's pinned "or a `RUNNING` or `PENDING` orchestrator it started
+  itself or that started it" stays verbatim and gains a FROZEN exclusion
+  right after it.
+- `.agents/harness/selftest/orchestrated.sh` — add needles (`expect` /
+  `refute` grep one fixed string): against the folded reference
+  (`reffold`), step 3's FROZEN definition and `fenced frozen`; against
+  folded `keeper.md`, its FROZEN clause; against folded `orchestrated.md`
+  (`orcdocfold`), `refute` the string `one-orchestrator check. Unresolved.`
+  and `expect` the new FROZEN sentence.
 
 ## Assumptions
 
@@ -71,15 +81,15 @@ the frozen one, retitles it retired and proceeds.
   long"; knobs are the human's.
 - The keeper interrupting, archiving or retitling anything.
 - Fencing managers: their stall path (NUDGE, KILL) exists.
-- Any change to `orchestrator.md` beyond what step 3's pointer needs (its
-  reading budget is tight).
+- Any change to `.claude/commands/orchestrator.md`: step 3 lives in the
+  reference, which it already points at (budget: 18 bytes left).
 
 ## Acceptance
 
 - `git grep -c FROZEN -- .agents/docs/orchestrator-reference.md .claude/commands/keeper.md` — both files listed with 1 or more.
-- `git grep -n -A1 'A frozen orchestrator still reading' -- .agents/docs/orchestrated.md | grep -c Unresolved` — prints `0`.
+- `git grep -n -A1 'A frozen orchestrator still reading' -- .agents/docs/orchestrated.md | grep -c Unresolved` — prints `0`, while `git grep -c 'A frozen orchestrator still reading' -- .agents/docs/orchestrated.md` prints 1 (the bullet kept, not reworded away).
 - `wc -c < .claude/commands/keeper.md` — at most 7643.
-- `.agents/harness/selftest.sh` — 0 failed; the new needles in it.
+- `.agents/harness/selftest.sh` — 0 failed; `grep -c 'fenced frozen' .agents/harness/selftest/orchestrated.sh` prints 1 or more; reverting the reference's step 3 edit alone turns it red.
 - `./joharness.sh ci` — `ci: pass`.
 - SHIPS: these docs sync; in a consumer `git grep -c FROZEN .claude/commands/keeper.md` after sync prints 1 or more.
 
@@ -99,8 +109,5 @@ the frozen one, retitles it retired and proceeds.
   all three signals.
 - Never raise a reading-budget bound to fit the text.
 - `.agents/harness/` names no specific environment.
-- Plan `docs-name-no-plan-stem` edits `.agents/docs/orchestrated.md` too:
-  merge `origin/main` in, never rebase.
-- Plan `finding-routes-no-body-only` edits
-  `.agents/harness/selftest/orchestrated.sh` too: add needles, never edit
-  its needles.
+- Shared files (`orchestrated.md`, `selftest/orchestrated.sh`): merge
+  `origin/main` in, never rebase; add needles, never edit existing ones.

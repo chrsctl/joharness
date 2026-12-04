@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7AVxQFyRRQWLakXX4
 agent: opus
 updated: 2026-12-04
-next: Confirm A1-A4, run plan-checker, then edit the four scoped files
+next: Edit the four scoped files per the fixed plan, then ci and verify
 ---
 
 ## Goal
@@ -18,7 +18,11 @@ no pending pass wake) so a successor fences it instead of exiting.
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — reference `## 0. Start` step 3 exits on any older LIVE (RUNNING) orchestrator, no freshness test.
+- A2: confirmed — keeper.md SWAP step 1 and orchestrator.md Retired: a retired title is never LIVE, its wake does nothing.
+- A3: confirmed — orchestrator session_01J1YMK4qYNH4ii4yE9jt9ro, `list_events` 14:10-14:34 UTC 2026-12-04: largest in-pass gap 0.1 min, inter-pass gaps 10.7 and 11.1 min (IDLE, wake pending); `list_sessions` documents `updated_at` as the last event.
+- A4: confirmed by the `interrupt_session` tool description (stops the current turn at the next checkpoint); not exercised live.
+- Built by the manager directly, no worker: one definition spelled across four files; a split would hand each worker the whole context anyway.
 
 ## Rejected
 
@@ -26,7 +30,15 @@ no pending pass wake) so a successor fences it instead of exiting.
 
 ## Review
 
-- None yet.
+- r1: (plan-checker) fence refusal rule collides with § Optional tools rows (fixed: plan says the fence's refusal rule overrides those rows)
+- r2: (plan-checker) keeper "candidate" can never be FROZEN; edit the "Each counts when" clause, keep pinned sentence (fixed)
+- r3: (plan-checker) needles not expressible with grep -F across lines; step-3-only not expressible (fixed: folded-text needles named)
+- r4: (plan-checker) acceptance item 2 passes on a reworded bullet (fixed: added the bullet-kept count)
+- r5: (plan-checker) LIVE-by-title undefined, several FROZEN unspecified (fixed: defined, fence each oldest first)
+- r6: (plan-checker) orchestrator.md edit ambiguous (fixed: none)
+- r7: (plan-checker) traps cite merged plans (fixed: generic shared-file trap)
+- r8: (plan-checker) orchestrated.md keeper paragraph and keeper.md human-start paragraph go stale (fixed: both in scope, pins kept)
+- r9: (plan-checker) A3/A4 unverified by reader (no change: manager confirmed, see Decisions)
 
 ## Blockers
 
