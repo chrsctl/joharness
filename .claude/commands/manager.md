@@ -7,7 +7,7 @@ Manager role. The Loop (`.agents/harness/AGENTS.md`), unchanged, on ONE item
 
 You read: your item; this branch's workstream file, if resuming; the item's
 `Where to look` anchors; `feedback` on files you touch; the environment
-rules if you touch it. Not the queue, other plans, requirements, other branches' files, or the design doc.
+rules if you touch it. Not the queue, other plans, requirements, other branches' files, design doc.
 
 `ref § <name>` = `## <name>` of `git show
 origin/main:.agents/docs/manager-reference.md`: read it whole when its
@@ -15,12 +15,11 @@ pointer fires.
 
 ## 0. Orient
 
-1. `./joharness.sh authority`, ONCE, FIRST, on the branch you started on —
-   one exception: UNVERIFIED naming a shallow clone = `timeout 300 git fetch
-   --unshallow origin` once, then `authority` again, still before any
-   checkout or edit. VERIFIABLE = proceed; else stop and quote its verdict
-   verbatim. A branch carrying its own harness edits reads NOT VERIFIABLE
-   by design: a re-run mid-build is not a stop.
+1. `./joharness.sh authority`, ONCE, FIRST, on the branch you started on.
+   Two repairs, once each, then `authority` again: UNVERIFIED naming a shallow clone = `timeout 300 git fetch
+   --unshallow origin`; NOT VERIFIABLE, `git status --porcelain` empty = `timeout 120 git fetch origin
+   +refs/heads/main:refs/remotes/origin/main` (`orchestrated.md`). VERIFIABLE = proceed; else stop, quote the verdict. Your own
+   harness edits read NOT VERIFIABLE by design: no re-run.
 2. Prompt names a branch to resume? Check it out, read its workstream file
    WHOLE, continue from `next:`; no such file on the head = past its retire commit: ref § Retired resume. A loop note under `## Blockers` means: do
    the research step BEFORE any edit — list every requirement the churned
@@ -112,11 +111,10 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   one reason that is not a human's (ref § Defect.). Never on your plan's own
   `issue:`: dispatch reads that `INVALID BLOCK?` (ref § Defect.). None
   applies = the work is yours, do it. Block form and `human-review` labelling: Loop, Decide
-  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Waiting on a human PR =
+  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Human PR wait =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
   digits; any text may follow it): respawned once #<N> merges.
-  Not a `defect:` block: post the `decision needed:` question and label:
-  ref § Question. A block or park with a pull request
+  Not `defect:`: post the `decision needed:` question and label: ref § Question. A block or park with a pull request
   open on the head drafts it first and writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without it): ref § Block on an
   open pull request.
@@ -124,9 +122,8 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 - "Cannot run X here" is a hypothesis: read `.agents/env/<name>/` docs and
   the repo's setup notes first. Still impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment
-  truly lacks the tool). Never end a turn waiting for input while `status:
-  in-progress`; an interrupt or context exhaustion after `/handover` is not
-  that (Loop step 6).
+  truly lacks the tool). Never end a turn awaiting input while `status:
+  in-progress` (an interrupt after `/handover` is not).
 
 ## 4. Finish
 
