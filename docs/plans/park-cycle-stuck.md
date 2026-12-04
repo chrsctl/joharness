@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 820
-scope: joharness.sh, .agents/harness/selftest/dispatch-park.sh, .agents/docs/orchestrated.md, .agents/docs/plans.md
+scope: joharness.sh, .agents/harness/selftest/dispatch-park.sh, .agents/docs/orchestrated.md
 ---
 
 ## Goal
@@ -20,29 +20,29 @@ the wait. Dispatch must read the cycle from git and say so at once, and
 
 ## Scope
 
-- `joharness.sh` — in the park reader (`ds_state` region, where `named` is
-  computed from `plan_names_issue`): a plan naming #N whose `needs:`
+- `joharness.sh` — in `dispatch_defect_state`, where `named` is computed from
+  `BASE_ISSUES` (primed by `base_issues_prime`, holds issue numbers only) for
+  base plans and from `plan_names_issue` for live branch rows and the unprimed path: a plan naming #N whose `needs:`
   (transitively, over plans on the base or a live branch) includes the
-  parked item's plan stem does not count as "a plan naming #N" and makes the
-  state `STUCK`, with the line text `PARKED #<n> STUCK — cycle: <plan> needs <stem>`.
+  parked item's plan stem does not count as "a plan naming #N" (`DS_NAMED` becomes 0, so the scope is
+  released) and makes the state `STUCK`, tested after the RESUME test and before the 72 h STUCK test, with the line text `PARKED #<n> STUCK — cycle: <plan> needs <stem>`.
   Notified once, like STUCK today.
 - `.agents/harness/selftest/dispatch-park.sh` — a case: parked item plan
   `a` blocks on #N; plan `b` has `issue: N`, `needs: a`. Dispatch prints the
   cycle line immediately (park younger than JOHARNESS_DEFECT_FIX_HOURS). The
   case must fail on the unfixed `joharness.sh`.
 - `.agents/docs/orchestrated.md` — the PARKED/RESUME/RECHECK paragraph: one
-  sentence for the cycle STUCK.
-- `.agents/docs/plans.md` — under `issue`: a plan whose `needs:` includes an
-  item parked on #N must not take `issue: N`; it names the issue in prose.
+  sentence for the cycle STUCK, beside the existing "a fix whose `needs:` waits on a held row stays held" lines and the `cmd_dispatch` `dfix_n` closure (prior art; do not contradict).
 
 ## Assumptions
 
 - A1: `named` counts any plan whose `issue:` lists #N, cycle or not — evidence: `joharness.sh:plan_names_issue` and the `named=1` assignments before `DS_NAMED` — confidence: high
-- A2: the report's second candidate (clerk rule) is documentation only; no lint is added — evidence: issue #820 candidate 2 — confidence: medium
+- A2: the report's candidate 2 (a plan must not take `issue: N` when it needs the parked item) is NOT planned: `issue:` is the only field PLANNED, RESUME and `Closes` read, so prose-only naming reads as unplanned and re-plans — evidence: `.agents/docs/plans.md` `issue`, `orchestrated.md` "A plan naming #<n>" — confidence: high
 - A3: `needs:` is readable from git with `gr_field needs` on `<ref>:docs/plans/<stem>.md` — evidence: `gr_field issue` use in `plan_names_issue` — confidence: medium
 
 ## Out of scope
 
+- Candidate 2 of #820 (a `plans.md` rule moving `issue:` into prose): breaks PLANNED/RESUME, see A2.
 - A `ci` lint rejecting the shape: needs parked-state data `ci` does not have.
 - Changing STUCK's 72 h knob or RESUME/RECHECK semantics for acyclic parks.
 - The report's other observation (clerk not re-reading post-verdict comments): unmeasured, dropped by the reporter.
@@ -50,8 +50,8 @@ the wait. Dispatch must read the cycle from git and say so at once, and
 
 ## Acceptance
 
-- `./joharness.sh selftest` (or `.agents/harness/selftest.sh` as the repo runs it) — 0 failed, including the new cycle case.
-- The new case run against `git stash`-ed `joharness.sh` — fails (test fails without the fix).
+- `.agents/harness/selftest.sh` — 0 failed, including the new cycle case.
+- With the base's `joharness.sh` alone (`git show origin/main:joharness.sh > joharness.sh`, new selftest kept), the new case fails; restore the fixed file after.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed.
 - SHIPS: in a consumer after sync, `./joharness.sh dispatch` on a parked item whose only naming plan `needs:` it prints `PARKED #<n> STUCK — cycle:` (the consumer-side check; the selftest case is the same fixture).
@@ -69,4 +69,4 @@ the wait. Dispatch must read the cycle from git and say so at once, and
 - `joharness.sh` is protocol code, not a core path; never edit `joharness.conf`, `.github`, `.claude/settings.json`.
 - Unreadable plan reads must fail closed: `DS_NAMED` stays `?`, never `0` (existing contract).
 - Cycle detection must terminate on `needs:` loops (visited set).
-- Other plans touching `joharness.sh` park code: none known; re-check `./joharness.sh who` before building.
+- Other plans touching `joharness.sh` park code: none known; re-check with `/who` before building.
