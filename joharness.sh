@@ -8730,8 +8730,9 @@ own_defect_park() {
 #   UNREADABLE  no number after `defect:`, or the commit that wrote this
 #               next: line is not in this clone (fails closed: no RESUME);
 #   RESUME      a plan naming #<n> left the base's first parent after the
-#               block commit (renames are not a retire), and no plan on the
-#               base nor on a `live` branch row names #<n> now;
+#               block commit (renames are not a retire), or a fast-lane
+#               merge did (ds_fast_retire), and no plan on the base nor on
+#               a `live` branch row names #<n> now;
 #   STUCK       no RESUME, and every plan naming #<n> needs the parked plan
 #               <7th arg> (a cycle, DS_CYCLE: at once), or
 #               JOHARNESS_DEFECT_FIX_HOURS since the first park;
@@ -8809,6 +8810,81 @@ needs_reaches() {
     done
   done
   return 1
+}
+# <block commit> <its committer time> <n>: DSF_RETIRED = `fast:<workstream>` when a
+# first-parent merge of the base, after <block commit> and dated at or after
+# <time>, landed a fast-lane fix for #<n> (plans.md, Fast lane): one of its
+# merged sides (every parent past the first) deleted a docs/handover/<name>.md
+# whose frontmatter says `plan: fast` and `issue: <n>` (one number, as a claim
+# carries), and neither the merge's first parent nor the merge itself holds a
+# `plan: fast` file naming #<n> — so the file was the side's own, added and
+# retired there, never a stale claim the merge cleaned up, a move, or a
+# re-add. Merge-commit method only: a squash or a direct push shows nothing
+# (fails closed, RECHECK's clock still runs). Each merge read once a dispatch
+# (DSF_MEMO: `\n<merge>\t <n> <n> \t<n>:<name> …`); else DSF_RETIRED empty.
+DSF_MEMO=""
+# <rev> <n>: true when <rev> holds a top-level docs/handover/*.md saying
+# `plan: fast` and naming #<n> in `issue:`. A failed read counts as holding
+# (fails closed: no RESUME).
+dsf_holds() {
+  local f d
+  d="$(git -c core.quotePath=false -C "$ROOT" ls-tree --name-only "$1" docs/handover/ \
+    </dev/null 2>/dev/null)" || return 0
+  while IFS= read -r f; do
+    case "${f#docs/handover/}" in '' | */* | README.md | TEMPLATE.md | RETIRED.md | .md) continue ;; esac
+    case "$f" in *.md) ;; *) continue ;; esac
+    dsf_fast_issue "$1" "$f"
+    [ "$DSF_ISSUE" != "$2" ] || return 0
+  done <<<"$d"
+  return 1
+}
+# <rev> <path>: DSF_ISSUE = the one issue number a `plan: fast` file at
+# <rev>:<path> names, or empty.
+DSF_ISSUE=""
+dsf_fast_issue() {
+  local doc v
+  DSF_ISSUE=""
+  doc="$(git -C "$ROOT" show "${1}:${2}" </dev/null 2>/dev/null)" || return 0
+  [ "$(printf '%s\n' "$doc" | gr_field plan)" = fast ] || return 0
+  v="$(issue_verdict "$(printf '%s\n' "$doc" | gr_field issue)")"
+  case "$v" in "ok "*) v="${v#ok }"; v="${v#\#}"; v="${v#"${v%%[!0]*}"}"; DSF_ISSUE="$v" ;; esac
+}
+DSF_RETIRED=""
+ds_fast_retire() {
+  local m mt ps p1 p line rh path name hit
+  DSF_RETIRED=""
+  while read -r m mt p1 ps; do
+    { [ -n "$ps" ] && [ "${mt:-0}" -ge "$2" ]; } || continue
+    if memo_get "$DSF_MEMO" $'\n'"${m}"$'\t'; then
+      hit="$MEMO_VAL"
+    else
+      hit=" "$'\t'
+      for p in $ps; do
+        while IFS= read -r line; do
+          case "$line" in
+            '') continue ;;
+            'C '*) rh="${line#C }"; continue ;;
+          esac
+          path="$line"; name="${path#docs/handover/}"
+          case "$name" in */* | README.md | TEMPLATE.md | RETIRED.md | .md) continue ;; esac
+          dsf_fast_issue "${rh}^1" "$path"
+          [ -n "$DSF_ISSUE" ] || continue
+          case "${hit%%$'\t'*}" in *" ${DSF_ISSUE} "*) continue ;; esac
+          hit="${hit%%$'\t'*}${DSF_ISSUE} "$'\t'"${hit#*$'\t'}${DSF_ISSUE}:${name%.md} "
+        done < <(git -c core.quotePath=false -C "$ROOT" log --no-renames --diff-filter=D \
+          --name-only --format='C %H' "${p1}..${p}" -- 'docs/handover/*.md' </dev/null 2>/dev/null)
+      done
+      DSF_MEMO="${DSF_MEMO}"$'\n'"${m}"$'\t'"${hit}"
+    fi
+    case "${hit%%$'\t'*}" in *" ${3} "*) ;; *) continue ;; esac
+    dsf_holds "$p1" "$3" && continue
+    dsf_holds "$m" "$3" && continue
+    name=" ${hit#*$'\t'}"; name="${name#*" ${3}:"}"; name="${name%% *}"
+    DSF_RETIRED="fast:${name}"
+    return 0
+  done < <(git -C "$ROOT" log --first-parent --merges --format='%H %ct %P' \
+    "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "^${1}" </dev/null 2>/dev/null)
+  return 0
 }
 dispatch_defect_state() {
   local branch="$1" ws="$2" base="$3" next="$4" bprows="$5"
@@ -8956,6 +9032,15 @@ dispatch_defect_state() {
   if [ "$named" -eq 1 ]; then DS_NAMED=1
   elif [ "$unk" -eq 1 ]; then DS_NAMED="?"
   else DS_NAMED=0
+  fi
+  # A fast-lane fix (plans.md, Fast lane) retires no plan: its branch adds
+  # and deletes a `plan: fast` workstream file naming #<n>, so the base's
+  # first-parent diff shows nothing (ds_fast_retire reads the merged sides).
+  # Asked only when nothing names #<n> and no plan retired: the walk forks
+  # per merge. The retired column reads `fast:<workstream>`.
+  if [ -z "$retired" ] && [ "$named" -eq 0 ] && [ "$unk" -eq 0 ]; then
+    ds_fast_retire "$bh" "$bt" "$n"
+    retired="$DSF_RETIRED"
   fi
   if [ -n "$retired" ] && [ "$named" -eq 0 ]; then
     printf -v DEFECT_STATE 'RESUME\t%s\t%s\t%s' "$n" "$retired" "$age"; return 0
@@ -10538,7 +10623,7 @@ cmd_dispatch() {
 
   printf '== dispatch\n\n'
   # This call's caches start empty; mb_prime below fills the ref facts.
-  PNI_MEMO=""; BASE_ISSUES_READ=0
+  PNI_MEMO=""; DSF_MEMO=""; BASE_ISSUES_READ=0
   local DS_FIX_HOURS="" DS_PLAN_HOURS="" DS_RECHECK_HOURS=""
   # A long-lived reader.
   [ "${DISPATCH_FETCH:-1}" != 0 ] || fetch_failed=1
