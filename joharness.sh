@@ -5195,8 +5195,9 @@ conduct_ledger() { retro_ledger_show "$CONDUCT_LEDGER"; }
 # found by header name, so a question added later is one more column.
 conduct_rows() {
   # An escaped pipe in a note is no cell edge: it must not shift the cost cell.
-  sed 's/\\|/@PIPE@/g' | awk -F'|' '
+  awk -F'|' '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    { gsub(/\\\|/, "@PIPE@") }
     !/^[ \t]*\|/ { next }
     !hdr {
       for (i = 2; i < NF; i++) {
