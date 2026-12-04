@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: .agents/docs/trust.md, .agents/docs/subagents.md, .agents/harness/AGENTS.md
+scope: .agents/docs/trust.md, shared:.agents/docs/subagents.md, shared:.agents/harness/AGENTS.md
 ---
 
 ## Goal
