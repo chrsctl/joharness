@@ -23,6 +23,11 @@ Two text rules in `manager-reference.md` § Lead (plan #825, option 1).
 
 ## Review
 
+- r1: rule 2 omitted the `ledger <path>` route (verifier) (fixed in .agents/docs/manager-reference.md)
+- r2: rule 1's issue vs leftover.md's one-issue-per-kind route unclear (verifier) (wontfix: leftover.md is outside the plan's scope; rule 1 says open issue naming plan and correction, per maintainer's #825 answer; not done, #825)
+- r3: a non-`needs:` correction has only the clerk as owner (verifier) (no change: the clerk is a named owner; the plan text says clerk, or retro for a repair)
+- r4: "the rule above" ambiguous (verifier) (fixed in .agents/docs/manager-reference.md)
+
 ## Blockers
 
 None.

@@ -404,10 +404,10 @@ Two more rules, for the roles the two above do not name:
   a role allowed to make the edit: the clerk, or retro for a `repair`; both
   edit `needs:`. A manager's `wontfix: a manager edits no other plan` line
   cites that `#<n>`, never `PR body`.
-- The rule above (a leftover's only record is never a merged pull request
-  body) holds for clerk, retro, surveyor, upstream-report and plan-only pull
-  requests too: a finding left in their body names an open issue `#<n>` or a
-  plan stem on the same line. PR body alone is no route.
+- The rule of the first paragraph (a finding's only record is never a merged
+  pull request body) holds for clerk, retro, surveyor, upstream-report and plan-only pull
+  requests too: a finding left in their body names an open issue `#<n>`, `plan <stem>` or
+  `ledger <path>` on the same line. PR body alone is no route.
 
 **Leftover.** Rule and routes for every role: `.agents/docs/leftover.md`.
 The manager's part:
