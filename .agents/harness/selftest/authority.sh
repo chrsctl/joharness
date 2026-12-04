@@ -194,6 +194,32 @@ else
   skip "hook unshallow bound" "file:// shallow clone unavailable here"
 fi
 
+# --- bare authority fetches a stale base ref itself (plan role-start-repair-in-code)
+# A clean checkout whose origin/main was left rewound one rule-touching merge
+# back reads VERIFIABLE with no caller fetching first.
+authso="${TMP}/authstaleorigin.git"
+authsw="${TMP}/authstalework"
+authsp="${TMP}/authstalepush"
+git init -q --bare "$authso"
+git init -q "$authsp"
+git -C "$authsp" symbolic-ref HEAD refs/heads/main
+mkdir -p "${authsp}/.agents/harness"
+printf 'JOHARNESS_ENV=none\n' >"${authsp}/joharness.conf"
+printf '# hook\n' >"${authsp}/.agents/harness/hook.sh"
+cp "${ROOT}/joharness.sh" "${authsp}/joharness.sh"
+commit_all "$authsp" "base"
+git -C "$authsp" remote add origin "$authso"
+git -C "$authsp" push -qu origin main
+git clone -q -b main "$authso" "$authsw"
+authold="$(git -C "$authsw" rev-parse HEAD)"
+printf '# hook, merged\n' >"${authsp}/.agents/harness/hook.sh"
+commit_all "$authsp" "a rule change, merged"
+git -C "$authsp" push -q origin main
+git -C "$authsw" pull -q --ff-only origin main
+git -C "$authsw" update-ref refs/remotes/origin/main "$authold"
+out="$(cd "$authsw" && CLAUDE_PROJECT_DIR="$authsw" JOHARNESS_CONF="${authsw}/joharness.conf" ./joharness.sh authority 2>&1)"
+expect "a stale origin/main is fetched by bare authority: VERIFIABLE" "verdict   : VERIFIABLE" "$out"
+
 # --- it reports, it does not gate -------------------------------------------
 # No exit code carries the verdict. An exit status invites a caller to branch
 # on it, and a report something branches on is a gate nobody reviewed.

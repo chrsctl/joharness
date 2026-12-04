@@ -6445,23 +6445,17 @@ cmd_role() {
       return 0 ;;
   esac
 
-  # (1) authority, against a fresh base ref: a container can start on
-  # current main beside a remote ref from an older clone, and every rule
-  # merged since read as drift (gx 2026-11-16: clerk and retro stopped NOT
-  # VERIFIABLE on clean checkouts). Moves origin/<base> only, never the
-  # checkout, so a rule edited here still stops. A failed fetch leaves the
-  # ref as it was and authority reads that. A shallow clone gets one
-  # unshallow and a second read.
-  if have timeout; then
-    timeout 120 git -C "$ROOT" fetch -q origin "+refs/heads/${HANDOVER_BASE_BRANCH:-main}:refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" </dev/null 2>/dev/null || :
-  else
-    git -C "$ROOT" fetch -q origin "+refs/heads/${HANDOVER_BASE_BRANCH:-main}:refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" </dev/null 2>/dev/null || :
-  fi
+  # (1) authority (it fetches the base ref itself: a stale ref read as
+  # drift, gx 2026-11-16). A shallow clone gets one unshallow: UNVERIFIED
+  # at once, and for a role that reads the cycle (clerk, scout, retro) also
+  # when VERIFIABLE, since cycle_unreadable would STOP on it. A failed
+  # unshallow keeps the STOP.
   out="$(cmd_authority 2>&1)"
-  if printf '%s\n' "$out" | grep -q '^verdict   : UNVERIFIED' &&
-     printf '%s\n' "$out" | grep -q 'shallow clone'; then
-    if have timeout; then timeout 300 git -C "$ROOT" fetch -q --unshallow origin </dev/null
-    else git -C "$ROOT" fetch -q --unshallow origin </dev/null; fi
+  if { printf '%s\n' "$out" | grep -q '^verdict   : UNVERIFIED' &&
+       printf '%s\n' "$out" | grep -q 'shallow clone'; } ||
+     [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
+    if have timeout; then timeout 300 git -C "$ROOT" fetch -q --unshallow origin </dev/null 2>/dev/null || :
+    else git -C "$ROOT" fetch -q --unshallow origin </dev/null 2>/dev/null || :; fi
     out="$(cmd_authority 2>&1)"
   fi
   verdict="$(printf '%s\n' "$out" | sed -n 's/^verdict   : //p')"
@@ -6719,6 +6713,16 @@ cmd_authority() {
   printf '== authority (reports; grants nothing, gates nothing)\n\n'
   printf 'mode      : orchestrated (the only mode)\n'
   printf 'rules     : %s, against %s\n\n' "${AUTHORITY_PATHS// /, }" "$base"
+
+  # A container can start on current main beside a remote ref from an older
+  # clone: every rule merged since read as drift. One bounded fetch of the
+  # base ref into its remote ref only, never the checkout; a failure (no
+  # remote included) leaves the ref as it was.
+  if have timeout; then
+    timeout 120 git -C "$ROOT" fetch -q origin "+refs/heads/${HANDOVER_BASE_BRANCH:-main}:refs/remotes/${base}" </dev/null 2>/dev/null || :
+  else
+    git -C "$ROOT" fetch -q origin "+refs/heads/${HANDOVER_BASE_BRANCH:-main}:refs/remotes/${base}" </dev/null 2>/dev/null || :
+  fi
 
   # Said rather than left blank: a silent section reads as a failed check.
   if ! git -C "$ROOT" rev-parse --verify -q "${base}^{commit}" >/dev/null 2>&1; then

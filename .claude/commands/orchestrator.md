@@ -214,7 +214,7 @@ or command that says nothing to do spawns nothing.
   A ledger `rescoped=<K>` covers later keys whose holders are all in K.
   Issues reach the queue only through the clerk. Never nudge or respawn a
   scout: it ends at its claim's retire, with no pull request to wait on.
-- Manager: `create_session` as ref § Create session, `model` = item's
+- Manager: `create_session` as ref § Create session (`clone_depth: 5000`), `model` = item's
   `agent:` via the Lineup, `title` = `🔨 manager: <stem>`, `prompt`:
 
   ```
