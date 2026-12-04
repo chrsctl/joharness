@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5kPMDFFTRnWHwyGJu
 agent: sonnet
 updated: 2026-12-04
-next: Write .agents/docs/trust.md, link from subagents.md, run ci
+next: Record verifier findings in ## Review, delete workstream+plan files, open PR, finish, merge
 ---
 
 ## Goal
