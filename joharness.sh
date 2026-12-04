@@ -5194,7 +5194,8 @@ conduct_ledger() { retro_ledger_show "$CONDUCT_LEDGER"; }
 # The ledger's table rows as `<date>\t<stem>\t<Cn>=<verdict>...`, columns
 # found by header name, so a question added later is one more column.
 conduct_rows() {
-  awk -F'|' '
+  # An escaped pipe in a note is no cell edge: it must not shift the cost cell.
+  sed 's/\\|/@PIPE@/g' | awk -F'|' '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     !/^[ \t]*\|/ { next }
     !hdr {
@@ -5651,7 +5652,7 @@ cmd_conduct() {
            "$(printf '%s\n' "$s" | awk 'END { print NR + 0 }')"
          while IFS= read -r b; do
            [ -n "$b" ] || continue
-           printf '            %s session %s\n' "$b" "$(retro_concern_session "$b" 9999-12-31)"
+           printf '            %s session %s\n' "$b" "$(retro_concern_session "$b" 9999-12-31 | sed 's/^?$/none/')"
          done <<<"$s" ;;
   esac
   printf '\n'

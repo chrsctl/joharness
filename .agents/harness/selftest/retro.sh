@@ -756,8 +756,8 @@ else
   fail "audit cost: the C1/C2 tally lines are the same with and without the column"
   printf '%s\n%s\n' "$(printf '%s\n' "$out_nc" | grep '^tally     :\|^            C[0-9]')" "$(printf '%s\n' "$out" | grep '^tally     :\|^            C[0-9]')"
 fi
-printf '| 2026-01-11 | zeta | FINE | - | - | abc |\n' >>"${ac_work}/docs/conduct-log.md"
+printf '| 2026-01-11 | zeta | FINE | - | - | abc |\n| 2026-01-11 | eta | FINE | - | x \\| y | 4.00 |\n' >>"${ac_work}/docs/conduct-log.md"
 ac_commit "bad cost"
 git -C "$ac_work" push -q origin main
-expect "audit cost: a value that is no number reads ? and is not summed" \
-  "cost      : 3.75 USD over 2 row(s) with a cost; 3 without" "$(act)"
+expect "audit cost: a value that is no number is not summed, and an escaped pipe in a note keeps its cost" \
+  "cost      : 7.75 USD over 3 row(s) with a cost; 3 without" "$(act)"
