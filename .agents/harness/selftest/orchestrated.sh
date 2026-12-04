@@ -802,8 +802,8 @@ expect "the keeper never calls a stood-down orchestrator LIVE" \
 # never LIVE: the next one fences it instead of exiting (plan
 # frozen-orchestrator-fence). All three signals, never updated_at alone.
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'FROZEN: titled `🎼 orchestrator: <owner/repo>`, `session_status` `RUNNING`, `updated_at` older than `JOHARNESS_STALL_MINUTES`' \
-  'no pending `/orchestrator pass` wake bound to it: all three, never `updated_at` alone. A FROZEN session is not LIVE.' \
+for needle in 'FROZEN: titled `🎼 orchestrator: <owner/repo>`, `session_status` `RUNNING`, `updated_at` older than the larger of `JOHARNESS_STALL_MINUTES` (`./joharness.sh conf`) and 45 minutes' \
+  'no pending `/orchestrator pass` wake bound to it (the wakes read above, `list_triggers`): all three, never `updated_at` alone. A FROZEN session is not LIVE.' \
   'none LIVE and one or more FROZEN = fence each FROZEN one, oldest first: `interrupt_session` it;' \
   '`fenced frozen <id>: updated_at <t>`' \
   'take the duplicate exit below whole, that session counted LIVE'; do
@@ -818,6 +818,9 @@ refute "orchestrated.md no longer leaves the frozen orchestrator unresolved" \
   'one-orchestrator check. Unresolved.' "$orcdocfold"
 expect "orchestrated.md names the FROZEN rule" \
   'Resolved by the FROZEN rule' "$orcdocfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "orchestrated.md's keeper paragraph excludes a FROZEN orchestrator" \
+  'orchestrator it started itself or that started it, never a FROZEN one' "$orcdocfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "REGISTER no longer starts its keeper on the hourly prompt" \
   '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `/keeper`.' "$reffold"

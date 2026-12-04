@@ -120,9 +120,11 @@ queue cannot see").
    `retired: <title>`, answer as §4's forwarding paragraph does, stop; the
    next run starts in a fresh session.
    FROZEN: titled `🎼 orchestrator: <owner/repo>`, `session_status`
-   `RUNNING`, `updated_at` older than `JOHARNESS_STALL_MINUTES`
-   (`./joharness.sh conf`) from now (`date -u`), and no pending
-   `/orchestrator pass` wake bound to it: all three, never `updated_at`
+   `RUNNING`, `updated_at` older than the larger of
+   `JOHARNESS_STALL_MINUTES` (`./joharness.sh conf`) and 45 minutes from
+   now (`date -u`; a pass holds no wake, so a small knob must never fence
+   one at work), and no pending `/orchestrator pass` wake bound to it (the
+   wakes read above, `list_triggers`): all three, never `updated_at`
    alone. A FROZEN session is not LIVE.
    Sessions with an earlier `created_at` than yours (`list_sessions`): none
    LIVE and one or more FROZEN = fence each FROZEN one, oldest first: `interrupt_session` it;

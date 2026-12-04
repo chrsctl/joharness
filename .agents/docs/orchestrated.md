@@ -700,7 +700,7 @@ replaced, any other `heartbeat stale` or `heartbeat duplicated` line pushes):
 - **A frozen orchestrator still reading `RUNNING`** makes every started
   orchestrator exit at step 0's one-orchestrator check. Resolved by the
   FROZEN rule (`orchestrator-reference.md` "## 0. Start" step 3): `RUNNING`
-  with no event past `JOHARNESS_STALL_MINUTES` and no pending pass wake is
+  with no event past `JOHARNESS_STALL_MINUTES` (45 minutes at least) and no pending pass wake is
   never LIVE, and the next orchestrator interrupts it and retitles it
   retired.
 - **Firing over a live fleet**: nothing special — claimed plans are not free;

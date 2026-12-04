@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7AVxQFyRRQWLakXX4
 agent: opus
 updated: 2026-12-04
-next: Run verifier at opus tier, record findings, then finish
+next: Run ci and verify, then finish and merge
 ---
 
 ## Goal
@@ -45,6 +45,10 @@ no pending pass wake) so a successor fences it instead of exiting.
 - r13: (plan-checker) round 2: git grep -c prints path:N (fixed)
 - r14: (plan-checker) round 2: A3 cites wrong row for 23k tokens (fixed)
 - r15: (plan-checker) round 2: A3/A4 and the Gas City claim unverified by reader (no change: A3/A4 in Decisions; Gas City claim carries nothing)
+- r16: (verifier) JOHARNESS_STALL_MINUTES=0 or small fences a working pass, which holds no wake mid-pass; the knob means manager push cadence (fixed: FROZEN window is the larger of the knob and 45 minutes, needle pinned)
+- r17: (verifier) FROZEN is a one-read verdict, no second look (wontfix: the 45-minute floor exceeds any one foreground tool call, capped at 10 minutes, and any plausible clock skew; a second look needs a wait no start turn can hold, and a refused fence exits as today)
+- r18: (verifier) orchestrated.md keeper-paragraph FROZEN exclusion unpinned (fixed: needle added)
+- r19: (verifier) fence names only list_sessions, not the wake read (fixed: definition names list_triggers, needle pinned)
 
 ## Blockers
 
