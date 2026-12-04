@@ -8,8 +8,10 @@
 # Runs the selftest units the stem's own commits touched three times: on
 # T_fix (the stem's last retire), on T_nofix (the code the branch last saw
 # from main, with T_fix's tests) and on the tree before its first claim (only
-# to tell new labels from old). Prints one row per new or changed label,
-# `<label> TAB <with> TAB <without> TAB <new|old>`, then ONE runner line:
+# to tell new labels from old), each with its lists cut to the touched units:
+# topics, chains and first-claimed names alike. Prints one row per new or
+# changed label, `<label> TAB <with> TAB <without> TAB <new|old>`, then ONE
+# runner line:
 #   FLIP <n>                n labels PASS with the change, FAIL without
 #   NO FLIP                 every label reads the same both ways
 #   NO FLIP, <n> unread     n new or changed labels SKIP, MISSING, or FAIL
@@ -166,7 +168,7 @@ c2_list() {
 # <tree>: keep only the units holding a touched topic (a chain whole), drop
 # every other topic file, commit so ls-files agrees.
 c2_restrict() {
-  local t="$1" all chains keep list kchains want unit c f n
+  local t="$1" all chains keep list kchains kfirst want unit c f n nf rest
   all="$(c2_list "$t" SELFTEST_TOPICS)" && [ -n "$all" ] || return 1
   chains="$(c2_list "$t" SELFTEST_CHAINS)" || return 1
   keep="$(for want in $topics; do
@@ -181,10 +183,23 @@ c2_restrict() {
   kchains="$(while read -r c rest; do
     [ -n "$c" ] && grep -qxF "$c" <<<"$keep" && printf '  "%s"\n' "$c${rest:+ $rest}"
   done <<<"$chains")"
-  awk -v list="$list" -v chains="$kchains" '
+  # SELFTEST_FIRST keeps only names still listed and still first of their
+  # unit: at top level the runner calls any other name FATAL. An absent or
+  # unreadable first-list is an empty one; it only orders the run.
+  kfirst="$(c2_list "$t" SELFTEST_FIRST 2>/dev/null | while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    grep -qxF -- "$f" <<<"$list" || continue
+    nf=0
+    while read -r c rest; do
+      case " ${rest} " in *" ${f} "*) nf=1 ;; esac
+    done <<<"$chains"
+    [ "$nf" -eq 1 ] || printf '  %s\n' "$f"
+  done)"
+  awk -v list="$list" -v chains="$kchains" -v firsts="$kfirst" '
     /^SELFTEST_TOPICS=\(/ { print; n = split(list, a, "\n")
       for (i = 1; i <= n; i++) if (a[i] != "") print "  " a[i]; skip = 1; next }
     /^SELFTEST_CHAINS=\(/ { print; if (chains != "") print chains; skip = 1; next }
+    /^SELFTEST_FIRST=\(/ { print; if (firsts != "") print firsts; skip = 1; next }
     skip && /^\)/ { skip = 0 }
     !skip { print }' "${t}/${st}" >"${t}/c2.tmp" && mv "${t}/c2.tmp" "${t}/${st}" || return 1
   for f in "$t"/.agents/harness/selftest/*.sh; do
