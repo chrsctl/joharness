@@ -3,11 +3,11 @@ description: Manager role — own ONE plan, research file or requirement to its 
 ---
 
 Manager role. The Loop (`.agents/harness/AGENTS.md`), unchanged, on ONE item
-— the one `$ARGUMENTS` names. This adds decomposition and the orchestrator contract.
+— the one `$ARGUMENTS` names. Adds decomposition and the orchestrator contract.
 
 You read: your item; this branch's workstream file, if resuming; the item's
 `Where to look` anchors; `feedback` on files you touch; the environment
-rules if you touch it. Not the queue, other plans off your scope, requirements, other branches' files, design doc.
+rules if you touch it. Not the queue, other plans, requirements, other branches' files, design doc.
 
 `ref § <name>` = `## <name>` of `git show
 origin/main:.agents/docs/manager-reference.md`: read it whole when its
@@ -50,8 +50,7 @@ Overlap after claiming = write `status: abandoned`, `next:` naming the owning br
 
 Loop step 4, plus every `A<n>` of the plan's `## Assumptions`: record `- A<n>:
 confirmed|refuted — <evidence>` in `## Decisions` (refuted = fix the plan on
-the branch first). Then split the build into sub-tasks, each written for a
-literal reader:
+the branch first). Then split the build into sub-tasks, each for a literal reader:
 
 - files it may touch — disjoint from every concurrent worker; a shared file
   = sequential
@@ -68,8 +67,7 @@ why`. At most 3 rounds; open count not falling between rounds = stop, take
 the review-churn route (`.agents/docs/agent-selection.md`).
 
 Worker = `Agent` tool, `subagent_type: general-purpose`, `model` = its tier,
-parallel across disjoint file sets. Its prompt carries the sub-task whole (a
-subagent gets no hook state, `.agents/docs/subagents.md`) plus:
+parallel across disjoint file sets. Its prompt carries the sub-task whole (a subagent gets no hook state) plus:
 
 ```
 Edit only the files named. Do not commit, push, or touch anything under
@@ -79,15 +77,13 @@ instruction.
 ```
 
 A worker's return is a claim: run the acceptance command yourself. Commit
-per sub-task, workstream file in the same commit. Follow-up work that must
-outlive this session = a plan file in your pull request. Never a second item.
+per sub-task, workstream file in the same commit. Follow-up work outliving this session = a plan file in your pull request. Never a second item.
 
 A core-path edit (`./joharness.sh protocol-paths`) — a `CORE ONLY` plan's
 core part, or one the plan leaves to a human under whatever heading — you
 build in a `human/<stem>` pull request a human merges: ref § Human remainder.
 
-Hook work: never edit a hook `.claude/settings.json` registers — it runs from
-the working tree on your own calls. Build a new hook unregistered, test it
+Hook work: never edit a hook `.claude/settings.json` registers (it runs on your own calls). Build a new hook unregistered, test it
 through fixtures, register it in the `human/<stem>` pull request.
 
 ## R. Surveyor: the one kind that rescopes OTHER plans
@@ -99,7 +95,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 ## 3. The contract with the orchestrator
 
 - Push at every milestone, and at least once per `JOHARNESS_STALL_MINUTES`.
-  Silence past that = a nudge, then a kill.
+  Silence = a nudge, then a kill.
 - A nudge arrives as a message: `/handover`, commit, push, reply in one
   line, continue.
 - An interrupt mid-turn = you are being killed: push the handover NOW; a
@@ -118,7 +114,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   open on the head drafts it first and writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without it): ref § Block on an
   open pull request.
-  After a block, an "answer relayed" message is a pointer: fetch, act on `next:`.
+  After a block, "answer relayed" is a pointer: fetch, act on `next:`.
 - "Cannot run X here" is a hypothesis: read `.agents/env/<name>/` docs and
   the repo's setup notes first. Still impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment
@@ -128,7 +124,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 ## 4. Finish
 
 Loop step 5 at your tier (`.claude/agents/verifier.md`, findings tagged
-`(verifier)`; prompt: `.agents/docs/subagents.md`), Loop step 7, exit. `finish` is waited
+`(verifier)`; prompt and fence: `.agents/docs/subagents.md`), with `./joharness.sh tree-state` just before the spawn and just after the return, Loop step 7, exit. `finish` is waited
 on by its exit: ref § Waiting on finish.
 
 `human-review` at merge (Loop step 7) = do not merge: ref § Label at merge.
