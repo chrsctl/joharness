@@ -502,10 +502,10 @@ else
   if [ -e "$bgstatus" ]; then fail "outside the remote gate nothing launches"
   else pass "outside the remote gate nothing launches"; fi
   t0="$(date +%s)"
-  out="$(JOHARNESS_ENV_SETUP=background CLAUDE_CODE_REMOTE=true bgjo session-start)"
+  out="$(STUB_SLEEP=8 JOHARNESS_ENV_SETUP=background CLAUDE_CODE_REMOTE=true bgjo session-start)"
   t1="$(date +%s)"
   expect "banner says provisioning runs in the background" "Provisioning runs in the background" "$out"
-  if [ $((t1 - t0)) -lt 3 ]; then pass "session start returns before the stub finishes"
+  if [ $((t1 - t0)) -lt 5 ]; then pass "session start returns before the stub finishes"
   else fail "session start returns before the stub finishes (took $((t1 - t0))s)"; fi
   expect "status is running" "running" "$(cat "$bgstatus" 2>/dev/null)"
   out="$(bgjo setup)"
