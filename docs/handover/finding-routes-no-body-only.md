@@ -8,7 +8,7 @@ issue: 826
 session: https://claude.ai/code/session_01J1YMK3XGFKK58uBEeaMk9U
 agent: opus
 updated: 2026-12-04
-next: Extend the plan with issue #826's points (maintainer's order), then spawn the opus worker for joharness.sh + selftests
+next: Plan-checker on the extended plan, then spawn the opus worker (joharness.sh + selftests), then the docs worker
 ---
 
 ## Goal
@@ -21,6 +21,10 @@ use opus.
 ## Decisions
 
 - Built in the session that wrote the plan, on the maintainer's order; tier raised sonnet → opus on the same order (escalation, never a downgrade). The session runs at fable: every edit to non-plan files is an opus worker's, this session manages.
+
+- Issue #826's eight points folded into this plan on the maintainer's order, though curate would propose a split; `issue: 826` so the pull request closes it.
+- Points with no mechanical gate (other roles' bodies, closed-issue routes, unrun checks, human flags, tooling notes) are text in `.agents/docs/leftover.md` plus one Loop line: git holds no pull request body.
+- Sightings count is 3, hardcoded in text: a knob would add a core-adjacent conf surface for a number nobody has measured.
 
 ## Rejected
 

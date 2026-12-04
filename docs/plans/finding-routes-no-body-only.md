@@ -1,13 +1,13 @@
 ---
 plan: finding-routes-no-body-only
 urgency: normal
-agent: sonnet
+agent: opus
 effort: high
 needs: none
 requirement: none
 serves: all
-issue: none
-scope: joharness.sh, .agents/harness/selftest/review.sh, .agents/harness/selftest/orchestrated.sh, .agents/docs/manager-reference.md, .claude/commands/manager.md
+issue: 826
+scope: joharness.sh, .agents/harness/selftest/review.sh, .agents/harness/selftest/orchestrated.sh, .agents/docs/manager-reference.md, .agents/docs/leftover.md, .agents/docs/product.md, .agents/harness/AGENTS.md, .claude/commands/manager.md, .claude/commands/clerk.md
 ---
 
 ## Goal
@@ -96,7 +96,7 @@ unowned duplicate check.
     - `- r11: a lost write (wontfix: pre-existing defect, defect not filed, in PR body)` — unrouted. FAILS ON BASE.
     - `- r12: a subplan followup note (wontfix: pre-existing, see subplan followup)` — unrouted.
     - `- r10: clean pass, nothing in the PR body` — not judged.
-    - count line: `7 out-of-item finding(s) recorded only here` (r1, r2, r3, r6, r7, r11, r12).
+    - count line: `7 out-of-item finding(s) recorded only here` (r1, r2, r3, r6, r7, r11, r12; `9` with r13 and r16 below).
 - `.agents/harness/selftest/orchestrated.sh` — three needles pin text this
   plan rewrites: `"goes in your pull request body"` (label "and where a lead
   with no stem goes instead") becomes the new sentence's needle, `is no
@@ -164,6 +164,72 @@ unowned duplicate check.
   byte: `wc -c` is 10278, the reading-budget bound 10279. Replacement no
   longer than the text replaced; trim inside that paragraph only.
 
+### From issue #826 (the maintainer's order: one plan, built at opus)
+
+- `.agents/docs/leftover.md` — NEW, ships. Every role's rule, caveman
+  style, at most 60 lines. Sections:
+  - **Rule.** A line in any pull request body or final report that says
+    left open, not done, not fixed here, not filed, not tested, no plan
+    owns it, or flagged for a human cites ON THAT LINE an open issue
+    (`#<n>`) this pull request does not close, or `plan <stem>`. No route
+    yet = route first, then write the line. Body-only = lost: the queue
+    reads plans and open issues, never a merged body.
+  - **Routes**, first that fits, one destination per kind so issues stay
+    few: a defect that reproduces on `origin/main` = a `defect:` issue
+    (`manager-reference.md` § Defect); a red outside the diff that passed
+    its paired run = a sighting (below); a decision a human must take = an
+    issue carrying a `decision needed:` comment and `human-review`
+    (`manager-reference.md` § Question, steps 2–3); a harness finding made
+    in a consumer = canonical's (`feedback.md` §4, `/upstream-report`); an
+    accepted divergence the repository already keeps in a ledger file =
+    verdict `ledger <path>`; everything else = the ONE `leftover:` issue
+    of the item, or a plan file.
+  - **Roles with no workstream file** (clerk, retro, surveyor,
+    upstream-report, a plan-only pull request): same rule, same routes;
+    their one issue is titled `leftover: <branch>: <n> open point(s)`.
+  - **Never a leftover:** a check the Loop requires and the session did
+    not run. Run it or do not merge; a body never reports one as not run.
+  - **A dropped Acceptance line** is a leftover: its `## Review` verdict
+    cites the route, and a plan with `issue: N` goes `Refs #N`.
+  - **Sightings.** A red outside the diff, green on the paired
+    `origin/main` run and green alone: search open issues for title
+    `flaky: <test or command>`. Found = ONE comment `sighting: <branch>
+    <sha>: <command>: <symptom, one line>`. None = create it, title
+    `flaky: <test or command>: <symptom>`, body = that sighting line, no
+    labels. The clerk skips a `flaky:` issue holding fewer than 3
+    `sighting:` lines (body and comments, footed ones count here),
+    uncounted, report line `held: sightings <k>/3`; at 3 it is taken as a
+    `defect:` issue is.
+- `.agents/harness/AGENTS.md`, Loop step 7 — ONE added line, at most 200
+  bytes (`wc -c` is 6879, reading-budget bound 7228): left open, not done
+  or not filed = route it before the pull request opens, cited on its body
+  line (`.agents/docs/leftover.md`); body-only = lost.
+- `.agents/docs/product.md`, Measuring a head, first bullet — one added
+  sentence: green on `origin/main` and green alone = a sighting
+  (`leftover.md`), never nothing.
+- `.claude/commands/clerk.md` §2 skip list — one bullet, at most 100 bytes
+  (headroom 113): a `flaky:` issue under 3 sightings
+  (`.agents/docs/leftover.md`).
+- `.agents/docs/manager-reference.md` § Lead — the Leftover procedure above
+  opens by pointing at `leftover.md` for the rule and routes, and keeps
+  only what is the manager's (the `## Review` line first, the one issue
+  per item, own `issue: N`, the `issue_write` fallback).
+- `joharness.sh:lint_finding_routes`, two more mechanical pieces:
+  - trigger `fr_cites_acceptance`: a `wontfix` verdict holding the word
+    `acceptance` (any case, non-alphanumeric on both sides) is judged like
+    a body citation.
+  - route `fr_cites_ledger`, accepted by `fr_routed`: the word `ledger`
+    (any case, a character outside `[A-Za-z0-9]` before it), spaces or
+    tabs, an optional backtick, then a path `[A-Za-z0-9._/-]+` (trailing
+    dots stripped) not under `docs/handover/` for which
+    `git -C "$ROOT" cat-file -e "HEAD:<path>"` succeeds.
+  - `routesbody` gains (count line becomes `9`):
+    - `- r13: env unset case (wontfix: the plan's acceptance line is not built)` — unrouted. FAILS ON BASE.
+    - `- r14: env unset case (wontfix: acceptance line not built, filed #9)` — routed.
+    - `- r15: a known divergence (wontfix: pre-existing, ledger docs/plans/followup.md)` — routed. FAILS ON BASE.
+    - `- r16: a known divergence (wontfix: pre-existing, ledger docs/nosuch.md)` — unrouted.
+  - failure text adds the example `(wontfix: accepted divergence, ledger <path>)`.
+
 ## Assumptions
 
 - A1: `fr_routed` passes `PR body` for any non-defect verdict, and for a defect after an earlier filed one — evidence: `joharness.sh:fr_routed` — confidence: high
@@ -172,20 +238,22 @@ unowned duplicate check.
 - A4: the clerk needs no change: it takes any issue by a write-access author oldest-first, checks each claim, and writes one plan for what holds (HOLDS, or NARROWER when a bullet does not) — evidence: `.claude/commands/clerk.md:## 3. Verify, then decide` — confidence: medium
 - A5: the manager's own plan file is deleted by the retire commit, so `plan <own stem>` cannot pass after retire — evidence: `.agents/harness/AGENTS.md`, "LAST commit before the PR opens deletes" — confidence: high
 - A6: `manager.md` has one byte of reading budget left and `manager-reference.md` is unbounded — evidence: `wc -c .claude/commands/manager.md`, `.agents/harness/selftest/reading-budget.sh:rb_bound manager.md` — confidence: high
+- A8: `.agents/harness/AGENTS.md` has 349 bytes of reading budget left, `clerk.md` 113 — evidence: `wc -c` on each, `.agents/harness/selftest/reading-budget.sh:rb_bound` — confidence: high
 - A7: `fr_defect_claim` has no caller outside `fr_routed` and `lint_finding_routes` — evidence: `grep -n fr_defect_claim joharness.sh` — confidence: high
 
 ## Out of scope
 
 - A gate that reads the pull request body or the final report. A3: git has
   neither. The rule is text plus the widened `## Review` gate.
-- Other roles' pull request bodies (clerk, surveyor, planning-only, retro,
-  upstream-report: `.claude/commands/clerk.md` "its findings and your fixes
-  go in the pull request body", `retro.md`, `upstream-report.md`,
-  `.agents/docs/feedback.md` "CANONICAL pull request body"). They write no
-  workstream file, so this gate has nothing to read. Not planned here; the
-  plan's own pull request body lists it for the maintainer.
-- `.claude/commands/clerk.md`, `.agents/harness/AGENTS.md`,
-  `.agents/harness/selftest/reading-budget.sh`: no edit, no bound raised.
+- A gate on other roles' pull request bodies: they write no workstream
+  file, so the rule for them is `leftover.md` and the Loop line, text only.
+- Edits to `retro.md`, `retro-audit.md`, `upstream-report.md`, `plan.md`,
+  `feedback.md`: the Loop line reaches every role.
+- `.agents/harness/selftest/reading-budget.sh`: no bound raised.
+- A knob for the sightings count, a sightings ledger file, a harness
+  command counting sightings: the count is the clerk's read of one issue.
+- Refusing `Closes #N` mechanically, or detecting a workaround merged as
+  a fix: both need the GitHub API or judgement; text rule only.
 - Scanning `## Decisions`, `next:` or worker returns for "left open"
   wording: prose guessing with no measured false-red rate.
 - A label for leftover issues. The title prefix is the marker, as
@@ -216,6 +284,7 @@ unowned duplicate check.
   not edited.
 - `wc -c < .claude/commands/manager.md` — at most 10278; more = topic
   `reading budget` reds.
+- `wc -l < .agents/docs/leftover.md` — at most 60; `git grep -c -F 'leftover.md' -- .agents/harness/AGENTS.md .claude/commands/clerk.md .agents/docs/product.md .agents/docs/manager-reference.md` — four lines, each count 1 or more; a missing file = that role never learns the rule.
 - `./joharness.sh ci` — last line `ci: pass`; `ci: FAIL` names the stage.
 - `./joharness.sh verify` — 0 failed in the count the layer prints.
 - SHIPS: in a consumer after sync, a branch whose workstream file holds
@@ -238,6 +307,10 @@ unowned duplicate check.
 - `.agents/docs/manager-reference.md:## Challenge` — "Any other open finding".
 - `.agents/docs/manager-reference.md:## Plan issue` — the own-issue route.
 - `.claude/commands/manager.md:A LEAD, when you have one` — role text.
+- `.agents/docs/product.md:## Measuring a head` — the paired-run rule.
+- `.agents/harness/AGENTS.md:7. **Finish.**` — where the Loop line goes.
+- `.claude/commands/clerk.md:## 2. Read` — the skip list.
+- `.agents/docs/manager-reference.md:## Question` — the human-flag route.
 
 ## Traps
 
