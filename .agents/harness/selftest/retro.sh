@@ -749,8 +749,8 @@ expect "audit cost: a stem with no plan sums under none" "none 2.25" "$out"
 expect "audit cost: a sample line names the session" \
   "sess session https://claude.ai/code/session_Sess9" "$out"
 expect "audit cost: a stem with no session reads session none" "nosess session none" "$out"
-if [ "$(printf '%s\n' "$out_nc" "$out" | grep '^tally     :\|^            C[0-9]' | sort -u | wc -l)" = \
-     "$(printf '%s\n' "$out_nc" | grep '^tally     :\|^            C[0-9]' | sort -u | wc -l)" ]; then
+if [ "$(printf '%s\n' "$out_nc" | grep '^tally     :\|^            C[0-9]')" = \
+     "$(printf '%s\n' "$out" | grep '^tally     :\|^            C[0-9]')" ]; then
   pass "audit cost: the C1/C2 tally lines are the same with and without the column"
 else fail "audit cost: the C1/C2 tally lines are the same with and without the column"; fi
 printf '| 2026-01-11 | zeta | FINE | - | - | abc |\n' >>"${ac_work}/docs/conduct-log.md"

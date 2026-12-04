@@ -5555,7 +5555,8 @@ conduct_tally() {
       n = split(ENVIRON["tiers"], a, "\n")
       for (i = 1; i <= n; i++) { split(a[i], kv, "\t"); tier[kv[1]] = kv[2] }
     }
-    { d[$1] = 1; last[$2] = NR; row[NR] = $0 }
+    !NF { next }
+    { d[$1] = 1; last[$2] = ++NR; row[NR] = $0 }
     END {
       for (r = 1; r <= NR; r++) {
         m = split(row[r], f, "\t")
