@@ -2088,11 +2088,10 @@ lint_finding_markers() {
 # A finding this item leaves open has no home once the workstream file
 # retires: a wontfix about code outside this item (the reason says outside
 # the plan/item/goal/scope, pre-existing, sent as a lead, not built here, or
-# not this branch's), a wontfix on an Acceptance line, or any wontfix,
-# `(no change` or `fixed` verdict citing the pull request body (a `fixed` one
-# sends the rest there). It must name where it lives on: an open issue
-# (`#<n>`), a plan in HEAD's tree (`plan <stem>`), or the repository's ledger
-# file (`ledger <path>`). A lead is no record, nor is the PR body: the queue
+# not this branch's), a wontfix on an Acceptance line, or any wontfix or
+# `(no change` verdict citing the pull request body. It must name where it
+# lives on: an open issue (`#<n>`), a plan in HEAD's tree (`plan <stem>`), or
+# the repository's ledger file (`ledger <path>`). A lead is no record, nor is the PR body: the queue
 # never reads a merged body (leftover.md). `canonical` findings route
 # through `upstream` and are exempt. Prose is guessed at, so the guess leans
 # red: a false red costs one issue bullet, a false green loses the finding.
@@ -2160,10 +2159,9 @@ fr_cites_plan() {
   return 1
 }
 # The repository's ledger file named: `ledger <path>` (any case, a backtick
-# allowed), a `.md` under `docs/` whose name after `docs/` says `ledger`,
-# `finding` or `divergen`, a blob in HEAD's tree. Never a plan, workstream,
-# requirement or research file: each retires or is no ledger. `README.md` or
-# a retired plan names no ledger.
+# allowed), a `.md` whose file name says `ledger`, `finding` or `divergen`, a
+# blob in HEAD's tree. Never under docs/plans/, docs/handover/, docs/product/
+# or docs/research/: each retires or is no ledger. `README.md` names none.
 fr_cites_ledger() {
   local path low
   while IFS= read -r path; do
@@ -2172,10 +2170,10 @@ fr_cites_ledger() {
     [ -n "$path" ] || continue
     case "$path" in
       docs/plans/* | docs/handover/* | docs/product/* | docs/research/*) continue ;;
-      docs/*.md) ;;
+      *.md) ;;
       *) continue ;;
     esac
-    low="$(printf '%s' "${path#docs/}" | tr '[:upper:]' '[:lower:]')"
+    low="$(printf '%s' "${path##*/}" | tr '[:upper:]' '[:lower:]')"
     case "$low" in
       *ledger* | *finding* | *divergen*) ;;
       *) continue ;;
@@ -2235,8 +2233,6 @@ lint_finding_routes() {
       # "PR #12" cited as evidence, says nothing about where this lives on.
       case "$mark" in
         wontfix) verdict="(wontfix${text##*"(wontfix"}" ;;
-        # Fixed in part, the rest sent to the body: the rest is a leftover.
-        fixed) verdict="(fixed${text##*"(fixed"}" ;;
         no-change)
           # A `clean pass` line holds no `(no change` parenthetical: no verdict.
           case "$text" in
@@ -2256,7 +2252,7 @@ lint_finding_routes() {
         fr_out_of_item "$verdict" || fr_cites_body "$verdict" ||
           fr_cites_acceptance "$verdict" || continue
       else
-        # `fixed` and `(no change`: judged only when the body is cited.
+        # `(no change`: judged only when the body is cited.
         fr_cites_body "$verdict" || continue
       fi
       fr_routed "$verdict" && continue

@@ -361,7 +361,7 @@ because it is outside the Goal or scope, or pre-existing — leaves with the
 workstream file unless routed, and so does any leftover (below): it ends in
 an open issue (`#<n>`), a plan in HEAD's tree (`plan <stem>`, on this branch
 or already on the base), or the repository's ledger file (`ledger <path>`:
-a `.md` under `docs/` named for a ledger, findings or divergences). The
+a `.md` whose file name says ledger, findings or divergences). The
 `## Review` verdict cites where it went. `ci` stage `finding routes` reds one
 that cites none of the three (`joharness.sh:lint_finding_routes`); a verdict
 naming `canonical's file` routes through `upstream` instead.
@@ -369,13 +369,13 @@ naming `canonical's file` routes through `upstream` instead.
 **The gate checks the citation, mostly; the route is yours.** It
 reads `## Review` bullets only (`fb_findings`), never `## Decisions` or the
 pull request body. It judges every `wontfix` line it reads as outside the
-item, every `wontfix` naming `acceptance`, and every `wontfix`, `(no
-change` or `fixed` line citing `PR body`; a canonical finding excepted.
-`fr_routed` passes a verdict naming `#<n>`, `plan <stem>` with
-`docs/plans/<stem>.md` in HEAD's tree, or `ledger <path>`: a `.md` blob in
-HEAD's tree under `docs/`, not under `docs/plans/`, `docs/handover/`,
-`docs/product/` or `docs/research/`, its name after `docs/` holding
-`ledger`, `finding` or `divergen`. `PR body`
+item, every `wontfix` naming `acceptance`, and every `wontfix` or `(no
+change` line citing `PR body`; a canonical finding excepted. `fr_routed`
+passes a verdict naming `#<n>`, `plan <stem>` with `docs/plans/<stem>.md`
+in HEAD's tree, or `ledger <path>`: a `.md` blob in HEAD's tree whose file
+name (lowercase) holds `ledger`, `finding` or `divergen`, not under
+`docs/plans/`, `docs/handover/`, `docs/product/` or `docs/research/`
+(`DIVERGENCES.md` at the root routes, `README.md` does not). `PR body`
 cited alone reds; the body may repeat the line, citing the number. Two
 rules follow, both the manager's to keep:
 

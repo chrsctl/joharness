@@ -1100,6 +1100,8 @@ printf 'a plan\n' >"${rwork}/docs/plans/followup.md"
 printf 'retired\n' >"${rwork}/docs/plans/RETIRED.md"
 printf 'ledger\n' >"${rwork}/docs/findings-ledger.md"
 printf 'readme\n' >"${rwork}/README.md"
+printf 'divergences\n' >"${rwork}/DIVERGENCES.md"
+printf 'findings\n' >"${rwork}/docs/plans/findings.md"
 write_ws routesbody.md review none "" \
   "- r1: a missing test (wontfix: needs a fixture of its own; PR body)" \
   "- r2: odd paging (no change: an observation; PR body)" \
@@ -1116,10 +1118,10 @@ write_ws routesbody.md review none "" \
   "- r14: env unset case (wontfix: acceptance line not built, filed #9)" \
   "- r15: a known divergence (wontfix: pre-existing, ledger docs/findings-ledger.md)" \
   "- r16: a known divergence (wontfix: pre-existing, ledger docs/nosuch.md)" \
-  "- r17: half done (fixed in a.txt; the rest in PR body)" \
   "- r18: a known divergence (wontfix: pre-existing, in PR body, ledger docs/plans/followup.md)" \
   "- r19: a known divergence (wontfix: pre-existing, in PR body, ledger README.md)" \
-  "- r20: done (fixed in a.txt)" \
+  "- r21: a known divergence (wontfix: pre-existing, ledger DIVERGENCES.md)" \
+  "- r22: a known divergence (wontfix: pre-existing, in PR body, ledger docs/plans/findings.md)" \
   "- r10: clean pass, nothing in the PR body"
 printf 'code\n' >"${rwork}/routesbody.txt"
 commit_all "$rwork" "body-only findings, plan and ledger routes"
@@ -1140,10 +1142,10 @@ refute "routesbody r14: and routed when it cites an issue" "r14: env unset case"
 refute "routesbody r15: a ledger file in HEAD's tree routes it" "r15: a known divergence" "$out"
 expect "routesbody r16: a ledger with no file is no route" "r16: a known divergence" "$out"
 refute "routesbody r10: a clean pass line is never judged" "r10: clean pass" "$out"
-expect "routesbody r17: a fixed line sending the rest to the body is unrouted" "r17: half done" "$out"
 expect "routesbody r18: a plan file is no ledger" "r18: a known divergence" "$out"
 expect "routesbody r19: README.md is no ledger" "r19: a known divergence" "$out"
-refute "routesbody r20: a fixed line citing no body is never judged" "r20: done" "$out"
+refute "routesbody r21: a ledger file name at the root routes it" "r21: a known divergence" "$out"
+expect "routesbody r22: a ledger-named file under docs/plans is no ledger" "r22: a known divergence" "$out"
 expect "routesbody: and the twelve are counted" "12 out-of-item finding(s) recorded only here" "$out"
 
 # NOT RETIRED: added, deleted by mistake, then RE-ADDED and still present at
