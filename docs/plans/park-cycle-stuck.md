@@ -16,7 +16,7 @@ only naming plan lists the parked item in its own `needs:` prints
 `PARKED #N: … waits for a plan naming #N to retire`, though that plan can
 never retire first. RESUME and RECHECK never fire; only STUCK (72 h) ends
 the wait. Dispatch must read the cycle from git and say so at once, and
-`plans.md` must forbid the shape.
+`orchestrated.md` must say so.
 
 ## Scope
 
