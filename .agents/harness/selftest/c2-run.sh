@@ -38,12 +38,15 @@ git -C "$ROOT" ls-files -z -- . ':(exclude).agents/harness/selftest/' |
   done
   # oldskip: an old case that skips on every host, beside the branch's.
   printf 'skip "c2-oldskip host case" "never here"\n' >>.agents/harness/selftest/c2-oldskip.sh
+  # first-list: two names, each the first of its unit at top level. Most
+  # stems' runs list neither topic, so the runner must trim the list with
+  # its topics: at top level an unlisted first name is FATAL.
   # chain: c2-chain reads $c2_chain_args, which c2-chaina sets; one chain.
   printf '# shellcheck shell=bash\nstep "c2-chaina"\nc2_chain_args="2 3"\npass "c2-chaina set its args"\n' \
     >.agents/harness/selftest/c2-chaina.sh
   awk -v list="chaina $c2r_stems" '
     /^SELFTEST_TOPICS=\(/ { print; n = split(list, a, " "); for (i = 1; i <= n; i++) print "  c2-" a[i]; skip = 1; next }
-    /^SELFTEST_FIRST=\(/ { print; skip = 1; next }
+    /^SELFTEST_FIRST=\(/ { print; print "  c2-chaina"; print "  c2-fix"; skip = 1; next }
     /^SELFTEST_CHAINS=\(/ { print; print "  \"c2-chaina c2-chain\""; skip = 1; next }
     skip && /^\)/ { skip = 0 }
     !skip { print }' "$c2r_st" >st.tmp && mv st.tmp "$c2r_st"
@@ -138,6 +141,8 @@ c2r_line() {
 $(cat "${c2r_out}/$2.out" 2>/dev/null)"
 }
 c2r_tab="$(printf '\t')"
+expect "c2-run: a first-listed topic outside a run's sample never kills it" "0" \
+  "$(cat "${c2r_out}"/*.out 2>/dev/null | grep -c 'first name not listed')"
 c2r_line "c2-run: a fix with a new case flips" fix "FLIP 1"
 c2r_line "c2-run: a refactor with a characterization case does not flip" char "NO FLIP"
 c2r_line "c2-run: a new case reaching skip is unread" skip "NO FLIP, 1 unread"
