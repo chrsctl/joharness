@@ -24,6 +24,12 @@ Plan `retire-outcome-trailer`: every commit deleting a plan file carries an `Out
 
 ## Review
 
+- r1: (verifier) rename of a plan reads as a delete, false red (wontfix: spec says deleted path; renames of plans are not a queue operation here)
+- r2: (verifier) two plan deletes in one commit judged once (no change: one trailer per commit covers both, spec per commit)
+- r3: (verifier) trailer key case-insensitive, empty value worded as missing (wontfix: acceptable, spec-aligned)
+- r4: (verifier) refute cases could pass vacuously (no change: case 1 proves the stage runs and prints; cases 3/5 expect text)
+- r5: (verifier) no case for no-merge-base skip (wontfix: copies lint_plans_in_diff's identical branch)
+- fail-without-fix: base joharness.sh gives FAIL on cases 1, 3, 5, 7, 8 of topic retire-outcome; selftest with fix: 4658 passed, 0 failed
 ## Blockers
 
 None.
