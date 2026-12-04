@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: shared:joharness.sh, .agents/harness/selftest/checks.sh, .agents/harness/AGENTS.md, .agents/docs/consumer-repos.md
+scope: shared:joharness.sh, .agents/harness/selftest/checks.sh, shared:.agents/harness/AGENTS.md, .agents/docs/consumer-repos.md
 ---
 
 ## Goal

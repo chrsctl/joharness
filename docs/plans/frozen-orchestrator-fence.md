@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: .agents/docs/orchestrator-reference.md, .claude/commands/keeper.md, .agents/docs/orchestrated.md, .agents/harness/selftest/orchestrated.sh
+scope: .agents/docs/orchestrator-reference.md, .claude/commands/keeper.md, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
