@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5v5VfqT33fHwt1gnR
 agent: opus
 updated: 2026-12-04
-next: Verifier round 2 at opus on the head; then retire commit, PR, finish, merge
+next: Verifier round 2 (opus) running on 1da69b9a; record its findings, then retire commit, PR, finish, merge
 ---
 
 ## Goal
