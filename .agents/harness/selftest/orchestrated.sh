@@ -927,7 +927,7 @@ expect "and told not to resend its own findings" \
 expect "the sender is told the stem must be a queue item's name" \
   "The stem must be a QUEUE ITEM's name" "$mgrreftext"
 expect "and where a lead with no stem goes instead" \
-  "goes in your pull request body" "$mgrreftext"
+  "is no record: file it" "$mgrreftext"
 # A defect outside the item has a home: one issue per session, filed for
 # the clerk to plan; a human's label only when the fix needs a human's call.
 expect "a defect outside the item is filed as an issue" \
@@ -942,12 +942,15 @@ expect "and labelled for a human only when its fix needs a human's call" \
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "and a blocking defect matching an open issue marks that issue" \
   'Prepend `blocking: <your branch>`' "$mgrreftext"
+# shellcheck disable=SC2016 # literal backticks in the needle
 expect "and capped at one per session" \
-  "ONE issue per session" "$mgrreftext"
+  'ONE `defect:` issue per session' "$mgrreftext"
 expect "and only when it reproduces on origin/main" \
   "reproduces on" "$mgrreftext"
-expect "and a failed filing never blocks the item" \
+expect "and a blocking defect's failed filing blocks on github:" \
   "defect not filed:" "$mgrreftext"
+expect "and a non-blocking one becomes a plan, never a body line" \
+  "in the leftover plan file" "$mgrreftext"
 # Every issue a pull request body names gets the link as a comment.
 expect "the manager has a paragraph linking the issue" \
   "Link the issue" "$mgrtext"
