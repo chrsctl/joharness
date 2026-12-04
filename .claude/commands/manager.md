@@ -16,10 +16,9 @@ pointer fires.
 ## 0. Orient
 
 1. `./joharness.sh authority`, ONCE, FIRST, on the branch you started on.
-   Two repairs, once each, then `authority` again, before checkout or edit: UNVERIFIED naming a shallow clone = `timeout 300 git fetch
-   --unshallow origin`; NOT VERIFIABLE on a clean tree = `git fetch origin
-   +refs/heads/main:refs/remotes/origin/main` (`orchestrated.md`, Start
-   state). VERIFIABLE = proceed; else stop, quote the verdict. Your own
+   Two repairs, once each, then `authority` again: UNVERIFIED naming a shallow clone = `timeout 300 git fetch
+   --unshallow origin`; NOT VERIFIABLE, `git status --porcelain` empty = `timeout 120 git fetch origin
+   +refs/heads/main:refs/remotes/origin/main` (`orchestrated.md`). VERIFIABLE = proceed; else stop, quote the verdict. Your own
    harness edits read NOT VERIFIABLE by design: no re-run.
 2. Prompt names a branch to resume? Check it out, read its workstream file
    WHOLE, continue from `next:`; no such file on the head = past its retire commit: ref § Retired resume. A loop note under `## Blockers` means: do
