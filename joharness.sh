@@ -63,6 +63,8 @@
 #   analysis [<branch> [<claim>]]
 #                   why a manager is parked: its mark, and whether the conf
 #                   moved under the cause it stated. Report-only
+#   tree-state      one line fingerprinting this checkout (HEAD, tracked changes,
+#                   untracked files); a verifier pass prints it first and last
 #   authority       whether this checkout's rules match origin/<base>
 #   conf            every knob the script reads, its live value and where the
 #                   value came from. Report-only
@@ -11920,6 +11922,24 @@ cmd_session_start() {
 # The comment header above is the help text; print it rather than repeating it.
 usage() { awk 'NR > 1 && /^#/ { sub(/^#[[:space:]]?/, ""); print; next } NR > 1 { exit }' "$0"; }
 
+# One line naming the checkout's content: a tree built in a temporary index
+# (tracked changes and untracked, non-ignored files in), and HEAD. The real
+# index and the working tree are never written.
+cmd_tree_state() {
+  git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
+    die "tree-state: not inside a git work tree"
+  local idx tree head
+  idx="$(mktemp)" || die "tree-state: no temporary file"
+  rm -f "$idx"
+  # shellcheck disable=SC2064
+  trap "rm -f '$idx'" EXIT
+  head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || die "tree-state: no HEAD"
+  GIT_INDEX_FILE="$idx" git -C "$ROOT" read-tree HEAD || die "tree-state: read-tree failed"
+  GIT_INDEX_FILE="$idx" git -C "$ROOT" add -A || die "tree-state: add failed"
+  tree="$(GIT_INDEX_FILE="$idx" git -C "$ROOT" write-tree)" || die "tree-state: write-tree failed"
+  printf 'tree %s head %s\n' "$tree" "$head"
+}
+
 main() {
   local cmd="${1:-help}"
   shift 2>/dev/null || true
@@ -11954,6 +11974,7 @@ main() {
                     cmd_start ;;
     # Read by .agents/harness/handover-guard.sh, which cannot source this file.
     protocol-paths) protocol_paths ;;
+    tree-state)     cmd_tree_state ;;
     authority)      cmd_authority ;;
     conf)           cmd_conf "$@" ;;
     -h|--help|help) usage ;;

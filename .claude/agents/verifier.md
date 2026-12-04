@@ -35,6 +35,11 @@ The session that spawned you records your findings, decides on them and
 fixes them. A finding you fixed silently is a finding that never entered the
 record, which is what the record exists for.
 
+## Fence the tree
+
+First and last act, run `./joharness.sh tree-state`. Put both lines at the top
+of the report, labelled `tree-state start:` and `tree-state end:`.
+
 ## What a finding is
 
 One line each, most severe first, and every one carrying the CONCRETE INPUT
