@@ -53,7 +53,8 @@ first hourly wake runs the check.
    absent or empty = skip it. Each counts when
    `get_session` finds it titled exactly `🎼 orchestrator:
    <owner/repo>` (glossary, role title) and `RUNNING` or `PENDING` — in its first start it holds
-   no wake. Neither, and no pending wake = NOT LIVE, whatever its
+   no wake — unless FROZEN (`orchestrator-reference.md` "## 0. Start"
+   step 3): never LIVE. Neither, and no pending wake = NOT LIVE, whatever its
    title. Any session this step reads with tag `config:no-git-repo` = a
    failed spawn, never LIVE:
    `set_session_title` it `💤 orchestrator (retired): <owner/repo>`.
@@ -111,5 +112,6 @@ doorbell and an hourly wake never both start one.
 
 An orchestrator a human started, not your parent, holds no wake in its
 first start; an hourly wake inside that turn starts one that exits at
-`orchestrator-reference.md` "## 0. Start" step 3, one short session. Never
+`orchestrator-reference.md` "## 0. Start" step 3, one short session; a
+FROZEN one it fences instead, never you. Never
 nudge or archive an orchestrator from here.

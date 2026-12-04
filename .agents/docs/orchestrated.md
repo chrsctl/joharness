@@ -612,7 +612,8 @@ title guards it (Prompt, below). The keeper rules live outside
 would start another orchestrator. Each hourly wake, the keeper looks for a
 pending `/orchestrator pass` wake bound to an `🎼 orchestrator: <owner/repo>`
 (glossary, role title) session, or a `RUNNING` or `PENDING` orchestrator it started itself or
-that started it; none = it starts a fresh orchestrator with `create_session`. A live one
+that started it, never a FROZEN one (`orchestrator-reference.md` "## 0.
+Start" step 3); none = it starts a fresh orchestrator with `create_session`. A live one
 whose wake carries `retire=yes` is swapped (above). A replace re-roots the
 keeper at the replacing session's depth plus one, which is why REGISTER
 checks `depth + 2 < limit` before it deletes anything.
@@ -697,7 +698,11 @@ replaced, any other `heartbeat stale` or `heartbeat duplicated` line pushes):
   never run (`SUCCEEDED`, identical to a healthy link, however long idle), or fail with `auto_disabled_session_gone`. `last_run` reports
   delivery, not execution — which is why the Routine exists.
 - **A frozen orchestrator still reading `RUNNING`** makes every started
-  orchestrator exit at step 0's one-orchestrator check. Unresolved.
+  orchestrator exit at step 0's one-orchestrator check. Resolved by the
+  FROZEN rule (`orchestrator-reference.md` "## 0. Start" step 3): `RUNNING`
+  with no event past `JOHARNESS_STALL_MINUTES` and no pending pass wake is
+  never LIVE, and the next orchestrator interrupts it and retitles it
+  retired.
 - **Firing over a live fleet**: nothing special — claimed plans are not free;
   an unpushed claim is invisible.
 

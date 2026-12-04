@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7AVxQFyRRQWLakXX4
 agent: opus
 updated: 2026-12-04
-next: Edit the four scoped files per the fixed plan, then ci and verify
+next: Run verifier at opus tier, record findings, then finish
 ---
 
 ## Goal
