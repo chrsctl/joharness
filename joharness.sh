@@ -5264,8 +5264,10 @@ conduct_ledger() { retro_ledger_show "$CONDUCT_LEDGER"; }
 # The ledger's table rows as `<date>\t<stem>\t<Cn>=<verdict>...`, columns
 # found by header name, so a question added later is one more column.
 conduct_rows() {
+  # An escaped pipe in a note is no cell edge: it must not shift the cost cell.
   awk -F'|' '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    { gsub(/\\\|/, "@PIPE@") }
     !/^[ \t]*\|/ { next }
     !hdr {
       for (i = 2; i < NF; i++) {
@@ -5273,6 +5275,7 @@ conduct_rows() {
         if (h == "date") cd = i
         else if (h == "stem") cs = i
         else if (h ~ /^C[0-9]+$/) { q[++nq] = i; qn[nq] = h }
+        else if (h == "cost") cc = i
       }
       if (cs) hdr = 1
       next
@@ -5291,8 +5294,36 @@ conduct_rows() {
         else v = "?"
         line = line "\t" qn[k] "=" v
       }
-      print line
+      # The cost cell, after the C-columns: absent or - reads -, a number is
+      # a cost, anything else ?.
+      v = (cc ? trim($cc) : "-")
+      if (v == "") v = "-"
+      else if (v != "-" && v !~ /^[0-9]+(\.[0-9]+)?$/) v = "?"
+      print line "\tcost=" v
     }'
+}
+
+# `stem\tagent` per stem on stdin: the plan's `agent:` (lower case) at the
+# parent of the stem's newest retire, `none` when no plan or no agent.
+conduct_agents() {
+  local s sha rev p a
+  while IFS= read -r s; do
+    [ -n "$s" ] || continue
+    a=none
+    sha="$(git -C "$ROOT" log -1 --full-history --diff-filter=D --format=%H \
+      "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" -- "docs/handover/${s}.md" \
+      </dev/null 2>/dev/null)"
+    if [ -n "$sha" ]; then
+      rev="${sha}^"
+      p="$(printf '%s:docs/handover/%s.md %s\n' "$rev" "$s" "$s" | conduct_fm plan | awk -F'\t' '{ print $2; exit }')"
+      p="${p#docs/plans/}"; p="${p%.md}"
+      case "$p" in '' | none | *[!A-Za-z0-9._-]*) ;; *)
+        a="$(printf '%s:docs/plans/%s.md %s\n' "$rev" "$p" "$s" | conduct_fm agent | awk -F'\t' '{ print tolower($2); exit }')"
+        case "$a" in haiku | sonnet | opus | fable) ;; *) a=none ;; esac ;;
+      esac
+    fi
+    printf '%s\t%s\n' "$s" "$a"
+  done
 }
 
 # Where the window opens: where the last reviewer drew its sample — the
@@ -5580,7 +5611,7 @@ conduct_due_early() {
 
 # The tally, from the ledger: what the owner reads to judge the spend.
 conduct_tally() {
-  local ledger lrc
+  local ledger lrc rows tiers
   ledger="$(conduct_ledger)"; lrc=$?
   if [ "$lrc" -eq 2 ]; then
     printf 'tally     : UNREADABLE — %s could not be read on the base branch\n' "$CONDUCT_LEDGER"
@@ -5588,14 +5619,26 @@ conduct_tally() {
   fi
   # Runs count every row's date; verdicts one per stem, the last row winning:
   # two pull requests that appended the same sample must not count it twice.
-  printf '%s\n' "$ledger" | conduct_rows | awk -F'\t' '
-    { d[$1] = 1; last[$2] = NR; row[NR] = $0 }
+  rows="$(printf '%s\n' "$ledger" | conduct_rows)"
+  # Tier per stem with a cost: the plan's agent, read at its retire.
+  tiers="$(printf '%s\n' "$rows" | awk -F'\t' '$NF ~ /^cost=[0-9]/ { print $2 }' | sort -u | conduct_agents)"
+  printf '%s\n' "$rows" | tiers="$tiers" awk -F'\t' '
+    BEGIN {
+      nt = split(ENVIRON["tiers"], a, "\n")
+      for (i = 1; i <= nt; i++) { split(a[i], kv, "\t"); tier[kv[1]] = kv[2] }
+    }
+    !NF { next }
+    { d[$1] = 1; last[$2] = ++rn; row[rn] = $0 }
     END {
-      for (r = 1; r <= NR; r++) {
+      for (r = 1; r <= rn; r++) {
         m = split(row[r], f, "\t")
         if (last[f[2]] != r) continue
         n++
-        for (i = 3; i <= m; i++) {
+        if (f[m] ~ /^cost=[0-9]/) {
+          cv = substr(f[m], 6) + 0; csum += cv; cn++
+          t = (f[2] in tier) ? tier[f[2]] : "none"; ts[t] += cv
+        } else ck++
+        for (i = 3; i < m; i++) {
           split(f[i], kv, "="); q = kv[1]; v = kv[2]
           if (!(q in seen)) { seen[q] = 1; order[++nq] = q }
           c[q, v]++
@@ -5612,6 +5655,8 @@ conduct_tally() {
         m = c[q, "FINE"] + c[q, "CONCERN"]
         printf "  CONCERN rate %d%% of %d (NO EVIDENCE is no verdict)\n", (m ? int(100 * c[q, "CONCERN"] / m + 0.5) : 0), m
       }
+      printf "cost      : %.2f USD over %d row(s) with a cost; %d without\n", csum, cn, ck
+      if (cn > 0) printf "            haiku %.2f  sonnet %.2f  opus %.2f  fable %.2f  none %.2f\n", ts["haiku"], ts["sonnet"], ts["opus"], ts["fable"], ts["none"]
     }'
 }
 
@@ -5676,7 +5721,10 @@ cmd_conduct() {
     '')  printf 'sample    : none — no manager workstream file retired since the window opened is left unsampled\n' ;;
     *)   printf 'sample    : %s branch(es) retired since the last reviewer drew its sample (no ledger: the last JOHARNESS_CONDUCT_HOURS), riskiest first: plan agent haiku/sonnet, opus/fable, no plan; then harness code touched; then lowest sha1(<stem>) — review exactly these\n' \
            "$(printf '%s\n' "$s" | awk 'END { print NR + 0 }')"
-         printf '%s\n' "$s" | sed 's/^/            /' ;;
+         while IFS= read -r b; do
+           [ -n "$b" ] || continue
+           printf '            %s session %s\n' "$b" "$(retro_concern_session "$b" 9999-12-31 | sed 's/^?$/none/')"
+         done <<<"$s" ;;
   esac
   printf '\n'
   conduct_tally
