@@ -48,7 +48,7 @@ no pending pass wake) so a successor fences it instead of exiting.
 
 ## Blockers
 
-None.
+None. Out of scope: first `./joharness.sh ci` run red on `c2-run: another case's flip is a flip` (FLIP 2), second green; also red on the plan-checker's pre-edit run. Filed #843.
 
 ## Where to look
 
