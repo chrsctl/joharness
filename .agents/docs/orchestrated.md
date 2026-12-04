@@ -549,7 +549,7 @@ A shallow clone with a fresh ref reads VERIFIABLE, so the prelude's unshallow
 clerk.md says to report. Both stops cost an orchestrator pass of latency
 (46 minutes for the clerk). `clone_depth` at spawn does not settle it: the
 platform's seeding decides more (a depth-5000 clone of a 22k-commit repo is
-still shallow). The code half is a plan: `role-start-repair-in-code`.
+still shallow). Bare `authority` now fetches a stale base ref itself, so that stop is gone.
 
 ## Start each run fresh
 

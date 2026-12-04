@@ -6,6 +6,7 @@
 # is inlining — a topic that builds state a later topic reads behaves
 # exactly as it did when they shared one file.
 # shellcheck shell=bash
+# shellcheck disable=SC2016  # fixtures hold literal backticks
 
 step "joharness.sh ci: graph lint"
 
@@ -1457,3 +1458,31 @@ out="$(lint_section "$(lint_ci)")"
 expect "a requirement needing itself is red" "names itself" "$out"
 refute "and no cycle line repeats it" "needs cycle" "$out"
 fixture_rm "$lwork" "drop it" docs/product/self-r.md
+
+# Shipped docs name no plan stem.
+mkdir -p "${lwork}/.agents/docs"
+printf 'It is a plan: `foo-bar` here.\n' >"${lwork}/.agents/docs/x.md"
+commit_all "$lwork" "doc names a plan stem"
+out="$(lint_section "$(lint_ci)")"
+expect "a shipped doc naming 'a plan: stem' is red, naming the stem" "names plan 'foo-bar'" "$out"
+printf 'See plan `foo-bar` here.\n' >"${lwork}/.agents/docs/x.md"
+commit_all "$lwork" "plan stem, no colon"
+out="$(lint_section "$(lint_ci)")"
+expect "a shipped doc naming 'plan stem' is red" "names plan 'foo-bar'" "$out"
+printf 'See plan `<stem>` and a `plan:` line.\n' >"${lwork}/.agents/docs/x.md"
+commit_all "$lwork" "placeholder only"
+out="$(lint_section "$(lint_ci)")"
+refute "a placeholder or bare 'plan:' is not a stem" "names plan" "$out"
+printf 'See plan `foo-bar` here.\n' >"${lwork}/docs/x.md"
+rm "${lwork}/.agents/docs/x.md"
+commit_all "$lwork" "stem outside shipped docs"
+out="$(lint_section "$(lint_ci)")"
+refute "the same text outside shipped paths is not red" "names plan" "$out"
+fixture_rm "$lwork" "drop it" docs/x.md
+# Word boundary: "explan `zz`" is not a plan stem; the root AGENTS.md is the consumer's own.
+printf 'an explan `zz` here.\n' >"${lwork}/.agents/docs/x.md"
+printf 'See plan `foo-bar` here.\n' >"${lwork}/AGENTS.md"
+commit_all "$lwork" "boundary and root AGENTS.md"
+out="$(lint_section "$(lint_ci)")"
+refute "a word ending in plan is not a plan stem, nor is the root AGENTS.md" "names plan" "$out"
+fixture_rm "$lwork" "drop them" .agents/docs/x.md AGENTS.md
