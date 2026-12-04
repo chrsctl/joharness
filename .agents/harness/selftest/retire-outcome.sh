@@ -1,0 +1,73 @@
+# joharness.sh ci: retire outcome — one selftest topic, sourced by ../selftest.sh
+# in the order that file lists.
+#
+# Not runnable alone and not meant to be: the runner defines the assertion
+# helpers, the counters and the shared fixtures, and sourcing is inlining.
+#
+# A commit that deletes a plan file carries one `Outcome: shipped|no-op`
+# trailer, and the branch's diff agrees (.agents/docs/plans.md, Lifecycle).
+# shellcheck shell=bash
+
+step "joharness.sh ci: retire outcome"
+
+rorigin="${TMP}/rooorigin.git"
+git init -q --bare "$rorigin"
+rwork="${TMP}/roowork"
+mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
+  "${rwork}/docs/handover" "${rwork}/docs/plans"
+cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
+printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
+chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
+for _s in p1 p2 p3 p4 p5 p7 p8; do
+  printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
+    "$_s" >"${rwork}/docs/plans/${_s}.md"
+done
+printf 'line one\nline two\n' >"${rwork}/docs/plans/RETIRED.md"
+git init -q "$rwork"
+git -C "$rwork" symbolic-ref HEAD refs/heads/main
+commit_all "$rwork" "scratch harness"
+git -C "$rwork" remote add origin "$rorigin"
+git -C "$rwork" push -qu origin main
+
+rj() { CLAUDE_PROJECT_DIR="$rwork" JOHARNESS_CONF="${rwork}/joharness.conf" \
+  GITHUB_ACTIONS='' "${rwork}/joharness.sh" "$@" 2>&1; }
+roo_section() { sed -n '/== retire outcome/,/^$/p' <<<"$1"; }
+
+# <branch> <plan stem> <trailer lines, may be empty> <code path, may be empty>
+roo_case() {
+  git -C "$rwork" checkout -q main
+  git -C "$rwork" checkout -qb "$1"
+  git -C "$rwork" rm -q "docs/plans/${2}.md"
+  [ -z "$4" ] || { mkdir -p "$(dirname "${rwork}/$4")"; printf 'x\n' >"${rwork}/$4"; }
+  git -C "$rwork" add -A
+  if [ -n "$3" ]; then
+    git -C "$rwork" commit -qm "retire $2" -m "$3"
+  else
+    git -C "$rwork" commit -qm "retire $2"
+  fi
+  roo_section "$(rj ci -v)"
+}
+
+out="$(roo_case c1 p1 '' src.txt)"
+expect "1: a plan delete with no trailer is red" "with no Outcome: trailer" "$out"
+out="$(roo_case c2 p2 'Outcome: shipped' src.txt)"
+refute "2: shipped with a code path is green" "Outcome" "$out"
+out="$(roo_case c3 p3 'Outcome: shipped' docs/research/n.md)"
+expect "3: shipped with only queue paths is red" "shipped but the branch changes only queue files" "$out"
+out="$(roo_case c4 p4 'Outcome: no-op' docs/handover/w.md)"
+refute "4: no-op with only queue paths is green" "Outcome" "$out"
+out="$(roo_case c5 p5 'Outcome: no-op' src.txt)"
+expect "5: no-op with a code path is red" "no-op but the branch changes src.txt" "$out"
+
+# 6: a ledger line removed, the file kept: no plan deleted, nothing judged.
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb c6
+printf 'line one\n' >"${rwork}/docs/plans/RETIRED.md"
+commit_all "$rwork" "trim the ledger"
+out="$(roo_section "$(rj ci -v)")"
+refute "6: a kept RETIRED.md is not judged" "Outcome" "$out"
+
+out="$(roo_case c7 p7 $'Outcome: shipped\nOutcome: no-op' src.txt)"
+expect "7: two trailers is red" "2 Outcome: trailers" "$out"
+out="$(roo_case c8 p8 'Outcome: Shipped' src.txt)"
+expect "8: Outcome: Shipped is red" "Outcome: 'Shipped' is not shipped|no-op" "$out"
