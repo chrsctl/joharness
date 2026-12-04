@@ -102,6 +102,10 @@ already done? Still a pull request: the ledger line, the plan copy's and the
 workstream file's deletion, step 7 whole — never `pr: none` and exit, which
 leaves the retire on a branch only.
 
+The retire commit (any commit deleting a plan file) carries one trailer line,
+`Outcome: shipped` (the branch changes code outside `docs/handover|plans|research|product/`)
+or `Outcome: no-op` (it changes none); `ci` stage `retire outcome` checks it.
+
 ## Question
 
 A block that is not `defect:`, nor a STARVED block under its bound (`resume
@@ -391,6 +395,19 @@ rules follow, both the manager's to keep:
 Why: dispatch reads plans and requirements, the clerk reads open issues;
 no role reads a merged pull request body again. A finding that leaves only
 through the body drops out of the queue unless a human files it.
+
+Two more rules, for the roles the two above do not name:
+
+- A finding that is a plan correction (a missing `needs:` edge, two plans
+  claiming the same route) for a plan the finder may not edit becomes an
+  open issue naming the plan and the correction. The issue is how it reaches
+  a role allowed to make the edit: the clerk, or retro for a `repair`; both
+  edit `needs:`. A manager's `wontfix: a manager edits no other plan` line
+  cites that `#<n>`, never `PR body`.
+- The rule of the first paragraph (a finding's only record is never a merged
+  pull request body) holds for clerk, retro, surveyor, upstream-report and plan-only pull
+  requests too: a finding left in their body names an open issue `#<n>`, `plan <stem>` or
+  `ledger <path>` on the same line. PR body alone is no route.
 
 **Leftover.** Rule and routes for every role: `.agents/docs/leftover.md`.
 The manager's part:

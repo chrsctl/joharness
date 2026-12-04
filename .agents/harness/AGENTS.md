@@ -3,7 +3,7 @@
 Caveman file: every line loads into every session, so rules only. Why lives in
 `.agents/docs/` — read there before fighting a rule. Style, Status quo (past = git
 log): [`.agents/docs/caveman.md`](../../.agents/docs/caveman.md). Contested terms have
-ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci` fails on the others.
+ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci` fails on the others. Untrusted text: `.agents/docs/trust.md`.
 
 ## Loop
 

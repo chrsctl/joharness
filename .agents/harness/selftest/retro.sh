@@ -682,3 +682,82 @@ out="$(rr)"
 refute "retro reads: an earlier row edited on the branch is not its read" "$(rt_url Old1)" "$out"
 expect "retro reads: an empty session cell is no exemption" "1 row(s) in docs/retro-log.md without a full read" "$out"
 refute "retro reads: a count wider than the cap passes" "$(rt_url Wide8)" "$out"
+
+# Audit records the session's cost (plan audit-records-session-cost): a
+# `cost` ledger column, summed by the tally and per plan tier; each sample
+# line names the session of the stem's workstream file at its retire.
+ac_work="${TMP}/auditcost"
+ac_origin="${TMP}/auditcost.git"
+git init -q --bare "$ac_origin"
+git init -q "$ac_work"
+git -C "$ac_work" symbolic-ref HEAD refs/heads/main
+mkdir -p "${ac_work}/docs/handover" "${ac_work}/docs/plans" "${ac_work}/.agents/harness" \
+  "${ac_work}/.agents/env/none" "${ac_work}/.claude/commands"
+cp "${ROOT}/joharness.sh" "${ac_work}/joharness.sh"
+cp "${ROOT}/.agents/harness/queue-context.sh" \
+   "${ROOT}/.agents/harness/handover-context.sh" "${ac_work}/.agents/harness/"
+printf '# none\n' >"${ac_work}/.agents/env/none/AGENTS.md"
+printf 'JOHARNESS_ENV=none\n' >"${ac_work}/joharness.conf"
+printf '# audit\n' >"${ac_work}/.claude/commands/retro-audit.md"
+printf -- '---\nplan: alpha\nagent: sonnet\n---\n' >"${ac_work}/docs/plans/alpha.md"
+ac_commit() {
+  git -C "$ac_work" add -A
+  git -C "$ac_work" commit -qm "$1"
+}
+# <stem> <session or ''> — claimed, then retired.
+ac_retire() {
+  if [ -n "$2" ]; then s="session: $2"; else s=""; fi
+  printf -- '---\nworkstream: %s\nstatus: in-progress\nplan: %s\n%s\n---\n' "$1" "$1" "$s" \
+    >"${ac_work}/docs/handover/${1}.md"
+  ac_commit "claim $1"
+  git -C "$ac_work" rm -q "docs/handover/${1}.md"
+  mkdir -p "${ac_work}/docs/handover"
+  ac_commit "retire $1"
+}
+ac_commit base
+git -C "$ac_work" remote add origin "$ac_origin"
+git -C "$ac_work" push -qu origin main
+ac_retire alpha "$(rt_url Alpha1)"
+ac_ledger() { # <header cells after stem, with cost?> — writes the ledger
+  if [ "$1" = cost ]; then
+    printf '# Conduct log\n\n| date | stem | C1 | C2 | note | cost |\n|------|------|----|----|------|------|\n'
+  else
+    printf '# Conduct log\n\n| date | stem | C1 | C2 | note |\n|------|------|----|----|------|\n'
+  fi >"${ac_work}/docs/conduct-log.md"
+  printf '| 2026-01-10 | alpha | FINE | - | - | 1.50 |\n| 2026-01-10 | gamma | CONCERN | FINE | x | 2.25 |\n| 2026-01-10 | delta | FINE | - | - | - |\n| 2026-01-10 | eps | FINE | - | - |\n' \
+    >>"${ac_work}/docs/conduct-log.md"
+  [ "$1" = cost ] || sed -i.bak 's/ | [-0-9.]* |$/ |/' "${ac_work}/docs/conduct-log.md"
+  rm -f "${ac_work}/docs/conduct-log.md.bak"
+}
+act() { ( cd "$ac_work" && env JOHARNESS_CONF="${ac_work}/joharness.conf" ./joharness.sh retro --audit 2>&1 ); }
+ac_ledger nocost
+ac_commit "ledger, no cost column"
+git -C "$ac_work" push -q origin main
+out_nc="$(act)"
+expect "audit cost: a ledger with no cost column sums nothing" \
+  "cost      : 0.00 USD over 0 row(s) with a cost; 4 without" "$out_nc"
+ac_ledger cost
+ac_commit "ledger with cost"
+ac_retire sess "https://claude.ai/code/session_Sess9"
+ac_retire nosess ''
+git -C "$ac_work" push -q origin main
+out="$(act)"
+expect "audit cost: two numbers sum, a dash and a missing cell do not" \
+  "cost      : 3.75 USD over 2 row(s) with a cost; 2 without" "$out"
+expect "audit cost: the cost splits by the plan's tier" "sonnet 1.50" "$out"
+expect "audit cost: a stem with no plan sums under none" "none 2.25" "$out"
+expect "audit cost: a sample line names the session" \
+  "sess session https://claude.ai/code/session_Sess9" "$out"
+expect "audit cost: a stem with no session reads session none" "nosess session none" "$out"
+if [ "$(printf '%s\n' "$out_nc" | grep '^tally     :\|^            C[0-9]')" = \
+     "$(printf '%s\n' "$out" | grep '^tally     :\|^            C[0-9]')" ]; then
+  pass "audit cost: the C1/C2 tally lines are the same with and without the column"
+else
+  fail "audit cost: the C1/C2 tally lines are the same with and without the column"
+  printf '%s\n%s\n' "$(printf '%s\n' "$out_nc" | grep '^tally     :\|^            C[0-9]')" "$(printf '%s\n' "$out" | grep '^tally     :\|^            C[0-9]')"
+fi
+printf '| 2026-01-11 | zeta | FINE | - | - | abc |\n| 2026-01-11 | eta | FINE | - | x \\| y | 4.00 |\n' >>"${ac_work}/docs/conduct-log.md"
+ac_commit "bad cost"
+git -C "$ac_work" push -q origin main
+expect "audit cost: a value that is no number is not summed, and an escaped pipe in a note keeps its cost" \
+  "cost      : 7.75 USD over 3 row(s) with a cost; 3 without" "$(act)"

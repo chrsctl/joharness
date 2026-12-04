@@ -620,6 +620,8 @@ echo local >>"${work}/shared.txt"
 # source un-tests a whole topic, and counting it as one failure among hundreds
 # is how it would be missed.
 SELFTEST_TOPICS=(
+  tree-state
+  retire-outcome
   handover-context
   handover-context-owns
   handover-context-with-a-fork-remote

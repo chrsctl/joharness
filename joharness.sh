@@ -63,6 +63,8 @@
 #   analysis [<branch> [<claim>]]
 #                   why a manager is parked: its mark, and whether the conf
 #                   moved under the cause it stated. Report-only
+#   tree-state      one line fingerprinting this checkout (HEAD, tracked changes,
+#                   untracked files); a verifier pass prints it first and last
 #   authority       whether this checkout's rules match origin/<base>
 #   conf            every knob the script reads, its live value and where the
 #                   value came from. Report-only
@@ -487,6 +489,7 @@ check_call() {
     lint_glossary) lint_glossary "$@" ;;
     lint_graph) lint_graph "$@" ;;
     lint_plans_in_diff) lint_plans_in_diff "$@" ;;
+    lint_retire_outcome) lint_retire_outcome "$@" ;;
     lint_fast_lane) lint_fast_lane "$@" ;;
     lint_finding_ids) lint_finding_ids "$@" ;;
     lint_finding_markers) lint_finding_markers "$@" ;;
@@ -788,6 +791,7 @@ cmd_ci() {
   run_check glossary lint_glossary
   run_check "graph lint" lint_graph
   run_check "plans on this branch" lint_plans_in_diff
+  run_check "retire outcome" lint_retire_outcome
   run_check "fast lane" lint_fast_lane
   run_check "finding ids" lint_finding_ids
   run_check "finding verdicts" lint_finding_markers
@@ -1337,6 +1341,21 @@ lint_anchors() {
   done < <(anchor_refs "$f" 'Where to look')
 }
 
+# A backticked plan stem after the word plan in a shipped doc: consumers have
+# no such plan and the name decays here.
+lint_doc_plan_stems() {
+  local r f rest n stem
+  # shellcheck disable=SC2016  # backticks are the pattern's text
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    f="${r%%:*}"; rest="${r#*:}"; n="${rest%%:*}"; rest="${rest#*:}"
+    stem="${rest#*\`}"; stem="${stem%\`}"
+    lint_red "${f}:${n}: names plan '${stem}'" \
+      "— shipped docs name no plan stem (consumers have none; it decays here):" \
+      "say what the rule is, not which plan builds it"
+  done < <(cd "$ROOT" && grep -noH -E '(^|[^A-Za-z])[Pp]lan:? `[a-z0-9][a-z0-9-]*`' "$@" 2>/dev/null)
+}
+
 # Backticked path:symbol refs in the rule docs. A path absent from the root is
 # prose naming a file relative to another dir: skipped silently.
 lint_doc_refs() {
@@ -1349,6 +1368,12 @@ lint_doc_refs() {
   done < <(cd "$ROOT" && find .agents/docs .claude/commands .claude/agents \
     -name '*.md' 2>/dev/null | sort)
   [ "${#files[@]}" -gt 0 ] || return 0
+  # The root AGENTS.md is the consumer's own file, not a shipped one.
+  local shipped=()
+  for f in "${files[@]}"; do
+    [ "$f" = AGENTS.md ] || shipped+=("$f")
+  done
+  [ "${#shipped[@]}" -eq 0 ] || lint_doc_plan_stems "${shipped[@]}"
   # shellcheck disable=SC2016  # backticks are the pattern's text
   while IFS= read -r r; do
     [ -n "$r" ] || continue
@@ -5273,8 +5298,10 @@ conduct_ledger() { retro_ledger_show "$CONDUCT_LEDGER"; }
 # The ledger's table rows as `<date>\t<stem>\t<Cn>=<verdict>...`, columns
 # found by header name, so a question added later is one more column.
 conduct_rows() {
+  # An escaped pipe in a note is no cell edge: it must not shift the cost cell.
   awk -F'|' '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    { gsub(/\\\|/, "@PIPE@") }
     !/^[ \t]*\|/ { next }
     !hdr {
       for (i = 2; i < NF; i++) {
@@ -5282,6 +5309,7 @@ conduct_rows() {
         if (h == "date") cd = i
         else if (h == "stem") cs = i
         else if (h ~ /^C[0-9]+$/) { q[++nq] = i; qn[nq] = h }
+        else if (h == "cost") cc = i
       }
       if (cs) hdr = 1
       next
@@ -5300,8 +5328,36 @@ conduct_rows() {
         else v = "?"
         line = line "\t" qn[k] "=" v
       }
-      print line
+      # The cost cell, after the C-columns: absent or - reads -, a number is
+      # a cost, anything else ?.
+      v = (cc ? trim($cc) : "-")
+      if (v == "") v = "-"
+      else if (v != "-" && v !~ /^[0-9]+(\.[0-9]+)?$/) v = "?"
+      print line "\tcost=" v
     }'
+}
+
+# `stem\tagent` per stem on stdin: the plan's `agent:` (lower case) at the
+# parent of the stem's newest retire, `none` when no plan or no agent.
+conduct_agents() {
+  local s sha rev p a
+  while IFS= read -r s; do
+    [ -n "$s" ] || continue
+    a=none
+    sha="$(git -C "$ROOT" log -1 --full-history --diff-filter=D --format=%H \
+      "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" -- "docs/handover/${s}.md" \
+      </dev/null 2>/dev/null)"
+    if [ -n "$sha" ]; then
+      rev="${sha}^"
+      p="$(printf '%s:docs/handover/%s.md %s\n' "$rev" "$s" "$s" | conduct_fm plan | awk -F'\t' '{ print $2; exit }')"
+      p="${p#docs/plans/}"; p="${p%.md}"
+      case "$p" in '' | none | *[!A-Za-z0-9._-]*) ;; *)
+        a="$(printf '%s:docs/plans/%s.md %s\n' "$rev" "$p" "$s" | conduct_fm agent | awk -F'\t' '{ print tolower($2); exit }')"
+        case "$a" in haiku | sonnet | opus | fable) ;; *) a=none ;; esac ;;
+      esac
+    fi
+    printf '%s\t%s\n' "$s" "$a"
+  done
 }
 
 # Where the window opens: where the last reviewer drew its sample — the
@@ -5589,7 +5645,7 @@ conduct_due_early() {
 
 # The tally, from the ledger: what the owner reads to judge the spend.
 conduct_tally() {
-  local ledger lrc
+  local ledger lrc rows tiers
   ledger="$(conduct_ledger)"; lrc=$?
   if [ "$lrc" -eq 2 ]; then
     printf 'tally     : UNREADABLE — %s could not be read on the base branch\n' "$CONDUCT_LEDGER"
@@ -5597,14 +5653,26 @@ conduct_tally() {
   fi
   # Runs count every row's date; verdicts one per stem, the last row winning:
   # two pull requests that appended the same sample must not count it twice.
-  printf '%s\n' "$ledger" | conduct_rows | awk -F'\t' '
-    { d[$1] = 1; last[$2] = NR; row[NR] = $0 }
+  rows="$(printf '%s\n' "$ledger" | conduct_rows)"
+  # Tier per stem with a cost: the plan's agent, read at its retire.
+  tiers="$(printf '%s\n' "$rows" | awk -F'\t' '$NF ~ /^cost=[0-9]/ { print $2 }' | sort -u | conduct_agents)"
+  printf '%s\n' "$rows" | tiers="$tiers" awk -F'\t' '
+    BEGIN {
+      nt = split(ENVIRON["tiers"], a, "\n")
+      for (i = 1; i <= nt; i++) { split(a[i], kv, "\t"); tier[kv[1]] = kv[2] }
+    }
+    !NF { next }
+    { d[$1] = 1; last[$2] = ++rn; row[rn] = $0 }
     END {
-      for (r = 1; r <= NR; r++) {
+      for (r = 1; r <= rn; r++) {
         m = split(row[r], f, "\t")
         if (last[f[2]] != r) continue
         n++
-        for (i = 3; i <= m; i++) {
+        if (f[m] ~ /^cost=[0-9]/) {
+          cv = substr(f[m], 6) + 0; csum += cv; cn++
+          t = (f[2] in tier) ? tier[f[2]] : "none"; ts[t] += cv
+        } else ck++
+        for (i = 3; i < m; i++) {
           split(f[i], kv, "="); q = kv[1]; v = kv[2]
           if (!(q in seen)) { seen[q] = 1; order[++nq] = q }
           c[q, v]++
@@ -5621,6 +5689,8 @@ conduct_tally() {
         m = c[q, "FINE"] + c[q, "CONCERN"]
         printf "  CONCERN rate %d%% of %d (NO EVIDENCE is no verdict)\n", (m ? int(100 * c[q, "CONCERN"] / m + 0.5) : 0), m
       }
+      printf "cost      : %.2f USD over %d row(s) with a cost; %d without\n", csum, cn, ck
+      if (cn > 0) printf "            haiku %.2f  sonnet %.2f  opus %.2f  fable %.2f  none %.2f\n", ts["haiku"], ts["sonnet"], ts["opus"], ts["fable"], ts["none"]
     }'
 }
 
@@ -5685,7 +5755,10 @@ cmd_conduct() {
     '')  printf 'sample    : none — no manager workstream file retired since the window opened is left unsampled\n' ;;
     *)   printf 'sample    : %s branch(es) retired since the last reviewer drew its sample (no ledger: the last JOHARNESS_CONDUCT_HOURS), riskiest first: plan agent haiku/sonnet, opus/fable, no plan; then harness code touched; then lowest sha1(<stem>) — review exactly these\n' \
            "$(printf '%s\n' "$s" | awk 'END { print NR + 0 }')"
-         printf '%s\n' "$s" | sed 's/^/            /' ;;
+         while IFS= read -r b; do
+           [ -n "$b" ] || continue
+           printf '            %s session %s\n' "$b" "$(retro_concern_session "$b" 9999-12-31 | sed 's/^?$/none/')"
+         done <<<"$s" ;;
   esac
   printf '\n'
   conduct_tally
@@ -9775,6 +9848,65 @@ lint_plans_in_diff() {
   return 1
 }
 
+# Every commit on this branch that deletes a plan file carries one
+# `Outcome: shipped|no-op` trailer, and the branch's diff agrees with it
+# (.agents/docs/plans.md, Lifecycle). Merge commits are not judged.
+lint_retire_outcome() {
+  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
+  local vals v n code bad=0
+  base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
+  if [ -z "$base" ]; then
+    printf '  not measurable here (no merge-base with %s)\n' "$over"
+    return 0
+  fi
+  code="$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
+    grep -Ev '^docs/(handover|plans|research|product)/' | head -n 1)"
+  while IFS= read -r sha; do
+    [ -n "$sha" ] || continue
+    rel="$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r \
+      --no-renames --diff-filter=D "$sha" 2>/dev/null |
+      grep -E '^docs/plans/[^/]+\.md$' |
+      grep -Ev '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' | head -n 1)"
+    [ -n "$rel" ] || continue
+    short="${sha:0:8}"
+    vals="$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome,valueonly,unfold)' "$sha" |
+      sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')"
+    n=0
+    [ -z "$vals" ] || n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
+    if [ "$n" -eq 0 ]; then
+      bad=$((bad + 1))
+      printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
+      continue
+    elif [ "$n" -gt 1 ]; then
+      bad=$((bad + 1))
+      printf '  %s: deletes %s with %s Outcome: trailers, exactly one (shipped|no-op)\n' "$short" "$rel" "$n"
+      continue
+    fi
+    v="$vals"
+    case "$v" in
+      shipped)
+        if [ -z "$code" ]; then
+          bad=$((bad + 1))
+          printf '  %s: Outcome: shipped but the branch changes only queue files\n' "$short"
+        fi ;;
+      no-op)
+        if [ -n "$code" ]; then
+          bad=$((bad + 1))
+          printf '  %s: Outcome: no-op but the branch changes %s\n' "$short" "$code"
+        fi ;;
+      *)
+        bad=$((bad + 1))
+        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v" ;;
+    esac
+  done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" 2>/dev/null)
+  if [ "$bad" -gt 0 ]; then
+    printf '\n  A plan leaves the queue with its outcome on the record:\n'
+    printf '  .agents/docs/plans.md, Lifecycle (trailer Outcome: shipped|no-op).\n'
+    return 1
+  fi
+  return 0
+}
+
 # Every path this checkout changed against <base>, NUL-terminated, once
 # each: the working tree diff (deletes, both sides of a rename) plus
 # untracked files. NUL, because git quotes a path holding a quote, tab or
@@ -11863,6 +11995,24 @@ cmd_session_start() {
 # The comment header above is the help text; print it rather than repeating it.
 usage() { awk 'NR > 1 && /^#/ { sub(/^#[[:space:]]?/, ""); print; next } NR > 1 { exit }' "$0"; }
 
+# One line naming the checkout's content: a tree built in a temporary index
+# (tracked changes and untracked, non-ignored files in), and HEAD. The real
+# index and the working tree are never written.
+cmd_tree_state() {
+  git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
+    die "tree-state: not inside a git work tree"
+  local idx tree head
+  idx="$(mktemp)" || die "tree-state: no temporary file"
+  rm -f "$idx"
+  # shellcheck disable=SC2064
+  trap "rm -f '$idx'" EXIT
+  head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || die "tree-state: no HEAD"
+  GIT_INDEX_FILE="$idx" git -C "$ROOT" read-tree HEAD || die "tree-state: read-tree failed"
+  GIT_INDEX_FILE="$idx" git -C "$ROOT" add -A || die "tree-state: add failed"
+  tree="$(GIT_INDEX_FILE="$idx" git -C "$ROOT" write-tree)" || die "tree-state: write-tree failed"
+  printf 'tree %s head %s\n' "$tree" "$head"
+}
+
 main() {
   local cmd="${1:-help}"
   shift 2>/dev/null || true
@@ -11897,6 +12047,7 @@ main() {
                     cmd_start ;;
     # Read by .agents/harness/handover-guard.sh, which cannot source this file.
     protocol-paths) protocol_paths ;;
+    tree-state)     cmd_tree_state ;;
     authority)      cmd_authority ;;
     conf)           cmd_conf "$@" ;;
     -h|--help|help) usage ;;
