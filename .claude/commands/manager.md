@@ -162,9 +162,9 @@ GitHub lost at step 7:
 
 **A LEAD, when you have one.** Learned something about an item you do NOT
 own, or about an issue, a merged item or the harness itself? ref § Lead.
-A lead is never a finding's only record: a review finding outside your item
-or pre-existing is filed (§ Defect, when it reproduces) or goes in your PR
-body, and its `wontfix` cites `#<n>` or `PR body` (`ci` stage `finding routes`).
+A lead is never a finding's only record: a review finding outside your item,
+pre-existing or left open is filed or planned, ref § Lead. Its verdict cites
+`#<n>` or `plan <stem>`; `PR body` alone reds (`ci` stage `finding routes`).
 
 A rescope may rewrite your plan's `scope:` while you hold it. At step 7 that
 is a modify/delete conflict on your OWN plan file: KEEP THE DELETE (`git rm`
