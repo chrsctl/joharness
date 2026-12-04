@@ -366,7 +366,7 @@ parent moved since it: maybe fixed with no plan. RESUME mechanics, `next:` = `Re
 parked on #<n>; merge origin/main, re-run the check that failed; still red =
 park again on #<n>, green = continue`, commit "Orchestrator rechecks a parked
 item" — so a re-park is a new block commit and RECHECK waits for the base to
-move again. `STUCK` and `UNPLANNED` count from the first park (back to the
+move again. `STUCK` (but a cycle's, at once: `orchestrated.md`) and `UNPLANNED` count from the first park (back to the
 last RESUME `next:` on #<n>, the wording above; any other `Resume:` counts
 for nothing) and outrank RECHECK: rechecks end, the human is notified once.
 Both knobs 0 = RECHECK repeats on every base move. Counted against

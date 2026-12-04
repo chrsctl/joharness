@@ -249,7 +249,7 @@ Removing the line, on the base first, is the human override.
 | `JOHARNESS_DEFECT_PLAN_HOURS` | 48 | hours after the first `defect:` park on an issue with no plan naming it = `PARKED #<n> UNPLANNED`, notified once; 0 lifts it | written number: two clerk cycles |
 | `JOHARNESS_DEFECT_CLERK_HOURS` | 1 | hours after the first `defect:` park on an issue no plan names (base or any unmerged branch), no clerk having read the issues since (a landed one: its first commit less this knob; a no-op: its stamp less this knob), before the clerk is due ahead of `JOHARNESS_CLERK_HOURS`, the one clerk in flight `yielded` when its tip predates that park (at most two); holds as a cadence due does; 0 lifts it | written number: a parked manager waits on the clerk alone |
 | `JOHARNESS_ISSUE_CLERK_HOURS` | 1 | hours an open issue no clerk has read (created after `./joharness.sh clerk`'s `last read`), not planned or claimed, waits before the orchestrator spawns the clerk ahead of `JOHARNESS_CLERK_HOURS` (dispatch's `clerk issue read:` line); never below `JOHARNESS_DEFECT_CLERK_HOURS`; holds as a cadence due does; 0 = off | written number: a new issue waits on the clerk's cadence |
-| `JOHARNESS_DEFECT_FIX_HOURS` | 72 | hours after the first `defect:` park on an issue with no RESUME = `PARKED #<n> STUCK`, notified once; 0 lifts it | written number: a plan cycle plus a day |
+| `JOHARNESS_DEFECT_FIX_HOURS` | 72 | hours after the first `defect:` park on an issue with no RESUME = `PARKED #<n> STUCK`, notified once (a cycle: at once); 0 lifts it | written number: a plan cycle plus a day |
 | `JOHARNESS_DEFECT_RECHECK_HOURS` | 2 | hours after a `defect:` block, no plan naming its issue and the base moved since, before `PARKED #<n> RECHECK`; 0 lifts it | written number: a few merges on an active base |
 | `JOHARNESS_CONDUCT_SAMPLE` | 3 | branches one run samples, from those retired since the last reviewer drew its sample — the commit its ledger branch was cut from (no ledger: the last `JOHARNESS_CONDUCT_HOURS`), riskiest first: plan `agent:` haiku or sonnet, then opus or fable, then no plan; then harness code touched; then lowest `sha1(<stem>)`. The rest are never offered again once the next ledger lands: a sample of recent work, not a backlog; 0 = off | written number: few enough that one sonnet pass reads each whole |
 
@@ -486,7 +486,12 @@ fix itself is the one row the hold passes: a plan on the base whose
 whose `needs:` waits on a held row stays held: STUCK tells the human). A fix
 whose manager parks on #<m> makes a plan naming #<m> a fix too, closed
 transitively, or each fix waits on the other (chrsctl/gx, 2026-12-02, #2354
-on #2361, lifted by hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A fix
+on #2361, lifted by hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A
+plan naming #<n> whose `needs:` reaches the parked item, directly or through
+plans on the base or a live branch, can never retire first: it is no plan
+naming #<n>, and with no other one the park reads `PARKED #<n> STUCK —
+cycle: <plan> needs <stem>` at once, scope released, notified once
+(#820; `joharness.sh:needs_reaches`). A fix
 itself held by an overlap with work in flight prints `red base (…) waits on
 its own fix, itself held`, so the red base stays in view whatever verdict
 the overlap gives. Under the hold only fixes spawn, so waves order fixes

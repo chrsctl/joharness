@@ -315,6 +315,67 @@ for b in park-i clerk-i; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"
 done
+# A cycle (#820): the only plan naming #111 needs the parked item, so it can
+# never retire first. STUCK at once, under JOHARNESS_DEFECT_FIX_HOURS, scope
+# released; through a middle plan too; an acyclic second namer still waits.
+dfplan own-cy none; dfplan fixcy 111
+sed -i 's/^effort: high$/effort: high\nneeds: own-cy/' "${dfwork}/docs/plans/fixcy.md"
+dfplan own-cz none; dfplan mid-cz none; dfplan fixcz 112
+sed -i 's/^effort: high$/effort: high\nneeds: own-cz/' "${dfwork}/docs/plans/mid-cz.md"
+sed -i 's/^effort: high$/effort: high\nneeds: mid-cz, own-q-none/' "${dfwork}/docs/plans/fixcz.md"
+dfplan own-cw none; dfplan fixcw 113; dfplan fixcw2 113
+sed -i 's/^effort: high$/effort: high\nneeds: own-cw/' "${dfwork}/docs/plans/fixcw.md"
+dfplan own-cv none; dfplan own-cu none; dfplan fixcu 115
+sed -i 's/^effort: high$/effort: high\nneeds: own-cu/' "${dfwork}/docs/plans/fixcu.md"
+# A requirement edge: the fix needs the parked plan's own requirement, which
+# stands until the parked plan retires.
+dfplan own-ct none; dfplan fixct 116
+sed -i 's/^effort: high$/effort: high\nrequirement: req-ct/' "${dfwork}/docs/plans/own-ct.md"
+sed -i 's/^effort: high$/effort: high\nneeds: req-ct/' "${dfwork}/docs/plans/fixct.md"
+mkdir -p "${dfwork}/docs/product"; printf '# req-ct\n' >"${dfwork}/docs/product/req-ct.md"
+dfpush 3 "cycle fixtures"
+# On live branches: #114's only namer is cyclic; #115's base namer is cyclic,
+# its live one is not.
+git -C "$dfwork" checkout -qb clerk-cv main
+dfplan fixcv 114
+sed -i 's/^effort: high$/effort: high\nneeds: own-cv/' "${dfwork}/docs/plans/fixcv.md"
+dfplan fixcu2 115
+dfcommit 2 "live namers of #114 and #115"
+git -C "$dfwork" push -qu origin clerk-cv
+git -C "$dfwork" checkout -q main
+dfpark park-cy own-cy 'defect: #111: the fix needs me' 2
+dfpark park-cv own-cv 'defect: #114: a live fix needs me' 2
+dfpark park-cu own-cu 'defect: #115: a live fix does not need me' 2
+dfpark park-ct own-ct 'defect: #116: the fix needs my requirement' 2
+dfpark park-cz own-cz 'defect: #112: the fix needs me, twice removed' 2
+dfpark park-cw own-cw 'defect: #113: one fix needs me, one does not' 2
+# Bounded: a needs: walk that never ends must fail the case, not hang it.
+out="$(dfx timeout 120)"
+expect "a cycle is STUCK at once, naming the edge" \
+  "PARKED #111 STUCK — cycle: fixcy needs own-cy" "$out"
+expect "and on the listing line" "PARKED #111 STUCK own-cy (park-cy): cycle: fixcy needs own-cy: notify the human once" "$out"
+refute "never waits for a fix that needs it" "PARKED #111: a defect's" "$out"
+expect "a cycle through a middle plan is STUCK too" \
+  "PARKED #112 STUCK — cycle: fixcz needs own-cz" "$out"
+expect "an acyclic second namer still waits for its fix" \
+  "PARKED #113 own-cw (park-cw): waits for the fix, report only" "$out"
+refute "and is no cycle" "PARKED #113 STUCK" "$out"
+expect "a cyclic namer on a live branch is STUCK too" \
+  "PARKED #114 STUCK — cycle: fixcv needs own-cv" "$out"
+refute "an acyclic live namer beside a cyclic base one waits" "PARKED #115 STUCK" "$out"
+expect "and reads as waiting for the fix" "PARKED #115 own-cu (park-cu): waits for the fix" "$out"
+expect "a fix needing the parked plan's requirement is a cycle" \
+  "PARKED #116 STUCK — cycle: fixct needs own-ct" "$out"
+for b in park-cy park-cz park-cw park-cv park-cu park-ct clerk-cv; do
+  git -C "$dfwork" push -q origin --delete "$b"
+  git -C "$dfwork" branch -qD "$b"
+done
+for p in own-cy fixcy own-cz mid-cz fixcz own-cw fixcw fixcw2 own-cv own-cu fixcu own-ct fixct; do
+  git -C "$dfwork" rm -q "docs/plans/${p}.md"
+done
+git -C "$dfwork" rm -q docs/product/req-ct.md
+dfpush 1 "retire the cycle fixtures"
+mkdir -p "${dfwork}/docs/plans"
 
 # RECHECK: no plan names #<n>, the block is JOHARNESS_DEFECT_RECHECK_HOURS
 # old, and the base's first parent moved since it.
