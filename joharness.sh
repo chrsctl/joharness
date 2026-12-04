@@ -8541,7 +8541,9 @@ own_defect_park() {
 #   RESUME      a plan naming #<n> left the base's first parent after the
 #               block commit (renames are not a retire), and no plan on the
 #               base nor on a `live` branch row names #<n> now;
-#   STUCK       no RESUME, JOHARNESS_DEFECT_FIX_HOURS since the first park;
+#   STUCK       no RESUME, and every plan naming #<n> needs the parked plan
+#               <7th arg> (a cycle, DS_CYCLE: at once), or
+#               JOHARNESS_DEFECT_FIX_HOURS since the first park;
 #   UNPLANNED   no plan names #<n> anywhere, JOHARNESS_DEFECT_PLAN_HOURS
 #               since the first park;
 #   RECHECK     no plan on the base nor on a `live` branch row names #<n>,
@@ -8558,6 +8560,7 @@ own_defect_park() {
 # The minutes column is since the block commit for RESUME and RECHECK, since
 # the first park otherwise.
 # args: <branch> <workstream path> <merge base> <next:> <branch-plan rows>
+#       [<raw next:>] [<parked plan stem>: none = no cycle test]
 # The line lands in DEFECT_STATE, never on stdout. DS_NAMED: does a plan on
 # the base or a `live` branch row name #<n> now — 1, 0 (every read
 # succeeded), or ? (a read failed, or none was made: UNREADABLE).

@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 820
-scope: joharness.sh, .agents/harness/selftest/dispatch-park.sh, .agents/docs/orchestrated.md
+scope: joharness.sh, .agents/harness/selftest/dispatch-park.sh, .agents/docs/orchestrated.md, .agents/docs/orchestrator-reference.md
 ---
 
 ## Goal
@@ -31,7 +31,8 @@ the wait. Dispatch must read the cycle from git and say so at once, and
   `a` blocks on #N; plan `b` has `issue: N`, `needs: a`. Dispatch prints the
   cycle line immediately (park younger than JOHARNESS_DEFECT_FIX_HOURS). The
   case must fail on the unfixed `joharness.sh`.
-- `.agents/docs/orchestrated.md` — the PARKED/RESUME/RECHECK paragraph: one
+- `.agents/docs/orchestrator-reference.md` — "`STUCK` and `UNPLANNED` count from the first park": a cycle's STUCK is at once.
+- `.agents/docs/orchestrated.md` — the knob table's FIX_HOURS row likewise; the PARKED/RESUME/RECHECK paragraph: one
   sentence for the cycle STUCK, beside the existing "a fix whose `needs:` waits on a held row stays held" lines and the `cmd_dispatch` `dfix_n` closure (prior art; do not contradict).
 
 ## Assumptions
@@ -60,7 +61,8 @@ the wait. Dispatch must read the cycle from git and say so at once, and
 
 - `joharness.sh:plan_names_issue` — the "names #N" reader to extend.
 - `joharness.sh:own_defect_park` — sibling check on the same park; model for reading both refs.
-- `joharness.sh:dispatch_age_text` — formatting of the STUCK line near `PARKED #${dn} STUCK`.
+- `joharness.sh:cmd_dispatch` — reads DEFECT_STATE, builds the `PARKED #${dn} STUCK` lines, releases the scope.
+- `joharness.sh:clerk_park_early` — the second, unprimed caller of `dispatch_defect_state`.
 - `.agents/harness/selftest/dispatch-park.sh` — fixtures `dfcommit` and the plan helper.
 - `.agents/docs/orchestrated.md` — "a fix whose `needs:` waits on a held row stays held: STUCK tells the human".
 

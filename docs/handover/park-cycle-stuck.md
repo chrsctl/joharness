@@ -27,6 +27,20 @@ waits 72 h for STUCK. Dispatch must see the cycle at once and say so.
 
 ## Review
 
+- r1: (plan-checker) spawn prompt carried focus points beyond the plan path (wontfix: process only, the plan was still judged whole; next spawn carries the path alone)
+- r2: (plan-checker) "DS_NAMED becomes 0, so the scope is released" names the wrong mechanism: STUCK releases on its own, unprimed DS_NAMED is `?` (no change: code sets named 0 when primed, release rides STUCK; cycle needs every read, so unprimed never cycles — Decisions)
+- r3: (plan-checker) BASE_ISSUES holds numbers only; which base plan names #N is unknown on the primed path (fixed: the ls-tree walk runs only when named=1 and a stem was passed — rare, memoised by PNI_MEMO)
+- r4: (plan-checker) one cyclic namer vs all namers cyclic is ambiguous (fixed: all namers cyclic, Decisions)
+- r5: (plan-checker) line text, DEFECT_STATE fields and the "no fix retired" wording undefined for a cycle (fixed: DS_CYCLE global, both STUCK strings carry `cycle: <plan> needs <stem>`)
+- r6: (plan-checker) dispatch_defect_state does not receive the parked stem; clerk_park_early unnamed (fixed: 7th arg; clerk_park_early passes none, Decisions)
+- r7: (plan-checker) which copy of needs: counts when base and branch both carry a plan (fixed: base first, else a live row, else the namer's ref — ds_plan_at)
+- r8: (plan-checker) doc sentence location names two paragraphs (fixed: beside the dfix_n sentence, the one the plan quotes)
+- r9: (plan-checker) orchestrator-reference.md:369, the knob row and the state comment say STUCK counts from the first park (fixed: all three name the cycle's at-once STUCK; scope: gains orchestrator-reference.md)
+- r10: (plan-checker) fail-before-fix acceptance gives no expected output and an unsafe restore (fixed: run on a copied tree, fix committed first; output recorded in Decisions)
+- r11: (plan-checker) SHIPS acceptance not runnable here (no change: it is the consumer-side check, the selftest fixture is the same shape)
+- r12: (plan-checker) ci/verify/selftest acceptance names no failure form (no change: `ci: pass` / `0 failed` are the harness's counted lines, as PR813 r9)
+- r13: (plan-checker) Where to look anchors dispatch_age_text, misses cmd_dispatch and clerk_park_early (fixed: plan's Where to look)
+
 ## Blockers
 
 None.
