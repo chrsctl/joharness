@@ -7,7 +7,7 @@ Manager role. The Loop (`.agents/harness/AGENTS.md`), unchanged, on ONE item
 
 You read: your item; this branch's workstream file, if resuming; the item's
 `Where to look` anchors; `feedback` on files you touch; the environment
-rules if you touch it. Not the queue, other plans, requirements, other branches' files, design doc.
+rules if you touch it. Not the queue, other plans off your scope, requirements, other branches' files, design doc.
 
 `ref § <name>` = `## <name>` of `git show
 origin/main:.agents/docs/manager-reference.md`: read it whole when its
@@ -90,7 +90,7 @@ Hook work: never edit a hook `.claude/settings.json` registers — it runs from
 the working tree on your own calls. Build a new hook unregistered, test it
 through fixtures, register it in the `human/<stem>` pull request.
 
-## R. Surveyor: the one kind that edits OTHER plans
+## R. Surveyor: the one kind that rescopes OTHER plans
 
 `dispatch` printed OVERLAP-BOUND: every plan HELD because plans that only
 APPEND to a shared registry or CLAIM a whole directory declared it exclusive.
