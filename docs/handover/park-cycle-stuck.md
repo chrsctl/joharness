@@ -8,7 +8,7 @@ issue: 820
 session: https://claude.ai/code/session_01J1YMK6reAKWd4jz1DBgoYY
 agent: opus
 updated: 2026-12-04
-next: Record plan-checker findings, run selftest/ci/verify, prove the new case red on the base joharness.sh
+next: Run verify, spawn the verifier at the tier review names, record findings, finish
 ---
 
 ## Goal
@@ -24,6 +24,7 @@ waits 72 h for STUCK. Dispatch must see the cycle at once and say so.
 - Parked stem passed as a 7th arg to `dispatch_defect_state`; the analysis caller (clerk-due) passes none: unprimed there, `unk=1`, never a cycle verdict.
 - Cycle only when every read succeeded and every namer (base + live rows) is cyclic; one acyclic namer keeps the wait. A namer whose needs: chain is unreadable reads acyclic (fails closed).
 - Transitive walk resolves a stem on the base, else a live row, else the namer's own ref; visited set ends loops (`needs_reaches`).
+- Measured 2026-12-04: `.agents/harness/selftest.sh` on a copy with the base `joharness.sh` and the new case = `4616 passed, 4 failed` (the 4 cycle asserts); fixed tree = `4620 passed, 0 failed`; `./joharness.sh ci` = `ci: pass`.
 
 ## Review
 

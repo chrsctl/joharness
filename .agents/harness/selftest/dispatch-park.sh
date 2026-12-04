@@ -329,7 +329,8 @@ dfpush 3 "cycle fixtures"
 dfpark park-cy own-cy 'defect: #111: the fix needs me' 2
 dfpark park-cz own-cz 'defect: #112: the fix needs me, twice removed' 2
 dfpark park-cw own-cw 'defect: #113: one fix needs me, one does not' 2
-out="$(timeout 120 bash -c 'cd "$1" && JOHARNESS_CONF="$2" DRAIN_FETCH=0 DISPATCH_FETCH=0 ./joharness.sh dispatch 2>&1' _ "$dfwork" "$dfconf")"
+# Bounded: a needs: walk that never ends must fail the case, not hang it.
+out="$(dfx timeout 120)"
 expect "a cycle is STUCK at once, naming the edge" \
   "PARKED #111 STUCK — cycle: fixcy needs own-cy" "$out"
 expect "and on the listing line" "PARKED #111 STUCK own-cy (park-cy): cycle: fixcy needs own-cy: notify the human once" "$out"
