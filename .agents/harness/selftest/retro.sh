@@ -752,7 +752,10 @@ expect "audit cost: a stem with no session reads session none" "nosess session n
 if [ "$(printf '%s\n' "$out_nc" | grep '^tally     :\|^            C[0-9]')" = \
      "$(printf '%s\n' "$out" | grep '^tally     :\|^            C[0-9]')" ]; then
   pass "audit cost: the C1/C2 tally lines are the same with and without the column"
-else fail "audit cost: the C1/C2 tally lines are the same with and without the column"; fi
+else
+  fail "audit cost: the C1/C2 tally lines are the same with and without the column"
+  printf '%s\n%s\n' "$(printf '%s\n' "$out_nc" | grep '^tally     :\|^            C[0-9]')" "$(printf '%s\n' "$out" | grep '^tally     :\|^            C[0-9]')"
+fi
 printf '| 2026-01-11 | zeta | FINE | - | - | abc |\n' >>"${ac_work}/docs/conduct-log.md"
 ac_commit "bad cost"
 git -C "$ac_work" push -q origin main

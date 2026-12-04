@@ -5552,13 +5552,13 @@ conduct_tally() {
   tiers="$(printf '%s\n' "$rows" | awk -F'\t' '$NF ~ /^cost=[0-9]/ { print $2 }' | sort -u | conduct_agents)"
   printf '%s\n' "$rows" | tiers="$tiers" awk -F'\t' '
     BEGIN {
-      n = split(ENVIRON["tiers"], a, "\n")
-      for (i = 1; i <= n; i++) { split(a[i], kv, "\t"); tier[kv[1]] = kv[2] }
+      nt = split(ENVIRON["tiers"], a, "\n")
+      for (i = 1; i <= nt; i++) { split(a[i], kv, "\t"); tier[kv[1]] = kv[2] }
     }
     !NF { next }
-    { d[$1] = 1; last[$2] = ++NR; row[NR] = $0 }
+    { d[$1] = 1; last[$2] = ++rn; row[rn] = $0 }
     END {
-      for (r = 1; r <= NR; r++) {
+      for (r = 1; r <= rn; r++) {
         m = split(row[r], f, "\t")
         if (last[f[2]] != r) continue
         n++
