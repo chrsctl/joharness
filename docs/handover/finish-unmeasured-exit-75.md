@@ -30,6 +30,18 @@ A failed base fetch in `finish` must not end in `finish: pass`: exit 75,
 
 ## Review
 
+- r1: (plan-checker) consumer-repos.md bound 27484 had 2 bytes free; a paragraph reds reading-budget (fixed: paragraph cut to 3 lines, past moved out — two `git show` citations, a GROUNDED note, the 172-commit aside; 27483 bytes)
+- r2: (plan-checker) acceptance scratch-clone run and SHIPS lacked JOHARNESS_CHECKS=local; github mode never fetches (fixed: plan names local mode; selftest cases all run local)
+- r3: (plan-checker) "origin URL a path that does not exist" ambiguous: never-existed = UNPUSHED red (fixed: plan says push first, then set-url; fixture does)
+- r4: (plan-checker) step 7 "fails = unmeasured, retry" is the manager's own fetch rule, replacing it orphans it (fixed: kept, finish's 75 added beside it)
+- r5: (plan-checker) run_check shared with ci: a 75 there would print ci: pass (fixed: cmd_ci folds UNMEASURED into FAIL, plan says so)
+- r6: (plan-checker) certificate/green written before checks_level_end; end-only fetch failure leaves one; no case (fixed: removed on end 75, case 5 added)
+- r7: (plan-checker) fails-without-fix grep depends on case names (fixed: plan requires UNMEASURED/unmeasured in names; cases carry it)
+- r8: (plan-checker) AGENTS.md "today 6879" is 7018 (fixed: plan corrected; 7054 after the edit)
+- r9: (plan-checker) acceptance items do not state failure shape; "four cases" is not a command (wontfix: expected output given, any other output is the failure; the selftest run is the command)
+- r10: (plan-checker) Gas City exit-75 contract unverified in checkout (wontfix: motivation only; this repo's contract is the consumer-repos.md paragraph)
+- r11: (plan-checker) tree moved during plan check (no change: plan-checker reads the plan, the build was in a disjoint file set; the verifier gets a still tree)
+
 ## Blockers
 
 None.
