@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: shared:joharness.sh, .agents/harness/selftest/tree-state.sh, shared:.agents/harness/selftest.sh, .claude/agents/verifier.md, .agents/docs/subagents.md
+scope: shared:joharness.sh, .agents/harness/selftest/tree-state.sh, shared:.agents/harness/selftest.sh, .claude/agents/verifier.md, shared:.agents/docs/subagents.md
 ---
 
 ## Goal
