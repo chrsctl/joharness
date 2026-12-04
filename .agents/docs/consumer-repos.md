@@ -200,9 +200,9 @@ red, never a skip. The sync never writes it. Windows with
 clone (`local-check text eol=lf` in
 `.git/info/attributes`); a pin in the root `.gitattributes` marks that file AHEAD.
 
-`finish` exits 0 pass, 1 fail, 75 UNMEASURED: a base fetch failed
-(`joharness.sh:checks_gate`); a red still exits 1. 75 = rerun `finish`,
-never merge on that run (no suite, no certificate).
+`finish` exits 0 pass, 1 fail, 75 UNMEASURED: a base fetch failed (at the
+start: no suite runs); a red still exits 1. 75 = rerun `finish`, never merge
+on that run; it certifies nothing.
 
 A full local green certifies its head and base (a file in the git dir,
 never the tree). Behind again, the manager merges `origin/main` in and runs

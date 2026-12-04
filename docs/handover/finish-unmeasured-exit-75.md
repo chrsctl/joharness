@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5v5VfqT33fHwt1gnR
 agent: opus
 updated: 2026-12-04
-next: Verifier round 2 (opus) running on 1da69b9a; record its findings, then retire commit, PR, finish, merge
+next: Re-measure ci, verify, scratch-clone rc=75, fails-without-fix after round 2; then retire, PR, finish, merge
 ---
 
 ## Goal
@@ -50,6 +50,11 @@ A failed base fetch in `finish` must not end in `finish: pass`: exit 75,
 - r15: (verifier) consumer-repos.md dropped the WEAK and GROUNDED evidence grades to fit the budget (fixed: both restored; room from the `git show de9ca5eb` citation, past text; 27478 bytes)
 - r16: (verifier) the ci fold of UNMEASURED into FAIL has no test (wontfix: no check ci runs returns 75, so no fixture can reach it without a test-only check; it keeps base behaviour, where 75 was already a FAIL)
 - r17: review lines r12-r16 landed one commit after their fix f2ad6e28 (a failed scripted edit) (no change: history is not rewritten on a pushed branch)
+- r18: (verifier) round 2: the early UNMEASURED return skipped the NO CHECK refusal, so a consumer with no local-check got "retry" instead of a red no retry changes (fixed in joharness.sh:checks_gate — NO CHECK checked before the 75; selftest "a failed fetch does not hide NO CHECK (unmeasured)")
+- r19: (verifier) round 2: the scratch-clone quote in Decisions predates r13 and shows suites running (fixed: re-run at head, quote replaced)
+- r20: (verifier) round 2: consumer-repos paragraph said "no suite" and named only checks_gate; an END fetch failure runs the suites (fixed: "at the start: no suite runs"; 27474 bytes)
+- r21: (verifier) round 2: an END fetch 75 deletes a full green's still-true certificate, so the next lap is a full run, not CATCH-UP (wontfix: plan scope says no certificate on an UNMEASURED run; the end level is unmeasured, and a certificate for a head whose level no fetch confirmed is what this plan closes)
+- r22: (verifier) round 2: new selftest cases did not pin HANDOVER_FETCH, red under an exported HANDOVER_FETCH=0 (fixed: every new case pins it; older cases unchanged, pre-existing, not this diff's)
 - r11: (plan-checker) tree moved during plan check (no change: plan-checker reads the plan, the build was in a disjoint file set; the verifier gets a still tree)
 
 ## Blockers

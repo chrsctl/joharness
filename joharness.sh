@@ -7991,6 +7991,14 @@ checks_gate() {
     return 1
   fi
   if [ "$unmeasured" = 1 ]; then
+    # A red no suite can change still beats the retry (verifier round 2 r1).
+    if ! is_canonical &&
+       ! git -C "$ROOT" cat-file -e "HEAD:${CHECKS_LOCAL_FILE}" 2>/dev/null; then
+      printf '\n  NO CHECK     no consumer check declared (%s): not mergeable\n' \
+        "$CHECKS_LOCAL_FILE"
+      printf '               (.agents/docs/consumer-repos.md § Local checks).\n'
+      return 1
+    fi
     printf '\n  ci and verify NOT run: no fresh base to certify against. The last\n'
     printf '  green and certificate stand; retry finish, never merge on this run.\n'
     return 75
