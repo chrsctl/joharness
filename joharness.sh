@@ -2088,11 +2088,12 @@ lint_finding_markers() {
 # A finding this item leaves open has no home once the workstream file
 # retires: a wontfix about code outside this item (the reason says outside
 # the plan/item/goal/scope, pre-existing, sent as a lead, not built here, or
-# not this branch's), a wontfix on an Acceptance line, or any wontfix or
-# `(no change` verdict citing the pull request body. It must name where it
-# lives on: an issue (`#<n>`) or a plan (`plan <stem>`), or a ledger file the
-# repository keeps (`ledger <path>`). A lead is no record, nor is the PR body:
-# no role reads a merged body again (leftover.md). `canonical` findings route
+# not this branch's), a wontfix on an Acceptance line, or any wontfix,
+# `(no change` or `fixed` verdict citing the pull request body (a `fixed` one
+# sends the rest there). It must name where it lives on: an open issue
+# (`#<n>`), a plan in HEAD's tree (`plan <stem>`), or the repository's ledger
+# file (`ledger <path>`). A lead is no record, nor is the PR body: the queue
+# never reads a merged body (leftover.md). `canonical` findings route
 # through `upstream` and are exempt. Prose is guessed at, so the guess leans
 # red: a false red costs one issue bullet, a false green loses the finding.
 fr_canonical() {
@@ -2158,16 +2159,28 @@ fr_cites_plan() {
   }')"
   return 1
 }
-# A ledger file named: `ledger <path>` (any case, a backtick allowed), a file
-# in HEAD's tree, never a workstream file (it retires with the branch).
+# The repository's ledger file named: `ledger <path>` (any case, a backtick
+# allowed), a `.md` under `docs/` whose name after `docs/` says `ledger`,
+# `finding` or `divergen`, a blob in HEAD's tree. Never a plan, workstream,
+# requirement or research file: each retires or is no ledger. `README.md` or
+# a retired plan names no ledger.
 fr_cites_ledger() {
-  local path
+  local path low
   while IFS= read -r path; do
     path="${path%"${path##*[!.]}"}"
     while [ "${path#./}" != "$path" ]; do path="${path#./}"; done
     [ -n "$path" ] || continue
-    case "$path" in docs/handover/*) continue ;; esac
-    # A blob, not a tree: `ledger docs` names no file.
+    case "$path" in
+      docs/plans/* | docs/handover/* | docs/product/* | docs/research/*) continue ;;
+      docs/*.md) ;;
+      *) continue ;;
+    esac
+    low="$(printf '%s' "${path#docs/}" | tr '[:upper:]' '[:lower:]')"
+    case "$low" in
+      *ledger* | *finding* | *divergen*) ;;
+      *) continue ;;
+    esac
+    # A blob, not a tree.
     [ "$(git -C "$ROOT" cat-file -t "HEAD:${path}" 2>/dev/null)" = blob ] && return 0
   done <<<"$(printf '%s\n' "$1" | awk '{
     t = " " $0
@@ -2222,6 +2235,8 @@ lint_finding_routes() {
       # "PR #12" cited as evidence, says nothing about where this lives on.
       case "$mark" in
         wontfix) verdict="(wontfix${text##*"(wontfix"}" ;;
+        # Fixed in part, the rest sent to the body: the rest is a leftover.
+        fixed) verdict="(fixed${text##*"(fixed"}" ;;
         no-change)
           # A `clean pass` line holds no `(no change` parenthetical: no verdict.
           case "$text" in
@@ -2241,6 +2256,7 @@ lint_finding_routes() {
         fr_out_of_item "$verdict" || fr_cites_body "$verdict" ||
           fr_cites_acceptance "$verdict" || continue
       else
+        # `fixed` and `(no change`: judged only when the body is cited.
         fr_cites_body "$verdict" || continue
       fi
       fr_routed "$verdict" && continue
@@ -2268,8 +2284,8 @@ lint_finding_routes() {
     return 0
   fi
   printf '\n  %d out-of-item finding(s) recorded only here. This file retires;\n' "$bad"
-  printf '  route each to an issue or a plan on this branch (manager-reference.md\n'
-  printf '  § Lead), and the verdict says so:\n'
+  printf '  route each to an issue, a plan in this tree or the repository'"'"'s\n'
+  printf '  ledger file (manager-reference.md § Lead), and the verdict says so:\n'
   printf '    - r2: <finding> (wontfix: pre-existing, filed #<n>)\n'
   printf '    - r3: <finding> (wontfix: outside this plan, plan <stem>)\n'
   printf '    - r4: <finding> (wontfix: accepted divergence, ledger <path>)\n'

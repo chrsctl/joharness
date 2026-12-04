@@ -359,18 +359,23 @@ be dropped (its stem is no item dispatch lists, the orchestrator retired) and
 it is never filed. A finding outside your item — a review line `wontfix`
 because it is outside the Goal or scope, or pre-existing — leaves with the
 workstream file unless routed, and so does any leftover (below): it ends in
-an issue that stays open or a plan file. The `## Review` verdict cites
-where it went, `#<n>` or `plan <stem>`. `ci` stage `finding routes` reds one
-that cites neither (`joharness.sh:lint_finding_routes`); a verdict naming
-`canonical's file` routes through `upstream` instead.
+an open issue (`#<n>`), a plan in HEAD's tree (`plan <stem>`, on this branch
+or already on the base), or the repository's ledger file (`ledger <path>`:
+a `.md` under `docs/` named for a ledger, findings or divergences). The
+`## Review` verdict cites where it went. `ci` stage `finding routes` reds one
+that cites none of the three (`joharness.sh:lint_finding_routes`); a verdict
+naming `canonical's file` routes through `upstream` instead.
 
 **The gate checks the citation, mostly; the route is yours.** It
 reads `## Review` bullets only (`fb_findings`), never `## Decisions` or the
 pull request body. It judges every `wontfix` line it reads as outside the
-item, every `wontfix` naming `acceptance`, and every `wontfix` or `(no
-change` line citing `PR body`; a canonical finding excepted. `fr_routed`
-passes a verdict naming `#<n>`, `plan <stem>` with `docs/plans/<stem>.md` in
-HEAD's tree, or `ledger <path>` (a file the repository keeps). `PR body`
+item, every `wontfix` naming `acceptance`, and every `wontfix`, `(no
+change` or `fixed` line citing `PR body`; a canonical finding excepted.
+`fr_routed` passes a verdict naming `#<n>`, `plan <stem>` with
+`docs/plans/<stem>.md` in HEAD's tree, or `ledger <path>`: a `.md` blob in
+HEAD's tree under `docs/`, not under `docs/plans/`, `docs/handover/`,
+`docs/product/` or `docs/research/`, its name after `docs/` holding
+`ledger`, `finding` or `divergen`. `PR body`
 cited alone reds; the body may repeat the line, citing the number. Two
 rules follow, both the manager's to keep:
 

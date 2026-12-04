@@ -8,10 +8,11 @@ Every role's rule for work a pull request leaves open. Manager's part:
 A line in any pull request body or final report that says left open, not
 done, not fixed here, not filed, not tested, no plan owns it, or flagged for
 a human cites ON THAT LINE an open issue (`#<n>`) this pull request does not
-close, or `plan <stem>`. No route yet = route first, then write the line.
-`Closes #N` only when what N names is gone: a workaround = `Refs #N`, the
-rest a leftover. Body-only = lost: the queue reads plans and open issues,
-never a merged body.
+close, a plan in HEAD's tree (`plan <stem>`, on this branch or already on the
+base), or the repository's ledger file (`ledger <path>`). No route yet =
+route first, then write the line. `Closes #N` only when what N names is
+gone: a workaround = `Refs #N`, the rest a leftover. Body-only = lost: the
+queue reads plans and open issues, never a merged body.
 
 ## Routes
 
@@ -24,8 +25,9 @@ First that fits, one destination per kind, so issues stay few:
   comment and `human-review` (`manager-reference.md` § Question, steps 2–3);
 - harness finding made in a consumer = canonical's (`feedback.md` §4,
   `/upstream-report`);
-- accepted divergence the repository already keeps in a ledger file =
-  verdict `ledger <path>`;
+- accepted divergence the repository keeps in its ledger file = verdict
+  `ledger <path>`: a `.md` under `docs/` named for a ledger, findings or
+  divergences, outside `docs/{plans,handover,product,research}/`;
 - everything else = the ONE `leftover:` issue of the item, or a plan file.
 
 ## Roles with no workstream file
@@ -41,17 +43,17 @@ merge; a body never reports one as not run.
 
 ## A dropped Acceptance line
 
-Is a leftover: its `## Review` verdict cites the route, and a plan with
-`issue: N` goes `Refs #N`.
+Is a leftover: its `## Review` verdict cites the route; `issue: N` = `Refs #N`.
 
 ## Sightings
 
 Red outside the diff, green on the paired `origin/main` run and green
 alone: search open issues for title `flaky: <test or command>`.
 
-- Found = ONE comment `sighting: <branch> <sha>: <command>: <symptom, one line>`.
-- None = create it, title `flaky: <test or command>: <symptom>`, body = that
-  sighting line, no labels.
+- Found = ONE comment
+  `sighting: <branch> <sha>: <command>: <symptom, one line>`.
+- None = create it, title `flaky: <test or command>: <symptom>`, body =
+  that sighting line, no labels.
 
 Clerk skips a `flaky:` issue holding fewer than 3 `sighting:` lines (body
 and comments, footed ones count here), uncounted, report line
