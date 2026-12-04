@@ -97,11 +97,13 @@ unowned duplicate check.
     - `- r12: a subplan followup note (wontfix: pre-existing, see subplan followup)` — unrouted.
     - `- r10: clean pass, nothing in the PR body` — not judged.
     - count line: `7 out-of-item finding(s) recorded only here` (r1, r2, r3, r6, r7, r11, r12).
-- `.agents/harness/selftest/orchestrated.sh` — two needles pin text this
+- `.agents/harness/selftest/orchestrated.sh` — three needles pin text this
   plan rewrites: `"goes in your pull request body"` (label "and where a lead
   with no stem goes instead") becomes the new sentence's needle, `is no
   record: file it`; `"ONE issue per session"` (label "and capped at one per
-  session") becomes `ONE \`defect:\` issue per session`. Each needle sits on ONE line of `manager-reference.md` (`expect`
+  session") becomes `ONE \`defect:\` issue per session`; `"defect not filed:"` (label "and a failed filing never blocks
+  the item") becomes `in the leftover plan file`, which step 5's new text
+  carries. Each needle sits on ONE line of `manager-reference.md` (`expect`
   greps per line). No other edit there.
 - `.agents/docs/manager-reference.md` — name no plan stem and no consumer
   pull request number: the file ships.
@@ -148,7 +150,7 @@ unowned duplicate check.
   - § Defect step 3: "ONE issue per session" becomes "ONE `defect:` issue
     per session". Step 4: an unmatched second or later defect is a bullet
     in the leftover issue (§ Lead), never body only. Step 5: a non-blocking defect whose `issue_write` fails
-    is a bullet (command, output, sha) in that leftover plan file, verdict
+    is a bullet (command, output, sha) in the leftover plan file, verdict
     `plan <item stem>-leftover`; the `defect not filed` body route is gone.
     Step 2's blocking `github: defect not filed:` stays word for word
     (`orchestrated.sh` pins `defect not filed:`).
@@ -229,7 +231,7 @@ unowned duplicate check.
 - `joharness.sh:fr_defect_unfiled` — deleted with its route.
 - `joharness.sh:fb_marker` — `wontfix` / `no-change` markers.
 - `.agents/harness/selftest/review.sh:ci_routes` — the fixtures.
-- `.agents/harness/selftest/orchestrated.sh:mgrreftext` — the two needles.
+- `.agents/harness/selftest/orchestrated.sh:mgrreftext` — the three needles.
 - `.agents/harness/selftest/reading-budget.sh:rb_bound manager.md` — the bound.
 - `.agents/docs/manager-reference.md:## Lead` — rule text.
 - `.agents/docs/manager-reference.md:## Defect` — steps 3–5.
