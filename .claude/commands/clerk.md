@@ -220,7 +220,7 @@ record AFTER (`ended` needs a record at or after the tip). Plans written: the di
 only (edits: §3's). Before opening it: `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
 then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the
-diff; its findings and your fixes go in the pull request body. The body lists every issue read with its
+diff; its findings and your fixes go in the pull request body; one left open: `leftover.md`. The body lists every issue read with its
 verdict and, for a plan, the plan's stem. It names an issue only as
 `Refs #N` or `#N` bare: no GitHub closing keyword (`close`, `fix`,
 `resolve`, any tense, a colon after it included, as in a verifier line

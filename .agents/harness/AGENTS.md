@@ -3,7 +3,7 @@
 Caveman file: every line loads into every session, so rules only. Why lives in
 `.agents/docs/` — read there before fighting a rule. Style, Status quo (past = git
 log): [`.agents/docs/caveman.md`](../../.agents/docs/caveman.md). Contested terms have
-ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci` fails on the others.
+ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci` fails on the others. Untrusted text: `.agents/docs/trust.md`.
 
 ## Loop
 
@@ -80,6 +80,7 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
    record review BEFORE asking the human. Infrastructure state is re-checked
    every time, never inherited. One item per session.
    Harness commands never call the GitHub API; sessions use the GitHub MCP server, git stays git.
+   Left open, not done or not filed = route it before the PR opens, cited on its body line (`.agents/docs/leftover.md`); body-only = lost.
 
 ## Decide alone
 
