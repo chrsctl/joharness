@@ -20,7 +20,6 @@ First that fits, one destination per kind, so issues stay few:
 
 - defect that reproduces on `origin/main` = a `defect:` issue
   (`manager-reference.md` § Defect);
-- red outside the diff that passed its paired run = a sighting (below);
 - decision a human must take = an issue carrying a `decision needed:`
   comment and `human-review` (`manager-reference.md` § Question, steps 2–3);
 - harness finding made in a consumer = canonical's (`feedback.md` §4,
@@ -44,17 +43,3 @@ merge; a body never reports one as not run.
 ## A dropped Acceptance line
 
 Is a leftover: its `## Review` verdict cites the route; `issue: N` = `Refs #N`.
-
-## Sightings
-
-Red outside the diff, green on the paired `origin/main` run and green
-alone: search open issues for title `flaky: <test or command>`.
-
-- Found = ONE comment
-  `sighting: <branch> <sha>: <command>: <symptom, one line>`.
-- None = create it, title `flaky: <test or command>: <symptom>`, body =
-  that sighting line, no labels.
-
-Clerk skips a `flaky:` issue holding fewer than 3 `sighting:` lines (body
-and comments, footed ones count here), uncounted, report line
-`held: sightings <k>/3`. At 3 it is taken as a `defect:` issue is.
