@@ -21,17 +21,15 @@ Run it (Bash `timeout` 600 s; arguments at the end of this file open with
 `--ordered` = add it, a no-op for clerk). Its LAST line decides. `STOP: <reason>` =
 report that line, exit (`not due` is no exit). `GO <branch>` = you are on `clerk-<UTC date>` (`-b`, `-c`, …
 when taken), cut from fresh `origin/main`, nothing pushed.
+One `GO` a session; a later answer is the next pass's.
 
 ## 1. Branch — no workstream file
 
 No workstream file, no retire round-trip: the plan-only pull request and its
 body are the record. `./joharness.sh clerk` reads the cycle from git: your
-merge on `origin/main`'s first parent (GitHub's default subject `Merge pull
-request #N from <owner>/clerk-…`) dates it; your unmerged branch reads IN
-FLIGHT until its tip is `JOHARNESS_CLERK_STALE_HOURS` old (24 by default),
-then abandoned, or until a later no-op record lands while it carries no net
-change (`ended`), or while a parked defect calls a clerk early and your tip
-predates that park (`yielded`: one more clerk, at most two).
+merge on `origin/main` dates it; your unmerged branch reads IN FLIGHT until
+`JOHARNESS_CLERK_STALE_HOURS` old (abandoned), `ended` by a later no-op
+record, or `yielded` to a parked defect's early clerk (at most two).
 Push (`git push -u origin <branch>`) once the first plan is committed.
 
 **Twin check** after that push: `./joharness.sh role clerk --twin`. `GO` =
@@ -76,8 +74,7 @@ else skip it, uncounted, reason in the report and pull request body:
    author with write access (the author gate) does not open `scout:
    revision` (`scout: revised` closes it). Else `REVISION OPEN`.
 
-A label carries no author or time through the MCP tools, so the clerk cannot
-see who applied it or whether a revision followed it. The scout removes
+The scout removes
 `approved` when it posts `scout: revision`, the reviewer applies it again
 after `scout: revised`, and a question removes it before it is posted
 (§3): a label still on an issue is read as that approval. A failing `get_labels` read = skip,
@@ -192,6 +189,12 @@ duplicate of an issue a queued plan names goes into that plan's `issue:`
 (a plan-only edit), never a second plan. A park on either number resumes
 when it retires (`.agents/docs/orchestrated.md`, The one stop). Comment
 `clerk: HOLDS — duplicate of #<N>, plan <stem> in PR #<M>` on the twin.
+
+AN ANSWER THAT EDITS OTHER PLANS (deletes, adds or rewrites one): HOLDS,
+ONE plan whose `scope:` and `## Where to look` name each target plan file,
+its steps the option as §2 read it (no relayed amendment), `A1: no branch
+claims <target>`. Its manager builds it. No rescope, no spawn.
+
 A plan's `issue:` is how the issue closes: the manager's pull request says
 `Closes #<N>` when no other queued plan names that issue and no part of it
 is left undone at pull request open, `Refs #<N>` otherwise (`manager.md` §4).
@@ -259,6 +262,7 @@ written, comments posted (link comments counted).
 - Take an issue the skip list, the author gate or the scout gate excludes.
 - Read or write issues on any repository other than this one, except
   `CANONICAL_REPO` on the UPSTREAM route.
-- Take a queue item, spawn a session, or run a second pass.
+- Take a queue item, spawn a session (Loop step 2's included), or run a
+  second pass.
 
 $ARGUMENTS
