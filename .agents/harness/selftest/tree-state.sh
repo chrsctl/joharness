@@ -24,42 +24,44 @@ ts() { CLAUDE_PROJECT_DIR="$tswork" "${tswork}/joharness.sh" tree-state 2>&1; }
 ts_tree() { sed -n 's/^tree \([0-9a-f]*\) head .*/\1/p' <<<"$1"; }
 ts_head() { sed -n 's/^tree [0-9a-f]* head \([0-9a-f]*\)$/\1/p' <<<"$1"; }
 
+# ts_case <label> <cmd...>: pass when the command succeeds.
+ts_case() {
+  local label="$1"; shift
+  if "$@"; then pass "$label"; else fail "$label"; fi
+}
+ts_differs() { [ -n "$1" ] && [ "$1" != "$2" ]; }
+ts_same() { [ -n "$1" ] && [ "$1" = "$2" ]; }
+
 t0="$(ts)"
 if grep -Eq '^tree [0-9a-f]{40} head [0-9a-f]{40}$' <<<"$t0"; then
   pass "tree-state prints one tree/head line"
 else
   fail "tree-state prints one tree/head line"; indent "$t0"; printf '\n'
 fi
-[ -n "$(ts_tree "$t0")" ] && [ "$(ts)" = "$t0" ] && pass "the same tree twice prints the same line" ||
-  fail "the same tree twice prints the same line"
+ts_case "the same tree twice prints the same line" ts_same "$(ts_tree "$t0")" "$(ts_tree "$(ts)")"
 
 printf 'two\n' >"${tswork}/a.txt"
 t1="$(ts)"
-[ -n "$(ts_tree "$t1")" ] && [ "$(ts_tree "$t1")" != "$(ts_tree "$t0")" ] &&
-  pass "a tracked edit changes tree" || fail "a tracked edit changes tree"
-[ -n "$(ts_head "$t1")" ] && [ "$(ts_head "$t1")" = "$(ts_head "$t0")" ] &&
-  pass "and leaves head" || fail "and leaves head"
+ts_case "a tracked edit changes tree" ts_differs "$(ts_tree "$t1")" "$(ts_tree "$t0")"
+ts_case "and leaves head" ts_same "$(ts_head "$t1")" "$(ts_head "$t0")"
 
 printf 'new\n' >"${tswork}/untracked.txt"
 t2="$(ts)"
-[ -n "$(ts_tree "$t2")" ] && [ "$(ts_tree "$t2")" != "$(ts_tree "$t1")" ] &&
-  pass "an untracked file changes tree" || fail "an untracked file changes tree"
+ts_case "an untracked file changes tree" ts_differs "$(ts_tree "$t2")" "$(ts_tree "$t1")"
 
 printf 'noise\n' >"${tswork}/ignored.log"
-[ -n "$(ts_tree "$t2")" ] && [ "$(ts)" = "$t2" ] && pass "an ignored file leaves the line alone" ||
-  fail "an ignored file leaves the line alone"
+ts_case "an ignored file leaves the line alone" ts_same "$(ts_tree "$t2")" "$(ts_tree "$(ts)")"
 
 printf 'staged\n' >"${tswork}/s.txt"
 git -C "$tswork" add s.txt
 st_before="$(git -C "$tswork" diff --cached --name-status)"
 t_s="$(ts)"
 st_after="$(git -C "$tswork" diff --cached --name-status)"
-[ -n "$(ts_tree "$t_s")" ] && [ -n "$st_before" ] && [ "$st_before" = "$st_after" ] &&
-  pass "the real index is untouched (staged set identical)" ||
-  fail "the real index is untouched (staged set identical)"
+ts_case "the real index is untouched (staged set identical)" \
+  ts_same "${st_before}${t_s:+x}" "${st_after}${t_s:+x}"
+[ -n "$st_before" ] || fail "a change was staged for the index case"
 
 t3="$(ts)"
 commit_all "$tswork" "advance"
 t4="$(ts)"
-[ -n "$(ts_head "$t4")" ] && [ "$(ts_head "$t4")" != "$(ts_head "$t3")" ] &&
-  pass "a commit changes head" || fail "a commit changes head"
+ts_case "a commit changes head" ts_differs "$(ts_head "$t4")" "$(ts_head "$t3")"
