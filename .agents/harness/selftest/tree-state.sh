@@ -30,7 +30,7 @@ if grep -Eq '^tree [0-9a-f]{40} head [0-9a-f]{40}$' <<<"$t0"; then
 else
   fail "tree-state prints one tree/head line"; indent "$t0"; printf '\n'
 fi
-[ "$(ts)" = "$t0" ] && pass "the same tree twice prints the same line" ||
+[ -n "$(ts_tree "$t0")" ] && [ "$(ts)" = "$t0" ] && pass "the same tree twice prints the same line" ||
   fail "the same tree twice prints the same line"
 
 printf 'two\n' >"${tswork}/a.txt"
@@ -46,15 +46,15 @@ t2="$(ts)"
   pass "an untracked file changes tree" || fail "an untracked file changes tree"
 
 printf 'noise\n' >"${tswork}/ignored.log"
-[ "$(ts)" = "$t2" ] && pass "an ignored file leaves the line alone" ||
+[ -n "$(ts_tree "$t2")" ] && [ "$(ts)" = "$t2" ] && pass "an ignored file leaves the line alone" ||
   fail "an ignored file leaves the line alone"
 
 printf 'staged\n' >"${tswork}/s.txt"
 git -C "$tswork" add s.txt
 st_before="$(git -C "$tswork" diff --cached --name-status)"
-ts >/dev/null
+t_s="$(ts)"
 st_after="$(git -C "$tswork" diff --cached --name-status)"
-[ -n "$st_before" ] && [ "$st_before" = "$st_after" ] &&
+[ -n "$(ts_tree "$t_s")" ] && [ -n "$st_before" ] && [ "$st_before" = "$st_after" ] &&
   pass "the real index is untouched (staged set identical)" ||
   fail "the real index is untouched (staged set identical)"
 
