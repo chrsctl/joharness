@@ -32,8 +32,10 @@ the command, never merge.
     `CHECK_UNMEASURED_NAMES`, print its output as a failure would.
   - `checks_gate` — when `HANDOVER_FETCH` is on (default) and the
     base fetch fails, print `  level        UNMEASURED: the fetch of <ref>
-    failed` and return 75 after the rest of the gate has run (a real red
-    found in the same run still wins: return 1).
+    failed`; the refusals (uncommitted, unpushed, behind) still run and
+    their red wins (return 1); then return 75 BEFORE the suites: a run
+    that cannot certify would spend the local-check budget and erase the
+    last green and certificate (verifier r13, r14).
   - `checks_level_end` — the failed-fetch branch returns 75 instead of 0;
     keep its two printed lines, reworded "level stands as measured at the
     start" → "retry finish; never merge on this run".
@@ -57,7 +59,8 @@ the command, never merge.
   "unmeasured" (the fails-without-fix grep counts them):
   1. otherwise-green branch → `finish` exits 75 and prints
      `finish: UNMEASURED`. FAILS ON BASE (prints pass, exit 0).
-  2. same run, no certificate file written. FAILS ON BASE.
+  2. same run: no suite runs, the last green and certificate stand; with
+     none standing, none is written. FAILS ON BASE.
   3. with a real red too (e.g. an uncommitted path) → exit 1, `finish: FAIL`.
   4. `HANDOVER_FETCH=0` → today's verdict unchanged.
   5. start fetch fine, END fetch fails (a `local-check` breaks the origin

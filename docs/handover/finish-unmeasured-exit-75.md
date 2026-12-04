@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5v5VfqT33fHwt1gnR
 agent: opus
 updated: 2026-12-04
-next: Verifier at review tier; then retire and PR
+next: Re-measure selftest, ci, verify, fails-without-fix after r12-r15; verifier round 2 at review tier; then retire and PR
 ---
 
 ## Goal
@@ -23,7 +23,7 @@ A failed base fetch in `finish` must not end in `finish: pass`: exit 75,
 - A3: confirmed — `run_check` case: 0 pass, 3 skip, `*` fail.
 - A4: confirmed — `git grep -nE 'joharness.sh"? finish|cmd_finish' -- .agents/scripts .agents/harness` hits only AGENTS.md prose; `.github/workflows/ci.yml:75` is a comment. No caller branches on finish's exit code.
 - `ci` folds an UNMEASURED check into its FAIL (exit 1): run_check maps 75 for every caller, and ci's exit codes stay 0/1 (out of scope to change), so a 75 there must not read as a pass.
-- An unmeasured start still runs the suites (plan: "after the rest of the gate has run"); certificate, green and retest-green are not written. An END fetch failure removes those this run wrote (tracked in `wrote[]`): they are written before `checks_level_end` so `checks_outrun` can read them.
+- An unmeasured start returns 75 after the refusals, BEFORE the suites (departs from the plan's "after the rest of the gate has run", verifier r13/r14; plan fixed on the branch; flagged in the PR body). A red the suites would find is then seen on the retry, which 75 demands; nothing merges on 75. An END fetch failure removes those this run wrote (tracked in `wrote[]`): they are written before `checks_level_end` so `checks_outrun` can read them.
 - Fails without the fix (2026-12-04, plan's command, base `joharness.sh`): grep count 10; FAIL lines: "a failed base fetch is named UNMEASURED", "a failed base fetch ends finish UNMEASURED", "a failed base fetch is no finish pass", "a failed base fetch exits 75 (UNMEASURED) exit 0", "an unmeasured run writes no certificate and no green", "a failed END fetch leaves no certificate and no green", "and ends finish UNMEASURED", "and says retry, never merge" — 4657 passed, 8 failed.
 - With the fix (2026-12-04, `.agents/harness/selftest.sh`): 4665 passed, 0 failed, 1 skipped. `./joharness.sh ci`: `ci: pass`; `./joharness.sh verify`: 6 passed, 0 failed. `wc -c < .agents/harness/AGENTS.md`: 7054.
 - Scratch clone (2026-12-04; branch + retire commit pushed to a local bare origin, then `git remote set-url origin <missing path>`), `JOHARNESS_CHECKS=local ./joharness.sh finish; echo rc=$?`: `level        UNMEASURED: the fetch of origin/main failed` … `ci: pass` … `verify: pass` … `level        UNMEASURED at end of run: the fetch of origin/main failed;` … `finish: UNMEASURED (checks (local)): a fetch failed; retry, never merge on this run` / `rc=75`. An earlier run there red on `verify` (docker-smoke container-name collision with a concurrent `verify` in the main checkout); rerun alone, green.
@@ -43,6 +43,12 @@ A failed base fetch in `finish` must not end in `finish: pass`: exit 75,
 - r8: (plan-checker) AGENTS.md "today 6879" is 7018 (fixed: plan corrected; 7054 after the edit)
 - r9: (plan-checker) acceptance items do not state failure shape; "four cases" is not a command (wontfix: expected output given, any other output is the failure; the selftest run is the command)
 - r10: (plan-checker) Gas City exit-75 contract unverified in checkout (wontfix: motivation only; this repo's contract is the consumer-repos.md paragraph)
+- r12: (verifier) case 2 passed for the wrong reason: with the start-fetch write guards removed the end-fetch removal still deleted the files, 0 failed (fixed: the guards are gone with r13's early return; case 2 now asserts no suite runs, the last green and certificate stand, and none is written when none stood)
+- r13: (verifier) an UNMEASURED start ran the whole suite (local-check budget) for a run that can only end 75 or 1 (fixed in joharness.sh:checks_gate — return 75 after the refusals, before any suite; a refusal red still wins)
+- r14: (verifier) an UNMEASURED start deleted the previous run's green and certificate, losing OUTRUN counts and the next CATCH-UP (fixed: same early return, before the deletions; selftest "an unmeasured start keeps the last green and certificate")
+- r15: (verifier) consumer-repos.md dropped the WEAK and GROUNDED evidence grades to fit the budget (fixed: both restored; room from the `git show de9ca5eb` citation, past text; 27478 bytes)
+- r16: (verifier) the ci fold of UNMEASURED into FAIL has no test (wontfix: no check ci runs returns 75, so no fixture can reach it without a test-only check; it keeps base behaviour, where 75 was already a FAIL)
+- r17: review lines r12-r16 landed one commit after their fix f2ad6e28 (a failed scripted edit) (no change: history is not rewritten on a pushed branch)
 - r11: (plan-checker) tree moved during plan check (no change: plan-checker reads the plan, the build was in a disjoint file set; the verifier gets a still tree)
 
 ## Blockers
