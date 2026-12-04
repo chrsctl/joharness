@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5v5VfqT33fHwt1gnR
 agent: opus
 updated: 2026-12-04
-next: Read selftest result (expect 0 failed); then fails-without-fix check, ci, verify, verifier, finish
+next: Scratch-clone finish rc=75 quote; verifier at review tier; then retire and PR
 ---
 
 ## Goal
@@ -24,6 +24,8 @@ A failed base fetch in `finish` must not end in `finish: pass`: exit 75,
 - A4: confirmed — `git grep -nE 'joharness.sh"? finish|cmd_finish' -- .agents/scripts .agents/harness` hits only AGENTS.md prose; `.github/workflows/ci.yml:75` is a comment. No caller branches on finish's exit code.
 - `ci` folds an UNMEASURED check into its FAIL (exit 1): run_check maps 75 for every caller, and ci's exit codes stay 0/1 (out of scope to change), so a 75 there must not read as a pass.
 - An unmeasured start still runs the suites (plan: "after the rest of the gate has run"); certificate, green and retest-green are not written. An END fetch failure removes those this run wrote (tracked in `wrote[]`): they are written before `checks_level_end` so `checks_outrun` can read them.
+- Fails without the fix (2026-12-04, plan's command, base `joharness.sh`): grep count 10; FAIL lines: "a failed base fetch is named UNMEASURED", "a failed base fetch ends finish UNMEASURED", "a failed base fetch is no finish pass", "a failed base fetch exits 75 (UNMEASURED) exit 0", "an unmeasured run writes no certificate and no green", "a failed END fetch leaves no certificate and no green", "and ends finish UNMEASURED", "and says retry, never merge" — 4657 passed, 8 failed.
+- With the fix (2026-12-04, `.agents/harness/selftest.sh`): 4665 passed, 0 failed, 1 skipped. `./joharness.sh ci`: `ci: pass`; `./joharness.sh verify`: 6 passed, 0 failed. `wc -c < .agents/harness/AGENTS.md`: 7054.
 - Built by the manager directly: four files, one coupled change; no disjoint split worth a worker.
 
 ## Rejected
