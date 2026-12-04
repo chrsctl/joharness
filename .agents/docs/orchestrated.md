@@ -436,7 +436,11 @@ branch naming #<n>; with none, its lines read `no plan names #<n> yet — scope
 released` and an overlapping plan spawns (an unreadable scan holds; RESUME and
 RECHECK hold). From git alone: a plan naming #<n>
 leaves the base's first parent after the block commit (a rename is no
-retire) and no plan on the base or a live branch names #<n> = `RESUME`, a slot, never DRAINED; no plan,
+retire), or a first-parent merge after it carries a fast-lane fix (a
+`plan: fast` workstream file naming #<n> in `issue:`, added and deleted on
+the merged side, on neither the merge nor its first parent; merge commits
+only: `joharness.sh:ds_fast_retire`), and no plan on the base or a live
+branch names #<n> = `RESUME`, a slot, never DRAINED; no plan,
 the block `JOHARNESS_DEFECT_RECHECK_HOURS` old, the base moved = `RECHECK`
 (a re-park restarts that clock only). Outranking RECHECK, notified once:
 `UNPLANNED`, `STUCK` (a stale live branch naming #<n> included),

@@ -276,6 +276,68 @@ out="$(dfx)"
 expect "RESUME after a fresh retirement" \
   "PARKED #51 RESUME — the fix retired (fix51)" "$out"
 refute "and never DRAINED" "verdict   : DRAINED" "$out"
+
+# A fast-lane fix retires no plan: its branch adds a `plan: fast` workstream
+# file naming the issue and deletes it before the merge, so the base's
+# first-parent diff is empty for it. The merge's second side holds the delete.
+# <branch> <workstream> <issue>: such a branch, merged on the first parent now.
+dffast() {
+  git -C "$dfwork" checkout -qb "$1" main
+  mkdir -p "${dfwork}/docs/handover" "${dfwork}/src"
+  printf -- '---\nworkstream: %s\nstatus: in-progress\nbranch: %s\nplan: fast\nissue: %s\nsession: https://example.invalid/session_%s\nagent: haiku\nupdated: 2026-01-02\nnext: Merge it\n---\n\n## Goal\nFixture.\n' \
+    "$2" "$1" "$3" "$2" >"${dfwork}/docs/handover/${2}.md"
+  printf 'fix %s\n' "$3" >"${dfwork}/src/${2}.txt"
+  dfcommit 1 "fast: fix #$3"
+  git -C "$dfwork" rm -q "docs/handover/${2}.md"
+  dfcommit 1 "fast: retire $2"
+  git -C "$dfwork" checkout -q main
+  mkdir -p "${dfwork}/docs/plans"
+  GIT_AUTHOR_DATE="@${dfnow} +0000" GIT_COMMITTER_DATE="@${dfnow} +0000" \
+    git -C "$dfwork" merge -q --no-ff -m "Merge $1" "$1"
+  git -C "$dfwork" push -q origin main
+}
+dfplan own-k none
+dfpush 4 "own-k"
+dfpark park-k own-k 'defect: #81: the build breaks' 2
+dffast fast-82 fix82 82
+out="$(dfx env JOHARNESS_DEFECT_RECHECK_HOURS=0)"
+expect "the park on #81 is read" "PARKED #81: a defect's" "$out"
+refute "no RESUME for a fast-lane fix naming another issue" "PARKED #81 RESUME" "$out"
+# A stale `plan: fast` claim on the base, cleaned up by a later merge: the
+# file was never the merged side's own, so no fix landed.
+git -C "$dfwork" checkout -q main
+printf -- '---\nworkstream: stale81\nstatus: in-progress\nplan: fast\nissue: 81\n---\n' \
+  >"${dfwork}/docs/handover/stale81.md"
+dfpush 1 "a stale fast claim on #81 lands"
+git -C "$dfwork" checkout -qb sweep-81 main
+git -C "$dfwork" rm -q docs/handover/stale81.md
+dfcommit 1 "sweep the stale claim"
+git -C "$dfwork" checkout -q main
+GIT_AUTHOR_DATE="@${dfnow} +0000" GIT_COMMITTER_DATE="@${dfnow} +0000" \
+  git -C "$dfwork" merge -q --no-ff -m "Merge sweep-81" sweep-81
+git -C "$dfwork" push -q origin main
+# A nested file is no claim (fast_lane_name reads docs/handover/<name>.md).
+git -C "$dfwork" checkout -qb nest-81 main
+mkdir -p "${dfwork}/docs/handover/old"
+printf -- '---\nworkstream: nest81\nstatus: in-progress\nplan: fast\nissue: 81\n---\n' \
+  >"${dfwork}/docs/handover/old/nest81.md"
+dfcommit 1 "a nested fast file"
+git -C "$dfwork" rm -q docs/handover/old/nest81.md
+dfcommit 1 "and gone"
+git -C "$dfwork" checkout -q main
+GIT_AUTHOR_DATE="@${dfnow} +0000" GIT_COMMITTER_DATE="@${dfnow} +0000" \
+  git -C "$dfwork" merge -q --no-ff -m "Merge nest-81" nest-81
+git -C "$dfwork" push -q origin main
+out="$(dfx env JOHARNESS_DEFECT_RECHECK_HOURS=0)"
+expect "the park on #81 is still read" "PARKED #81: a defect's" "$out"
+refute "no RESUME for a stale fast claim a merge swept, nor a nested file" \
+  "PARKED #81 RESUME" "$out"
+dffast fast-81 fix81 81
+out="$(dfx)"
+expect "RESUME after a fast-lane fix naming the issue merged" \
+  "PARKED #81 RESUME — the fix retired (fast:fix81)" "$out"
+git -C "$dfwork" push -q origin --delete park-k
+git -C "$dfwork" branch -qD park-k
 for b in park-d park-e park-f; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"
