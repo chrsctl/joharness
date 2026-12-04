@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6oFGCsyrryMUim8Ws
 agent: sonnet
 updated: 2026-12-04
-next: Edit cmd_authority/cmd_role, orchestrator.md recipe, two selftest cases; run ci and verify
+next: Wait for ci and verify results, confirm new selftest cases fail on origin/main, review, retire, PR
 ---
 
 ## Goal

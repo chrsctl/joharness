@@ -85,6 +85,17 @@ out="$(role_stale ./joharness.sh role clerk --ordered)"
 expect "a rule edited in the checkout still stops the prelude" \
   "STOP: authority NOT VERIFIABLE" "$(role_last "$out")"
 
+# --- a shallow clone, fresh ref: the prelude unshallows before the cycle read
+role_dw="${TMP}/roleshallowwork"
+if git clone -q --depth 50 "file://${role_origin}" "$role_dw" 2>/dev/null &&
+   [ "$(git -C "$role_dw" rev-parse --is-shallow-repository)" = true ]; then
+  out="$( cd "$role_dw" && env JOHARNESS_CONF="${role_dw}/joharness.conf" ./joharness.sh role clerk --ordered 2>&1 )"
+  expect "a --depth 50 clone: role clerk ends GO" "GO " "$(role_last "$out")"
+  refute "and not on a shallow STOP" "shallow clone" "$out"
+else
+  skip "role on a shallow clone" "file:// shallow clone unavailable here"
+fi
+
 # --- audit not due: its plain exit (role conduct is the alias) ----------------
 out="$(role_run ./joharness.sh role conduct)"
 expect "conduct not due stops" "STOP: cadence   : not due" "$(role_last "$out")"
