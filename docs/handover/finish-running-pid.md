@@ -23,6 +23,8 @@ Put finish's pid on the local-check running line (plan docs/plans/finish-running
 
 ## Review
 
+- r1: (verifier) clean pass, no defects; minor note: ps args check assumes literal `joharness.sh finish` argv (no change)
+
 ## Blockers
 
 None.
