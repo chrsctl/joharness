@@ -99,8 +99,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 - A nudge arrives as a message: `/handover`, commit, push, reply in one
   line, continue.
 - An interrupt mid-turn = you are being killed: push the handover NOW; a
-  successor resumes from it, or the orchestrator's "kill dropped" message
-  (WAKE) resumes you: continue where it points, never reply with a question.
+  successor resumes from it.
 - Stuck on a decision only a human takes? Name the reason: `money:`
   `credentials:` `product:` (direction) `interface:` `core path:`
   (`./joharness.sh protocol-paths`) `conflict:` (does not resolve clean, or a base outruns `finish`). A
