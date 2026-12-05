@@ -767,8 +767,19 @@ if [ -n "$kc_log" ] && grep -q started "$kc_log" 2>/dev/null; then
 else
   fail "the named log holds the running check's output"
 fi
+kc_namedpid="$(sed -n 's/^finish: local-check running (pid \([0-9]*\),.*/\1/p' "$kc_err")"
+if [ -n "$kc_namedpid" ] && [ "$kc_namedpid" = "$kc_fpid" ] && kill -0 "$kc_fpid" 2>/dev/null; then
+  kc_pidlive=1
+else
+  kc_pidlive=0
+fi
 kill -TERM "$kc_fpid" 2>/dev/null
 wait "$kc_fpid" 2>/dev/null
+if [ "$kc_pidlive" = 1 ] && ! kill -0 "$kc_namedpid" 2>/dev/null; then
+  pass "finish names its pid on the check-start line (live while it runs, dead after)"
+else
+  fail "finish names its pid on the check-start line (live while it runs, dead after)"
+fi
 if [ "$kc_ps" != 1 ]; then
   skip "TERM to finish's pid alone takes the check down" "no ps -o stat= here"
 else
