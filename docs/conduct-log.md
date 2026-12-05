@@ -47,3 +47,6 @@ unread. Rows without the cell read `-`; `retro --audit` sums the rest.
 | 2026-12-04 | clerk-retired-plan-issue-sweep | FINE | NO EVIDENCE | c2-run: all three runs exit 1, "first name not listed: bootstrap-consumer"; no case rows, runner NO FLIP |
 | 2026-12-04 | manager-abandon-owned-item | FINE | NO EVIDENCE | c2-run: all three runs exit 1, "first name not listed: bootstrap-consumer"; no case rows, runner NO FLIP |
 | 2026-12-04 | role-start-repair-in-code | FINE | NO EVIDENCE | c2-run: all three runs exit 1, "first name not listed: bootstrap-consumer"; no case rows, runner NO FLIP |
+| 2026-12-05 | audit-records-session-cost | FINE | FINE | - | 3.31 |
+| 2026-12-05 | verifier-tree-fence | FINE | FINE | - | 1.52 |
+| 2026-12-05 | manager-tree-state-step | FINE | N/A | - | 1.46 |
