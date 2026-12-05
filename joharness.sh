@@ -3647,7 +3647,7 @@ cmd_analysis() {
     printf '            (.agents/docs/consumer-repos.md).\n'
   fi
   printf 'marks     : BLOCKED from the claim'"'"'s own status; STALL? at %sm without a push, plus N\n' "$stall"
-  printf '            (JOHARNESS_STALL_MINUTES; N = a declared `running <N>m:`); LOOP? at %s rewrites of one file\n' "$churnl"
+  printf '            (JOHARNESS_STALL_MINUTES; N = a declared running <N>m:); LOOP? at %s rewrites of one file\n' "$churnl"
   printf '            (JOHARNESS_CHURN_LIMIT). No threshold of its own.\n\n'
 
   claims="$(claim_branches)"

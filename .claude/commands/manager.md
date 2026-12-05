@@ -94,8 +94,8 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 
 ## 3. The contract with the orchestrator
 
-- Push per milestone and every `JOHARNESS_STALL_MINUTES` (a longer run:
-  ref § Long run). Silence = nudge, then kill.
+- Push per milestone and every `JOHARNESS_STALL_MINUTES`; silence =
+  nudge, then kill. A longer run: ref § Long run.
 - A nudge arrives as a message: `/handover`, commit, push, reply in one
   line, continue.
 - An interrupt mid-turn = you are being killed: push the handover NOW; a
