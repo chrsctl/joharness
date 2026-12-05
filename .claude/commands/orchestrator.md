@@ -161,7 +161,7 @@ Act on the FIRST row that matches:
 | not RUNNING, bucket FAILED | any | no `seen=` | CRASHED: no nudge; ledger `seen=<updated_at>` and head |
 | same | any | `seen=`, `updated_at` and head unchanged | dead: `archive_session`, RESPAWN |
 | ARCHIVED / COMPLETED / not found | any | claimed, branch unmerged | gone: RESPAWN on the branch |
-| IDLE/PENDING | any | branch unmerged, no nudge | NUDGE as above; spawn nothing for it |
+| IDLE/PENDING | not `LONG RUN` | branch unmerged, no nudge | NUDGE as above; spawn nothing for it |
 | IDLE/PENDING | any | nudged, head and `status_detail` unchanged | gone: RESPAWN on the branch |
 | RUNNING | any | `retired, no claim file` | merging; nothing |
 | gone | any | edge row naming an item | RESPAWN to FINISH the merge, never restart the plan |
