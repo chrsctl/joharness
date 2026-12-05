@@ -450,7 +450,10 @@ interrupt moves `updated_at` itself, so the health table's `killing=` row
 sits above every row that reads it, LOOP's and the drop-record row
 included. The second half, on the next pass: `git fetch origin <branch>`:
 head moved past `killing=` = handover landed, drop `killing=` and the
-nudge. Else check out the branch and under `## Blockers` write "Killed by
+nudge. The interrupt ended its turn and told it to wait, so nothing else
+wakes it: control plane not RUNNING = `send_message` in this pass,
+"Orchestrator: kill dropped, your handover landed. Continue the plan from
+`next:`, pushing at every milestone." Else check out the branch and under `## Blockers` write "Killed by
 the orchestrator <date>: no push for <N>m after a nudge. Control plane's last
 summary: <status_detail>. `git diff --stat origin/main...HEAD`: <output>.",
 `next:` = "Resume: read Blockers, `./joharness.sh ci`, continue the plan.",
@@ -485,7 +488,9 @@ and none is written.
 - KILL (nudged, head and `status_detail` unchanged): `interrupt_session`,
   ledger `killing=<head>`, wait one pass. The second half, from the
   `killing=` row: `git fetch origin <branch>`: head moved past `killing=` =
-  it answered, drop `killing=` and the nudge. Else no `## Blockers` write,
+  it answered, drop `killing=` and the nudge; not RUNNING = `send_message`
+in this pass, "Orchestrator: kill dropped. Continue step 7's finish." Else
+no `## Blockers` write,
   no GUARD: `archive_session`, drop `killing=` and the nudge (kept, the
   drop-record row reads the archive as working, one pass late); it is
   `gone`, and the health table's `gone` edge row RESPAWNs to FINISH the
