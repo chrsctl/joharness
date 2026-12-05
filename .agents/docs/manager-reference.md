@@ -286,8 +286,10 @@ Send nothing to the orchestrator for your merge.
    caps a background task at its own maximum (2 h in a cloud session): a
    bound past it ends the run there, and its exit still wakes you. Resumed
    with no exit notice? A `finish: ... running` line in a saved output file
-   proves nothing: `ps -eo args | grep '[j]oharness.sh finish'` empty = the
-   run is gone, rerun it as a background task.
+   proves nothing: the line names `pid N`; `ps -o args= -p N` must
+   contain `joharness.sh finish` (bare `kill -0` is fooled by a pid reused
+   after a restart). Empty or other = the run is gone, rerun it as a
+   background task.
 2. Before `finish`, no hand run of a suite the repo's `local-check` runs:
    `finish` runs it again on the same head. A red outside the diff that
    `local-check` already re-ran alone goes to the paired run on
