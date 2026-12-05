@@ -30,6 +30,7 @@ handover. Fix: the dropped kill sends a continue message in the same pass
 - r5: (verifier) retired text names Loop step 7 and `next:`, which a retired file lacks (fixed: "Continue finish (manager.md §4)"; manager.md change dropped, WAKE text carries the instruction, size bound)
 - r6: (verifier) "not RUNNING" covers ARCHIVED/COMPLETED/PENDING (fixed: WAKE on IDLE only; other states drop and leave it to the health table)
 - r7: (verifier) manager with no WAKE delivered sits idle (no change: the undelivered path now finishes the kill, and a successor resumes)
+- r8: edge review of the final diff: WAKE gated on IDLE and delivery, LOOP excluded, § Never names it; ci pass, verify 6 passed 0 failed (no change)
 
 ## Blockers
 
