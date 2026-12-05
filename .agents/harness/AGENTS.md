@@ -47,8 +47,9 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
    (`.agents/docs/agent-selection.md`, review churn). Test for a fix must FAIL
    without it. Tree holds still while your verifier lives (`.agents/docs/subagents.md`).
    Measured number names the command and when. NEVER skip, disable or
-   quarantine a test to get green. NEVER kick CI. Background command must be
-   able to finish (bound it); never `pgrep -f` a pattern your own command line carries.
+   quarantine a test to get green. NEVER kick CI. Background command = tool's
+   `run_in_background`, never `&`/`setsid`/`nohup` (dies unseen, wakes nobody);
+   bound it; never `pgrep -f` a pattern your own command line carries.
 6. **Hand over.** Workstream file updated in SAME commit as code, before ending
    any unfinished turn. `/handover` writes it.
 7. **Finish.** PR, merge to `main` yourself — own PR only (opened by this

@@ -274,12 +274,26 @@ Why: a count of BEHIND refusals also counts red runs. chrsctl/gx, 2026-11-11
 
 Send nothing to the orchestrator for your merge.
 
-1. Run `finish` as a background command bounded past
-   `JOHARNESS_LOCAL_CHECK_MINUTES` plus `ci` and `verify`, so its exit wakes
-   you. No sleep loop, Monitor or wakeup sized to the run's expected length:
-   a wake past the end idles a green while the base moves. Progress or
-   hang? `finish` prints `progress: tail -f <log>` on stderr as `local-check`
-   starts: a growing log is progress.
+1. Run `finish` as the Bash tool's own background task
+   (`run_in_background`, its `timeout` bounded past
+   `JOHARNESS_LOCAL_CHECK_MINUTES` plus `ci` and `verify`), so its exit
+   wakes you. Never `&`, `setsid` or `nohup` inside a foreground call: the
+   session does not own that process, a container restart kills it unseen,
+   and no exit ever wakes you. No sleep loop, Monitor or wakeup sized to
+   the run's expected length: a wake past the end idles a green while the
+   base moves. Progress or hang? `finish` prints `progress: tail -f <log>`
+   on stderr as `local-check` starts: a growing log is progress. The tool
+   caps a background task at its own maximum (2 h in a cloud session): a
+   bound past it ends the run there, and its exit still wakes you. Resumed
+   with no exit notice? A `finish: ... running` line in a saved output file
+   proves nothing: `ps -eo args | grep '[j]oharness.sh finish'` empty = the
+   run is gone, rerun it as a background task.
+
+   Why: chrsctl/gx, go-meta-oom-bound, 2026-12-05 (WEAK: a consumer's
+   reading, from `list_events`):
+   `finish` started as `(setsid ./joharness.sh finish > /tmp/finish.out &)`
+   died twice in restarts; the manager waited on a wakeup, read the stale
+   `running` line as live, and a human had to say the run was gone.
 2. Before `finish`, no hand run of a suite the repo's `local-check` runs:
    `finish` runs it again on the same head. A red outside the diff that
    `local-check` already re-ran alone goes to the paired run on
