@@ -19,6 +19,7 @@ paragraph #853 added under § Waiting on finish; the rule stays.
 ## Review
 
 - r1: edge review: removes only the #853 Why paragraph, rule text unchanged (no change)
+- r2: (verifier) clean pass: no dangling reference, list numbering intact, no rule requires a Why (no change)
 
 ## Blockers
 
