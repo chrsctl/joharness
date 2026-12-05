@@ -288,12 +288,6 @@ Send nothing to the orchestrator for your merge.
    with no exit notice? A `finish: ... running` line in a saved output file
    proves nothing: `ps -eo args | grep '[j]oharness.sh finish'` empty = the
    run is gone, rerun it as a background task.
-
-   Why: chrsctl/gx, go-meta-oom-bound, 2026-12-05 (WEAK: a consumer's
-   reading, from `list_events`):
-   `finish` started as `(setsid ./joharness.sh finish > /tmp/finish.out &)`
-   died twice in restarts; the manager waited on a wakeup, read the stale
-   `running` line as live, and a human had to say the run was gone.
 2. Before `finish`, no hand run of a suite the repo's `local-check` runs:
    `finish` runs it again on the same head. A red outside the diff that
    `local-check` already re-ran alone goes to the paired run on
