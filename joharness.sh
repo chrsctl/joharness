@@ -3508,9 +3508,9 @@ analysis_one() {
       out="${out}condition : INVALID BLOCK? — next: opens with no reason word (manager.md §3); asks, orders nothing"$'\n'
   fi
   if [ "$status" != "blocked" ] && [ "$status" != "abandoned" ] &&
-     [ -n "$age" ] && [ "$age" -ge "$stall" ]; then
+     [ -n "$age" ] && [ "$age" -ge "$((stall + $(long_run_min "$next")))" ]; then
     cond="${cond:+${cond}+}STALL?"
-    out="${out}condition : STALL? — no push for ${agetext} (>= ${stall}m)"$'\n'
+    out="${out}condition : STALL? — no push for ${agetext} (>= $((stall + $(long_run_min "$next")))m)"$'\n'
   fi
   if [ "$status" != "blocked" ] && [ "$status" != "abandoned" ] &&
      [ "$churnl" -gt 0 ] && [ "$churn_n" -ge "$churnl" ]; then
@@ -8506,6 +8506,20 @@ cmd_conf() {
 now_s() {
   printf -v "$1" '%(%s)T' -1 2>/dev/null || printf -v "$1" '%s' "$(date +%s)"
 }
+# A declared long run (.agents/docs/manager-reference.md, Long run): a
+# `next:` opening `running <N>m:` widens the stall window by N minutes, at most
+# JOHARNESS_LOCAL_CHECK_MINUTES, measured from the push that wrote it. Prints
+# the widening; 0 for none or an unreadable count.
+long_run_min() {
+  local n="${1#[\"\']}" cap
+  case "$n" in 'running '[0-9]*'m:'*) ;; *) echo 0; return 0 ;; esac
+  n="${n#running }"; n="${n%%m:*}"
+  cap="$(num_knob JOHARNESS_LOCAL_CHECK_MINUTES)"
+  case "$n" in '' | *[!0-9]*) echo 0; return 0 ;; esac
+  if [ "${#n}" -gt 5 ] || [ "$((10#$n))" -gt "$cap" ]; then echo "$cap"
+  else echo "$((10#$n))"; fi
+}
+
 dispatch_age_min() {
   # shellcheck disable=SC2034  # ab: ref_fact's abbreviation, not read here
   local ts now ab
@@ -10581,6 +10595,7 @@ cmd_dispatch() {
   local n_edge=0 n_edge_stall=0 n_edge_aged=0 n_human_edge=0 n_leftover=0 n_leftover_noitem=0 edge_hours
   local estall elocal
   local leftover_rows="" estate="" fleet_age stall_young=""
+  local lrun=0
   local rel_stale rel_needs="" rel_line
   local scout_inflight="" n_scout=0 sstate sreason sb sw ss spend
   local clerk_due=0 clerk_issue=0 clerk_inflight="" n_clerk=0 kdue kstate kreason kb kw ks
@@ -11178,10 +11193,16 @@ cmd_dispatch() {
       esac
     elif [ -z "$age" ]; then
       flag="  push age unknown: ref not here — fetch, then cross-check"
-    elif [ "$age" -ge "$stall" ]; then
+    elif lrun="$(long_run_min "$next")"; [ "$age" -ge "$((stall + lrun))" ]; then
       n_stall=$((n_stall + 1))
       [ -n "$stall_young" ] && [ "$stall_young" -le "$age" ] || stall_young="$age"
-      flag="  STALL? no push for ${agetext} (>= ${stall}m): cross-check the control plane"
+      if [ "$lrun" -gt 0 ]; then
+        flag="  STALL? no push for ${agetext} (>= $((stall + lrun))m: ${stall}m plus a declared ${lrun}m run): cross-check the control plane"
+      else
+        flag="  STALL? no push for ${agetext} (>= ${stall}m): cross-check the control plane"
+      fi
+    elif [ "$age" -ge "$stall" ]; then
+      flag="  LONG RUN: next: declares ${lrun}m, no push for ${agetext}; STALL? at $((stall + lrun))m: working, nudge nothing"
     fi
     # Independent of the stall mark: a loop that went quiet is still a
     # loop, and the successor needs the record either way.

@@ -444,8 +444,13 @@ run; report it every pass. A human's word in YOUR turn naming the stem
 
 A `retired, no claim file` row's KILL: ref § Retired stall instead.
 
-KILL — the handover comes BEFORE the kill: `interrupt_session`, ledger
-`killing=<head>` (the head read at that moment), wait one pass. The
+KILL — re-read first: dispatch's read is up to a minute old, and a push
+inside it is a manager at work (gx, 2026-12-05: interrupted 20 s after its
+push). `git fetch origin <branch>` and `get_session` right before the
+interrupt: head or `status_detail` moved since the row's read = working,
+drop the nudge, no kill. Else the handover comes BEFORE the kill:
+`interrupt_session`, ledger `killing=<head>` (the head read at that
+moment), wait one pass. The
 interrupt moves `updated_at` itself, so the health table's `killing=` row
 sits above every row that reads it, LOOP's and the drop-record row
 included. The second half, on the next pass: `git fetch origin <branch>`.
@@ -488,8 +493,9 @@ and none is written.
   since retire. Reply with where finish stands. Do NOT run /handover or
   commit unless finish asks for a reconcile." Ledger head, `status_detail`. No
   transport: send nothing, still ledger. IDLE/PENDING takes this message too.
-- KILL (nudged, head and `status_detail` unchanged): `interrupt_session`,
-  ledger `killing=<head>`, wait one pass. The second half, from the
+- KILL (nudged, head and `status_detail` unchanged): the re-read of §
+  KILL and LOOP first, then `interrupt_session`, ledger `killing=<head>`,
+  wait one pass. The second half, from the
   `killing=` row: `git fetch origin <branch>`: head moved past `killing=` =
   it answered: RUNNING = drop `killing=` and the nudge; IDLE = WAKE as §
   KILL and LOOP, text "Orchestrator: kill dropped. Continue finish

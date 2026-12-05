@@ -712,6 +712,38 @@ expect "a claimed row quiet 60 minutes still stalls on the plain window" \
   "STALL? no push for 60m (>= 45m): cross-check the control plane" \
   "$(printf '%s\n' "$out" | grep 'mgr-eta')"
 
+# A declared long run (manager-reference.md § Long run): `next:` opening
+# `running <N>m:` widens the window by N, measured from the push that wrote it,
+# capped at JOHARNESS_LOCAL_CHECK_MINUTES. Each case rewrites eta's next: and
+# backdates the commit; the last restores the line above's state for the
+# retire commit below.
+lrcase() { # <next text> <seconds old>
+  git -C "$dspwork" checkout -q mgr-eta
+  sed -i.bak "s/^next: .*/next: $1/" "${dspwork}/docs/handover/eta.md"
+  rm -f "${dspwork}/docs/handover/eta.md.bak"
+  git -C "$dspwork" add docs/handover/eta.md
+  GIT_COMMITTER_DATE="$(( $(date +%s) - $2 )) +0000" \
+    git -C "$dspwork" commit -q --amend --no-edit
+  git -C "$dspwork" push -qf origin mgr-eta
+  git -C "$dspwork" checkout -q main
+  out="$(dsp env JOHARNESS_MAX_MANAGERS=8 JOHARNESS_LOCAL_CHECK_MINUTES=120)"
+  lrrow="$(printf '%s\n' "$out" | grep -A1 'mgr-eta')"
+}
+lrcase "running 90m: web pass, output \/tmp\/w.log; then PR" 3600
+expect "a declared 90m run quiet 60 minutes reads LONG RUN" \
+  "LONG RUN: next: declares 90m, no push for 60m; STALL? at 135m" "$lrrow"
+refute "and carries no STALL? inside its declared window" "STALL? no push" "$lrrow"
+lrcase "running 90m: web pass, output \/tmp\/w.log; then PR" 8400
+expect "past the declared run plus the plain window it stalls" \
+  "STALL? no push for 2h (>= 135m: 45m plus a declared 90m run)" "$lrrow"
+lrcase "running 999m: endless" 10200
+expect "a declaration over the cap widens by the cap only" \
+  "STALL? no push for 2h (>= 165m: 45m plus a declared 120m run)" "$lrrow"
+lrcase "Run the web pass for 90m" 3600
+expect "a run named anywhere but the opening form widens nothing" \
+  "STALL? no push for 60m (>= 45m): cross-check the control plane" "$lrrow"
+lrcase "Open the pull request" 3600
+
 # The retire commit itself: step 7's last commit before the pull request
 # opens, deleting the workstream file and the finished plan file together.
 # This is the half that pins the fix — the block above is the same branch one
