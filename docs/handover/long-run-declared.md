@@ -18,6 +18,7 @@ next: ci, verify, verifier at sonnet, PR, finish, merge, then sync to gx
 - r3: (verifier) analysis header printed the plain STALL? threshold (fixed: names the declared N)
 - r4: (verifier) over-cap case passed with a hardcoded 120 (fixed: cap set to 100, off the default, expected 145m)
 - r5: (verifier) KILL re-read baseline ambiguous (fixed: moved past the nudge's ledger)
+- r6: edge review of the final diff: dispatch widening tested by four cases, IDLE row and KILL re-read in rule text, pointers resolve; ci pass, verify 6 passed 0 failed (no change)
 
 ## Blockers
 
