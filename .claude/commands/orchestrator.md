@@ -356,7 +356,8 @@ origin/main:.claude/commands/keeper.md`.
   human's order: spawn it.
 - Read a queue with free items and open slots and leave it untouched.
 - Message a child session asking it to do more work. `send_message` to a child
-  carries the health table's nudge text and nothing else. Exceptions,
+  carries the health table's nudge text, or a dropped kill's WAKE (ref §
+  KILL and LOOP), and nothing else. Exceptions,
   neither to a child: a retired session forwards a manager's message
   verbatim to the LIVE orchestrator, and a retiring one rings the keeper
   (§4, RETIRE).

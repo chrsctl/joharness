@@ -448,12 +448,15 @@ KILL — the handover comes BEFORE the kill: `interrupt_session`, ledger
 `killing=<head>` (the head read at that moment), wait one pass. The
 interrupt moves `updated_at` itself, so the health table's `killing=` row
 sits above every row that reads it, LOOP's and the drop-record row
-included. The second half, on the next pass: `git fetch origin <branch>`:
-head moved past `killing=` = handover landed, drop `killing=` and the
-nudge. The interrupt ended its turn and told it to wait, so nothing else
-wakes it: control plane not RUNNING = `send_message` in this pass,
-"Orchestrator: kill dropped, your handover landed. Continue the plan from
-`next:`, pushing at every milestone." Else check out the branch and under `## Blockers` write "Killed by
+included. The second half, on the next pass: `git fetch origin <branch>`.
+Head moved past `killing=` = handover landed. RUNNING: drop `killing=` and
+the nudge. IDLE: the interrupt ended its turn and told it to wait, so
+nothing else wakes it — WAKE: `send_message` "Orchestrator: kill dropped,
+your handover landed. Continue the plan from `next:`, pushing at every
+milestone." Delivered = drop `killing=` and the nudge. Not delivered, or no
+transport = ledger `killing=<the moved head>`: the next pass reads no move
+and finishes the kill. Any other state: drop both; the health table's
+other rows decide it. Head not moved = the kill proceeds: check out the branch and under `## Blockers` write "Killed by
 the orchestrator <date>: no push for <N>m after a nudge. Control plane's last
 summary: <status_detail>. `git diff --stat origin/main...HEAD`: <output>.",
 `next:` = "Resume: read Blockers, `./joharness.sh ci`, continue the plan.",
@@ -461,7 +464,7 @@ commit "Orchestrator handover after kill", GUARD `record`, push, back to main.
 Then `archive_session`, RESPAWN, drop `killing=`.
 
 LOOP — same steps and the same `killing=<head>` key, but LOOP's second
-half never reads a head move: `LOOP?` counts rewrites, which a handover
+half never reads a head move and sends no WAKE: `LOOP?` counts rewrites, which a handover
 push does not lower, so dropping on it would interrupt again next pass.
 Always the record, `archive_session`, RESPAWN, drop `killing=`. Record:
 "Looped, killed by the orchestrator <date>: <N> commits since main, <file> rewritten <M> times, `next:`
@@ -488,9 +491,10 @@ and none is written.
 - KILL (nudged, head and `status_detail` unchanged): `interrupt_session`,
   ledger `killing=<head>`, wait one pass. The second half, from the
   `killing=` row: `git fetch origin <branch>`: head moved past `killing=` =
-  it answered, drop `killing=` and the nudge; not RUNNING = `send_message`
-in this pass, "Orchestrator: kill dropped. Continue step 7's finish." Else
-no `## Blockers` write,
+  it answered: RUNNING = drop `killing=` and the nudge; IDLE = WAKE as §
+  KILL and LOOP, text "Orchestrator: kill dropped. Continue finish
+  (manager.md §4)."; any other state = drop both. Head not moved = no
+  `## Blockers` write,
   no GUARD: `archive_session`, drop `killing=` and the nudge (kept, the
   drop-record row reads the archive as working, one pass late); it is
   `gone`, and the health table's `gone` edge row RESPAWNs to FINISH the

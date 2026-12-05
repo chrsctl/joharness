@@ -100,7 +100,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   line, continue.
 - An interrupt mid-turn = you are being killed: push the handover NOW; a
   successor resumes from it, or the orchestrator's "kill dropped" message
-  resumes you: continue from `next:`, never reply with a question.
+  (WAKE) resumes you: continue where it points, never reply with a question.
 - Stuck on a decision only a human takes? Name the reason: `money:`
   `credentials:` `product:` (direction) `interface:` `core path:`
   (`./joharness.sh protocol-paths`) `conflict:` (does not resolve clean, or a base outruns `finish`). A

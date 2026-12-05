@@ -23,6 +23,14 @@ handover. Fix: the dropped kill sends a continue message in the same pass
 
 ## Review
 
+- r1 (verifier): continue message breaks orchestrator.md § Never (nudge text only) (fixed: WAKE named there as the one other text)
+- r2 (verifier): no transport / not-delivered path; record dropped before the send (fixed: drop only on delivered, else ledger `killing=<moved head>` so the next pass finishes the kill)
+- r3 (verifier): LOOP inherits the send (fixed: LOOP sends no WAKE)
+- r4 (verifier): send clause reads as part of the Else path (fixed: "Head not moved = the kill proceeds")
+- r5 (verifier): retired text names Loop step 7 and `next:`, which a retired file lacks (fixed: "Continue finish (manager.md §4)"; manager.md says continue where it points)
+- r6 (verifier): "not RUNNING" covers ARCHIVED/COMPLETED/PENDING (fixed: WAKE on IDLE only; other states drop and leave it to the health table)
+- r7 (verifier): manager with no WAKE delivered sits idle (no change: the undelivered path now finishes the kill, and a successor resumes)
+
 ## Blockers
 
 None.
