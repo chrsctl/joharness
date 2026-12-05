@@ -7373,8 +7373,8 @@ checks_local_check() {
   # prints nothing else until it ends, and a gx manager read 30 silent
   # minutes as a hang (2026-12-02). The log's growth tells progress from one.
   if [ "$CHECKS_NOTE_FD" = 1 ]; then
-    printf 'finish: %s running (bound %s min) — progress: tail -f %s\n' \
-      "$f" "$mins" "$log" >&8
+    printf 'finish: %s running (pid %s, bound %s min) — progress: tail -f %s\n' \
+      "$f" "$$" "$mins" "$log" >&8
   fi
   # The check's units (.agents/docs/consumer-repos.md § Local checks,
   # "Resuming a timed-out run"): it appends `green <unit>` or `red <unit>`
