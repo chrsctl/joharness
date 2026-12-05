@@ -278,9 +278,10 @@ stall: nudge, then kill, and the interrupt throws the run away.
 
 1. Before it starts: `next:` = `running <N>m: <what>, output <path>; then
    <step>`, N your estimate in minutes; commit, push. `dispatch` widens
-   this claim's stall window by N from that push (at most
+   this claim's stall window by N from the branch's last push (at most
    `JOHARNESS_LOCAL_CHECK_MINUTES`) and prints `LONG RUN` instead of
-   `STALL?`; any other spelling widens nothing.
+   `STALL?`; the orchestrator nudges nothing, IDLE or RUNNING. Any other
+   spelling widens nothing.
 2. Run it as the Bash tool's own background task (`run_in_background`), as
    § Waiting on finish says for `finish`.
 3. It ends: write the result and the real `next:`, commit, push. Longer than

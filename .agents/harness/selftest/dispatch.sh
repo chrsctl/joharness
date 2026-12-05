@@ -713,8 +713,9 @@ expect "a claimed row quiet 60 minutes still stalls on the plain window" \
   "$(printf '%s\n' "$out" | grep 'mgr-eta')"
 
 # A declared long run (manager-reference.md § Long run): `next:` opening
-# `running <N>m:` widens the window by N, measured from the push that wrote it,
-# capped at JOHARNESS_LOCAL_CHECK_MINUTES. Each case rewrites eta's next: and
+# `running <N>m:` widens the window by N from the branch's last push, capped at
+# JOHARNESS_LOCAL_CHECK_MINUTES (100 here, off its default, so the cap is read).
+# Each case rewrites eta's next: and
 # backdates the commit; the last restores the line above's state for the
 # retire commit below.
 lrcase() { # <next text> <seconds old>
@@ -726,7 +727,7 @@ lrcase() { # <next text> <seconds old>
     git -C "$dspwork" commit -q --amend --no-edit
   git -C "$dspwork" push -qf origin mgr-eta
   git -C "$dspwork" checkout -q main
-  out="$(dsp env JOHARNESS_MAX_MANAGERS=8 JOHARNESS_LOCAL_CHECK_MINUTES=120)"
+  out="$(dsp env JOHARNESS_MAX_MANAGERS=8 JOHARNESS_LOCAL_CHECK_MINUTES=100)"
   lrrow="$(printf '%s\n' "$out" | grep -A1 'mgr-eta')"
 }
 lrcase "running 90m: web pass, output \/tmp\/w.log; then PR" 3600
@@ -738,7 +739,7 @@ expect "past the declared run plus the plain window it stalls" \
   "STALL? no push for 2h (>= 135m: 45m plus a declared 90m run)" "$lrrow"
 lrcase "running 999m: endless" 10200
 expect "a declaration over the cap widens by the cap only" \
-  "STALL? no push for 2h (>= 165m: 45m plus a declared 120m run)" "$lrrow"
+  "STALL? no push for 2h (>= 145m: 45m plus a declared 100m run)" "$lrrow"
 lrcase "Run the web pass for 90m" 3600
 expect "a run named anywhere but the opening form widens nothing" \
   "STALL? no push for 60m (>= 45m): cross-check the control plane" "$lrrow"

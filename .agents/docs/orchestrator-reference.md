@@ -447,8 +447,8 @@ A `retired, no claim file` row's KILL: ref § Retired stall instead.
 KILL — re-read first: dispatch's read is up to a minute old, and a push
 inside it is a manager at work (gx, 2026-12-05: interrupted 20 s after its
 push). `git fetch origin <branch>` and `get_session` right before the
-interrupt: head or `status_detail` moved since the row's read = working,
-drop the nudge, no kill. Else the handover comes BEFORE the kill:
+interrupt: head or `status_detail` moved past the nudge's ledger =
+working, drop the nudge, no kill. Else the handover comes BEFORE the kill:
 `interrupt_session`, ledger `killing=<head>` (the head read at that
 moment), wait one pass. The
 interrupt moves `updated_at` itself, so the health table's `killing=` row

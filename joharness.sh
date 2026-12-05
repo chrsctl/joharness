@@ -3646,8 +3646,8 @@ cmd_analysis() {
     printf '            An issue has nowhere to go until that file names one\n'
     printf '            (.agents/docs/consumer-repos.md).\n'
   fi
-  printf 'marks     : BLOCKED from the claim'"'"'s own status; STALL? at %sm without a push\n' "$stall"
-  printf '            (JOHARNESS_STALL_MINUTES); LOOP? at %s rewrites of one file\n' "$churnl"
+  printf 'marks     : BLOCKED from the claim'"'"'s own status; STALL? at %sm without a push, plus N\n' "$stall"
+  printf '            (JOHARNESS_STALL_MINUTES; N = a declared `running <N>m:`); LOOP? at %s rewrites of one file\n' "$churnl"
   printf '            (JOHARNESS_CHURN_LIMIT). No threshold of its own.\n\n'
 
   claims="$(claim_branches)"
@@ -8508,8 +8508,8 @@ now_s() {
 }
 # A declared long run (.agents/docs/manager-reference.md, Long run): a
 # `next:` opening `running <N>m:` widens the stall window by N minutes, at most
-# JOHARNESS_LOCAL_CHECK_MINUTES, measured from the push that wrote it. Prints
-# the widening; 0 for none or an unreadable count.
+# JOHARNESS_LOCAL_CHECK_MINUTES, measured from the branch's last push (any push
+# restarts it). Prints the widening; 0 for none or an unreadable count.
 long_run_min() {
   local n="${1#[\"\']}" cap
   case "$n" in 'running '[0-9]*'m:'*) ;; *) echo 0; return 0 ;; esac
