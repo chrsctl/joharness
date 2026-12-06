@@ -225,7 +225,7 @@ Removing the line, on the base first, is the human override.
 | `JOHARNESS_EDGE_SLOT_HOURS` | 4 | a retired edge branch (no claim file) with no push this long holds no slot; its items stay withheld and the health pass looks its pull request up; 0 = it holds one until merge | under the 5 h one held while 5 items starved (issue #701) |
 | `JOHARNESS_STRANDED_DAYS` | 2 | a plan-only branch that never claimed, its plan filed this many days ago, reads `STRANDED`: the human is told once; 0 = off | four plans sat 3 days on two unclaimed branches until a human noticed |
 | `JOHARNESS_HEALTH_MINUTES` | 10 | one orchestrator pass every this many | between median commit gap (4) and its p75 (12) |
-| `JOHARNESS_ORCHESTRATOR_PASSES` | 6 | passes one orchestrator session carries before its wake asks the keeper to swap in a successor; 0 lifts it | written number: 304,615 tokens over 13 passes is about 23k a pass; six stay under 150k |
+| `JOHARNESS_ORCHESTRATOR_PASSES` | 6 | passes one orchestrator session carries before it starts its own successor and retires itself; 0 lifts it | written number: 304,615 tokens over 13 passes is about 23k a pass; six stay under 150k |
 | `JOHARNESS_RESPAWN_LIMIT` | 2 | respawns per item per orchestrator run | written number |
 | `JOHARNESS_STARVED_RESUMES` | 2 | STARVED blocks (`conflict: base outran finish: resume <k>/<max>`) a claim resumes without a human, k counted from its branch's git history across runs, never from `next:`; past it the manager asks (manager.md §4); 0 = always ask | two gx STARVED blocks on 2026-11-11 both answered "catch up and merge" |
 | `JOHARNESS_MANAGER_HOURS` | 4 | claim older than this, no pull request = `CEILING?` report; 0 lifts it | one consumer run |
@@ -562,39 +562,42 @@ resume the last one ("Can we continue"): a resumed session pays a cache
 re-warm on its whole context (`orchestrator-reference.md`, "Fresh session
 line"). Within one run the cost compounds too: `send_later` wakes the SAME
 session and pass N re-reads passes 1..N-1. So after
-`JOHARNESS_ORCHESTRATOR_PASSES` passes the wake carries `retire=yes`, and it
-keeps running passes. The keeper, on its next wake or a doorbell, retitles it
-`💤 orchestrator (retired): <owner/repo>` and starts the successor with that
-wake as its prompt, `pass=1`, no leads (`orchestrator-reference.md`, RETIRE;
-`keeper.md`, SWAP); the retired session's next wake does nothing. A run that
+`JOHARNESS_ORCHESTRATOR_PASSES` passes the orchestrator retires itself: it
+retitles itself `💤 orchestrator (retired): <owner/repo>` and starts the
+successor with the wake it would have armed as its prompt, `pass=1`, no leads
+(`orchestrator-reference.md`, RETIRE); it arms nothing more. A swap that does
+not happen arms `retire=yes` and the next pass tries again. A run that
 ends on its own (DRAINED, a PAUSED exit, a human's stop) retitles itself the
 same way as its last act (`orchestrator.md` §4, RUN END). The pass count
 decides, never a control-plane field.
 
-**One spawner, one turn.** Only the keeper starts an orchestrator, and it
-retires the old one in the same turn it starts the new one. The old one works
-until then; it is retitled before the new one exists, so there is no second
-fleet; the swap waits while the old one's wake is under 5 minutes away. A
-refused `create_session` after the retitle can leave none until the next
-hourly wake. A session runs one turn at a time, so a doorbell and an hourly
+**Self-swap, one turn.** The retiring orchestrator retires itself in the
+same turn it starts its successor; the keeper starts one only when none is
+LIVE. A cloud auto-mode classifier refused the keeper's `set_session_title`
+on another session and its `create_session` alike, and a project permission
+rule did not help (#866, gx 2026-12-06): a session may rename and replace
+itself where it may not touch another. The old one is retitled before the new
+one exists, so there is no second fleet. A refused `create_session` after the
+retitle rolls the title back, and the next pass tries again. A session runs one turn at a time, so a doorbell and an hourly
 wake never both start one. Pass entry's duplicate check stops any second one a
 human start makes, and the older rebuilds `@new` from manager titles, since
 the duplicate's unclaimed spawns live only in its ledger.
 
-**What the keeper copies.** The successor's prompt is the retired session's
-own pending wake: the text that session would have run itself, so the swap
-trusts nothing new. A doorbell's text is never read, so a session that
+**What the successor gets.** The successor's prompt is the wake the retiring
+session would have armed: the text that session would have run itself, minus
+leads and directive-shaped ledger keys, so the swap trusts nothing new. A doorbell's text is never read, so a session that
 messages the keeper can make it check sooner, never write a prompt.
 
-**Lineage stays flat.** A `create_session` child sits one level below its
+**Lineage, bounded.** A `create_session` child sits one level below its
 parent; a session reads its `lineage` (`depth`, `limit`) only from
 `get_session` with no `session_id`. At `depth == limit`, `create_session`,
 `send_later` and every trigger call refuse ("No user or organization setting
-changes this limit"). Every orchestrator the keeper
-starts sits at the keeper's depth plus one, so retiring never deepens.
-Without an up-to-date heartbeat nothing swaps: the orchestrator keeps arming
-in the same session, and "## 0. Start" stops one at the cap with the reason
-in its push. Managers sit one level below their orchestrator; only
+changes this limit"). An orchestrator the keeper
+starts sits at the keeper's depth plus one; each self-swap sits one level
+below its predecessor. So the self-swap runs only while `depth + 1 < limit`;
+past it the orchestrator keeps arming in the same session and reports
+`retire waits: lineage`, and a fresh `/orchestrator` re-roots the chain.
+"## 0. Start" stops one at the cap with the reason in its push. Managers sit one level below their orchestrator; only
 `orchestrator.md` and `keeper.md` call `create_session` or `send_later`
 (`grep -ln 'send_later\|create_session' .claude/commands/*.md`). Managers:
 [`agent-selection.md`](agent-selection.md), Cost levers, "Fresh session".
@@ -618,7 +621,7 @@ pending `/orchestrator pass` wake bound to an `🎼 orchestrator: <owner/repo>`
 (glossary, role title) session, or a `RUNNING` or `PENDING` orchestrator it started itself or
 that started it, never a FROZEN one (`orchestrator-reference.md` "## 0.
 Start" step 3); none = it starts a fresh orchestrator with `create_session`. A live one
-whose wake carries `retire=yes` is swapped (above). A replace re-roots the
+whose wake carries `retire=yes` is left alone: it swaps itself (above). A replace re-roots the
 keeper at the replacing session's depth plus one, which is why REGISTER
 checks `depth + 2 < limit` before it deletes anything.
 

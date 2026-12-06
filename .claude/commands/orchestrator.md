@@ -51,8 +51,8 @@ nothing.
 First: ref § 0. Start, steps 1 to 5.
 
 The ledger comes from your wake message (step 4), never from memory. First
-start = the `ledger:` line of your prompt (a SWAP successor's,
-`keeper.md`), else empty.
+start = the `ledger:` line of your prompt (a self-swap successor's, ref §
+RETIRE), else empty.
 
 ## Pass entry (every pass, before "## 1. Read")
 
@@ -63,8 +63,8 @@ First start = `pass=1`. Run Retired first, then the superseded check, Duplicate,
 retired, superseded or duplicate pass does nothing.
 
 - **Retired.** `get_session` (no `session_id`): your title is exactly
-  `💤 orchestrator (retired): <owner/repo>` (the keeper retired you at SWAP,
-  or your own run ended, §4 RUN END) or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare
+  `💤 orchestrator (retired): <owner/repo>` (your own §4
+  RETIRE or RUN END) or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare
   spellings match too) = report
   `retired: <title>`, do nothing, schedule nothing. Any other title is
   "## 0. Start" step 3's matter, never a stop here.
@@ -84,8 +84,8 @@ retired, superseded or duplicate pass does nothing.
   session's (`persistent_session_id` = your id). Another of THOSE
   carrying a higher `pass=` than yours = report `superseded by pass <m>`, do
   nothing, schedule nothing. Another session's wake never supersedes you,
-  whatever its `pass=`: a SWAP successor starts at `pass=1` while its
-  retired predecessor's wake is still pending. Another session's wake is
+  whatever its `pass=`: a successor starts at `pass=1` while a retired
+  predecessor's wake may still be pending. Another session's wake is
   Duplicate's matter: a retired one is not LIVE, so it stops nothing.
 - **Duplicate.** Another session's pending `/orchestrator pass` wake in the
   wakes read → ref § Duplicate.
@@ -248,7 +248,7 @@ Ledger every spawn as `<stem>@new` the moment it passes the Source check
 ```
 /orchestrator pass
 harness=<first 12 chars of git hash-object of origin/main:.claude/commands/orchestrator.md> pass=<this pass's number plus one> [retire=yes]
-ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [killing=<head>] [notified=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [keeper-reported=<pass>]; bp:<branch>; ...
+ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [killing=<head>] [notified=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
 lead <stem>: <40 chars, to the end of this line>
 ```
 
@@ -275,9 +275,10 @@ Recompute `harness=` at every arm from fresh `origin/main`; never copy it from
 the wake you received.
 
 RETIRE. The `pass=` this arm would write exceeds dispatch's `passes :`
-line (`JOHARNESS_ORCHESTRATOR_PASSES`; `lifted` = never) = arm as above
-with `retire=yes` on the `harness=` line, every pass from then on. The
-first pass that arms `retire=yes`, and pass 2× the bound → ref § RETIRE.
+line (`JOHARNESS_ORCHESTRATOR_PASSES`; `lifted` = never) = the self-swap
+in place of the arm: retitle yourself retired, then start your successor
+→ ref § RETIRE. A self-swap that does not happen arms as above with
+`retire=yes` on the `harness=` line; the next pass tries again.
 
 RUN END. A pass that ends at DRAINED, PAUSED or DEFECT-BOUND arms nothing. Ends = the
 verdict `DRAINED — nothing free, nothing in flight: exit`, `PAUSED — …
@@ -290,7 +291,7 @@ closes a human's stop (below); "## 0. Start" step 3's exit spells it
 `👯 orchestrator (duplicate): <owner/repo>`. No `set_session_title`, or it is
 refused = report `not retitled: no set_session_title`, end the turn. A
 retired title is final: nothing in this file sets `🎼 orchestrator: <owner/repo>` on
-it again but SWAP step 2's rollback.
+it again but ref § RETIRE's rollback.
 
 A retired or duplicate title woken by a message → ref § Retired session
 woken.
@@ -356,7 +357,6 @@ origin/main:.claude/commands/keeper.md`.
   human's order: spawn it.
 - Read a queue with free items and open slots and leave it untouched.
 - Message a child session asking it to do more work. `send_message` to a child
-  carries only nudge or WAKE text (ref § KILL and LOOP). Exceptions,
-  neither to a child: a retired session forwards a manager's message
-  verbatim to the LIVE orchestrator, and a retiring one rings the keeper
-  (§4, RETIRE).
+  carries only nudge or WAKE text (ref § KILL and LOOP). Exception,
+  never to a child: a retired session forwards a manager's message
+  verbatim to the LIVE orchestrator.

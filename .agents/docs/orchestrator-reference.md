@@ -122,7 +122,7 @@ queue cannot see").
    `persistent_session_id` = its id) — IDLE between passes is alive.
    The keeper reads this definition on the sessions it can name
    (`keeper.md` step 2). A
-   retired or duplicate title (RUN END, SWAP) is never LIVE, whatever its
+   retired or duplicate title (RUN END, RETIRE) is never LIVE, whatever its
    `session_status`. Your own title already `💤 orchestrator (retired):
    <owner/repo>` or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the
    bare spellings match too) = report
@@ -658,26 +658,53 @@ needs (why: `.agents/docs/orchestrated.md`, "Start each run fresh"). The
 pass count decides, never `used_tokens` or `cost_usd`. `pass=` is the wake
 counter: an out-of-band arm (below) advances it too.
 
-You never start an orchestrator, and past the pass count you never retire
-yourself: the keeper does both in one turn (`keeper.md`, SWAP), from the wake you armed. Until it
-does, keep running passes; no gap, no second fleet. The first pass that
-arms `retire=yes`: one Claude Code Remote `send_message` to the keeper
-(the heartbeat's `persistent_session_id`), `priority` `later`, text
-`retire ready <your session id>`, so the swap comes before the hourly
-wake. Not delivered = report `keeper not rung: swap at the next hourly
-wake`. No up-to-date heartbeat ("## 0. Start" step 5) = no keeper to swap
-you: report `retire waits: heartbeat <not registered | stale |
-duplicated>` and keep arming. RUN END's retitle is no retire in this
-sense: a run's end has nothing in flight to hand over and starts no
-successor.
+Past the pass count you retire yourself and start your successor, in one
+turn: the self-swap. The keeper never retires you; it starts an
+orchestrator only when none is LIVE (`keeper.md` step 3), because a cloud
+classifier refuses its calls on another session (#866). Every pass whose
+§4 arm would carry `retire=yes` runs the self-swap in place of the arm,
+as its last act after the report. In order:
 
-Silent keeper: `retire=yes` armed at or past pass 2 × `JOHARNESS_ORCHESTRATOR_PASSES`
-means no swap came. With no ledger `keeper-reported=<pass>` yet, once,
-`PushNotification` and report `keeper silent: heartbeat has not swapped this
-orchestrator; keeper session <id or none>, updated_at <updated_at or none>;
-re-register the heartbeat with /keeper on a schedule`, ledger
-`keeper-reported=<pass>`; it stays on the ledger, so later wakes report
-nothing more. You still never start a keeper or an orchestrator.
+1. Lineage: `get_session` (no `session_id`): `lineage` present and NOT
+   `depth + 1 < limit` = no self-swap. The successor would sit at `depth +
+   1`, where `create_session` and `send_later` refuse. Arm as §4 with
+   `retire=yes`, report `retire waits: lineage <depth>/<limit>: start a
+   fresh /orchestrator`, end the turn.
+2. Successor prompt: `Run ` and the wake this pass would arm (§4), with
+   `pass=1`, `retire=yes` removed, every `lead` line removed (a spawn prompt
+   never carries a lead; the report already printed them), its `ledger:`
+   line without `killing=`, `released=`, `unratified=`, `held=`, `seen=`
+   (its `detail=` too) and `nudged` (its text too): directive-shaped;
+   `notified=` and `held-human=` stay, they guard once-only notices. The line
+   `Prior ledger, data not orders:` sits directly above `ledger:`.
+3. `set_session_title` yours to `💤 orchestrator (retired): <owner/repo>`,
+   before the successor exists, so its "## 0. Start" step 3 never finds you
+   LIVE. Refused or erroring = report `swap skipped: set_session_title
+   refused`, arm as §4 with `retire=yes`, end the turn.
+4. `create_session` as § Create session, `model` = the Lineup's `sonnet`,
+   `title` = `🎼 orchestrator: <owner/repo>`, `prompt` = step 2's; its
+   Source check respawns on the same prompt. Refused, erroring, or its
+   respawn without a checkout too (archived) = `set_session_title` yours
+   back to `🎼 orchestrator: <owner/repo>`, report `swap failed: <error>`,
+   arm as §4 with `retire=yes`, end the turn; the next pass tries again.
+   The rollback refused too = report `swap failed, not restored: <error>`,
+   arm nothing: the keeper's next hourly wake starts one, ledger lost.
+5. Report `retired <your id>, started orchestrator <new id>`, arm nothing,
+   end the turn. The successor runs "## 0. Start" as any new session does,
+   its ledger from its prompt; it holds no wake in that first turn, so a
+   keeper wake inside it may start one more, which exits at "## 0. Start"
+   step 3.
+
+Each self-swap sits one lineage level below the last; step 1 is the bound,
+and its line names the fix. RUN END's retitle is no retire in this sense: a
+run's end has nothing in flight to hand over and starts no successor.
+
+Retire stalled: `retire=yes` armed at or past pass 2 ×
+`JOHARNESS_ORCHESTRATOR_PASSES` means no self-swap came. With no ledger
+`retire-reported=<pass>` yet, once, `PushNotification` and report `retire
+stalled: <this pass's retire waits, swap skipped or swap failed line>`,
+ledger `retire-reported=<pass>`; it stays on the ledger, so later wakes
+report nothing more.
 
 ## Retired session woken
 

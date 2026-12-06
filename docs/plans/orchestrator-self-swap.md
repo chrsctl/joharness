@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 866
-scope: .claude/commands/keeper.md, .claude/commands/orchestrator.md, .agents/docs/orchestrator-reference.md, .agents/docs/orchestrated.md, .agents/harness/selftest/orchestrated.sh
+scope: README.md, .claude/commands/keeper.md, .claude/commands/orchestrator.md, .agents/docs/orchestrator-reference.md, .agents/docs/orchestrated.md, .agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
@@ -26,10 +26,20 @@ one" as a fallback.
 ## Scope
 
 - `.agents/docs/orchestrator-reference.md` § RETIRE — rewritten as the
-  self-swap: lineage guard, retitle self, `create_session` the successor
-  (prompt built as SWAP step 2 did), Source check, rollback on refusal,
-  report line. § 0. Start step 3: `(RUN END, SWAP)` becomes `(RUN END,
-  RETIRE)`. The silent-keeper paragraph becomes the "retire stalled" notice.
+  self-swap, run at §4 in place of the arm on every pass whose arm would
+  carry `retire=yes`, after the report, in order: (1) lineage guard:
+  `lineage` present and NOT `depth + 1 < limit` = no swap, arm `retire=yes`
+  in place, report `retire waits: lineage <depth>/<limit>`; (2) successor
+  prompt = `Run ` + the wake text this pass would arm (the same text §4
+  writes, built in this pass from the wake it received), transformed as
+  SWAP step 2 did; (3) retitle self 💤; refused = arm `retire=yes`, report
+  `swap skipped`, spawn nothing; (4) `create_session`, Source check;
+  refused = retitle back to 🎼, arm `retire=yes`, report `swap failed`, the
+  next pass retries; (5) report, arm nothing. The orchestrator→keeper
+  doorbell (`retire ready`, `keeper not rung`, `retire waits: heartbeat`)
+  is removed: the swap needs no keeper. § 0. Start step 3: `(RUN END, SWAP)` becomes `(RUN END,
+  RETIRE)`. The silent-keeper paragraph becomes the "retire stalled" notice: same
+  2× bound trigger, once, ledger `retire-reported=<pass>`.
 - `.claude/commands/orchestrator.md` — §4 RETIRE paragraph and RUN END's
   "A retired title is final" sentence; Pass entry, Retired and Superseded
   wording that names the keeper's SWAP; §0 ledger source; the ledger key
@@ -40,6 +50,7 @@ one" as a fallback.
 - `.agents/docs/orchestrated.md` — the "Start each run fresh", "One spawner,
   one turn", "What the keeper copies", "Lineage stays flat" paragraphs
   restated for the self-swap.
+- `README.md` — the Keeper paragraph no longer says the keeper swaps.
 - `.agents/harness/selftest/orchestrated.sh` — needles: retitle-before-spawn
   ordering checked in the reference, successor prompt rules, keeper no
   longer swaps, lineage guard, rollback.
@@ -56,7 +67,7 @@ one" as a fallback.
 - A3: The successor's "## 0. Start" step 3 finds the old one not LIVE when it
   is retitled 💤 before `create_session` and holds no pending wake (the wake
   that woke this pass has fired; this pass arms none) — evidence:
-  `.agents/docs/orchestrator-reference.md:A retired or duplicate title` —
+  `.agents/docs/orchestrator-reference.md:retired or duplicate title` —
   confidence: high.
 - A4: Nothing outside the five scope files spells SWAP, `retire ready` or
   `keeper-reported` — evidence: `grep -rn 'SWAP\|retire ready\|keeper
@@ -74,12 +85,11 @@ one" as a fallback.
 
 ## Acceptance
 
-- `./joharness.sh ci` — `ci: pass`.
+- `./joharness.sh ci` — `ci: pass` (anything else, or `ci: fail`, is red).
 - `./joharness.sh verify` — `0 failed`.
 - `grep -c 'SWAP' .claude/commands/keeper.md` — `0`.
-- `bash .agents/harness/selftest.sh 2>&1 | grep -c 'self-swap'` — at least 1
-  passing assertion; the selftest fails if the retitle line follows the
-  `create_session` line in § RETIRE.
+- `bash .agents/harness/selftest.sh 2>&1 | grep 'PASS the self-swap retitles itself before it starts the successor'`
+  — one line; swapping steps 3 and 4 of § RETIRE turns it into a `FAIL` line.
 
 ## Where to look
 

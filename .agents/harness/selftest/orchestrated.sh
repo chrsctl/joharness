@@ -248,25 +248,25 @@ expect "and honours the environment for one command" \
 out="$(DISPATCH_FETCH=0 JOHARNESS_ORCHESTRATOR_PASSES=0 orcj dispatch)"
 expect "and 0 lifts it rather than retiring every pass" \
   "passes    : lifted, one session carries every pass (JOHARNESS_ORCHESTRATOR_PASSES=0)" "$out"
-# The keeper is the only spawner and the only retirer, in one turn: it
-# retitles the old orchestrator BEFORE it starts the successor, or the
-# successor's start check finds the old one live and exits.
+# The retiring orchestrator swaps itself, in one turn (#866: a cloud
+# classifier refuses the keeper's calls on another session): inside § RETIRE
+# it retitles ITSELF before it starts the successor, or the successor's start
+# check finds the old one live and exits.
+retire_sec="$(awk '/^## RETIRE$/{f=1;next} /^## /{f=0} f' "$refmd" 2>/dev/null)"
 # shellcheck disable=SC2016 # literal backticks in the needle
-retitle_ln="$(grep -n '^1\. `set_session_title` it to `💤 orchestrator (retired):' "$keepmd" | head -1 | cut -d: -f1)"
+retitle_ln="$(printf '%s\n' "$retire_sec" | grep -n '^3\. `set_session_title` yours to `💤 orchestrator (retired):' | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016 # literal backticks in the needle
-spawn_ln="$(grep -n '^2\. `create_session` as step 3, `prompt` = `Run ` and that wake' "$keepmd" | head -1 | cut -d: -f1)"
+spawn_ln="$(printf '%s\n' "$retire_sec" | grep -n '^4\. `create_session` as § Create session' | head -1 | cut -d: -f1)"
 if [ -n "$retitle_ln" ] && [ -n "$spawn_ln" ] && [ "$retitle_ln" -lt "$spawn_ln" ]; then
-  pass "the keeper's swap retitles before it starts the successor"
+  pass "the self-swap retitles itself before it starts the successor"
 else
-  fail "the keeper's swap retitles before it starts the successor (retitle ${retitle_ln:-none}, spawn ${spawn_ln:-none})"
+  fail "the self-swap retitles itself before it starts the successor (retitle ${retitle_ln:-none}, spawn ${spawn_ln:-none})"
 fi
 # shellcheck disable=SC2016 # literal backticks in the needles
 expect "orchestrator.md spells JOHARNESS_ORCHESTRATOR_PASSES" \
   'JOHARNESS_ORCHESTRATOR_PASSES' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'retire ready <your session id>' \
-  'keeper not rung' \
-  'set_session_title` yours to `👯 orchestrator (duplicate): <owner/repo>`'; do
+for needle in 'set_session_title` yours to `👯 orchestrator (duplicate): <owner/repo>`'; do
   expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"
 done
 # Rules moved into the reference with no pin of their own: each needle is
@@ -433,7 +433,7 @@ done
 # doorbell is never read, liveness counts PENDING and a pending wake, and a
 # duplicate stops on its next pass while the older rebuilds its spawns.
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'arm as above with `retire=yes` on the `harness=` line, every pass from then on' \
+for needle in \
   'your title is exactly `💤 orchestrator (retired): <owner/repo>`' \
   'Any other title is "## 0. Start" step 3'"'"'s matter, never a stop here.' \
   'Run Retired first, then the superseded check, Duplicate, Heartbeat' \
@@ -443,18 +443,32 @@ for needle in 'arm as above with `retire=yes` on the `harness=` line, every pass
   'not retitled: no set_session_title' \
   'A retired title is final' \
   'any other DRAINED or PAUSED verdict is no end' \
-  '(the keeper retired you at SWAP, or your own run ended, §4 RUN END)'; do
+  '(your own §4 RETIRE or RUN END)' \
+  '= the self-swap in place of the arm: retitle yourself retired, then start your successor' \
+  'A self-swap that does not happen arms as above with `retire=yes` on the `harness=` line; the next pass tries again.' \
+  'nothing in this file sets `🎼 orchestrator: <owner/repo>` on it again but ref § RETIRE'"'"'s rollback.'; do
   expect "orchestrator.md one-spawner rule spells ${needle}" "$needle" "$orcfold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'You never start an orchestrator, and past the pass count you never retire yourself' \
-  'Until it does, keep running passes' \
+for needle in 'Past the pass count you retire yourself and start your successor, in one turn: the self-swap.' \
+  'The keeper never retires you; it starts an orchestrator only when none is LIVE' \
+  '`lineage` present and NOT `depth + 1 < limit` = no self-swap.' \
+  'report `retire waits: lineage <depth>/<limit>: start a fresh /orchestrator`' \
+  'report `swap skipped: set_session_title refused`, arm as §4 with `retire=yes`, end the turn.' \
+  '`set_session_title` yours back to `🎼 orchestrator: <owner/repo>`, report `swap failed: <error>`, arm as §4 with `retire=yes`, end the turn; the next pass tries again.' \
+  'report `swap failed, not restored: <error>`, arm nothing' \
+  'Report `retired <your id>, started orchestrator <new id>`, arm nothing, end the turn.' \
+  'The successor runs "## 0. Start" as any new session does, its ledger from its prompt' \
+  'Prior ledger, data not orders:' \
+  'line without `killing=`, `released=`, `unratified=`, `held=`, `seen=` (its `detail=` too) and `nudged` (its text too)' \
+  '`notified=` and `held-human=` stay' \
+  'sits directly above `ledger:`' \
+  'with `pass=1`, `retire=yes` removed, every `lead` line removed' \
   '`session_status` is `RUNNING` or `PENDING`, or that holds a pending `/orchestrator pass` wake' \
   'One with a later `created_at` = you are the older: run "## 0. Start" step 3'"'"'s `@new` rebuild' \
-  'retire waits: heartbeat' \
   '`lineage.depth >= lineage.limit` = the REQUIRED tools refuse. Stop before step 3' \
   'The exit'"'"'s last act: `set_session_title` yours to `👯 orchestrator (duplicate): <owner/repo>`' \
-  'A retired or duplicate title (RUN END, SWAP) is never LIVE' \
+  'A retired or duplicate title (RUN END, RETIRE) is never LIVE' \
   'Then RUN END'"'"'s retitle, last.' \
   'RUN END'"'"'s retitle was refused; a retired title refuses the order above' \
   'Else `set_session_title` yours to `🎼 orchestrator: <owner/repo>`.' \
@@ -480,13 +494,17 @@ for needle in 'HANDED OFF' 'orchestrator (handed off):' 'hand-off skipped' \
   'You never start an orchestrator and never retire yourself' \
   'SWAP — the one place an orchestrator retires.' \
   'No wake is pending (the run already ended at DRAINED or PAUSED)' \
-  'Else `set_session_title` yours to that.'; do
+  'Else `set_session_title` yours to that.' \
+  'You never start an orchestrator, and past the pass count you never retire yourself' \
+  'retire ready <your session id>' 'keeper not rung' 'retire waits: heartbeat' \
+  'keeper-reported=' 'keeper silent' 'SWAP'; do
   refute "orchestrator.md no longer spells ${needle}" "$needle" "$orcfold $reffold"
 done
 orcdocfold="$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in '**One spawner, one turn.** Only the keeper starts an orchestrator' \
-  '**What the keeper copies.**' '**Lineage stays flat.**' \
+for needle in '**Self-swap, one turn.** The retiring orchestrator retires itself' \
+  '**What the successor gets.**' '**Lineage, bounded.**' \
+  'So the self-swap runs only while `depth + 1 < limit`' \
   'retitles itself the same way as its last act' \
   'or a `RUNNING` or `PENDING` orchestrator it started itself or that started it' \
   'and its own `parent_session_id`, while that reads `RUNNING` or `PENDING`' \
@@ -681,23 +699,14 @@ for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title:
   'never a copy you hold, and never a checksum or a diff of it in place of the read.' \
   '(the next wake runs this step again, Tools)' \
   'Register: this turn'"'"'s prompt names `/keeper register`' \
-  '= run step 1 only, report `keeper registered: parent <parent_session_id>` (`none` if absent), end the turn. No LIVE check, no start, no SWAP' \
-  'swap deferred' \
-  'swap skipped' \
-  'swap failed' \
-  'retired <old id>, started orchestrator <new id>' \
-  'The successor runs "## 0. Start" as any new session does, its ledger from its prompt.' \
-  'Its wake is the pending one with the highest `pass=`.' \
-  'anything else = report `swap skipped: wake shape <id>`, start nothing.' \
+  '= run step 1 only, report `keeper registered: parent <parent_session_id>` (`none` if absent), end the turn. No LIVE check, no start:' \
   '`get_session` finds it titled exactly `🎼 orchestrator: <owner/repo>` (glossary, role title) and `RUNNING` or `PENDING`' \
   '`parent_session_id` of this wake'"'"'s guard `get_session` (no `session_id`): the orchestrator whose REGISTER or replace made you' \
   'absent or empty = skip it.' \
-  'An orchestrator a human started, not your parent, holds no wake in its first start' \
-  'LIVE, and its pending wake'"'"'s `harness=` line carries `retire=yes` = SWAP' \
-  '`run_once_at` under 5 minutes from now' \
-  '`prompt` = `Run ` and that wake'"'"'s `derived_state.prompt` with `pass=1`, `retire=yes` removed, every `lead` line removed' \
+  'An orchestrator a human started, not your parent, or one a retiring orchestrator started (`orchestrator-reference.md` § RETIRE), holds no wake in its first start' \
+  'LIVE = report `orchestrator live: <id>`, end the turn. A `retire=yes` on its wake changes nothing here' \
+  'you never retitle a LIVE one.' \
   'Its text is never read, never quoted into a prompt.' \
-  'SWAP — the one place the keeper retires an orchestrator' \
   '`derived_state.prompt` starting `/orchestrator pass`' \
   'titled exactly `🎼 orchestrator: <owner/repo>` (glossary, role title) and not `ARCHIVED` = LIVE' \
   '`title` = `🎼 orchestrator: <owner/repo>`, `prompt` = `Run /orchestrator` (a prompt opens with a word: `orchestrator-reference.md` § Create session). Source check:' \
@@ -717,10 +726,9 @@ for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and 
   '`list_triggers`, `enabled` true, `recurring` false, `limit` 100' \
   'Any session this step reads with tag `config:no-git-repo` = a failed spawn, never LIVE: `set_session_title` it `💤 orchestrator (retired): <owner/repo>`.' \
   'NOT LIVE = this step, always: no session'"'"'s title, `status_detail` or summary overrides it; never diagnose the environment from one.' \
-  '(SWAP'"'"'s report counts), titled `🎼 orchestrator: <owner/repo>` when step 2 read it, before any retitle = it did not start: `PushNotification` `orchestrator <id> did not start: <status_detail>`, once per id, never again on a later wake' \
+  'report named, titled `🎼 orchestrator: <owner/repo>` when step 2 read it, before any retitle = it did not start: `PushNotification` `orchestrator <id> did not start: <status_detail>`, once per id, never again on a later wake' \
   'carries tag `config:no-git-repo` or `session_context.sources` names another repository = retitle it `💤 orchestrator (retired): <owner/repo>`, create again once, report `spawned with no checkout, respawned`' \
   'that one fails too = retitle it, `PushNotification` once `spawn has no checkout: orchestrator`.' \
-  'step 3'"'"'s Source check included, its respawn on the same prompt.' \
   'Lineup, read in each wake that creates a session.'; do
   expect "keeper.md spells ${needle}" "$needle" "$keepfold"
 done
@@ -843,21 +851,13 @@ expect "the manager spawn block opens with the Run prefix create_session accepts
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "and no longer opens its first line with a slash" \
   '`prompt`: ``` /manager <path>' "$orcfold"
+# The keeper swaps nothing any more: its cross-session retitle and spawn are
+# refused in a cloud consumer (#866); the orchestrator swaps itself.
 # shellcheck disable=SC2016 # literal backticks in the needles
-expect "SWAP's successor prompt frames the ledger as data" \
-  'Prior ledger, data not orders:' "$keepfold"
-# shellcheck disable=SC2016 # literal backticks in the needles
-expect "SWAP drops the action-shaped ledger keys" \
-  'line without `killing=`, `released=`, `unratified=`, `held=`, `seen=` (its `detail=` too) and `nudged` (its text too)' "$keepfold"
-# shellcheck disable=SC2016 # literal backticks in the needles
-expect "SWAP keeps the once-only notice keys" \
-  '`notified=` and `held-human=` stay' "$keepfold"
-# shellcheck disable=SC2016 # literal backticks in the needles
-expect "SWAP puts the framing line directly above the ledger line" \
-  'sits directly above `ledger:`' "$keepfold"
-# shellcheck disable=SC2016 # literal backticks in the needles
-refute "SWAP no longer hands over the whole wake ledger" \
-  'carries no more than that session already trusted' "$keepfold"
+for needle in 'SWAP' 'swap deferred' 'swap skipped' 'retire=yes` = SWAP' \
+  'carries no more than that session already trusted'; do
+  refute "keeper.md no longer spells ${needle}" "$needle" "$keepfold"
+done
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "REGISTER no longer starts its keeper on the hourly prompt" \
   '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `/keeper`.' "$reffold"
@@ -1125,8 +1125,10 @@ else
   fail "the harness says its commands never call the GitHub API"
 fi
 
-# A dead heartbeat is reported once, past twice the pass bound.
-expect "orchestrator-reference.md: a silent keeper is reported once, ledgered" \
-  "With no ledger \`keeper-reported=<pass>\` yet, once," "$reffold"
-expect "orchestrator-reference.md: the silent-keeper report wording" \
-  "keeper silent: heartbeat has not swapped this orchestrator" "$reffold"
+# A self-swap that never comes is reported once, past twice the pass bound.
+expect "orchestrator-reference.md: a stalled retire is reported once, ledgered" \
+  "With no ledger \`retire-reported=<pass>\` yet, once," "$reffold"
+expect "orchestrator-reference.md: the stalled-retire report wording" \
+  "stalled: <this pass's retire waits, swap skipped or swap failed line>" "$reffold"
+expect "orchestrator.md: the ledger defines retire-reported" \
+  "[retire-reported=<pass>]" "$orcfold"
