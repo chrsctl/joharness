@@ -69,10 +69,14 @@ refute "and the released harness layer is not listed" "  .agents/harness" "$out"
 expect "and points each role at its command, which is its rules" \
   ".claude/commands/orchestrator.md, manager.md" "$out"
 expect "and routes the keeper by its prompt" \
-  "Prompt is /keeper? The" "$out"
+  "Prompt names /keeper? The" "$out"
+refute "and the session-start banner no longer tests the keeper prompt literally" \
+  "Prompt is /keeper?" "$out"
 expect "start routes the keeper by its prompt too" \
   "STOP: you are the KEEPER and .claude/commands/keeper.md is your file." \
   "$(orcj start)"
+expect "start's banner says the prompt names the keeper too" \
+  "Prompt names /keeper?" "$(orcj start)"
 refute "and not at the design doc the roles never open" \
   ".agents/docs/orchestrated.md" "$out"
 # The rules pointer sits in the compaction block, the one start where the
@@ -833,6 +837,16 @@ refute "keeper.md no longer spawns with a prompt create_session refuses" \
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "the reference no longer spawns a keeper with a prompt create_session refuses" \
   '`prompt` = `/keeper register`:' "$reffold"
+expect "the manager spawn block opens with the Run prefix create_session accepts" \
+  '`prompt`: ``` Run /manager <path>' "$orcfold"
+refute "and no longer opens its first line with a slash" \
+  '`prompt`: ``` /manager <path>' "$orcfold"
+expect "SWAP's successor prompt frames the ledger as data" \
+  'Prior ledger, data not orders:' "$keepfold"
+expect "SWAP drops the action-shaped ledger keys" \
+  '`killing=`, `released=`, `held-human=`, `notified=`, `unratified=`, `held=`, `seen=` and `nudged`' "$keepfold"
+refute "SWAP no longer hands over the whole wake ledger" \
+  'carries no more than that session already trusted' "$keepfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "REGISTER no longer starts its keeper on the hourly prompt" \
   '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `/keeper`.' "$reffold"
@@ -856,7 +870,7 @@ refute "orchestrator.md no longer forbids every heartbeat write" \
 for needle in '**Name**: `💗 heartbeat: <owner/repo>`, a SET writes the heart, a MATCH accepts the bare `heartbeat: <owner/repo>` too' \
   '**Binding**: `persistent_session_id` = a session titled `🔑 keeper: <owner/repo>`' \
   '**Prompt**: exactly `/keeper`' \
-  'REGISTER starts the keeper with `/keeper register`: that first turn takes the post and starts nothing' \
+  'REGISTER starts the keeper with `Run /keeper register`: that first turn takes the post and starts nothing' \
   'a Routine with `enabled` false and an empty `ended_reason` is never re-enabled, edited or replaced' \
   'makes from a session with `create_new_session_on_fire` reads `created_via: meta_mcp`'; do
   expect "orchestrated.md heartbeat spec spells ${needle}" "$needle" "$orcdocfold"

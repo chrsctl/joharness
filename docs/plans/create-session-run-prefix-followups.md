@@ -22,6 +22,11 @@ and SWAP hands a successor a prompt the classifier denied on 2026-12-05.
 4. SWAP (`keeper.md` step 2): successor prompt = `Run /orchestrator` + a
    data-only ledger line. DECISION below.
 
+## Assumptions
+- A1: the ledger keys named below are the ones `orchestrator.md` §3 grammar defines — evidence: `.claude/commands/orchestrator.md` `ledger:` line — confidence: high
+- A2: dropping an action key costs at most one repeated nudge — evidence: ref § Health pass table re-derives `seen=`/`held=`/`killing=` rows from the control plane — confidence: medium
+- A3: the classifier denial came from the ledger text — evidence: none beyond the issue comment — confidence: low
+
 ## Decisions (point 4)
 - Carry only inert bookkeeping keys: `respawns=`, `failed=`, `noexit=`,
   `rescoped=`, `corewait=`, `clerked=`/`scouted=`/`conducted=`/`retroed=`,
@@ -40,6 +45,7 @@ Heartbeat/`send_later`/`create_trigger` prompts (keep leading `/`); any redesign
 of where the ledger lives.
 
 ## Acceptance
+- Consumer-side check: a consumer's `./joharness.sh selftest` (after sync) runs the same cases.
 - `./joharness.sh ci` pass; `./joharness.sh verify` 0 failed; `JOHARNESS_CHECKS=local ./joharness.sh finish` pass.
 - Selftest cases that FAIL on origin/main: manager block first line is `Run /manager`;
   orchestrated.md spells `Run /keeper register`; banner says "names" for /keeper;

@@ -8,7 +8,7 @@ issue: 861
 session: https://claude.ai/code/session_01J1YMK5wQ8M8iD46u75r46J
 agent: sonnet
 updated: 2026-12-06
-next: Fix points 1-4 of #861 test-first, run ci/verify/finish, open the PR
+next: Read pre-fix ci output (scratchpad pre-ci.out) to confirm new selftest cases FAIL, then fix points 1-4 and run ci/verify/finish
 ---
 
 ## Goal
