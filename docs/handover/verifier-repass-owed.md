@@ -28,6 +28,7 @@ Plan `docs/plans/verifier-repass-owed.md`: a `(verifier)` finding fixed owes one
 - r5: (verifier) manager.md trims beyond the §4 line, some drop words (wontfix: needed to stay under the byte bound; no rule changed)
 - r6: (verifier) double call with gate off; fb_workstream reads one file (wontfix: cheap; plan names fb_workstream)
 - r7: (verifier) weak off-case assertion, no wontfix case (no change)
+- r8: (verifier) pass over 609dce62..d8cbfa01: 0 findings (no change)
 
 ## Blockers
 
