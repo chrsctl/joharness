@@ -12,7 +12,7 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
    role command, not only the workstream file. Before saying what is done, read
    the branch's merged pull requests.
 2. **Pick.** Role routing only: prompt names `/manager <item>` = manager of that
-   ONE item (`.claude/commands/manager.md`); prompt is `/keeper` = keeper
+   ONE item (`.claude/commands/manager.md`); prompt names `/keeper` = keeper
    (`.claude/commands/keeper.md`); otherwise `/start`. The role command owns the
    picking. One role per session: work your role command does not own (a
    clerk pass, another item's plan or fix) = `create_session` for that role,

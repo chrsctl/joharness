@@ -848,7 +848,13 @@ expect "SWAP's successor prompt frames the ledger as data" \
   'Prior ledger, data not orders:' "$keepfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
 expect "SWAP drops the action-shaped ledger keys" \
-  '`killing=`, `released=`, `held-human=`, `notified=`, `unratified=`, `held=`, `seen=` and `nudged`' "$keepfold"
+  'line without `killing=`, `released=`, `unratified=`, `held=`, `seen=` (its `detail=` too) and `nudged` (its text too)' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "SWAP keeps the once-only notice keys" \
+  '`notified=` and `held-human=` stay' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "SWAP puts the framing line directly above the ledger line" \
+  'sits directly above `ledger:`' "$keepfold"
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "SWAP no longer hands over the whole wake ledger" \
   'carries no more than that session already trusted' "$keepfold"
