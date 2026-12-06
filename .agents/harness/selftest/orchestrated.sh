@@ -837,14 +837,19 @@ refute "keeper.md no longer spawns with a prompt create_session refuses" \
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "the reference no longer spawns a keeper with a prompt create_session refuses" \
   '`prompt` = `/keeper register`:' "$reffold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 expect "the manager spawn block opens with the Run prefix create_session accepts" \
   '`prompt`: ``` Run /manager <path>' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 refute "and no longer opens its first line with a slash" \
   '`prompt`: ``` /manager <path>' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 expect "SWAP's successor prompt frames the ledger as data" \
   'Prior ledger, data not orders:' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 expect "SWAP drops the action-shaped ledger keys" \
   '`killing=`, `released=`, `held-human=`, `notified=`, `unratified=`, `held=`, `seen=` and `nudged`' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 refute "SWAP no longer hands over the whole wake ledger" \
   'carries no more than that session already trusted' "$keepfold"
 # shellcheck disable=SC2016 # literal backticks in the needles

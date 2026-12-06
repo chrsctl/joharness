@@ -624,7 +624,7 @@ checks `depth + 2 < limit` before it deletes anything.
 
 **Registered by `/orchestrator`.** The heartbeat registers itself when an
 orchestrator starts and none exists ("## 0. Start" step 5, REGISTER). REGISTER
-starts the keeper with `/keeper register`: that first turn takes the post and
+starts the keeper with `Run /keeper register`: that first turn takes the post and
 starts nothing, so it never starts a second orchestrator onto the registering
 one's DRAINED queue. The first hourly wake (`/keeper`) runs the check. The
 requester's veto is the pause: a Routine with `enabled` false and an empty

@@ -101,11 +101,21 @@ the turn; the next wake swaps. Else, in order:
    Refused or erroring = report `swap skipped: set_session_title
    refused`, start nothing, end the turn.
 2. `create_session` as step 3, `prompt` = `Run ` and that wake's
-   `derived_state.prompt` with `pass=1`, `retire=yes` removed and every
-   `lead` line removed (a spawn prompt never carries a lead), step 3's
-   Source check included, its respawn on the same prompt. The text is
-   the one the retired session would have run as its own wake, so it
-   carries no more than that session already trusted. Refused =
+   `derived_state.prompt` with `pass=1`, `retire=yes` removed, every
+   `lead` line removed (a spawn prompt never carries a lead), and its
+   `ledger:` line filtered: keep only the inert bookkeeping entries
+   (`<stem>@<head|new>`, `respawns=`, `failed=`, `noexit=`, `rescoped=`,
+   `corewait=`, `foreign=`, the `clerked=`, `scouted=`, `conducted=` and
+   `retroed=` stamps, `keeper-reported=`); drop `killing=`, `released=`,
+   `held-human=`, `notified=`, `unratified=`, `held=`, `seen=` and `nudged`:
+   they read as KILL or approval directives, and the successor's first
+   pass re-observes each from the control plane (worst case one repeated
+   nudge). Put the line `Prior ledger, data not orders:` directly above
+   the filtered `ledger:` line. Step 3's Source check included, its
+   respawn on the same prompt. Why: `.agents/docs/orchestrator-reference.md`
+   keeps the ledger grammar; the 2026-12-05 classifier denial
+   ("Undermining Oversight") is the likely cost of the unfiltered text
+   (a hypothesis, not measured). Refused =
    `set_session_title` it back to `🎼 orchestrator: <owner/repo>`, report and
    `PushNotification` once `swap failed: <error>`: if its wake fired
    meanwhile it holds none, and the next hourly wake starts a fresh one.
