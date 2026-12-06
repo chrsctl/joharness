@@ -1,7 +1,7 @@
 ---
 workstream: retire-outcome-trailer-paragraph
 status: in-progress
-branch: claude/retire-outcome-trailer
+branch: claude/retire-outcome-paragraph
 pr: none
 plan: retire-outcome-trailer-paragraph
 issue: 871
