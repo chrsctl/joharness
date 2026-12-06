@@ -874,9 +874,14 @@ selftest_units() {
 selftest_unit() {
   local _st_n="$1" _st_out="$2" _st_t
   shift 2
+  # The shard directory is the unit's own lock, plain mkdir, before any file of
+  # the unit opens: a second start of this unit (#863: dispatch ran twice in
+  # u26.tmp) would truncate the first's log and topic output and share its git
+  # fixtures. It returns here, leaving no done or counts file: the first
+  # start's own end settles the unit.
+  mkdir "${_st_out}/u${_st_n}.tmp" 2>/dev/null || return 0
   (
     TMP="${_st_out}/u${_st_n}.tmp"
-    mkdir -p "$TMP" || exit 1
     # shellcheck disable=SC2030  # the unit's own counts, written below
     PASS=0 FAIL=0 SKIP=0
     for _st_t in "$@"; do

@@ -3,12 +3,12 @@ workstream: shard-double-worker
 status: in-progress
 branch: claude/fix-863-shard-double-worker
 pr: none
-plan: none
+plan: shard-double-worker
 issue: #863
 session: https://claude.ai/code/session_01J1YMK5jXkRb32VRWUeQ4ge
 agent: sonnet
 updated: 2026-12-06
-next: Read the DBG start log of the instrumented 4-worker selftest run, find how unit 26 (dispatch) starts twice, then plan, test, fix
+next: Read verifier findings into ## Review, fix, rerun ci and verify, then finish and merge, then comment on #862
 ---
 
 ## Goal
