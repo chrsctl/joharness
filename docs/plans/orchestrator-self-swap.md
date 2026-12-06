@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 866
-scope: README.md, .claude/commands/keeper.md, .claude/commands/orchestrator.md, .agents/docs/orchestrator-reference.md, .agents/docs/orchestrated.md, .agents/harness/selftest/orchestrated.sh
+scope: README.md, joharness.sh, .claude/commands/keeper.md, .claude/commands/orchestrator.md, .agents/docs/orchestrator-reference.md, .agents/docs/orchestrated.md, .agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
@@ -50,6 +50,8 @@ one" as a fallback.
 - `.agents/docs/orchestrated.md` — the "Start each run fresh", "One spawner,
   one turn", "What the keeper copies", "Lineage stays flat" paragraphs
   restated for the self-swap.
+- `joharness.sh` — the `JOHARNESS_ORCHESTRATOR_PASSES` conf line no longer
+  says the keeper starts the successor.
 - `README.md` — the Keeper paragraph no longer says the keeper swaps.
 - `.agents/harness/selftest/orchestrated.sh` — needles: retitle-before-spawn
   ordering checked in the reference, successor prompt rules, keeper no
@@ -87,7 +89,8 @@ one" as a fallback.
 
 - `./joharness.sh ci` — `ci: pass` (anything else, or `ci: fail`, is red).
 - `./joharness.sh verify` — `0 failed`.
-- `grep -c 'SWAP' .claude/commands/keeper.md` — `0`.
+- `grep -c 'SWAP' .claude/commands/keeper.md` — `0`. The consumer-side
+  check: it runs in a consumer after sync, on the synced keeper.md.
 - `bash .agents/harness/selftest.sh 2>&1 | grep 'PASS the self-swap retitles itself before it starts the successor'`
   — one line; swapping steps 3 and 4 of § RETIRE turns it into a `FAIL` line.
 

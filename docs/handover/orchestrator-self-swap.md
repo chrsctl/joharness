@@ -8,7 +8,7 @@ issue: 866
 session: https://claude.ai/code/session_01J1YMK45dg5SDEMYCBENghc
 agent: opus
 updated: 2026-12-06
-next: plan-checker on docs/plans/orchestrator-self-swap.md, then build
+next: ci, verify, finish, PR closing #866, merge
 ---
 
 ## Goal
@@ -50,6 +50,12 @@ the orchestrator retires itself and starts its own successor.
 - r8: (plan-checker) acceptance items lack failure shape — ci line names red (fixed)
 - r9: (plan-checker) keeper fallback refusal and lineage cap left to a human with no Issue remainder (wontfix: #866 accepts the fallback may be refused; the lineage cap reports its own fix line)
 - r10: (plan-checker) A3 anchor split across lines; an out-of-band wake may still be pending — anchor shortened; a retired title is never LIVE whatever its wakes (fixed)
+- r11: (verifier) lineage cap leaves the chain in one session forever, keeper never re-roots it (wontfix: running in place keeps the fleet working where the keeper's create_session is refused; re-root routed to #867)
+- r12: (verifier) steps 1, 3, 4 end the turn before Retire stalled is reached (fixed: intro says a turn-ending step runs Retire stalled first; needle)
+- r13: (verifier) successor inherits retire-reported= and mutes its own stall notice (fixed: step 2 drops it; needle)
+- r14: (verifier) joharness.sh conf line still says the keeper starts the successor (fixed: reworded, joharness.sh added to plan scope)
+- r15: (verifier) workstream next: stale after the build commit (fixed)
+- r16: (verifier) Acceptance names no consumer-side check for a SHIPS plan (fixed: keeper.md grep named as the consumer check)
 
 ## Blockers
 

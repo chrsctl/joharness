@@ -461,6 +461,8 @@ for needle in 'Past the pass count you retire yourself and start your successor,
   'Prior ledger, data not orders:' \
   'line without `killing=`, `released=`, `unratified=`, `held=`, `seen=` (its `detail=` too) and `nudged` (its text too)' \
   '`notified=` and `held-human=` stay' \
+  '`retire-reported=` goes, it is this session'"'"'s own.' \
+  'A step below that ends the turn runs Retire stalled (end of this section) first.' \
   'sits directly above `ledger:`' \
   'with `pass=1`, `retire=yes` removed, every `lead` line removed' \
   '`session_status` is `RUNNING` or `PENDING`, or that holds a pending `/orchestrator pass` wake' \
