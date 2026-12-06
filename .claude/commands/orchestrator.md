@@ -194,26 +194,15 @@ or command that says nothing to do spawns nothing.
   this pass's spawns (dispatch already took their slots): ref § Resume.
 - Edge work whose session is gone first. An item already in your ledger
   spawns only when this pass's health pass said so.
-- Skip `HOLD`, `WAIT`, and a stem on the ledger's `failed=`. `HOLD — red base: #<n> (<k> parked)` = two or more
-  managers parked on #<n>, its fix not retired: report it, spawn no manager
-  but the fix plan dispatch lists free (verdict `DEFECT-BOUND` while none
-  is); the fix retiring lifts it. `that branch is BLOCKED on a human:
-  spawn` is free; add the reconcile line. `CORE ONLY — build it` is free,
-  the usual prompt: its manager routes the core edit (manager.md §2).
+- Skip `HOLD`, `WAIT`, and a stem on the ledger's `failed=`; `HOLD — red base`, `that branch is BLOCKED on a human`, `CORE ONLY`: ref § Spawn skips.
 - `UNPLANNED` or `PARTLY PLANNED` requirement = ONE planning manager, fable,
   effort high.
-- `release DUE: <branches>`: a `needs:` branch at once; a stale or done
-  one only after `get_session` reads its session ARCHIVED or not found.
-  Run `./joharness.sh release <branch>...` yourself — no session. It
-  refuses a claim with `pr:` set. Skip any branch the health pass
-  respawned this pass: it has a live manager now.
+- `release DUE: <branches>`: ref § Release due.
 - Role sessions (`clerk DUE`, `clerk issue read:`, `scout     :`, `retro
   audit DUE`, `retro DUE`, `OVERLAP-BOUND`, the human's order) → ref § Role
   sessions ("A scout issue needs the scout", "A new issue needs the clerk").
 
-  A ledger `rescoped=<K>` covers later keys whose holders are all in K.
-  Issues reach the queue only through the clerk. Never nudge or respawn a
-  scout: it ends at its claim's retire, with no pull request to wait on.
+  `rescoped=<K>`, issues, scouts: ref § Role session notes.
 - Manager: `create_session` as ref § Create session (`clone_depth: 5000`), `model` = item's
   `agent:` via the Lineup, `title` = `🔨 manager: <stem>`, `prompt`:
 
@@ -271,8 +260,7 @@ silently is the hole (chrsctl/gx#1173). Keep at most five, newest first, one per
 `<stem>`. Drop a lead when its stem merges — AFTER this pass's report,
 so a lead arriving in the same pass its subject merges is still printed once.
 
-Recompute `harness=` at every arm from fresh `origin/main`; never copy it from
-the wake you received.
+Recompute `harness=` each arm: ref § Idle wakes.
 
 RETIRE. The `pass=` this arm would write exceeds dispatch's `passes :`
 line (`JOHARNESS_ORCHESTRATOR_PASSES`; `lifted` = never) = the self-swap
@@ -298,10 +286,7 @@ woken.
 
 Spawned outside a scheduled pass → ref § Out-of-band arm.
 
-Never sleep, never poll. A manager's lead message wakes you: note the lead,
-end the turn; the next scheduled pass writes it into the ledger. Merges are
-read from git. `… a role is due` = spawn the role, schedule the next pass.
-`… in flight` = schedule, no spawn.
+Never sleep, never poll. Lead wakes, merges, `… in flight`: ref § Idle wakes.
 Human says stop → ref § Human stop.
 
 ## Report, every pass
