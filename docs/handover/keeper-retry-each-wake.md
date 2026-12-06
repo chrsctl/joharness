@@ -34,14 +34,16 @@ opens with `/`, so step 3's `prompt` = `/orchestrator` fails even when tried.
 ## Review
 
 - r1: (verifier) orchestrated.sh:711 needle ended `never a copy you hold.`, which the step 1 rewording broke (fixed)
-- r2: (verifier) orchestrator.md manager block still shows `/manager <path>` as the prompt's first line (wontfix: a 4th path breaks the fast lane; § Create session governs it, since that spawn says `as ref § Create session`; routed as an issue)
-- r3: (verifier) orchestrated.md:627 and its needle still say REGISTER starts the keeper with `/keeper register` (wontfix: true as the command it names; wording outside the lane, same issue)
+- r2: (verifier) orchestrator.md manager block still shows `/manager <path>` as the prompt's first line (wontfix: a 4th path breaks the fast lane; § Create session governs it, since that spawn says `as ref § Create session`; routed as #861)
+- r3: (verifier) orchestrated.md:627 and its needle still say REGISTER starts the keeper with `/keeper register` (wontfix: true as the command it names; wording outside the lane, #861)
 - r4: (verifier) fast lane is at its 3-path bound (no change: the diff holds 3)
-- r5: (verifier) joharness.sh banner tests `Prompt is /keeper?` literally; `Run /keeper register` reaches keeper.md through the title guard only (wontfix: harness script outside the lane, same issue)
+- r5: (verifier) joharness.sh banner tests `Prompt is /keeper?` literally; `Run /keeper register` reaches keeper.md through the title guard only (wontfix: harness script outside the lane, #861)
 - r6: (verifier) reference § Role sessions said the `--ordered` first line is `/retro --ordered` (fixed)
 - r7: (verifier) "measured 2026-12-06" named no command (fixed)
 - r8: (verifier) the needles check prose, not the keeper's behaviour (no change: a keeper wake is a control-plane turn no selftest can run)
 - r9: (verifier) duplicate shellcheck directive; trailing period in the workstream Decision (fixed)
+- r11: ci red: the SWAP order check greps step 2's old wording, `prompt` = that wake (fixed)
+- r12: ci red: shellcheck SC2016, the inserted refutes took the directive from the REGISTER refute below them (fixed)
 - r10: (verifier) "never retried in that wake" vs step 3's no-checkout respawn (no change: a respawn follows a session the call returned, not a refusal)
 
 ## Blockers

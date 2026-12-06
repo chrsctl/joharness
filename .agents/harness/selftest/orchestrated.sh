@@ -250,7 +250,7 @@ expect "and 0 lifts it rather than retiring every pass" \
 # shellcheck disable=SC2016 # literal backticks in the needle
 retitle_ln="$(grep -n '^1\. `set_session_title` it to `💤 orchestrator (retired):' "$keepmd" | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016 # literal backticks in the needle
-spawn_ln="$(grep -n '^2\. `create_session` as step 3, `prompt` = that wake' "$keepmd" | head -1 | cut -d: -f1)"
+spawn_ln="$(grep -n '^2\. `create_session` as step 3, `prompt` = `Run ` and that wake' "$keepmd" | head -1 | cut -d: -f1)"
 if [ -n "$retitle_ln" ] && [ -n "$spawn_ln" ] && [ "$retitle_ln" -lt "$spawn_ln" ]; then
   pass "the keeper's swap retitles before it starts the successor"
 else
@@ -833,6 +833,7 @@ refute "keeper.md no longer spawns with a prompt create_session refuses" \
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "the reference no longer spawns a keeper with a prompt create_session refuses" \
   '`prompt` = `/keeper register`:' "$reffold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 refute "REGISTER no longer starts its keeper on the hourly prompt" \
   '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `/keeper`.' "$reffold"
 refute "keeper.md no longer says its first turn runs the LIVE check" \
