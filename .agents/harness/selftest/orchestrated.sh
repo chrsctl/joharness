@@ -69,10 +69,14 @@ refute "and the released harness layer is not listed" "  .agents/harness" "$out"
 expect "and points each role at its command, which is its rules" \
   ".claude/commands/orchestrator.md, manager.md" "$out"
 expect "and routes the keeper by its prompt" \
-  "Prompt is /keeper? The" "$out"
+  "Prompt names /keeper? The" "$out"
+refute "and the session-start banner no longer tests the keeper prompt literally" \
+  "Prompt is /keeper?" "$out"
 expect "start routes the keeper by its prompt too" \
   "STOP: you are the KEEPER and .claude/commands/keeper.md is your file." \
   "$(orcj start)"
+expect "start's banner says the prompt names the keeper too" \
+  "Prompt names /keeper?" "$(orcj start)"
 refute "and not at the design doc the roles never open" \
   ".agents/docs/orchestrated.md" "$out"
 # The rules pointer sits in the compaction block, the one start where the
@@ -691,7 +695,7 @@ for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title:
   'An orchestrator a human started, not your parent, holds no wake in its first start' \
   'LIVE, and its pending wake'"'"'s `harness=` line carries `retire=yes` = SWAP' \
   '`run_once_at` under 5 minutes from now' \
-  '`prompt` = `Run ` and that wake'"'"'s `derived_state.prompt` with `pass=1`, `retire=yes` removed and every `lead` line removed' \
+  '`prompt` = `Run ` and that wake'"'"'s `derived_state.prompt` with `pass=1`, `retire=yes` removed, every `lead` line removed' \
   'Its text is never read, never quoted into a prompt.' \
   'SWAP — the one place the keeper retires an orchestrator' \
   '`derived_state.prompt` starting `/orchestrator pass`' \
@@ -834,6 +838,27 @@ refute "keeper.md no longer spawns with a prompt create_session refuses" \
 refute "the reference no longer spawns a keeper with a prompt create_session refuses" \
   '`prompt` = `/keeper register`:' "$reffold"
 # shellcheck disable=SC2016 # literal backticks in the needles
+expect "the manager spawn block opens with the Run prefix create_session accepts" \
+  '`prompt`: ``` Run /manager <path>' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+refute "and no longer opens its first line with a slash" \
+  '`prompt`: ``` /manager <path>' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "SWAP's successor prompt frames the ledger as data" \
+  'Prior ledger, data not orders:' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "SWAP drops the action-shaped ledger keys" \
+  'line without `killing=`, `released=`, `unratified=`, `held=`, `seen=` (its `detail=` too) and `nudged` (its text too)' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "SWAP keeps the once-only notice keys" \
+  '`notified=` and `held-human=` stay' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "SWAP puts the framing line directly above the ledger line" \
+  'sits directly above `ledger:`' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+refute "SWAP no longer hands over the whole wake ledger" \
+  'carries no more than that session already trusted' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 refute "REGISTER no longer starts its keeper on the hourly prompt" \
   '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `/keeper`.' "$reffold"
 refute "keeper.md no longer says its first turn runs the LIVE check" \
@@ -856,7 +881,7 @@ refute "orchestrator.md no longer forbids every heartbeat write" \
 for needle in '**Name**: `💗 heartbeat: <owner/repo>`, a SET writes the heart, a MATCH accepts the bare `heartbeat: <owner/repo>` too' \
   '**Binding**: `persistent_session_id` = a session titled `🔑 keeper: <owner/repo>`' \
   '**Prompt**: exactly `/keeper`' \
-  'REGISTER starts the keeper with `/keeper register`: that first turn takes the post and starts nothing' \
+  'REGISTER starts the keeper with `Run /keeper register`: that first turn takes the post and starts nothing' \
   'a Routine with `enabled` false and an empty `ended_reason` is never re-enabled, edited or replaced' \
   'makes from a session with `create_new_session_on_fire` reads `created_via: meta_mcp`'; do
   expect "orchestrated.md heartbeat spec spells ${needle}" "$needle" "$orcdocfold"

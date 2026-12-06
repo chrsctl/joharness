@@ -6840,7 +6840,7 @@ cmd_start() {
 
   # BEFORE the routing line, not after it.
   printf 'Prompt names /manager <item>? STOP: you are a MANAGER of that item\n'
-  printf 'and .claude/commands/manager.md is your file. Prompt is /keeper?\n'
+  printf 'and .claude/commands/manager.md is your file. Prompt names /keeper?\n'
   printf 'STOP: you are the KEEPER and .claude/commands/keeper.md is your file.\n'
   printf 'No shell can see a prompt, so the line below is the default: the\n'
   printf 'ORCHESTRATOR.\n\n'
@@ -11997,7 +11997,7 @@ cmd_session_start() {
   printf '== Mode: orchestrated ==\n\n'
   printf 'Three roles, one Loop. Your prompt names /manager <item>? You are a\n'
   printf 'MANAGER: that ONE item, the full Loop on it, merge your own pull\n'
-  printf 'request, push at every milestone, exit. Prompt is /keeper? The\n'
+  printf 'request, push at every milestone, exit. Prompt names /keeper? The\n'
   printf 'heartbeat woke the KEEPER: keeper.md, that file only. Neither? You are the\n'
   printf 'ORCHESTRATOR: run /orchestrator — it reads ./joharness.sh dispatch,\n'
   printf 'spawns one manager per free item under the cap, checks health, and\n'

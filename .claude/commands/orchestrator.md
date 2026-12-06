@@ -218,7 +218,7 @@ or command that says nothing to do spawns nothing.
   `agent:` via the Lineup, `title` = `🔨 manager: <stem>`, `prompt`:
 
   ```
-  /manager <path>
+  Run /manager <path>
 
   Run ./joharness.sh protocol-paths and never commit under those paths
   outside manager.md §2's human/<stem> worktree. Claim by pushing your
