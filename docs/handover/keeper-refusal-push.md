@@ -8,7 +8,7 @@ issue: 870
 session: https://claude.ai/code/session_01J1YMK6d74zmmNkqbWGkR8D
 agent: sonnet
 updated: 2026-12-06
-next: Edit keeper.md step 3, selftest needle, orchestrated.md line; run ci and verify
+next: Await verifier (haiku), record in ## Review, retire workstream file, open PR Closes #870
 ---
 
 ## Goal
