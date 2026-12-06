@@ -119,7 +119,7 @@ JOHARNESS_ENV_SETUP|lazy|conf|lazy = provision on demand; eager = at session sta
 JOHARNESS_SETUP_TIMEOUT|600|session|Seconds a background provisioning run may take before it is killed.
 JOHARNESS_SETUP_LOCK_FD||session|Internal: the open provisioning-lock descriptor a background launch hands to its run; never set by hand.
 JOHARNESS_ENV_MD|lazy|conf|lazy = inject a pointer to the layer rules; eager = the file whole.
-JOHARNESS_REVIEW|off|conf|off = review reports only; on = ci gates the record at the edge.
+JOHARNESS_REVIEW|off|conf|off = review reports only (and any owed verifier re-pass); on = ci gates the record at the edge and an owed re-pass.
 JOHARNESS_CHECKS|github|session|Environment only. github = step 7 waits for GitHub checks; local = finish runs ci, verify and local-check here, red in a consumer with none; a conf line is ignored.
 JOHARNESS_LOCAL_CHECK_MINUTES|30|session|Bound on a declared local-check under JOHARNESS_CHECKS=local; over it = red, never a skip; 0 = one second.
 JOHARNESS_CATCHUP_COMMITS|10|session|Under JOHARNESS_CHECKS=local, first-parent base commits (one per merged pull request) a head certified by a full finish may merge in and re-certify on ci alone (CATCH-UP, nothing to retest) or re-run local-check on the paths the merge could have changed (RETEST); an outrun inside it prints IN REACH, not OUTRUN; 0 = always the full run.
@@ -500,6 +500,8 @@ check_call() {
     ci_broken_windows) ci_broken_windows "$@" ;;
     review_report) review_report "$@" ;;
     fin_gate) fin_gate "$@" ;;
+    review_repass_owed) review_repass_owed "$@" ;;
+    review_repass_off) review_repass_off "$@" ;;
     finish_adds) finish_adds "$@" ;;
     finish_map) finish_map "$@" ;;
     checks_gate) checks_gate "$@" ;;
@@ -800,7 +802,8 @@ cmd_ci() {
   run_check "ship scope" lint_ship
   run_check churn ci_churn
   run_check "broken windows" ci_broken_windows
-  if review_on; then run_check review review_report; fi
+  if review_on; then run_check review review_report
+  elif [ -n "$(review_repass_owed)" ]; then run_check review review_repass_off; fi
   fs="$(fin_strength)"
   [ -z "$fs" ] || run_check finish fin_gate "$fs"
 
@@ -2481,6 +2484,44 @@ review_at_edge() {
   return 1
 }
 
+# A `(verifier)` finding recorded `fixed` owes one more verifier pass over the
+# fix commits (agent-selection.md). A pass writes `- rN: (verifier) pass over
+# <base8>..<head8>: <k> findings (no change)`. Reads the workstream file's last
+# surviving version in git: the retire commit deletes it before `finish` runs.
+# Prints the owed line and returns 1, or prints nothing and returns 0.
+review_repass_owed() {
+  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base head doc line id
+  local first="" last="" range="" c="" at
+  base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)" || return 0
+  head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || return 0
+  [ -n "$base" ] && [ "$base" != "$head" ] || return 0
+  doc="$(fb_workstream "$base" "$head")" || return 0
+  while IFS= read -r line; do
+    # Only a bullet that BEGINS as a pass line clears the debt, never a
+    # finding whose prose quotes one.
+    if [[ "$line" =~ ^r[0-9]+:\ \(verifier\)\ pass\ over\  ]]; then
+      range="${line#*pass over }"; range="${range%%:*}"
+      first=""; last=""; continue
+    fi
+    case "$line" in *"(verifier"*) ;; *) continue ;; esac
+    [ "$(fb_marker "$line")" = "fixed" ] || continue
+    id="${line%%:*}"
+    [ -n "$first" ] || first="$id"
+    last="$id"
+  done <<<"$(printf '%s\n' "$doc" | fb_findings)"
+  [ -n "$first" ] || return 0
+  c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
+    "${base}..${head}" -- docs/handover 2>/dev/null | head -1)"
+  at="$base"
+  if [ -n "$c" ]; then
+    at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
+  fi
+  [ "$first" = "$last" ] || first="${first}–${last}"
+  printf '  verifier re-pass owed: %s fixed since the pass over %s; merge base %s\n' \
+    "$first" "${range:-the merge base (no pass line)}" "${at:0:8}"
+  return 1
+}
+
 # Prints the step, two-space indented like every other `ci` section, and
 # returns non-zero only when this branch owes a review record.
 review_report() {
@@ -2571,11 +2612,24 @@ review_report() {
     rc=1
   done < <(lint_nodes docs/handover)
 
+  # Armed: owed = red. Off: reported, never blocking.
+  if ! review_repass_owed; then
+    if review_on; then rc=1
+    else printf '  Reported, not failed: JOHARNESS_REVIEW=off, so the re-pass is not gated\n'; fi
+  fi
+
   if [ "$seen" -eq 0 ]; then
     printf '  no workstream file on this branch — no record to check\n'
     printf '  (copy, sync and plan-queue branches carry none by protocol)\n'
   fi
   return "$rc"
+}
+
+# ci with the gate off: the owed line beside the verdict, exit 0.
+review_repass_off() {
+  review_repass_owed
+  printf '  Reported, not failed: JOHARNESS_REVIEW=off, so the re-pass is not gated\n'
+  return 0
 }
 
 # Standalone, the step runs whether or not the gate is armed — the recipe on
