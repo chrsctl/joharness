@@ -8,7 +8,7 @@ issue: 861
 session: https://claude.ai/code/session_01J1YMK5wQ8M8iD46u75r46J
 agent: sonnet
 updated: 2026-12-06
-next: Confirm post-fix ci green (scratchpad post-ci.out), run verify, record review, finish, open PR (Closes #861; flag point 4 hypothesis)
+next: Read post2-ci.out; if c2-run still fails, measure on origin/main; then verify, review record, finish, PR
 ---
 
 ## Goal

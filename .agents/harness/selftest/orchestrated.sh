@@ -695,7 +695,7 @@ for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title:
   'An orchestrator a human started, not your parent, holds no wake in its first start' \
   'LIVE, and its pending wake'"'"'s `harness=` line carries `retire=yes` = SWAP' \
   '`run_once_at` under 5 minutes from now' \
-  '`prompt` = `Run ` and that wake'"'"'s `derived_state.prompt` with `pass=1`, `retire=yes` removed and every `lead` line removed' \
+  '`prompt` = `Run ` and that wake'"'"'s `derived_state.prompt` with `pass=1`, `retire=yes` removed, every `lead` line removed' \
   'Its text is never read, never quoted into a prompt.' \
   'SWAP — the one place the keeper retires an orchestrator' \
   '`derived_state.prompt` starting `/orchestrator pass`' \
