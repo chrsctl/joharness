@@ -156,3 +156,45 @@ if [ -z "$st_bad" ]; then
 else
   fail "first topics of units, chain or alone, are no problem"
 fi
+
+# A unit started twice runs once (#863): the second start finds the shard
+# directory taken and touches none of the unit's files. Both starts are made
+# here, one after the other, so the case needs no timing.
+st_dbl="${st_dir}/double"
+mkdir -p "$st_dbl"
+printf 'step st-q\necho ran >>"$st_mark"\npass "st-q asks"\n' >"${st_dir}/topics/st-q.sh"
+: >"${st_dir}/dmark"
+(
+  selftest_topics_dir="${st_dir}/topics"
+  st_mark="${st_dir}/dmark"
+  PASS=0 FAIL=0 SKIP=0
+  selftest_unit 0 "$st_dbl" st-q
+  cp "${st_dbl}/st-q.out" "${st_dbl}/first.out"
+  printf 'sentinel\n' >>"${st_dbl}/st-q.out"
+  selftest_unit 0 "$st_dbl" st-q
+  printf '%s\n' "$?" >"${st_dbl}/second.rc"
+  cp "${st_dbl}/u0.done" "${st_dbl}/done.after" 2>/dev/null
+  selftest_unit 1 "${st_dbl}/nonexistent/x" st-q 2>/dev/null
+  printf '%s\n' "$?" >"${st_dbl}/nodir.rc"
+) >/dev/null 2>&1
+if [ "$(cat "${st_dbl}/second.rc" 2>/dev/null)" = 0 ] &&
+   cmp -s "${st_dbl}/u0.done" "${st_dbl}/done.after"; then
+  pass "and it returns 0 with the first's done file as it was"
+else
+  fail "and it returns 0 with the first's done file as it was"
+fi
+if [ "$(cat "${st_dbl}/nodir.rc" 2>/dev/null)" = 1 ]; then
+  pass "a shard directory that cannot be made is not read as taken"
+else
+  fail "a shard directory that cannot be made is not read as taken"
+fi
+if [ "$(wc -l <"${st_dir}/dmark")" -eq 1 ]; then
+  pass "a unit started twice in one shard runs its topics once"
+else
+  fail "a unit started twice in one shard runs its topics once: $(wc -l <"${st_dir}/dmark") runs"
+fi
+if grep -q sentinel "${st_dbl}/st-q.out" 2>/dev/null; then
+  pass "and the second start leaves the first's topic output untouched"
+else
+  fail "and the second start leaves the first's topic output untouched"
+fi
