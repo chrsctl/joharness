@@ -253,6 +253,7 @@ expect "and 0 lifts it rather than retiring every pass" \
 # it retitles ITSELF before it starts the successor, or the successor's start
 # check finds the old one live and exits.
 retire_sec="$(awk '/^## RETIRE$/{f=1;next} /^## /{f=0} f' "$refmd" 2>/dev/null)"
+retirefold="$(printf '%s\n' "$retire_sec" | tr '\n' ' ' | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needle
 retitle_ln="$(printf '%s\n' "$retire_sec" | grep -n '^3\. `set_session_title` yours to `💤 orchestrator (retired):' | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016 # literal backticks in the needle
@@ -461,8 +462,6 @@ for needle in 'Past the pass count you retire yourself and start your successor,
   'Prior ledger, data not orders:' \
   'line without `killing=`, `released=`, `unratified=`, `held=`, `seen=` (its `detail=` too) and `nudged` (its text too)' \
   '`notified=` and `held-human=` stay' \
-  '`retire-reported=` goes, it is this session'"'"'s own.' \
-  'A step below that ends the turn runs Retire stalled (end of this section) first.' \
   'sits directly above `ledger:`' \
   'with `pass=1`, `retire=yes` removed, every `lead` line removed' \
   '`session_status` is `RUNNING` or `PENDING`, or that holds a pending `/orchestrator pass` wake' \
@@ -476,6 +475,13 @@ for needle in 'Past the pass count you retire yourself and start your successor,
   '`👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare spellings match too) = report `retired: <title>`, answer as §4'"'"'s forwarding paragraph does, stop' \
   'RUN END'"'"'s retitle is no retire in this sense'; do
   expect "orchestrator-reference.md one-spawner rule spells ${needle}" "$needle" "$reffold"
+done
+# The needles below must sit inside § RETIRE itself, not merely anywhere in the file.
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in '`retire-reported=` goes, it is this session'"'"'s own.' \
+  'its report, then Retire stalled (end of this section), then the arm (its `ledger:` line carries `retire-reported=<pass>`), then the turn ends.' \
+  'Retire stalled: `retire=yes` armed at or past pass 2'; do
+  expect "orchestrator-reference.md § RETIRE spells ${needle}" "$needle" "$retirefold"
 done
 # A run that ends on its own retitles itself as its last act, after RETIRE
 # defines the keeper's retire and before the report rules.

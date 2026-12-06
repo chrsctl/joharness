@@ -130,7 +130,7 @@ JOHARNESS_STRANDED_DAYS|2|dispatch|A plan-only branch that never claimed, its pl
 JOHARNESS_HEALTH_MINUTES|10|dispatch|One orchestrator pass every this many minutes.
 JOHARNESS_RESPAWN_LIMIT|2|dispatch|Respawns per item per orchestrator run.
 JOHARNESS_STARVED_RESUMES|2|dispatch|STARVED blocks a claim resumes without a human, counted from the git history of its branch across runs; past it the manager asks; 0 = always ask.
-JOHARNESS_ORCHESTRATOR_PASSES|6|dispatch|Orchestrator passes a session makes before it starts its own successor and retires.
+JOHARNESS_ORCHESTRATOR_PASSES|6|dispatch|Orchestrator passes a session makes before it retires itself and starts its own successor.
 JOHARNESS_MANAGER_HOURS|4|dispatch|Claim older than this with no pull request = CEILING? report; 0 lifts it.
 JOHARNESS_CHURN_THRESHOLD|5|dispatch|One file rewritten this often = warning.
 JOHARNESS_CHURN_LIMIT|computed|dispatch|One file rewritten this often = LOOP? and ci red; default twice the threshold; 0 lifts it.
