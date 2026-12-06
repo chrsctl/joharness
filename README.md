@@ -49,8 +49,8 @@ and the GitHub settings — and no session may change them.
 
 **Keeper.** A small, cheap session woken once an hour. Its only job is to
 make sure an orchestrator is running: it starts one if none is. An
-orchestrator that has run long enough to get expensive starts its own fresh
-successor and retires itself.
+orchestrator that has run long enough to get expensive retires itself and starts
+its own successor.
 
 **Orchestrator.** The dispatcher. Every few minutes it looks at the queue,
 starts a manager for each waiting plan (up to the budget), checks that
