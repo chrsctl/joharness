@@ -525,6 +525,11 @@ else
 fi
 keepfold="$(tr '\n' ' ' <"$keepmd" 2>/dev/null | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needles
+expect "a refused keeper spawn pages the human once per outage (#870)" \
+  '`no orchestrator: keeper spawn refused (<reason>); start /orchestrator`: no push if an earlier wake already sent this push' "$keepfold"
+expect "and a LIVE read ends the outage so a later refusal pushes again (#870)" \
+  '(a LIVE read ends the outage)' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 expect "orchestrator.md points to keeper.md" \
   'The keeper'"'"'s rules are `.claude/commands/keeper.md`; this file holds none.' "$orcfold"
 refute "and holds no keeper rule itself" \

@@ -578,7 +578,10 @@ on another session and its `create_session` alike, and a project permission
 rule did not help (#866, gx 2026-12-06): a session may rename and replace
 itself where it may not touch another. The old one is retitled before the new
 one exists, so there is no second fleet. A refused `create_session` after the
-retitle rolls the title back, and the next pass tries again. A session runs one turn at a time, so a doorbell and an hourly
+retitle rolls the title back, and the next pass tries again. Where the classifier refuses the keeper's `create_session` (gx), the keeper
+pushes once per outage (`no orchestrator: keeper spawn refused`) and, while
+the refusal persists, the restart stays manual, from a session the human starts (a later wake
+still tries the spawn). A session runs one turn at a time, so a doorbell and an hourly
 wake never both start one. Pass entry's duplicate check stops any second one a
 human start makes, and the older rebuilds `@new` from manager titles, since
 the duplicate's unclaimed spawns live only in its ledger.
