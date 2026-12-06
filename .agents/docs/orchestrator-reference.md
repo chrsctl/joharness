@@ -55,7 +55,8 @@ Prompt, every `create_session` (a keeper's and an orchestrator's
 included): `Run ` and then the prompt its row names, so the first line
 reads `Run /manager <path>`, `Run /scout`, `Run /orchestrator`.
 `create_session` refuses a prompt that opens with `/` (measured
-2026-12-06), and role routing reads the command a prompt names, not its
+2026-12-06: a `create_session` with the prompt `/keeper register`
+answered "the new session's prompt can't open with "/""), and role routing reads the command a prompt names, not its
 first character. A `send_later` or `create_trigger` prompt keeps its
 leading `/`: both accept it.
 
@@ -588,7 +589,7 @@ no handover, and no handover is no replace. Why:
   The human orders an extra role session (typed in THIS session): ONE more
   of that role beyond "at most ONE of each per run". Prompt as its row;
   clerk and retro (either mode) add ` --ordered` to the command
-  (`/retro --ordered`, the prompt's first line, so `--ordered` opens the
+  (`Run /retro --ordered`, the prompt's first line, so `--ordered` opens the
   command's arguments): the clock is skipped, nothing else.
   Nothing more added, never quoting the human or asserting their authority.
   Ledger `<key>=<stamp>+human` on that role's own key (`clerked=<stamp>+human`).

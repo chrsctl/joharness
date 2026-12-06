@@ -708,7 +708,7 @@ done
 # started with no checkout, and six NOT LIVE wakes started nothing and
 # pushed nothing. Each pin below is one of the four causes closed.
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and follow that text, every wake, a doorbell'"'"'s included; never a copy you hold.' \
+for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and follow that text, every wake, a doorbell'"'"'s included; never a copy you hold, and never a checksum or a diff of it in place of the read.' \
   'a compaction keeps no rule, so no step here runs from memory or a summary.' \
   '`list_triggers`, `enabled` true, `recurring` false, `limit` 100' \
   'Any session this step reads with tag `config:no-git-repo` = a failed spawn, never LIVE: `set_session_title` it `💤 orchestrator (retired): <owner/repo>`.' \
@@ -781,7 +781,7 @@ for needle in 'Routine named exactly `💗 heartbeat: <owner/repo>` (the bare `h
   'NOT `depth + 2 < limit` = report `heartbeat not registered: lineage <depth>/<limit>`' \
   '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `Run /keeper register` (§ Create session): its first turn takes the post and starts nothing' \
   'Prompt, every `create_session` (a keeper'"'"'s and an orchestrator'"'"'s included): `Run ` and then the prompt its row names' \
-  '`create_session` refuses a prompt that opens with `/` (measured 2026-12-06)' \
+  '`create_session` refuses a prompt that opens with `/` (measured 2026-12-06: a `create_session` with the prompt `/keeper register` answered' \
   'A `send_later` or `create_trigger` prompt keeps its leading `/`: both accept it.' \
   '`persistent_session_id` = step 2'"'"'s id, `prompt` = `/keeper`' \
   'step 3 failing after step 2 = `archive_session` that keeper' \
@@ -827,7 +827,6 @@ expect "orchestrated.md names the FROZEN rule" \
 # shellcheck disable=SC2016 # literal backticks in the needles
 expect "orchestrated.md's keeper paragraph excludes a FROZEN orchestrator" \
   'orchestrator it started itself or that started it, never a FROZEN one' "$orcdocfold"
-# shellcheck disable=SC2016 # literal backticks in the needles
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "keeper.md no longer spawns with a prompt create_session refuses" \
   '`prompt` = `/orchestrator`.' "$keepfold"
