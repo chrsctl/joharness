@@ -800,12 +800,12 @@ A ledger `rescoped=<K>` covers later keys whose holders are all in K.
 Issues reach the queue only through the clerk. Never nudge or respawn a
 scout: it ends at its claim's retire, with no pull request to wait on.
 
-## RESPAWN
+## Idle wakes
 
-RESPAWN = spawn (step 3) plus "Resume branch <branch>: check it out, read
-docs/handover/<file>.md WHOLE before anything else." Edge row, instead: "Resume
-branch <branch> past its retire commit: no workstream file; finish step 7
-(manager-reference.md, Retired resume)." An entry still `new`
-has no branch: plain spawn; past the limit, FAILED SPAWN AT LIMIT (ref §
-Unclaimed spawn rows), never § Respawn limit. Past
-`JOHARNESS_RESPAWN_LIMIT` → ref § Respawn limit.
+A manager's lead message wakes you: note the lead,
+end the turn; the next scheduled pass writes it into the ledger. Merges are
+read from git. `… a role is due` = spawn the role, schedule the next pass.
+`… in flight` = schedule, no spawn.
+
+Recompute `harness=` at every arm from fresh `origin/main`; never copy it from
+the wake you received.

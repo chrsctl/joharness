@@ -8,7 +8,7 @@ issue: 872
 session: https://claude.ai/code/session_01J1YMK55bTzuXEk3VFfTcYM
 agent: sonnet
 updated: 2026-12-06
-next: ci running on moved blocks (22391 B); then verify, heading check, verifier, finish
+next: ci rerun on 22566 B version; then verify, verifier, finish
 ---
 
 ## Goal
@@ -17,7 +17,7 @@ Free >=1000 bytes in `.claude/commands/orchestrator.md` by moving a rarely-firin
 
 ## Decisions
 
-- Moved 4 unpinned blocks (Spawn skips, Release due, Role session notes, RESPAWN) to orchestrator-reference.md; no selftest pin touched. A1: confirmed (23600). A2: bound counted+10%, unchanged. A3: confirmed, lead-line paragraph left in place.
+- Moved unpinned blocks (Spawn skips, Release due, Role session notes, Idle wakes incl. harness= recompute; RESPAWN paragraph is pinned, kept) to orchestrator-reference.md; no selftest pin touched. A1: confirmed (23600). A2: bound counted+10%, unchanged. A3: confirmed, lead-line paragraph left in place.
 
 ## Review
 

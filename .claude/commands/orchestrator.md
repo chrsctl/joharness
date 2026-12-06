@@ -171,7 +171,13 @@ Act on the FIRST row that matches:
 
 KILL, LOOP → ref § KILL and LOOP.
 
-RESPAWN → ref § RESPAWN.
+RESPAWN = spawn (step 3) plus "Resume branch <branch>: check it out, read
+docs/handover/<file>.md WHOLE before anything else." Edge row, instead: "Resume
+branch <branch> past its retire commit: no workstream file; finish step 7
+(manager-reference.md, Retired resume)." An entry still `new`
+has no branch: plain spawn; past the limit, FAILED SPAWN AT LIMIT (ref §
+Unclaimed spawn rows), never § Respawn limit. Past
+`JOHARNESS_RESPAWN_LIMIT` → ref § Respawn limit.
 
 GUARD `<verb>`, before every push onto a manager's branch → ref § GUARD.
 
@@ -254,9 +260,6 @@ silently is the hole (chrsctl/gx#1173). Keep at most five, newest first, one per
 `<stem>`. Drop a lead when its stem merges — AFTER this pass's report,
 so a lead arriving in the same pass its subject merges is still printed once.
 
-Recompute `harness=` at every arm from fresh `origin/main`; never copy it from
-the wake you received.
-
 RETIRE. The `pass=` this arm would write exceeds dispatch's `passes :`
 line (`JOHARNESS_ORCHESTRATOR_PASSES`; `lifted` = never) = the self-swap
 in place of the arm: retitle yourself retired, then start your successor
@@ -281,10 +284,7 @@ woken.
 
 Spawned outside a scheduled pass → ref § Out-of-band arm.
 
-Never sleep, never poll. A manager's lead message wakes you: note the lead,
-end the turn; the next scheduled pass writes it into the ledger. Merges are
-read from git. `… a role is due` = spawn the role, schedule the next pass.
-`… in flight` = schedule, no spawn.
+Never sleep, never poll. Lead wakes, merges, `… in flight`, recomputing `harness=`: ref § Idle wakes.
 Human says stop → ref § Human stop.
 
 ## Report, every pass
