@@ -265,10 +265,8 @@ fi
 # shellcheck disable=SC2016 # literal backticks in the needles
 expect "orchestrator.md spells JOHARNESS_ORCHESTRATOR_PASSES" \
   'JOHARNESS_ORCHESTRATOR_PASSES' "$orcfold"
-# shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'set_session_title` yours to `👯 orchestrator (duplicate): <owner/repo>`'; do
-  expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"
-done
+needle='set_session_title` yours to `👯 orchestrator (duplicate): <owner/repo>`'
+expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"
 # Rules moved into the reference with no pin of their own: each needle is
 # grep-checked against the reference, so a silent edit there goes red.
 # shellcheck disable=SC2016 # literal backticks in the needles
