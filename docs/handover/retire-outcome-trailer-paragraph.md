@@ -22,6 +22,11 @@ Make `ci` name a stray-paragraph `Outcome:` line, and show the commit shape in p
 
 ## Review
 
+- r1: (verifier) empty `Outcome:` inside the final paragraph got the stray-paragraph advice (fixed: guard on raw trailers; selftest 11)
+- r2: (verifier) lowercase stray `outcome:` fell to the generic message (fixed: grep -i; selftest 10)
+- r3: (verifier) grep scans whole message (no change: body-only, subject excluded via %b; stray line is the intended trigger)
+- r4: (verifier) case 9 unrun by verifier (no change: selftest 4763 passed, 0 failed, 9 PASS, measured here)
+
 ## Blockers
 
 None.

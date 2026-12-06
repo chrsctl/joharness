@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -81,3 +81,25 @@ git -C "$rwork" add -A
 git -C "$rwork" commit -qm "retire p9" -m "Outcome: shipped" -m $'Co-Authored-By: A <a@example.com>\nClaude-Session: s'
 out="$(roo_section "$(rj ci -v)")"
 expect "9: Outcome: outside the final trailer paragraph is named" "not in the final trailer paragraph" "$out"
+
+# 10: a lowercase stray-paragraph line is named too (git matches trailer keys
+# case-insensitively, so the diagnosis must too).
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb c10
+git -C "$rwork" rm -q docs/plans/p10.md
+printf 'x\n' >"${rwork}/src.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p10" -m "outcome: shipped" -m $'Co-Authored-By: A <a@example.com>\nClaude-Session: s'
+out="$(roo_section "$(rj ci -v)")"
+expect "10: a lowercase stray outcome: line is named" "not in the final trailer paragraph" "$out"
+
+# 11: an empty Outcome: IN the final paragraph is a trailer, not a stray line.
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb c11
+git -C "$rwork" rm -q docs/plans/p11.md
+printf 'x\n' >"${rwork}/src.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p11" -m $'Outcome:\nCo-Authored-By: A <a@example.com>'
+out="$(roo_section "$(rj ci -v)")"
+refute "11: an empty Outcome: trailer is not called stray" "not in the final trailer paragraph" "$out"
+expect "11: an empty Outcome: trailer reads as no trailer" "no Outcome: trailer" "$out"

@@ -9974,7 +9974,8 @@ lint_retire_outcome() {
     [ -z "$vals" ] || n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
-      if git -C "$ROOT" log -1 --format=%B "$sha" | grep -q '^Outcome:'; then
+      if [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$sha" | tr -d '[:space:]')" ] &&
+        git -C "$ROOT" log -1 --format=%b "$sha" | grep -qi '^Outcome:'; then
         printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)\n' "$short"
       else
         printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
