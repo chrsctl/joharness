@@ -21,6 +21,9 @@ Free >=1000 bytes in `.claude/commands/orchestrator.md` by moving a rarely-firin
 
 ## Review
 
+- r1: Recompute harness= trigger sat on the never-sleep line, away from the arm step (verifier) (fixed: own pointer line before RETIRE)
+- r2: release DUE pointer drops trigger detail (verifier) (no change: pointer by design, text intact in ref)
+
 ## Blockers
 
 None.

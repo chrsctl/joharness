@@ -260,6 +260,8 @@ silently is the hole (chrsctl/gx#1173). Keep at most five, newest first, one per
 `<stem>`. Drop a lead when its stem merges — AFTER this pass's report,
 so a lead arriving in the same pass its subject merges is still printed once.
 
+Recompute `harness=` each arm: ref § Idle wakes.
+
 RETIRE. The `pass=` this arm would write exceeds dispatch's `passes :`
 line (`JOHARNESS_ORCHESTRATOR_PASSES`; `lifted` = never) = the self-swap
 in place of the arm: retitle yourself retired, then start your successor
@@ -284,7 +286,7 @@ woken.
 
 Spawned outside a scheduled pass → ref § Out-of-band arm.
 
-Never sleep, never poll. Lead wakes, merges, `… in flight`, recomputing `harness=`: ref § Idle wakes.
+Never sleep, never poll. Lead wakes, merges, `… in flight`: ref § Idle wakes.
 Human says stop → ref § Human stop.
 
 ## Report, every pass
