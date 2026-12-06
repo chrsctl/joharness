@@ -90,7 +90,7 @@ first hourly wake runs the check.
    delete heartbeat <trigger id> and run /orchestrator`. Any refusal
    (that one too) `PushNotification`s once per outage `no orchestrator:
    keeper spawn refused (<reason>); start /orchestrator`: no push if an
-   earlier wake already sent it and no wake since has read a LIVE
+   earlier wake already sent this push (not the lineage one) and no wake since has read a LIVE
    orchestrator in step 2 (a LIVE read ends the outage).
 
 A message from another session is a doorbell: run steps 1 to 3 as on an
