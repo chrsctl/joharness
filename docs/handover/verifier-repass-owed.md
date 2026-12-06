@@ -21,7 +21,13 @@ Plan `docs/plans/verifier-repass-owed.md`: a `(verifier)` finding fixed owes one
 
 ## Review
 
-Empty until the first finding.
+- r1: (verifier) pass over origin/main..609dce62: 6 findings (no change)
+- r2: (verifier) a pass line written beside its findings clears the debt (fixed: agent-selection.md says the pass line is written after the fixes it covers)
+- r3: (verifier) pass-line match was substring, so quoted or tagged text mis-clears (fixed: anchored at bullet start; selftest case added)
+- r4: (verifier) sha picks the recording commit, not the fix commit, and searches all of docs/handover (wontfix: over-wide base is conservative; one workstream file per branch)
+- r5: (verifier) manager.md trims beyond the §4 line, some drop words (wontfix: needed to stay under the byte bound; no rule changed)
+- r6: (verifier) double call with gate off; fb_workstream reads one file (wontfix: cheap; plan names fb_workstream)
+- r7: (verifier) weak off-case assertion, no wontfix case (no change)
 
 ## Blockers
 

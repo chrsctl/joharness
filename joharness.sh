@@ -2497,11 +2497,12 @@ review_repass_owed() {
   [ -n "$base" ] && [ "$base" != "$head" ] || return 0
   doc="$(fb_workstream "$base" "$head")" || return 0
   while IFS= read -r line; do
-    case "$line" in
-      *"(verifier) pass over "*)
-        range="${line#*pass over }"; range="${range%%:*}"
-        first=""; last=""; continue ;;
-    esac
+    # Only a bullet that BEGINS as a pass line clears the debt, never a
+    # finding whose prose quotes one.
+    if [[ "$line" =~ ^r[0-9]+:\ \(verifier\)\ pass\ over\  ]]; then
+      range="${line#*pass over }"; range="${range%%:*}"
+      first=""; last=""; continue
+    fi
     case "$line" in *"(verifier"*) ;; *) continue ;; esac
     [ "$(fb_marker "$line")" = "fixed" ] || continue
     id="${line%%:*}"

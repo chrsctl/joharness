@@ -1327,6 +1327,13 @@ rp_ws in-progress '- r1: (verifier) x (fixed)' "$rp_pass" '- r3: (verifier) y (f
 commit_all "$rwork" "fix r3"
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a fix after the pass owes again, naming the pass" "verifier re-pass owed: r3 fixed since the pass over aaaaaaaa..bbbbbbbb" "$out"
+# A finding whose prose QUOTES a pass line is not one: it must not clear the debt.
+rp_ws in-progress '- r1: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)' '- r3: (verifier) quotes (verifier) pass over x (fixed)'
+commit_all "$rwork" "quoted pass line"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a quoted pass line does not clear the debt" "verifier re-pass owed: r3" "$out"
+rp_ws in-progress '- r1: (verifier) x (fixed)' "$rp_pass" '- r3: (verifier) y (fixed)'
+commit_all "$rwork" "restore"
 # The retire commit: file gone from the tree, history still says owed.
 git -C "$rwork" rm -q docs/handover/rp.md
 commit_all "$rwork" "retire"

@@ -80,7 +80,7 @@ A `(verifier)` finding recorded `fixed` means one more verifier pass, given
 the usual fields (`subagents.md`) with the merge base sha = the parent of
 the earliest of the fix commits since the last pass, before the PR;
 that pass counts toward the review-churn bound, and is not a new round of the whole diff.
-Every verifier pass writes one line in `## Review`, even with no finding:
+Written AFTER the fix commits it covers, never beside its findings. Every verifier pass writes one line in `## Review`, even with no finding:
 `- rN: (verifier) pass over <base8>..<head8>: <k> findings (no change)`
 (`(no change)` is the verdict marker `ci` stage `finding verdicts` needs).
 `./joharness.sh review` prints `verifier re-pass owed: …` while a fixed
