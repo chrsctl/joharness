@@ -226,10 +226,10 @@ fi
 # through the reader has run the step.
 write_ws mid.md review none "agent: opus" \
   "- r2: mine. (fixed)" "- r3: mine too. (fixed)" \
-  "- r4: (verifier) the one it caught. (fixed)"
+  "- r4: (verifier) the one it caught. (fixed)" "- r9: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)"
 commit_all "$rwork" "five of mine, one of theirs"
 out="$(JOHARNESS_REVIEW=on ci_review)"
-expect "a mixed section counts every finding" "3 finding(s) recorded" "$out"
+expect "a mixed section counts every finding" "4 finding(s) recorded" "$out"
 if JOHARNESS_REVIEW=on ci_rc_review; then
   pass "one tagged finding among untagged ones satisfies the gate"
 else
@@ -242,7 +242,7 @@ fi
 # "none of them tagged", at the edge, with the independent reader having run. A
 # gate that cannot see the thing it demands is one sessions route around.
 write_ws mid.md review none "agent: opus" \
-  "- r6: (verifier, budget) the tag with what kind of finding it is. (fixed)"
+  "- r6: (verifier, budget) the tag with what kind of finding it is. (fixed)" "- r9: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)"
 commit_all "$rwork" "a categorised tag"
 if JOHARNESS_REVIEW=on ci_rc_review; then
   pass "a (verifier, <category>) tag counts, which is how they are written"
@@ -264,7 +264,7 @@ fi
 # counts. Testing only the bullet's own first line would red this branch.
 write_ws mid.md review none "agent: opus" \
   "- r5: a finding long enough that the verdict and the attribution wrap onto" \
-  "  the next line, which is where the tag ends up. (verifier) (fixed)"
+  "  the next line, which is where the tag ends up. (verifier) (fixed)" "- r9: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)"
 commit_all "$rwork" "a tag on a continuation line"
 if JOHARNESS_REVIEW=on ci_rc_review; then
   pass "a (verifier) tag on a wrapped line counts"
@@ -1299,3 +1299,52 @@ commit_all "$rv_sw" "E"
 # shellcheck disable=SC2016  # rv_fn expands it, not this shell
 out="$(rv_fn review_prior -- 'ROOT="$1"; fb_collect() { echo WALKED; return 1; }; review_prior' "$rv_sw")"
 expect "a diff still walks them" "WALKED" "$out"
+
+# --- review: a fixed (verifier) finding owes one re-pass ------------------------
+# PR #869 merged with r12-r16 fixed and no re-pass: `ci` checked that a record
+# existed, never the count. A pass line (`(verifier) pass over a..b: k findings
+# (no change)`) after the last fixed (verifier) line clears the debt. The
+# retire commit deletes the workstream file before `finish`, so history is read.
+rp_ws() { # <status> <bullets...>
+  local st="$1"; shift
+  write_ws rp.md "$st" 874 "agent: sonnet" "$@"
+}
+rp_pass='- r2: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)'
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb repass
+printf 'code\n' >"${rwork}/repass.txt"
+rp_ws in-progress '- r1: (verifier) x (fixed)'
+commit_all "$rwork" "fix r1"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a fixed (verifier) line with no pass line owes a re-pass" "verifier re-pass owed: r1" "$out"
+rp_ws in-progress '- r1: (verifier) x (fixed)' "$rp_pass"
+commit_all "$rwork" "pass"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a pass line after the fix clears the debt" "re-pass owed" "$out"
+out="$(ci_marks)"
+refute "a pass line does not red finding verdicts" "pass over" "$out"
+rp_ws in-progress '- r1: (verifier) x (fixed)' "$rp_pass" '- r3: (verifier) y (fixed)'
+commit_all "$rwork" "fix r3"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a fix after the pass owes again, naming the pass" "verifier re-pass owed: r3 fixed since the pass over aaaaaaaa..bbbbbbbb" "$out"
+# A finding whose prose QUOTES a pass line is not one: it must not clear the debt.
+rp_ws in-progress '- r1: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)' '- r3: (verifier) quotes (verifier) pass over x (fixed)'
+commit_all "$rwork" "quoted pass line"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a quoted pass line does not clear the debt" "verifier re-pass owed: r3" "$out"
+rp_ws in-progress '- r1: (verifier) x (fixed)' "$rp_pass" '- r3: (verifier) y (fixed)'
+commit_all "$rwork" "restore"
+# The retire commit: file gone from the tree, history still says owed.
+git -C "$rwork" rm -q docs/handover/rp.md
+commit_all "$rwork" "retire"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a deleted workstream file still owes (history read)" "verifier re-pass owed: r3" "$out"
+out="$(JOHARNESS_REVIEW=on jr ci)"
+expect "ci with the gate on names the owed pass" "verifier re-pass owed" "$out"
+out="$(JOHARNESS_REVIEW=on jr ci)"
+expect "ci is red on an owed re-pass with the gate on" "ci: FAIL" "$(grep -E '^ci: FAIL.*review' <<<"$out")"
+out="$(JOHARNESS_REVIEW=off jr ci)"
+expect "gate off: ci prints the owed line" "verifier re-pass owed" "$out"
+expect "gate off: ci reports it, never blocks" "Reported, not failed" "$out"
+refute "gate off: review is not among the failed checks" "ci: FAIL" "$(grep -E '^ci: FAIL.*review' <<<"$out")"
+git -C "$rwork" checkout -q main
