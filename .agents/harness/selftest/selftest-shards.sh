@@ -172,7 +172,22 @@ printf 'step st-q\necho ran >>"$st_mark"\npass "st-q asks"\n' >"${st_dir}/topics
   cp "${st_dbl}/st-q.out" "${st_dbl}/first.out"
   printf 'sentinel\n' >>"${st_dbl}/st-q.out"
   selftest_unit 0 "$st_dbl" st-q
+  printf '%s\n' "$?" >"${st_dbl}/second.rc"
+  cp "${st_dbl}/u0.done" "${st_dbl}/done.after" 2>/dev/null
+  selftest_unit 1 "${st_dbl}/nonexistent/x" st-q 2>/dev/null
+  printf '%s\n' "$?" >"${st_dbl}/nodir.rc"
 ) >/dev/null 2>&1
+if [ "$(cat "${st_dbl}/second.rc" 2>/dev/null)" = 0 ] &&
+   cmp -s "${st_dbl}/u0.done" "${st_dbl}/done.after"; then
+  pass "and it returns 0 with the first's done file as it was"
+else
+  fail "and it returns 0 with the first's done file as it was"
+fi
+if [ "$(cat "${st_dbl}/nodir.rc" 2>/dev/null)" = 1 ]; then
+  pass "a shard directory that cannot be made is not read as taken"
+else
+  fail "a shard directory that cannot be made is not read as taken"
+fi
 if [ "$(wc -l <"${st_dir}/dmark")" -eq 1 ]; then
   pass "a unit started twice in one shard runs its topics once"
 else

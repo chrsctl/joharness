@@ -879,7 +879,13 @@ selftest_unit() {
   # u26.tmp) would truncate the first's log and topic output and share its git
   # fixtures. It returns here, leaving no done or counts file: the first
   # start's own end settles the unit.
-  mkdir "${_st_out}/u${_st_n}.tmp" 2>/dev/null || return 0
+  # Only a directory that exists is taken: any other mkdir failure (no space,
+  # a file in the path) is the unit's own and falls through to its FAIL.
+  if ! mkdir "${_st_out}/u${_st_n}.tmp" 2>/dev/null; then
+    [ -d "${_st_out}/u${_st_n}.tmp" ] && return 0
+    printf 'selftest: cannot make %s/u%s.tmp\n' "$_st_out" "$_st_n" >&2
+    return 1
+  fi
   (
     TMP="${_st_out}/u${_st_n}.tmp"
     # shellcheck disable=SC2030  # the unit's own counts, written below
