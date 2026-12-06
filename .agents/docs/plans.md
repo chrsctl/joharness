@@ -212,6 +212,9 @@ filename.
   The deleting commit carries a trailer `Outcome: shipped` or `Outcome: no-op`;
   `ci` stage `retire outcome` checks it against the diff, curate's and the
   clerk's deletions included.
+  `Outcome:` goes in the SAME final paragraph as `Co-Authored-By` /
+  `Claude-Session`, no blank line between; elsewhere it reads as no trailer.
+  Run `./joharness.sh ci` after the retire commit, before the push.
 - **Same-session plan** = plan for an issue or direct ask the writing session
   executes itself. Lives on the work branch, never `main`; deleted in the
   same PR as the code. Handed off instead = a PR adding only the plan.

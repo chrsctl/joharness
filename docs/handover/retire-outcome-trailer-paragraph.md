@@ -8,7 +8,7 @@ issue: 871
 session: https://claude.ai/code/session_01J1YMK5VXshmGqCCgVVKaNQ
 agent: sonnet
 updated: 2026-12-06
-next: Build the three scoped edits, run ci/verify, review, retire, finish
+next: Wait for ci+verify (case 9), verifier review, retire commit (Outcome in final trailer paragraph), ci, finish
 ---
 
 ## Goal

@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -71,3 +71,13 @@ out="$(roo_case c7 p7 $'Outcome: shipped\nOutcome: no-op' src.txt)"
 expect "7: two trailers is red" "2 Outcome: trailers" "$out"
 out="$(roo_case c8 p8 'Outcome: Shipped' src.txt)"
 expect "8: Outcome: Shipped is red" "Outcome: 'Shipped' is not shipped|no-op" "$out"
+
+# 9: Outcome: in its own paragraph above the attribution lines is not a trailer.
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb c9
+git -C "$rwork" rm -q docs/plans/p9.md
+printf 'x\n' >"${rwork}/src.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p9" -m "Outcome: shipped" -m $'Co-Authored-By: A <a@example.com>\nClaude-Session: s'
+out="$(roo_section "$(rj ci -v)")"
+expect "9: Outcome: outside the final trailer paragraph is named" "not in the final trailer paragraph" "$out"
