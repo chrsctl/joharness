@@ -50,3 +50,6 @@ unread. Rows without the cell read `-`; `retro --audit` sums the rest.
 | 2026-12-05 | audit-records-session-cost | FINE | FINE | - | 3.31 |
 | 2026-12-05 | verifier-tree-fence | FINE | FINE | - | 1.52 |
 | 2026-12-05 | manager-tree-state-step | FINE | N/A | - | 1.46 |
+| 2026-12-06 | long-run-declared | FINE | FINE | - | 9.79 |
+| 2026-12-06 | shard-double-worker | FINE | N/A | - | 2.19 |
+| 2026-12-06 | finish-running-pid | FINE | FINE | - | 1.03 |
