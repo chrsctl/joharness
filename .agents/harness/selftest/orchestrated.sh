@@ -265,6 +265,7 @@ fi
 # shellcheck disable=SC2016 # literal backticks in the needles
 expect "orchestrator.md spells JOHARNESS_ORCHESTRATOR_PASSES" \
   'JOHARNESS_ORCHESTRATOR_PASSES' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needle
 needle='set_session_title` yours to `👯 orchestrator (duplicate): <owner/repo>`'
 expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"
 # Rules moved into the reference with no pin of their own: each needle is
