@@ -250,7 +250,7 @@ expect "and 0 lifts it rather than retiring every pass" \
 # shellcheck disable=SC2016 # literal backticks in the needle
 retitle_ln="$(grep -n '^1\. `set_session_title` it to `💤 orchestrator (retired):' "$keepmd" | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016 # literal backticks in the needle
-spawn_ln="$(grep -n '^2\. `create_session` as step 3, `prompt` = that wake' "$keepmd" | head -1 | cut -d: -f1)"
+spawn_ln="$(grep -n '^2\. `create_session` as step 3, `prompt` = `Run ` and that wake' "$keepmd" | head -1 | cut -d: -f1)"
 if [ -n "$retitle_ln" ] && [ -n "$spawn_ln" ] && [ "$retitle_ln" -lt "$spawn_ln" ]; then
   pass "the keeper's swap retitles before it starts the successor"
 else
@@ -672,8 +672,11 @@ for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title:
   'Only that title runs it (the guard above): an `orchestrator:` session reading this has misread its role; stop, spawn nothing.' \
   'It runs this file and nothing else: no dispatch, no ledger, no pass, no manager.' \
   'No `get_session` = report and `PushNotification` once `role unreadable: no get_session`, end the turn.' \
-  'A call REFUSED or erroring is named in that wake'"'"'s one-line report, never retried.' \
-  'Register: this turn'"'"'s prompt is `/keeper register`' \
+  'A call REFUSED or erroring (a permission classifier'"'"'s denial included) is named in that wake'"'"'s one-line report, never retried in that wake.' \
+  'It binds no later wake: every wake runs each step afresh, and a refusal an earlier wake met is never a reason to skip one.' \
+  'never a copy you hold, and never a checksum or a diff of it in place of the read.' \
+  '(the next wake runs this step again, Tools)' \
+  'Register: this turn'"'"'s prompt names `/keeper register`' \
   '= run step 1 only, report `keeper registered: parent <parent_session_id>` (`none` if absent), end the turn. No LIVE check, no start, no SWAP' \
   'swap deferred' \
   'swap skipped' \
@@ -688,12 +691,12 @@ for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title:
   'An orchestrator a human started, not your parent, holds no wake in its first start' \
   'LIVE, and its pending wake'"'"'s `harness=` line carries `retire=yes` = SWAP' \
   '`run_once_at` under 5 minutes from now' \
-  '`prompt` = that wake'"'"'s `derived_state.prompt` with `pass=1`, `retire=yes` removed and every `lead` line removed' \
+  '`prompt` = `Run ` and that wake'"'"'s `derived_state.prompt` with `pass=1`, `retire=yes` removed and every `lead` line removed' \
   'Its text is never read, never quoted into a prompt.' \
   'SWAP — the one place the keeper retires an orchestrator' \
   '`derived_state.prompt` starting `/orchestrator pass`' \
   'titled exactly `🎼 orchestrator: <owner/repo>` (glossary, role title) and not `ARCHIVED` = LIVE' \
-  '`title` = `🎼 orchestrator: <owner/repo>`, `prompt` = `/orchestrator`. Source check:' \
+  '`title` = `🎼 orchestrator: <owner/repo>`, `prompt` = `Run /orchestrator` (a prompt opens with a word: `orchestrator-reference.md` § Create session). Source check:' \
   'No `sources` yet = the next wake judges. Report `started orchestrator <id>`' \
   'Candidates: `enabled` true, `run_once_at` set, `persistent_session_id` set,' \
   'a lineage refusal also `PushNotification`s once `keeper at lineage cap:' \
@@ -705,7 +708,7 @@ done
 # started with no checkout, and six NOT LIVE wakes started nothing and
 # pushed nothing. Each pin below is one of the four causes closed.
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and follow that text, every wake, a doorbell'"'"'s included; never a copy you hold.' \
+for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and follow that text, every wake, a doorbell'"'"'s included; never a copy you hold, and never a checksum or a diff of it in place of the read.' \
   'a compaction keeps no rule, so no step here runs from memory or a summary.' \
   '`list_triggers`, `enabled` true, `recurring` false, `limit` 100' \
   'Any session this step reads with tag `config:no-git-repo` = a failed spawn, never LIVE: `set_session_title` it `💤 orchestrator (retired): <owner/repo>`.' \
@@ -776,7 +779,10 @@ for needle in 'Routine named exactly `💗 heartbeat: <owner/repo>` (the bare `h
   '(on a pass: none, REPLACE archived the bound one)' \
   'report the stale line and end step 5 (a pass carries on)' \
   'NOT `depth + 2 < limit` = report `heartbeat not registered: lineage <depth>/<limit>`' \
-  '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `/keeper register`: its first turn takes the post and starts nothing' \
+  '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `Run /keeper register` (§ Create session): its first turn takes the post and starts nothing' \
+  'Prompt, every `create_session` (a keeper'"'"'s and an orchestrator'"'"'s included): `Run ` and then the prompt its row names' \
+  '`create_session` refuses a prompt that opens with `/` (measured 2026-12-06: a `create_session` with the prompt `/keeper register` answered' \
+  'A `send_later` or `create_trigger` prompt keeps its leading `/`: both accept it.' \
   '`persistent_session_id` = step 2'"'"'s id, `prompt` = `/keeper`' \
   'step 3 failing after step 2 = `archive_session` that keeper' \
   'then exit, report its `updated_at`, `status_detail` and step 5'"'"'s line. The older one proceeds' \
@@ -821,6 +827,12 @@ expect "orchestrated.md names the FROZEN rule" \
 # shellcheck disable=SC2016 # literal backticks in the needles
 expect "orchestrated.md's keeper paragraph excludes a FROZEN orchestrator" \
   'orchestrator it started itself or that started it, never a FROZEN one' "$orcdocfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+refute "keeper.md no longer spawns with a prompt create_session refuses" \
+  '`prompt` = `/orchestrator`.' "$keepfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+refute "the reference no longer spawns a keeper with a prompt create_session refuses" \
+  '`prompt` = `/keeper register`:' "$reffold"
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "REGISTER no longer starts its keeper on the hourly prompt" \
   '`title` = `🔑 keeper: <owner/repo>`, `prompt` = `/keeper`.' "$reffold"

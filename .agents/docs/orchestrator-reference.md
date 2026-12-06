@@ -51,6 +51,15 @@ in an empty `/home/user`, no checkout, no `/manager` (repo skills load only
 once a repo is attached), and the session cannot be relied on to attach it
 itself, so it may never claim.
 
+Prompt, every `create_session` (a keeper's and an orchestrator's
+included): `Run ` and then the prompt its row names, so the first line
+reads `Run /manager <path>`, `Run /scout`, `Run /orchestrator`.
+`create_session` refuses a prompt that opens with `/` (measured
+2026-12-06: a `create_session` with the prompt `/keeper register`
+answered "the new session's prompt can't open with "/""), and role routing reads the command a prompt names, not its
+first character. A `send_later` or `create_trigger` prompt keeps its
+leading `/`: both accept it.
+
 Source check, every `create_session` above: the call carries `source_url`,
 never sent without it. After it returns, before its ledger entry: the
 record (the result, else `get_session` on the returned id) carries tag
@@ -210,7 +219,8 @@ queue cannot see").
       keeper idle): `archive_session`. Then `create_session`: `source_url`
       = `git remote get-url origin`, `model` = the Lineup's `haiku` (the
       role is mechanical; never the registering session's model), `title` =
-      `🔑 keeper: <owner/repo>`, `prompt` = `/keeper register`: its
+      `🔑 keeper: <owner/repo>`, `prompt` = `Run /keeper register` (§ Create
+      session): its
       first turn takes the post and starts nothing (`keeper.md`,
       Register), since this session has just read dispatch; the first
       hourly wake runs the LIVE check.
@@ -579,7 +589,7 @@ no handover, and no handover is no replace. Why:
   The human orders an extra role session (typed in THIS session): ONE more
   of that role beyond "at most ONE of each per run". Prompt as its row;
   clerk and retro (either mode) add ` --ordered` to the command
-  (`/retro --ordered`, the prompt's first line, so `--ordered` opens the
+  (`Run /retro --ordered`, the prompt's first line, so `--ordered` opens the
   command's arguments): the clock is skipped, nothing else.
   Nothing more added, never quoting the human or asserting their authority.
   Ledger `<key>=<stamp>+human` on that role's own key (`clerked=<stamp>+human`).

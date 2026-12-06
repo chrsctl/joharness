@@ -17,7 +17,10 @@ Claude Code Remote MCP: `list_triggers`, `get_session`, `create_session`,
 `set_session_title`. `PushNotification` absent = the push lines are
 reported only; say so once. Model IDs: `.agents/docs/agent-selection.md`
 Lineup, read in each wake that creates a session. A call REFUSED or
-erroring is named in that wake's one-line report, never retried.
+erroring (a permission classifier's denial included) is named in that
+wake's one-line report, never retried in that wake. It binds no later
+wake: every wake runs each step afresh, and a refusal an earlier wake met
+is never a reason to skip one.
 
 ## Run
 
@@ -28,7 +31,7 @@ role; stop, spawn nothing. Its context persists across wakes and
 compacts: a compaction keeps no rule, so no step here runs from memory or a
 summary. Keep every report to one line.
 
-Register: this turn's prompt is `/keeper register` (REGISTER's
+Register: this turn's prompt names `/keeper register` (REGISTER's
 `create_session`, `orchestrator-reference.md` "## 0. Start" step 5; the
 Routine's prompt is `/keeper`) = run step 1 only, report `keeper
 registered: parent <parent_session_id>` (`none` if absent), end the turn. No LIVE check, no
@@ -37,7 +40,8 @@ first hourly wake runs the check.
 
 1. `git fetch origin main`, then read `git show
    origin/main:.claude/commands/keeper.md` WHOLE and follow that text,
-   every wake, a doorbell's included; never a copy you hold. No fetch =
+   every wake, a doorbell's included; never a copy you hold, and never
+   a checksum or a diff of it in place of the read. No fetch =
    read `.claude/commands/keeper.md` whole.
 2. `list_triggers`, `enabled` true, `recurring` false, `limit` 100 (fired
    one-shots stay hidden). Candidates:
@@ -70,14 +74,17 @@ first hourly wake runs the check.
    later wake; no such report = skip. Then
    `create_session` with `source_url` = `git remote get-url
    origin`, `clone_depth: 5000`, `model` = the Lineup's `sonnet`, `title` =
-   `🎼 orchestrator: <owner/repo>`, `prompt` = `/orchestrator`. Source
+   `🎼 orchestrator: <owner/repo>`, `prompt` = `Run /orchestrator` (a
+   prompt opens with a word: `orchestrator-reference.md` § Create
+   session). Source
    check: the result, else `get_session` on its id, carries tag
    `config:no-git-repo` or `session_context.sources` names another
    repository = retitle it `💤 orchestrator (retired): <owner/repo>`,
    create again once, report `spawned with no checkout, respawned`; that
    one fails too = retitle it, `PushNotification` once `spawn has no
    checkout: orchestrator`. No `sources` yet = the next wake judges. Report
-   `started orchestrator <id>`. Refused = report the refusal verbatim; a
+   `started orchestrator <id>`. Refused = report the refusal verbatim
+   (the next wake runs this step again, Tools); a
    lineage refusal also `PushNotification`s once `keeper at lineage cap:
    delete heartbeat <trigger id> and run /orchestrator`.
 
@@ -93,7 +100,7 @@ the turn; the next wake swaps. Else, in order:
    next wake then does nothing (`orchestrator.md`, Pass entry, Retired).
    Refused or erroring = report `swap skipped: set_session_title
    refused`, start nothing, end the turn.
-2. `create_session` as step 3, `prompt` = that wake's
+2. `create_session` as step 3, `prompt` = `Run ` and that wake's
    `derived_state.prompt` with `pass=1`, `retire=yes` removed and every
    `lead` line removed (a spawn prompt never carries a lead), step 3's
    Source check included, its respawn on the same prompt. The text is
