@@ -225,7 +225,7 @@ Removing the line, on the base first, is the human override.
 | `JOHARNESS_EDGE_SLOT_HOURS` | 4 | a retired edge branch (no claim file) with no push this long holds no slot; its items stay withheld and the health pass looks its pull request up; 0 = it holds one until merge | under the 5 h one held while 5 items starved (issue #701) |
 | `JOHARNESS_STRANDED_DAYS` | 2 | a plan-only branch that never claimed, its plan filed this many days ago, reads `STRANDED`: the human is told once; 0 = off | four plans sat 3 days on two unclaimed branches until a human noticed |
 | `JOHARNESS_HEALTH_MINUTES` | 10 | one orchestrator pass every this many | between median commit gap (4) and its p75 (12) |
-| `JOHARNESS_ORCHESTRATOR_PASSES` | 6 | passes one orchestrator session carries before it starts its own successor and retires itself; 0 lifts it | written number: 304,615 tokens over 13 passes is about 23k a pass; six stay under 150k |
+| `JOHARNESS_ORCHESTRATOR_PASSES` | 6 | passes one orchestrator session carries retires itself and starts its own successor; 0 lifts it | written number: 304,615 tokens over 13 passes is about 23k a pass; six stay under 150k |
 | `JOHARNESS_RESPAWN_LIMIT` | 2 | respawns per item per orchestrator run | written number |
 | `JOHARNESS_STARVED_RESUMES` | 2 | STARVED blocks (`conflict: base outran finish: resume <k>/<max>`) a claim resumes without a human, k counted from its branch's git history across runs, never from `next:`; past it the manager asks (manager.md §4); 0 = always ask | two gx STARVED blocks on 2026-11-11 both answered "catch up and merge" |
 | `JOHARNESS_MANAGER_HOURS` | 4 | claim older than this, no pull request = `CEILING?` report; 0 lifts it | one consumer run |

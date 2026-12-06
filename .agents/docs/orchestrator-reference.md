@@ -663,8 +663,10 @@ turn: the self-swap. The keeper never retires you; it starts an
 orchestrator only when none is LIVE (`keeper.md` step 3), because a cloud
 classifier refuses its calls on another session (#866). Every pass whose
 §4 arm would carry `retire=yes` runs the self-swap in place of the arm,
-as its last act after the report. A step below that ends the turn runs
-Retire stalled (end of this section) first. In order:
+as its last act after the report. A step below that ends the turn does so
+in this order: its report, then Retire stalled (end of this section), then
+the arm (its `ledger:` line carries `retire-reported=<pass>`), then the
+turn ends. In order:
 
 1. Lineage: `get_session` (no `session_id`): `lineage` present and NOT
    `depth + 1 < limit` = no self-swap. The successor would sit at `depth +
