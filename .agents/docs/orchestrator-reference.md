@@ -776,3 +776,36 @@ when dispatch no longer lists it. A `DRAINED ... exit` pass arms nothing, so
 each heartbeat run starts empty and pushes again, as it does for a block.
 The claim holds no slot: never respawn on it, never read it as work; a merge
 of #<N> comes back as a `PARKED #<N> RESUME` row (§ Resume).
+
+## Spawn skips
+
+- Skip `HOLD`, `WAIT`, and a stem on the ledger's `failed=`. `HOLD — red base: #<n> (<k> parked)` = two or more
+  managers parked on #<n>, its fix not retired: report it, spawn no manager
+  but the fix plan dispatch lists free (verdict `DEFECT-BOUND` while none
+  is); the fix retiring lifts it. `that branch is BLOCKED on a human:
+  spawn` is free; add the reconcile line. `CORE ONLY — build it` is free,
+  the usual prompt: its manager routes the core edit (manager.md §2).
+
+## Release due
+
+- `release DUE: <branches>`: a `needs:` branch at once; a stale or done
+  one only after `get_session` reads its session ARCHIVED or not found.
+  Run `./joharness.sh release <branch>...` yourself — no session. It
+  refuses a claim with `pr:` set. Skip any branch the health pass
+  respawned this pass: it has a live manager now.
+
+## Role session notes
+
+A ledger `rescoped=<K>` covers later keys whose holders are all in K.
+Issues reach the queue only through the clerk. Never nudge or respawn a
+scout: it ends at its claim's retire, with no pull request to wait on.
+
+## RESPAWN
+
+RESPAWN = spawn (step 3) plus "Resume branch <branch>: check it out, read
+docs/handover/<file>.md WHOLE before anything else." Edge row, instead: "Resume
+branch <branch> past its retire commit: no workstream file; finish step 7
+(manager-reference.md, Retired resume)." An entry still `new`
+has no branch: plain spawn; past the limit, FAILED SPAWN AT LIMIT (ref §
+Unclaimed spawn rows), never § Respawn limit. Past
+`JOHARNESS_RESPAWN_LIMIT` → ref § Respawn limit.

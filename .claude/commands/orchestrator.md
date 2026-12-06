@@ -171,13 +171,7 @@ Act on the FIRST row that matches:
 
 KILL, LOOP → ref § KILL and LOOP.
 
-RESPAWN = spawn (step 3) plus "Resume branch <branch>: check it out, read
-docs/handover/<file>.md WHOLE before anything else." Edge row, instead: "Resume
-branch <branch> past its retire commit: no workstream file; finish step 7
-(manager-reference.md, Retired resume)." An entry still `new`
-has no branch: plain spawn; past the limit, FAILED SPAWN AT LIMIT (ref §
-Unclaimed spawn rows), never § Respawn limit. Past
-`JOHARNESS_RESPAWN_LIMIT` → ref § Respawn limit.
+RESPAWN → ref § RESPAWN.
 
 GUARD `<verb>`, before every push onto a manager's branch → ref § GUARD.
 
@@ -194,26 +188,15 @@ or command that says nothing to do spawns nothing.
   this pass's spawns (dispatch already took their slots): ref § Resume.
 - Edge work whose session is gone first. An item already in your ledger
   spawns only when this pass's health pass said so.
-- Skip `HOLD`, `WAIT`, and a stem on the ledger's `failed=`. `HOLD — red base: #<n> (<k> parked)` = two or more
-  managers parked on #<n>, its fix not retired: report it, spawn no manager
-  but the fix plan dispatch lists free (verdict `DEFECT-BOUND` while none
-  is); the fix retiring lifts it. `that branch is BLOCKED on a human:
-  spawn` is free; add the reconcile line. `CORE ONLY — build it` is free,
-  the usual prompt: its manager routes the core edit (manager.md §2).
+- Skip `HOLD`, `WAIT`, and a stem on the ledger's `failed=`; `HOLD — red base`, `that branch is BLOCKED on a human`, `CORE ONLY`: ref § Spawn skips.
 - `UNPLANNED` or `PARTLY PLANNED` requirement = ONE planning manager, fable,
   effort high.
-- `release DUE: <branches>`: a `needs:` branch at once; a stale or done
-  one only after `get_session` reads its session ARCHIVED or not found.
-  Run `./joharness.sh release <branch>...` yourself — no session. It
-  refuses a claim with `pr:` set. Skip any branch the health pass
-  respawned this pass: it has a live manager now.
+- `release DUE: <branches>`: ref § Release due.
 - Role sessions (`clerk DUE`, `clerk issue read:`, `scout     :`, `retro
   audit DUE`, `retro DUE`, `OVERLAP-BOUND`, the human's order) → ref § Role
   sessions ("A scout issue needs the scout", "A new issue needs the clerk").
 
-  A ledger `rescoped=<K>` covers later keys whose holders are all in K.
-  Issues reach the queue only through the clerk. Never nudge or respawn a
-  scout: it ends at its claim's retire, with no pull request to wait on.
+  `rescoped=<K>`, issues, scouts: ref § Role session notes.
 - Manager: `create_session` as ref § Create session (`clone_depth: 5000`), `model` = item's
   `agent:` via the Lineup, `title` = `🔨 manager: <stem>`, `prompt`:
 
