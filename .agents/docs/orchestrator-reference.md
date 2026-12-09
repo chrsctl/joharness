@@ -590,7 +590,10 @@ no handover, and no handover is no replace. Why:
   of that role beyond "at most ONE of each per run". Prompt as its row;
   clerk and retro (either mode) add ` --ordered` to the command
   (`Run /retro --ordered`, the prompt's first line, so `--ordered` opens the
-  command's arguments): the clock is skipped, nothing else.
+  command's arguments): the clock is skipped, nothing else. The role lines
+  follow as on any spawn: never the command line alone. A bare `Run /clerk`
+  arrived as a background notification, and the clerk declined it as
+  unconfirmed and exited (chrsctl/gx, 2026-12-09).
   Nothing more added, never quoting the human or asserting their authority.
   Ledger `<key>=<stamp>+human` on that role's own key (`clerked=<stamp>+human`).
   The report quotes the human's words. Never while dispatch shows that role

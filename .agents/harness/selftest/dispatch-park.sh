@@ -1218,9 +1218,10 @@ expect "and its row is free" "  docs/plans/fix41.md (agent: sonnet)"$'\n' "$out"
 expect "every other row stays held" \
   "docs/plans/dh-free2.md (agent: sonnet)  HOLD — red base: #41 (2 parked), its fix not retired" "$out"
 refute "and no DEFECT-BOUND while the fix is free" "DEFECT-BOUND" "$out"
-# The fix's own manager parked on another defect #43: #43's fix is the
-# red base's fix too, transitively (chrsctl/gx, 2026-12-02: #2354's fix
-# parked on #2361, and #2361's fix sat held behind it until a human lifted it).
+# The fix's own manager parked on another defect #43: under the hold every
+# parked issue's plan is a fix, so #43's spawns (chrsctl/gx, 2026-12-02:
+# #2354's fix parked on #2361, and #2361's fix sat held behind it until a
+# human lifted it).
 dfplan fix43 43; dfplan fix44 44; dfplan dh-other 45
 dfpush 1 "fix43, fix44, dh-other"
 dfpark dh-fixer41 fix41 'defect: #43: the fix needs this first' 1
@@ -1237,25 +1238,27 @@ expect "a plan naming an unrelated issue stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
 expect "a plan naming an issue no fix waits on stays held" \
   "docs/plans/fix44.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-# Two levels: #43's fix parked on #44 — the closure, not one step.
+# Two levels: #43's fix parked on #44 — #44 is parked, so its fix spawns.
 dfpark dh-fixer43 fix43 'defect: #44: and this before that' 1
 out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
-expect "the closure is transitive: #44's fix is listed" \
+expect "a fix parked in turn: #44's fix is listed" \
   "  docs/plans/fix44.md (agent: sonnet)" "$(dhrow fix44 "$out")"
 refute "and fix44 spawns under the hold" "HOLD" "$(dhrow fix44 "$out")"
 expect "and the unrelated plan stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-# A cycle: #44's fix parked back on #43. The set only grows, so the
-# closure stops; bounded, so a loop that never stops is a red, not a hang.
+# A cycle: #44's fix parked back on #43. Bounded, so a dispatch that never
+# stops is a red, not a hang.
 dfpark dh-fixer44 fix44 'defect: #43: round and round' 1
 out="$(dfx timeout 120 env JOHARNESS_MAX_MANAGERS=8)"
 expect "a cycle of parked fixes still ends in a verdict" "verdict   : " "$out"
 expect "and the unrelated plan stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-# A park by a manager whose plan is no fix adds nothing, even when its own
-# branch edits that plan to name the red base: the plan is read on the base.
-dfplan dh-np none; dfplan fix46 46
-dfpush 1 "dh-np, fix46"
+# One park beside the red base, by a manager whose plan is no fix: its
+# issue is a measured red too, so its fix spawns under the hold
+# (chrsctl/gx, 2026-12-09: #2636, one park, its fix held behind #2635's
+# while both reds sat in the suite #2635's fix finishes on).
+dfplan dh-np none; dfplan fix46 46; dfplan fix47 47
+dfpush 1 "dh-np, fix46, fix47"
 dfpark dh-np-park dh-np 'defect: #46: unrelated' 2
 git -C "$dfwork" checkout -q dh-np-park
 sed -i 's/^issue: none$/issue: 41/' "${dfwork}/docs/plans/dh-np.md"
@@ -1264,13 +1267,16 @@ git -C "$dfwork" push -q origin dh-np-park
 git -C "$dfwork" checkout -q main
 out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
 expect "a non-fix manager's park is in view" "PARKED #46" "$out"
-expect "and a plan naming its issue stays held" \
-  "docs/plans/fix46.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+expect "the hold is still #41's alone" \
+  "docs/plans/fix47.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+expect "a plan naming the one-park issue is listed" \
+  "  docs/plans/fix46.md (agent: sonnet)" "$(dhrow fix46 "$out")"
+refute "and fix46 spawns under the hold" "HOLD" "$(dhrow fix46 "$out")"
 git -C "$dfwork" push -q origin --delete dh-np-park
 git -C "$dfwork" branch -qD dh-np-park
 git -C "$dfwork" update-ref -d refs/remotes/origin/dh-np-park
-git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md
-dfpush 1 "drop dh-np, fix46"
+git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md docs/plans/fix47.md
+dfpush 1 "drop dh-np, fix46, fix47"
 for b in dh-fixer41 dh-fixer43 dh-fixer44; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"
@@ -1490,7 +1496,7 @@ dfpush 1 "fix51 and fix51c, nested under hp-free"
 out="$(hpx)"
 expect "the earlier fix spawns" "its wave waits only on rows the red base holds: the fix spawns first" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51.md')"
-expect "the later fix waits for it" "WAIT — overlaps an earlier-wave fix for the red base" \
+expect "the later fix waits for it" "WAIT — overlaps an earlier-wave fix under the red-base hold" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51c.md')"
 expect "one spawn, not two" "verdict   : NOT DRAINED — 1 free item(s) now" "$out"
 git -C "$dfwork" rm -q docs/plans/fix51c.md
@@ -1498,6 +1504,31 @@ sed -i 's/^scope: src\/hp-free\/x$/scope: src\/hp-free/' "${dfwork}/docs/plans/f
 dfpush 1 "drop fix51c"
 sed -i 's/^scope: src\/hp-free$/scope: src\/fix51/' "${dfwork}/docs/plans/fix51.md"
 dfpush 1 "fix51 back on its own scope"
+# A fix of a one-park issue (#52) beside the red base (#51): a fix like
+# the base's own, ordered among the fixes by wave, but its being held is
+# never "the red base waits on its own fix".
+dfplan hp-c none
+dfpush 1 "hp-c"
+dfpark hp-park-c hp-c 'defect: #52: also red on the base' 2
+dfplan fix52 52 src/hp-c
+dfpush 1 "fix52 on hp-c's scope"
+out="$(hpx)"
+expect "a one-park fix held by an overlap is that overlap's" \
+  "HOLD — overlaps" "$(printf '%s\n' "$out" | grep '^  docs/plans/fix52.md')"
+refute "and the red base is not said to wait on it" "waits on its own fix" "$out"
+sed -i 's/^scope: src\/fix51$/scope: src\/hp-free\/x\/y/' "${dfwork}/docs/plans/fix51.md"
+sed -i 's/^scope: src\/hp-c$/scope: src\/hp-free\/x/' "${dfwork}/docs/plans/fix52.md"
+dfpush 1 "fix51 and fix52 overlap under hp-free"
+out="$(hpx)"
+refute "the earlier-wave fix does not wait" "WAIT" \
+  "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51.md')"
+expect "the later-wave fix waits for it" "WAIT — overlaps an earlier-wave fix under the red-base hold" \
+  "$(printf '%s\n' "$out" | grep '^  docs/plans/fix52.md')"
+expect "one spawn, not two" "verdict   : NOT DRAINED — 1 free item(s) now" "$out"
+git -C "$dfwork" rm -q docs/plans/fix52.md docs/plans/hp-c.md
+sed -i 's/^scope: src\/hp-free\/x\/y$/scope: src\/fix51/' "${dfwork}/docs/plans/fix51.md"
+dfpush 1 "drop fix52, hp-c; fix51 back on its own scope"
+hpdrop hp-park-c
 # The fix retires while a clerk branch carries a second plan naming #51: a
 # plan leaves the base unbuilt too, so the hold stands until the second
 # retires (orchestrated.md, The one stop); the parks wait the same.

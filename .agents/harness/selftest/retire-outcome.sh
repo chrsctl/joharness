@@ -5,7 +5,7 @@
 # helpers, the counters and the shared fixtures, and sourcing is inlining.
 #
 # A commit that deletes a plan file carries one `Outcome: shipped|no-op`
-# trailer, and the branch's diff agrees (.agents/docs/plans.md, Lifecycle).
+# trailer (or a later EMPTY commit on the branch's own line does), and the branch's diff agrees (.agents/docs/plans.md, Lifecycle).
 # shellcheck shell=bash
 
 step "joharness.sh ci: retire outcome"
@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -81,6 +81,7 @@ git -C "$rwork" add -A
 git -C "$rwork" commit -qm "retire p9" -m "Outcome: shipped" -m $'Co-Authored-By: A <a@example.com>\nClaude-Session: s'
 out="$(roo_section "$(rj ci -v)")"
 expect "9: Outcome: outside the final trailer paragraph is named" "not in the final trailer paragraph" "$out"
+refute "9: a stray on the delete itself names no second commit" "deleted in" "$out"
 
 # 10: a lowercase stray-paragraph line is named too (git matches trailer keys
 # case-insensitively, so the diagnosis must too).
@@ -103,3 +104,113 @@ git -C "$rwork" commit -qm "retire p11" -m $'Outcome:\nCo-Authored-By: A <a@exam
 out="$(roo_section "$(rj ci -v)")"
 refute "11: an empty Outcome: trailer is not called stray" "not in the final trailer paragraph" "$out"
 expect "11: an empty Outcome: trailer reads as no trailer" "no Outcome: trailer" "$out"
+
+# 12: a pushed delete with no trailer is repaired by a later empty commit
+# carrying it: no history rewrite, no new branch (chrsctl/gx, 2026-12-07).
+out="$(roo_case c12 p12 '' src.txt)"
+expect "12: before the repair, the hint is the whole repair command" \
+  "git commit --allow-empty -m 'Outcome of p12' -m 'Outcome: shipped'" "$out"
+expect "12: and where the attribution goes" \
+  "your Co-Authored-By lines go in that last -m, each on a line of its own" "$out"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p12" -m "Outcome: shipped"
+out="$(roo_section "$(rj ci -v)")"
+refute "12: a later empty commit's trailer repairs the delete" "Outcome" "$out"
+
+# 13: the stand-in is judged like the delete's own trailer.
+out="$(roo_case c13 p13 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p13" -m "Outcome: no-op"
+out="$(roo_section "$(rj ci -v)")"
+expect "13: a stand-in no-op with a code path is red" "no-op but the branch changes src.txt" "$out"
+expect "13: the stand-in commit is named" "trailer on" "$out"
+
+# 14: a later commit that deletes a plan itself stands in for no earlier one.
+out="$(roo_case c14 p14 '' src.txt)"
+git -C "$rwork" rm -q docs/plans/p15.md
+git -C "$rwork" commit -qm "retire p15" -m "Outcome: shipped"
+out="$(roo_section "$(rj ci -v)")"
+expect "14: a later plan delete's trailer is its own, not a stand-in" "deletes docs/plans/p14.md with no Outcome: trailer" "$out"
+
+# 15: a base commit a merge of the base brought stands in for nothing (it is
+# older than the delete): the branch's own delete still has no outcome.
+out="$(roo_case c15 p16 '' src.txt)"
+git -C "$rwork" checkout -q main
+git -C "$rwork" commit -q --allow-empty -m "Outcome of another" -m "Outcome: shipped"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q c15
+git -C "$rwork" merge -q --no-edit main
+out="$(roo_section "$(rj ci -v)")"
+expect "15: a merged base commit's trailer is no stand-in" "deletes docs/plans/p16.md with no Outcome: trailer" "$out"
+
+# 16: a repair whose Outcome: sits above the attribution paragraph is named,
+# not met with the same no-trailer line again.
+out="$(roo_case c16 p17 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p17" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
+out="$(roo_section "$(rj ci -v)")"
+expect "16: a stray repair line is named, with the delete it is for" "(put it with Co-Authored-By); for docs/plans/p17.md, deleted in" "$out"
+
+# 17: the hint's command, run as printed, repairs the delete.
+out="$(roo_case c17 p18 '' src.txt)"
+_fix="$(printf '%s\n' "$out" | sed -n 's/^ *\(git commit --allow-empty .*\)$/\1/p' | head -n 1)"
+expect "17: the hint prints a command" "git commit --allow-empty" "$_fix"
+(cd "$rwork" && eval "$_fix" >/dev/null)
+out="$(roo_section "$(rj ci -v)")"
+refute "17: run as printed, it repairs the delete" "Outcome" "$out"
+
+# 18: a pushed delete with a WRONG value is repaired the same way: the
+# newest trailer wins over the delete's own.
+out="$(roo_case c18 p19 'Outcome: shipped' docs/handover/w18.md)"
+expect "18: before, shipped on a queue-only branch is red" "shipped but the branch changes only queue files" "$out"
+expect "18: and the hint prints the value the diff needs" "-m 'Outcome: no-op'" "$out"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p19" -m "Outcome: no-op"
+out="$(roo_section "$(rj ci -v)")"
+refute "18: a later no-op repairs a wrong shipped" "Outcome" "$out"
+
+# 19: a later WORK commit's trailer or prose stands in for nothing: only an
+# empty commit is a repair.
+out="$(roo_case c19 p20 '' src.txt)"
+printf 'y\n' >"${rwork}/other.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "more work" -m "Outcome: shipped"
+out="$(roo_section "$(rj ci -v)")"
+expect "19: a work commit's trailer is no stand-in" "deletes docs/plans/p20.md with no Outcome: trailer" "$out"
+
+# 20: a wrong value on the delete and a misplaced repair: the repair's
+# stray line is named, not the same red and hint again.
+out="$(roo_case c20 p21 'Outcome: no-op' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p21" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
+out="$(roo_section "$(rj ci -v)")"
+expect "20: the misplaced repair, the newest attempt, is named over the wrong value" \
+  "(put it with Co-Authored-By); for docs/plans/p21.md, deleted in" "$out"
+
+# 21: a repair commit on a side branch cut AFTER the delete and merged back
+# is not on the branch's own line (only --first-parent keeps it out).
+out="$(roo_case c21 p22 '' src.txt)"
+git -C "$rwork" checkout -qb side21
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p22" -m "Outcome: shipped"
+git -C "$rwork" checkout -q c21
+git -C "$rwork" merge -q --no-ff --no-edit side21
+out="$(roo_section "$(rj ci -v)")"
+expect "21: a merged side branch's repair is no stand-in" "deletes docs/plans/p22.md with no Outcome: trailer" "$out"
+
+# 22: the newest repair attempt decides: a misplaced one after an older,
+# wrong repair is named, never passed over for the older one.
+out="$(roo_case c22 p23 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p23" -m "Outcome: no-op"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p23" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
+out="$(roo_section "$(rj ci -v)")"
+expect "22: the newest, misplaced attempt is named" "not in the final trailer paragraph" "$out"
+
+# 23: a repair whose Outcome: is the subject (git reads no trailer there) is
+# named as misplaced, not met with the same no-trailer line again.
+out="$(roo_case c23 p24 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome: shipped"
+out="$(roo_section "$(rj ci -v)")"
+expect "23: a subject-line repair is named" "not in the final trailer paragraph" "$out"
+
+# 24: an empty-valued repair is the newest attempt: it is reported, not
+# passed over for the delete's own wrong value.
+out="$(roo_case c24 p25 'Outcome: no-op' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p25" -m $'Outcome:\nCo-Authored-By: A <a@example.com>'
+out="$(roo_section "$(rj ci -v)")"
+expect "24: an empty-valued repair is named" "(trailer on" "$out"
+refute "24: not the delete's no-op again" "no-op but the branch changes" "$out"

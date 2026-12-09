@@ -10001,12 +10001,35 @@ lint_plans_in_diff() {
   return 1
 }
 
+# True when a commit's message has an Outcome: line that git reads as no
+# trailer (in the subject, or outside the final paragraph).
+retire_outcome_stray() {
+  [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$1" | tr -d '[:space:]')" ] &&
+    git -C "$ROOT" log -1 --format=%B "$1" | grep -qi '^Outcome:'
+}
+
+# <plan path> <first code path, may be empty>: the repair, one command.
+retire_outcome_hint() {
+  local st="${1##*/}" v=shipped
+  st="${st%.md}"
+  [ -n "$2" ] || v=no-op
+  printf '    pushed already? one more commit, no new branch:\n'
+  printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: %s'\n" "$st" "$v"
+  printf '    (your Co-Authored-By lines go in that last -m, each on a line of its own)\n'
+}
+
+# One commit's Outcome: trailer values, one a line, blanks dropped.
+retire_outcome_vals() {
+  git -C "$ROOT" log -1 --format='%(trailers:key=Outcome,valueonly,unfold)' "$1" |
+    sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$'
+}
+
 # Every commit on this branch that deletes a plan file carries one
-# `Outcome: shipped|no-op` trailer, and the branch's diff agrees with it
-# (.agents/docs/plans.md, Lifecycle). Merge commits are not judged.
+# `Outcome: shipped|no-op` trailer, or a later empty commit carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
+# Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
-  local vals v n code bad=0
+  local vals lvals v n code later stray bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -10022,22 +10045,59 @@ lint_retire_outcome() {
       grep -Ev '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' | head -n 1)"
     [ -n "$rel" ] || continue
     short="${sha:0:8}"
-    vals="$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome,valueonly,unfold)' "$sha" |
-      sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')"
+    vals="$(retire_outcome_vals "$sha")"
     n=0
     [ -z "$vals" ] || n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
+    # A later EMPTY commit carrying the trailer stands in: a pushed delete
+    # without one, or with a wrong one, is repaired by `git commit
+    # --allow-empty`, never a new branch (force-push is forbidden;
+    # chrsctl/gx 2026-12-07: three managers re-cut their branch over it).
+    # Empty, so a work commit's prose or trailer never counts. The newest
+    # empty commit with an Outcome: line decides, over the delete's own,
+    # for every earlier delete; misplaced, it is named. Only the
+    # branch's own line: `--first-parent --no-merges` keeps out every
+    # commit a merge brought (a side branch's, the base's), and the
+    # ancestry check anything older than the delete.
+    stray=""
+    retire_outcome_stray "$sha" && stray="${sha:0:8}"
+    while IFS= read -r later; do
+      [ -n "$later" ] || continue
+      [ -z "$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r "$later" 2>/dev/null)" ] || continue
+      git -C "$ROOT" merge-base --is-ancestor "$sha" "$later" 2>/dev/null || continue
+      lvals="$(retire_outcome_vals "$later")"
+      if [ -z "$lvals" ]; then
+        # The newest attempt decides: a misplaced or empty-valued one is
+        # named, never passed over for an older repair.
+        if retire_outcome_stray "$later"; then
+          stray="${later:0:8}"; vals=""; n=0
+          break
+        fi
+        [ -n "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$later" | tr -d '[:space:]')" ] || continue
+        vals=""; n=0; stray=""
+        short="${sha:0:8} (trailer on ${later:0:8})"
+        break
+      fi
+      vals="$lvals"
+      n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
+      short="${sha:0:8} (trailer on ${later:0:8})"
+      stray=""
+      break
+    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "${sha}..HEAD" 2>/dev/null)
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
-      if [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$sha" | tr -d '[:space:]')" ] &&
-        git -C "$ROOT" log -1 --format=%b "$sha" | grep -qi '^Outcome:'; then
-        printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)\n' "$short"
+      if [ -n "$stray" ]; then
+        printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)' "$stray"
+        [ "$stray" = "${sha:0:8}" ] || printf '; for %s, deleted in %s' "$rel" "${sha:0:8}"
+        printf '\n'
       else
         printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
       fi
+      retire_outcome_hint "$rel" "$code"
       continue
     elif [ "$n" -gt 1 ]; then
       bad=$((bad + 1))
       printf '  %s: deletes %s with %s Outcome: trailers, exactly one (shipped|no-op)\n' "$short" "$rel" "$n"
+      retire_outcome_hint "$rel" "$code"
       continue
     fi
     v="$vals"
@@ -10046,15 +10106,18 @@ lint_retire_outcome() {
         if [ -z "$code" ]; then
           bad=$((bad + 1))
           printf '  %s: Outcome: shipped but the branch changes only queue files\n' "$short"
+          retire_outcome_hint "$rel" "$code"
         fi ;;
       no-op)
         if [ -n "$code" ]; then
           bad=$((bad + 1))
           printf '  %s: Outcome: no-op but the branch changes %s\n' "$short" "$code"
+          retire_outcome_hint "$rel" "$code"
         fi ;;
       *)
         bad=$((bad + 1))
-        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v" ;;
+        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v"
+        retire_outcome_hint "$rel" "$code" ;;
     esac
   done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" 2>/dev/null)
   if [ "$bad" -gt 0 ]; then
@@ -10673,7 +10736,7 @@ cmd_dispatch() {
   local n_parked=0 n_fixed=0 n_resume=0 n_recheck=0 parked_lines="" dst dn dplan dage di ri rtext dresume=0 bkind selfpark n_ownpark=0
   local sk spr sunasked smax=""
   local dpark="" dhold="" dhold_n="" dhn dfix dfix_held="" wave_moot dwv dfix_minw n_dhold=0
-  local dpark_rows="" dfix_n="" dgrew dpn dpp
+  local dfix_n="" dbase
   local fx_label fx_wait fx_k fx_r fx_c fx_slot fx_lim
   local bts redge rstem rts n_release=0 release_due="" hseen hst
   local -a fx_rows=() fx_lines=() fx_n=() fx_plan=() fx_di=() fx_kind=()
@@ -11097,9 +11160,7 @@ cmd_dispatch() {
           # UNPLANNED tells the human.
           case "$dst" in
             PARKED | UNPLANNED | STUCK | RECHECK)
-              dpark="${dpark}${dn}"$'\n'
-              # Who waits on #<dn>: the fix closure below reads it.
-              dpark_rows="${dpark_rows}${dn}"$'\t'"${path}"$'\n' ;;
+              dpark="${dpark}${dn}"$'\n' ;;
           esac
           case "$dst" in
             RESUME | RECHECK)
@@ -11467,31 +11528,21 @@ cmd_dispatch() {
     awk '$1 >= 2 { printf "%s#%s (%s parked)", (n++ ? ", " : ""), $2, $1 }')"
   dhold_n="$(printf '%s' "$dpark" | grep -v '^$' | sort -n | uniq -c |
     awk '$1 >= 2 { print $2 }')"
-  # The fixes' issues: the red base's, closed over "a fix's manager is parked
-  # on #<m>" — #<m>'s fix is the fix's own fix, and held behind it neither
-  # ever merges (chrsctl/gx, 2026-12-02, #2354 parked on #2361). Computed,
-  # never listed.
-  dfix_n="$dhold_n"
-  dgrew=1
-  while [ -n "$dfix_n" ] && [ "$dgrew" -eq 1 ]; do
-    dgrew=0
-    while IFS=$'\t' read -r dpn dpp; do
-      [ -n "$dpn" ] || continue
-      case $'\n'"${dfix_n}"$'\n' in *$'\n'"${dpn}"$'\n'*) continue ;; esac
-      case "$dpp" in docs/plans/*) ;; *) continue ;; esac
-      # Read on the base, as the fix rows are: a claimed row is a base plan
-      # (the queue lists the base), and a branch's own edit of it is no fix.
-      while IFS= read -r dhn; do
-        [ -n "$dhn" ] || continue
-        plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$dpp" "$dhn" &&
-          { dfix_n="${dfix_n}"$'\n'"${dpn}"; dgrew=1; break; }
-      done <<<"$dfix_n"
-    done <<<"$dpark_rows"
-  done
+  # The fixes' issues, while a hold stands: EVERY parked issue, one park or
+  # more. Each is a red a manager measured on the base beside the red base;
+  # its fix held behind the base's fix can leave that fix's finish red on it
+  # (chrsctl/gx, 2026-12-09: #2636, one park, its fix held behind #2635's
+  # while both reds sat in one suite), and a fix parked on #<m> makes #<m>'s
+  # fix the base's fix too (chrsctl/gx, 2026-12-02, #2354 parked on #2361).
+  # Computed, never listed.
+  dfix_n=""
+  [ -z "$dhold_n" ] ||
+    dfix_n="$(printf '%s' "$dpark" | grep -v '^$' | sort -nu)"
   # Under a red-base hold only fix rows spawn, so waves order fixes among
   # themselves alone: the earliest wave holding a free fix spawns (one wave
   # never overlaps itself), a later fix waits. A wave's note names the first
-  # conflict the wave hit, not each row's, so it cannot say this.
+  # conflict the wave hit, not each row's, so it cannot say this. Every fix
+  # alike: one that never sets the wave waits on held rows that never spawn.
   dfix_minw=""
   if [ -n "$dhold" ]; then
     while IFS='|' read -r path label; do
@@ -11545,18 +11596,25 @@ cmd_dispatch() {
       hs="${hline%% on *}"
       [ "${blocked_claims#* "${hs}@${hb}" }" != "$blocked_claims" ] || hold_live=1
     done <<<"$TR_ALL"
-    dfix=0
+    dfix=0; dbase=0
     if [ -n "$dhold" ]; then
-      # The fix: a plan on the base whose issue: names a held issue, or one
-      # a fix's manager is parked on (dfix_n). Held, it would hold the one
-      # row that lifts the hold.
+      # A fix: a plan on the base whose issue: names a parked issue (dfix_n).
+      # The base's own fix (dbase) names a held one: held, it would hold the
+      # one row that lifts the hold.
       case "$path" in
         docs/plans/*)
           while IFS= read -r dhn; do
             [ -n "$dhn" ] || continue
             plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
               { dfix=1; break; }
-          done <<<"$dfix_n" ;;
+          done <<<"$dfix_n"
+          if [ "$dfix" -eq 1 ]; then
+            while IFS= read -r dhn; do
+              [ -n "$dhn" ] || continue
+              plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
+                { dbase=1; break; }
+            done <<<"$dhold_n"
+          fi ;;
       esac
     fi
     if [ -n "$dhold" ] && [ "$dfix" -eq 0 ]; then
@@ -11574,7 +11632,7 @@ cmd_dispatch() {
       if [ "$dwv" -le "${dfix_minw:-$dwv}" ]; then
         wave_moot=1; note=""
       else
-        note="an earlier-wave fix for the red base"
+        note="an earlier-wave fix under the red-base hold"
       fi
     fi
     case "$path" in
@@ -11589,14 +11647,14 @@ cmd_dispatch() {
         if [ -n "$note" ]; then
           n_wait=$((n_wait + 1))
           row="${row}  WAIT — overlaps ${note} in this pass: spawn it only after that one"
-          [ "$dfix" -eq 0 ] || dfix_held="${dfix_held} ${path} (WAIT)"
+          [ "$dbase" -eq 0 ] || dfix_held="${dfix_held} ${path} (WAIT)"
         elif [ -n "$hold" ] && [ "$hold_live" -eq 0 ]; then
           n_free=$((n_free + 1))
           row="${row}  overlaps ${hold} — that branch is BLOCKED on a human: spawn, reconcile expected at step 7"
         elif [ -n "$hold" ]; then
           n_hold=$((n_hold + 1))
           row="${row}  HOLD — overlaps ${hold}: spawn once that branch merges"
-          [ "$dfix" -eq 0 ] || dfix_held="${dfix_held} ${path} (overlap HOLD)"
+          [ "$dbase" -eq 0 ] || dfix_held="${dfix_held} ${path} (overlap HOLD)"
         else
           n_free=$((n_free + 1))
         fi
