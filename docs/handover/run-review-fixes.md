@@ -24,6 +24,13 @@ workflow stopped running (Actions billing).
 
 ## Review
 
+- r1: (verifier) spawn prompt carried a diff summary and a focus list, which `subagents.md` forbids (fixed: the re-pass prompt names tier, branch, merge base and plan stem only)
+- r2: (verifier) a stand-in could come from a base commit a merge of `origin/main` brought (fixed: `^base` bound, selftest case 15)
+- r3: (verifier) a repair with `Outcome:` above the attribution paragraph got the same no-trailer line and hint again (fixed: stray check covers repair candidates, hint shows the paragraph, case 16)
+- r4: (verifier) one stand-in covers several earlier deletes, undocumented (fixed: plans.md says so)
+- r5: (verifier) under a hold a one-park fix in an earlier wave can make the base's fix wait, labelled a fix "for the red base" (fixed: label says "under the red-base hold"; the order stands, both are fixes the hold lets through and they overlap)
+- r6: (verifier) dispatch-park comments still described a transitive closure (fixed)
+- r7: (verifier) hint printed the plan path, docs say stem (fixed)
 ## Blockers
 
 None.

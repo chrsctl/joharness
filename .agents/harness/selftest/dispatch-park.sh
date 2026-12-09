@@ -1218,9 +1218,10 @@ expect "and its row is free" "  docs/plans/fix41.md (agent: sonnet)"$'\n' "$out"
 expect "every other row stays held" \
   "docs/plans/dh-free2.md (agent: sonnet)  HOLD — red base: #41 (2 parked), its fix not retired" "$out"
 refute "and no DEFECT-BOUND while the fix is free" "DEFECT-BOUND" "$out"
-# The fix's own manager parked on another defect #43: #43's fix is the
-# red base's fix too, transitively (chrsctl/gx, 2026-12-02: #2354's fix
-# parked on #2361, and #2361's fix sat held behind it until a human lifted it).
+# The fix's own manager parked on another defect #43: under the hold every
+# parked issue's plan is a fix, so #43's spawns (chrsctl/gx, 2026-12-02:
+# #2354's fix parked on #2361, and #2361's fix sat held behind it until a
+# human lifted it).
 dfplan fix43 43; dfplan fix44 44; dfplan dh-other 45
 dfpush 1 "fix43, fix44, dh-other"
 dfpark dh-fixer41 fix41 'defect: #43: the fix needs this first' 1
@@ -1237,16 +1238,16 @@ expect "a plan naming an unrelated issue stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
 expect "a plan naming an issue no fix waits on stays held" \
   "docs/plans/fix44.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-# Two levels: #43's fix parked on #44 — the closure, not one step.
+# Two levels: #43's fix parked on #44 — #44 is parked, so its fix spawns.
 dfpark dh-fixer43 fix43 'defect: #44: and this before that' 1
 out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
-expect "the closure is transitive: #44's fix is listed" \
+expect "a fix parked in turn: #44's fix is listed" \
   "  docs/plans/fix44.md (agent: sonnet)" "$(dhrow fix44 "$out")"
 refute "and fix44 spawns under the hold" "HOLD" "$(dhrow fix44 "$out")"
 expect "and the unrelated plan stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-# A cycle: #44's fix parked back on #43. The set only grows, so the
-# closure stops; bounded, so a loop that never stops is a red, not a hang.
+# A cycle: #44's fix parked back on #43. Bounded, so a dispatch that never
+# stops is a red, not a hang.
 dfpark dh-fixer44 fix44 'defect: #43: round and round' 1
 out="$(dfx timeout 120 env JOHARNESS_MAX_MANAGERS=8)"
 expect "a cycle of parked fixes still ends in a verdict" "verdict   : " "$out"
@@ -1497,7 +1498,7 @@ dfpush 1 "fix51 and fix51c, nested under hp-free"
 out="$(hpx)"
 expect "the earlier fix spawns" "its wave waits only on rows the red base holds: the fix spawns first" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51.md')"
-expect "the later fix waits for it" "WAIT — overlaps an earlier-wave fix for the red base" \
+expect "the later fix waits for it" "WAIT — overlaps an earlier-wave fix under the red-base hold" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51c.md')"
 expect "one spawn, not two" "verdict   : NOT DRAINED — 1 free item(s) now" "$out"
 git -C "$dfwork" rm -q docs/plans/fix51c.md

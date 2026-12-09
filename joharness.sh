@@ -10001,6 +10001,13 @@ lint_plans_in_diff() {
   return 1
 }
 
+# True when a commit's body has an Outcome: line that git reads as no trailer
+# (outside the final paragraph).
+retire_outcome_stray() {
+  [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$1" | tr -d '[:space:]')" ] &&
+    git -C "$ROOT" log -1 --format=%b "$1" | grep -qi '^Outcome:'
+}
+
 # One commit's Outcome: trailer values, one a line, blanks dropped.
 retire_outcome_vals() {
   git -C "$ROOT" log -1 --format='%(trailers:key=Outcome,valueonly,unfold)' "$1" |
@@ -10013,7 +10020,7 @@ retire_outcome_vals() {
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
-  local vals v n code later bad=0
+  local vals v n code later stray st bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -10035,7 +10042,11 @@ lint_retire_outcome() {
     # A later commit that deletes no plan and carries the trailer stands in:
     # a pushed delete without one is repaired by a commit, never a new
     # branch (force-push is forbidden; chrsctl/gx 2026-12-07: three managers
-    # re-cut their branch over it). The newest such commit counts.
+    # re-cut their branch over it). The newest such commit counts, and it
+    # counts for every earlier delete without one. Only the branch's own
+    # commits: `^base` keeps out a base commit a merge of the base brought.
+    stray=""
+    retire_outcome_stray "$sha" && stray="${sha:0:8}"
     if [ "$n" -eq 0 ]; then
       while IFS= read -r later; do
         [ -n "$later" ] || continue
@@ -10044,22 +10055,25 @@ lint_retire_outcome() {
           grep -E '^docs/plans/[^/]+\.md$' |
           grep -qEv '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' && continue
         vals="$(retire_outcome_vals "$later")"
-        [ -n "$vals" ] || continue
+        if [ -z "$vals" ]; then
+          [ -n "$stray" ] || ! retire_outcome_stray "$later" || stray="${later:0:8}"
+          continue
+        fi
         n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
         short="${sha:0:8} (trailer on ${later:0:8})"
         break
-      done < <(git -C "$ROOT" rev-list --no-merges "${sha}..HEAD" 2>/dev/null)
+      done < <(git -C "$ROOT" rev-list --no-merges "^${base}" "${sha}..HEAD" 2>/dev/null)
     fi
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
-      if [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$sha" | tr -d '[:space:]')" ] &&
-        git -C "$ROOT" log -1 --format=%b "$sha" | grep -qi '^Outcome:'; then
-        printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)\n' "$short"
+      if [ -n "$stray" ]; then
+        printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)\n' "$stray"
       else
         printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
       fi
-      printf '    pushed already? add a commit, no new branch:\n'
-      printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: shipped' (or no-op)\n" "$rel"
+      st="${rel##*/}"; st="${st%.md}"
+      printf '    pushed already? add one commit, no new branch, Outcome: in its last paragraph:\n'
+      printf "    git commit --allow-empty -m 'Outcome of %s' -m \$'Outcome: shipped\\nCo-Authored-By: ...' (or no-op)\n" "$st"
       continue
     elif [ "$n" -gt 1 ]; then
       bad=$((bad + 1))
@@ -11587,7 +11601,7 @@ cmd_dispatch() {
       if [ "$dwv" -le "${dfix_minw:-$dwv}" ]; then
         wave_moot=1; note=""
       else
-        note="an earlier-wave fix for the red base"
+        note="an earlier-wave fix under the red-base hold"
       fi
     fi
     case "$path" in
