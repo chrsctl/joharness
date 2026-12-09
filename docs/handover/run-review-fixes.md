@@ -74,6 +74,10 @@ workflow stopped running (Actions billing).
 - r48: (verifier) round 12: a repair with Outcome: as its subject went unnamed, the stray check read only %b (fixed: %B; case 23)
 - r49: (verifier) round 12: a merged worker branch's repair does not count and the red does not say why (wontfix: only the branch's own line counts by design, plans.md now says so)
 - r50: (verifier) round 12: stale header comment and plan Scope said any later commit (fixed: an empty commit on the branch's own line)
+- r51: (verifier) round 13: the hold-ordering fix was undone with no research step (no change: r32, that research is r15, read against the #2354/#2361 deadlock)
+- r52: (verifier) round 13: the base's own fix can WAIT behind an earlier-wave one-park fix (wontfix: r15, the earlier-wave fix spawns so the wait ends; ordering the base first re-created the deadlock, r19)
+- r53: (verifier) round 13: an empty-valued repair was passed over for the delete's wrong value (fixed: the newest attempt with an Outcome: key decides; case 24)
+- r54: (verifier) round 13: the Loop 7 line outran every other line in AGENTS.md (fixed: rewrapped)
 
 ## Blockers
 

@@ -75,11 +75,12 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
 
    Merge-commit method only. Human veto = revert. PR body carries the command
    that recovers its workstream file. LAST commit before the PR opens deletes
-   the workstream file and done plan file (+ requirement file when last plan), trailer `Outcome: shipped|no-op`;
-   keepers go to `AGENTS.md` or `docs/` first. Never delete branches
-   (`git push --delete` is human-only). Merge button not yours? Retire and
-   record review BEFORE asking the human. Infrastructure state is re-checked
-   every time, never inherited. One item per session.
+   the workstream file and done plan file (+ requirement file when last
+   plan), trailer `Outcome: shipped|no-op`; keepers go to `AGENTS.md` or
+   `docs/` first. Never delete branches (`git push --delete` is human-only).
+   Merge button not yours? Retire and record review BEFORE asking the human.
+   Infrastructure state is re-checked every time, never inherited. One item
+   per session.
    Harness commands never call the GitHub API; sessions use the GitHub MCP server, git stays git.
    Left open, not done or not filed = route it before the PR opens, cited on its body line (`.agents/docs/leftover.md`); body-only = lost.
 

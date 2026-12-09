@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -206,3 +206,11 @@ out="$(roo_case c23 p24 '' src.txt)"
 git -C "$rwork" commit -q --allow-empty -m "Outcome: shipped"
 out="$(roo_section "$(rj ci -v)")"
 expect "23: a subject-line repair is named" "not in the final trailer paragraph" "$out"
+
+# 24: an empty-valued repair is the newest attempt: it is reported, not
+# passed over for the delete's own wrong value.
+out="$(roo_case c24 p25 'Outcome: no-op' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p25" -m $'Outcome:\nCo-Authored-By: A <a@example.com>'
+out="$(roo_section "$(rj ci -v)")"
+expect "24: an empty-valued repair is named" "(trailer on" "$out"
+refute "24: not the delete's no-op again" "no-op but the branch changes" "$out"

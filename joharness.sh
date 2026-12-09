@@ -10066,10 +10066,15 @@ lint_retire_outcome() {
       git -C "$ROOT" merge-base --is-ancestor "$sha" "$later" 2>/dev/null || continue
       lvals="$(retire_outcome_vals "$later")"
       if [ -z "$lvals" ]; then
-        # The newest attempt decides: a misplaced one is named, never
-        # passed over for an older repair.
-        retire_outcome_stray "$later" || continue
-        stray="${later:0:8}"; vals=""; n=0
+        # The newest attempt decides: a misplaced or empty-valued one is
+        # named, never passed over for an older repair.
+        if retire_outcome_stray "$later"; then
+          stray="${later:0:8}"; vals=""; n=0
+          break
+        fi
+        [ -n "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$later" | tr -d '[:space:]')" ] || continue
+        vals=""; n=0; stray=""
+        short="${sha:0:8} (trailer on ${later:0:8})"
         break
       fi
       vals="$lvals"
