@@ -217,7 +217,8 @@ filename.
   Run `./joharness.sh ci` after the retire commit, before the push. Pushed
   without it: a later branch commit deleting no plan carries the trailer,
   in its last paragraph with `Co-Authored-By` (`git commit --allow-empty`);
-  the newest such commit stands in for every earlier delete lacking one; a
+  the newest such commit stands in for every earlier delete, over a wrong
+  value on the delete too; a
   base commit a merge brought never does. Never a new branch for it
   (chrsctl/gx, 2026-12-07: three managers re-cut theirs).
 - **Same-session plan** = plan for an issue or direct ask the writing session

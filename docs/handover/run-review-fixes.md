@@ -41,13 +41,15 @@ workflow stopped running (Actions billing).
 - r15: (verifier) a one-park fix in an earlier wave made the base's own fix WAIT (wontfix: they overlap, so one goes first, and both reds can sit in one suite (gx #2635/#2636), so neither order lifts the hold sooner; round 4 ordered the base's fixes alone and round 5 found it re-held closure fixes on held rows, the deadlock the closure was for. Every fix orders the waves alike again, as in round 1)
 - r16: (verifier) Acceptance named no consumer-side check though the plan ships (fixed: gx `ci` after the sync)
 - r17: (verifier) stale `dfix_n` comment at the per-row fix test (fixed with r14)
+- r18: (verifier) the ordered-spawn fix rests on a medium-confidence cause (no change: the doc requires the whole prompt, `--ordered` and role lines both, so it holds whichever mattered)
 - r19: (verifier) round 5: a non-base fix kept a wave note naming a held row, re-creating the #2354/#2361 deadlock (fixed: r15's split reverted, every fix sets and clears the wave alike)
 - r20: (verifier) round 5: the "red base's own fix (a later wave)" WAIT was untested, a mutation stayed green (fixed: the branch is gone with r19)
 - r21: (verifier) round 5: committed r15 line had no trailing verdict, ci red (fixed)
 - r22: (verifier) round 5: the hint printed shipped on a queue-only branch (fixed: it prints the value the diff needs)
 - r23: (verifier) round 5: AGENTS.md Loop 7 says LAST commit deletes the plan, a repair commit follows it (no change: a repair adds no work after the retire, it only records its outcome; plans.md names it)
 - r24: (verifier) round 5: I edited the review file while the verifier ran, the tree moved (fixed: the edit is committed with these fixes and a fresh pass follows over a still tree)
-- r18: (verifier) the ordered-spawn fix rests on a medium-confidence cause (no change: the doc requires the whole prompt, `--ordered` and role lines both, so it holds whichever mattered)
+- r25: (verifier) round 6: a pushed delete with a wrong-valued trailer still had no repair (fixed: the newest trailer wins over the delete's own; case 18)
+- r26: (verifier) round 6: Review list out of order, r18 after r24 (fixed)
 ## Blockers
 
 None.

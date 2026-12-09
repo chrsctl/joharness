@@ -10020,7 +10020,7 @@ retire_outcome_vals() {
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
-  local vals v n code later stray st bad=0
+  local vals lvals v n code later stray st bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -10042,23 +10042,25 @@ lint_retire_outcome() {
     # A later commit that deletes no plan and carries the trailer stands in:
     # a pushed delete without one is repaired by a commit, never a new
     # branch (force-push is forbidden; chrsctl/gx 2026-12-07: three managers
-    # re-cut their branch over it). The newest such commit counts, and it
-    # counts for every earlier delete without one. Only the branch's own
-    # commits: `^base` keeps out a base commit a merge of the base brought.
+    # re-cut their branch over it). The newest such commit counts, over the
+    # delete's own trailer too (a wrong value is repaired the same way), and
+    # it counts for every earlier delete. Only the branch's own commits:
+    # `^base` keeps out a base commit a merge of the base brought.
     stray=""
     retire_outcome_stray "$sha" && stray="${sha:0:8}"
-    if [ "$n" -eq 0 ]; then
+    if :; then
       while IFS= read -r later; do
         [ -n "$later" ] || continue
         git -C "$ROOT" diff-tree --no-commit-id --name-only -r --no-renames \
           --diff-filter=D "$later" 2>/dev/null |
           grep -E '^docs/plans/[^/]+\.md$' |
           grep -qEv '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' && continue
-        vals="$(retire_outcome_vals "$later")"
-        if [ -z "$vals" ]; then
+        lvals="$(retire_outcome_vals "$later")"
+        if [ -z "$lvals" ]; then
           [ -n "$stray" ] || ! retire_outcome_stray "$later" || stray="${later:0:8}"
           continue
         fi
+        vals="$lvals"
         n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
         short="${sha:0:8} (trailer on ${later:0:8})"
         break
