@@ -123,7 +123,7 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 ## 4. Finish
 
 Loop step 5 at your tier (`.claude/agents/verifier.md`, findings tagged
-`(verifier)`; prompt and fence: `.agents/docs/subagents.md`), with `./joharness.sh tree-state` just before the spawn and just after the return, Loop step 7, exit. A `(verifier)` finding fixed = one re-pass over the fix commits (`agent-selection.md`). `finish` is waited on by its exit: ref § Waiting on finish.
+`(verifier)`; prompt and fence: `.agents/docs/subagents.md`), with `./joharness.sh tree-state` just before the spawn and just after the return, Loop step 7, exit. A `(verifier)` finding fixed = one re-pass over the fix commits (`agent-selection.md`). `finish` is waited on by its exit: ref § Waiting on finish. The commit deleting the plan file carries trailer `Outcome: shipped|no-op` (ref § Carried plan at retire); pushed without it = a later `git commit --allow-empty` carrying it, never a new branch.
 
 `human-review` at merge = do not merge: ref § Label at merge.
 

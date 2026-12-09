@@ -1252,10 +1252,14 @@ out="$(dfx timeout 120 env JOHARNESS_MAX_MANAGERS=8)"
 expect "a cycle of parked fixes still ends in a verdict" "verdict   : " "$out"
 expect "and the unrelated plan stays held" \
   "docs/plans/dh-other.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
-# A park by a manager whose plan is no fix adds nothing, even when its own
-# branch edits that plan to name the red base: the plan is read on the base.
-dfplan dh-np none; dfplan fix46 46
-dfpush 1 "dh-np, fix46"
+# One park beside the red base, by a manager whose plan is no fix: its
+# issue is a measured red too, so its fix spawns under the hold
+# (chrsctl/gx, 2026-12-09: #2636, one park, its fix held behind #2635's
+# while both reds sat in the suite #2635's fix finishes on). Its branch
+# editing its own plan to name the red base changes nothing: the plan is
+# read on the base, and it names no issue there.
+dfplan dh-np none; dfplan fix46 46; dfplan fix47 47
+dfpush 1 "dh-np, fix46, fix47"
 dfpark dh-np-park dh-np 'defect: #46: unrelated' 2
 git -C "$dfwork" checkout -q dh-np-park
 sed -i 's/^issue: none$/issue: 41/' "${dfwork}/docs/plans/dh-np.md"
@@ -1264,13 +1268,16 @@ git -C "$dfwork" push -q origin dh-np-park
 git -C "$dfwork" checkout -q main
 out="$(dfx env JOHARNESS_MAX_MANAGERS=8)"
 expect "a non-fix manager's park is in view" "PARKED #46" "$out"
-expect "and a plan naming its issue stays held" \
-  "docs/plans/fix46.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+expect "the hold is still #41's alone" \
+  "docs/plans/fix47.md (agent: sonnet)  HOLD — red base: #41 (2 parked)" "$out"
+expect "a plan naming the one-park issue is listed" \
+  "  docs/plans/fix46.md (agent: sonnet)" "$(dhrow fix46 "$out")"
+refute "and fix46 spawns under the hold" "HOLD" "$(dhrow fix46 "$out")"
 git -C "$dfwork" push -q origin --delete dh-np-park
 git -C "$dfwork" branch -qD dh-np-park
 git -C "$dfwork" update-ref -d refs/remotes/origin/dh-np-park
-git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md
-dfpush 1 "drop dh-np, fix46"
+git -C "$dfwork" rm -q docs/plans/dh-np.md docs/plans/fix46.md docs/plans/fix47.md
+dfpush 1 "drop dh-np, fix46, fix47"
 for b in dh-fixer41 dh-fixer43 dh-fixer44; do
   git -C "$dfwork" push -q origin --delete "$b"
   git -C "$dfwork" branch -qD "$b"

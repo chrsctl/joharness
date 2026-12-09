@@ -10001,12 +10001,19 @@ lint_plans_in_diff() {
   return 1
 }
 
+# One commit's Outcome: trailer values, one a line, blanks dropped.
+retire_outcome_vals() {
+  git -C "$ROOT" log -1 --format='%(trailers:key=Outcome,valueonly,unfold)' "$1" |
+    sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$'
+}
+
 # Every commit on this branch that deletes a plan file carries one
-# `Outcome: shipped|no-op` trailer, and the branch's diff agrees with it
-# (.agents/docs/plans.md, Lifecycle). Merge commits are not judged.
+# `Outcome: shipped|no-op` trailer, or a later commit deleting no plan
+# carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
+# Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
-  local vals v n code bad=0
+  local vals v n code later bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -10022,10 +10029,27 @@ lint_retire_outcome() {
       grep -Ev '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' | head -n 1)"
     [ -n "$rel" ] || continue
     short="${sha:0:8}"
-    vals="$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome,valueonly,unfold)' "$sha" |
-      sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')"
+    vals="$(retire_outcome_vals "$sha")"
     n=0
     [ -z "$vals" ] || n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
+    # A later commit that deletes no plan and carries the trailer stands in:
+    # a pushed delete without one is repaired by a commit, never a new
+    # branch (force-push is forbidden; chrsctl/gx 2026-12-07: three managers
+    # re-cut their branch over it). The newest such commit counts.
+    if [ "$n" -eq 0 ]; then
+      while IFS= read -r later; do
+        [ -n "$later" ] || continue
+        git -C "$ROOT" diff-tree --no-commit-id --name-only -r --no-renames \
+          --diff-filter=D "$later" 2>/dev/null |
+          grep -E '^docs/plans/[^/]+\.md$' |
+          grep -qEv '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' && continue
+        vals="$(retire_outcome_vals "$later")"
+        [ -n "$vals" ] || continue
+        n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"
+        short="${sha:0:8} (trailer on ${later:0:8})"
+        break
+      done < <(git -C "$ROOT" rev-list --no-merges "${sha}..HEAD" 2>/dev/null)
+    fi
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
       if [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$sha" | tr -d '[:space:]')" ] &&
@@ -10034,6 +10058,8 @@ lint_retire_outcome() {
       else
         printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
       fi
+      printf '    pushed already? add a commit, no new branch:\n'
+      printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: shipped' (or no-op)\n" "$rel"
       continue
     elif [ "$n" -gt 1 ]; then
       bad=$((bad + 1))
@@ -10673,7 +10699,7 @@ cmd_dispatch() {
   local n_parked=0 n_fixed=0 n_resume=0 n_recheck=0 parked_lines="" dst dn dplan dage di ri rtext dresume=0 bkind selfpark n_ownpark=0
   local sk spr sunasked smax=""
   local dpark="" dhold="" dhold_n="" dhn dfix dfix_held="" wave_moot dwv dfix_minw n_dhold=0
-  local dpark_rows="" dfix_n="" dgrew dpn dpp
+  local dfix_n=""
   local fx_label fx_wait fx_k fx_r fx_c fx_slot fx_lim
   local bts redge rstem rts n_release=0 release_due="" hseen hst
   local -a fx_rows=() fx_lines=() fx_n=() fx_plan=() fx_di=() fx_kind=()
@@ -11097,9 +11123,7 @@ cmd_dispatch() {
           # UNPLANNED tells the human.
           case "$dst" in
             PARKED | UNPLANNED | STUCK | RECHECK)
-              dpark="${dpark}${dn}"$'\n'
-              # Who waits on #<dn>: the fix closure below reads it.
-              dpark_rows="${dpark_rows}${dn}"$'\t'"${path}"$'\n' ;;
+              dpark="${dpark}${dn}"$'\n' ;;
           esac
           case "$dst" in
             RESUME | RECHECK)
@@ -11467,27 +11491,16 @@ cmd_dispatch() {
     awk '$1 >= 2 { printf "%s#%s (%s parked)", (n++ ? ", " : ""), $2, $1 }')"
   dhold_n="$(printf '%s' "$dpark" | grep -v '^$' | sort -n | uniq -c |
     awk '$1 >= 2 { print $2 }')"
-  # The fixes' issues: the red base's, closed over "a fix's manager is parked
-  # on #<m>" — #<m>'s fix is the fix's own fix, and held behind it neither
-  # ever merges (chrsctl/gx, 2026-12-02, #2354 parked on #2361). Computed,
-  # never listed.
-  dfix_n="$dhold_n"
-  dgrew=1
-  while [ -n "$dfix_n" ] && [ "$dgrew" -eq 1 ]; do
-    dgrew=0
-    while IFS=$'\t' read -r dpn dpp; do
-      [ -n "$dpn" ] || continue
-      case $'\n'"${dfix_n}"$'\n' in *$'\n'"${dpn}"$'\n'*) continue ;; esac
-      case "$dpp" in docs/plans/*) ;; *) continue ;; esac
-      # Read on the base, as the fix rows are: a claimed row is a base plan
-      # (the queue lists the base), and a branch's own edit of it is no fix.
-      while IFS= read -r dhn; do
-        [ -n "$dhn" ] || continue
-        plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$dpp" "$dhn" &&
-          { dfix_n="${dfix_n}"$'\n'"${dpn}"; dgrew=1; break; }
-      done <<<"$dfix_n"
-    done <<<"$dpark_rows"
-  done
+  # The fixes' issues, while a hold stands: EVERY parked issue, one park or
+  # more. Each is a red a manager measured on the base beside the red base;
+  # its fix held behind the base's fix can leave that fix's finish red on it
+  # (chrsctl/gx, 2026-12-09: #2636, one park, its fix held behind #2635's
+  # while both reds sat in one suite), and a fix parked on #<m> makes #<m>'s
+  # fix the base's fix too (chrsctl/gx, 2026-12-02, #2354 parked on #2361).
+  # Computed, never listed.
+  dfix_n=""
+  [ -z "$dhold_n" ] ||
+    dfix_n="$(printf '%s' "$dpark" | grep -v '^$' | sort -nu)"
   # Under a red-base hold only fix rows spawn, so waves order fixes among
   # themselves alone: the earliest wave holding a free fix spawns (one wave
   # never overlaps itself), a later fix waits. A wave's note names the first

@@ -487,10 +487,12 @@ four managers spawned behind the planned fix of #1449 between its plan
 #1449 in 5 to 14 minutes (chrsctl/gx, 2026-11-10; not re-taken here). The
 fix itself is the one row the hold passes: a plan on the base whose
 `issue:` names #<n> spawns, so the hold never holds what lifts it (a fix
-whose `needs:` waits on a held row stays held: STUCK tells the human). A fix
-whose manager parks on #<m> makes a plan naming #<m> a fix too, closed
-transitively, or each fix waits on the other (chrsctl/gx, 2026-12-02, #2354
-on #2361, lifted by hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A
+whose `needs:` waits on a held row stays held: STUCK tells the human). While
+the hold stands, a plan naming ANY parked issue, one park or more, is a fix
+too: each is a red measured on the base, and its fix held behind the base's
+can leave that fix's finish red on it (chrsctl/gx, 2026-12-09, #2636 with
+one park behind #2635; 2026-12-02, #2354's fix parked on #2361, lifted by
+hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A
 plan naming #<n> whose `needs:` reaches the parked item, directly or through
 plans on the base or a live branch, can never retire first: it is no plan
 naming #<n>, and with no other one the park reads `PARKED #<n> STUCK —

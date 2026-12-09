@@ -5,7 +5,7 @@
 # helpers, the counters and the shared fixtures, and sourcing is inlining.
 #
 # A commit that deletes a plan file carries one `Outcome: shipped|no-op`
-# trailer, and the branch's diff agrees (.agents/docs/plans.md, Lifecycle).
+# trailer (or a later commit deleting no plan does), and the branch's diff agrees (.agents/docs/plans.md, Lifecycle).
 # shellcheck shell=bash
 
 step "joharness.sh ci: retire outcome"
@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -103,3 +103,25 @@ git -C "$rwork" commit -qm "retire p11" -m $'Outcome:\nCo-Authored-By: A <a@exam
 out="$(roo_section "$(rj ci -v)")"
 refute "11: an empty Outcome: trailer is not called stray" "not in the final trailer paragraph" "$out"
 expect "11: an empty Outcome: trailer reads as no trailer" "no Outcome: trailer" "$out"
+
+# 12: a pushed delete with no trailer is repaired by a later empty commit
+# carrying it: no history rewrite, no new branch (chrsctl/gx, 2026-12-07).
+out="$(roo_case c12 p12 '' src.txt)"
+expect "12: before the repair, the hint names the empty commit" "git commit --allow-empty" "$out"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p12" -m "Outcome: shipped"
+out="$(roo_section "$(rj ci -v)")"
+refute "12: a later empty commit's trailer repairs the delete" "Outcome" "$out"
+
+# 13: the stand-in is judged like the delete's own trailer.
+out="$(roo_case c13 p13 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p13" -m "Outcome: no-op"
+out="$(roo_section "$(rj ci -v)")"
+expect "13: a stand-in no-op with a code path is red" "no-op but the branch changes src.txt" "$out"
+expect "13: the stand-in commit is named" "trailer on" "$out"
+
+# 14: a later commit that deletes a plan itself stands in for no earlier one.
+out="$(roo_case c14 p14 '' src.txt)"
+git -C "$rwork" rm -q docs/plans/p15.md
+git -C "$rwork" commit -qm "retire p15" -m "Outcome: shipped"
+out="$(roo_section "$(rj ci -v)")"
+expect "14: a later plan delete's trailer is its own, not a stand-in" "deletes docs/plans/p14.md with no Outcome: trailer" "$out"

@@ -214,7 +214,11 @@ filename.
   clerk's deletions included.
   `Outcome:` goes in the SAME final paragraph as `Co-Authored-By` /
   `Claude-Session`, no blank line between; elsewhere it reads as no trailer.
-  Run `./joharness.sh ci` after the retire commit, before the push.
+  Run `./joharness.sh ci` after the retire commit, before the push. Pushed
+  without it: a later commit deleting no plan carries the trailer instead
+  (`git commit --allow-empty -m 'Outcome of <stem>' -m 'Outcome: shipped'`);
+  the newest such commit stands in. Never a new branch for it (chrsctl/gx,
+  2026-12-07: three managers re-cut theirs).
 - **Same-session plan** = plan for an issue or direct ask the writing session
   executes itself. Lives on the work branch, never `main`; deleted in the
   same PR as the code. Handed off instead = a PR adding only the plan.
