@@ -49,3 +49,4 @@ spawned with the bare `Run /clerk` declined itself (2026-12-09). Fix each.
 
 - `./joharness.sh ci` — `ci: pass`
 - `./joharness.sh verify` — 0 failed
+- SHIPS: after the sync, in chrsctl/gx: `./joharness.sh ci` — `ci: pass` (its retire outcome and dispatch stages run the shipped code)

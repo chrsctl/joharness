@@ -36,7 +36,12 @@ workflow stopped running (Actions billing).
 - r10: (verifier) a stray-repair line named neither the delete nor its plan (fixed: names both; case 16)
 - r11: (verifier) r9's hint dropped the trailer from the command: pasted, it made a dud commit (fixed: the hint prints the whole `-m 'Outcome: shipped'` command; case 17 runs it as printed and goes green)
 - r12: (verifier) a stray on the delete itself named the same sha twice (fixed: suffix only for a later commit; case 9 refutes it)
-- r13: (verifier) re-pass prompts carried a range and a do-not-run line beyond `subagents.md`'s four fields (no change: the range is the re-pass's subject, and the do-not-run line held the tree still while ci ran)
+- r13: (verifier) re-pass prompts carried a range and a do-not-run line beyond `subagents.md`'s four fields (fixed: round 4 on, the four fields only; the tree is held still by not editing while it lives)
+- r14: (verifier) a one-park fix overlap-held printed "red base waits on its own fix" (fixed: only the base's own fix, a plan naming a held issue, reads so; selftest fix52 block)
+- r15: (verifier) a one-park fix in an earlier wave made the base's own fix WAIT (fixed: waves order the base's fixes alone; a one-park fix ahead of them waits; selftest fix52 block). Churn on r5: r5 renamed the label and kept the order, this separates the two roles instead
+- r16: (verifier) Acceptance named no consumer-side check though the plan ships (fixed: gx `ci` after the sync)
+- r17: (verifier) stale `dfix_n` comment at the per-row fix test (fixed with r14)
+- r18: (verifier) the ordered-spawn fix rests on a medium-confidence cause (no change: the doc requires the whole prompt, `--ordered` and role lines both, so it holds whichever mattered)
 ## Blockers
 
 None.

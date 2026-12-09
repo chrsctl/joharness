@@ -10716,7 +10716,7 @@ cmd_dispatch() {
   local n_parked=0 n_fixed=0 n_resume=0 n_recheck=0 parked_lines="" dst dn dplan dage di ri rtext dresume=0 bkind selfpark n_ownpark=0
   local sk spr sunasked smax=""
   local dpark="" dhold="" dhold_n="" dhn dfix dfix_held="" wave_moot dwv dfix_minw n_dhold=0
-  local dfix_n=""
+  local dfix_n="" dbase
   local fx_label fx_wait fx_k fx_r fx_c fx_slot fx_lim
   local bts redge rstem rts n_release=0 release_due="" hseen hst
   local -a fx_rows=() fx_lines=() fx_n=() fx_plan=() fx_di=() fx_kind=()
@@ -11518,10 +11518,12 @@ cmd_dispatch() {
   dfix_n=""
   [ -z "$dhold_n" ] ||
     dfix_n="$(printf '%s' "$dpark" | grep -v '^$' | sort -nu)"
-  # Under a red-base hold only fix rows spawn, so waves order fixes among
-  # themselves alone: the earliest wave holding a free fix spawns (one wave
-  # never overlaps itself), a later fix waits. A wave's note names the first
-  # conflict the wave hit, not each row's, so it cannot say this.
+  # Under a red-base hold only fix rows spawn, so waves order the base's
+  # own fixes (a plan naming a held issue) among themselves alone: the
+  # earliest wave holding one spawns (one wave never overlaps itself), a
+  # later one waits. A wave's note names the first conflict the wave hit,
+  # not each row's, so it cannot say this. A fix of another parked issue
+  # never sets that wave: it waits for the base's fix, never the reverse.
   dfix_minw=""
   if [ -n "$dhold" ]; then
     while IFS='|' read -r path label; do
@@ -11536,7 +11538,7 @@ cmd_dispatch() {
         [ -n "$dhn" ] || continue
         plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
           { dfix=1; break; }
-      done <<<"$dfix_n"
+      done <<<"$dhold_n"
       [ "$dfix" -eq 1 ] || continue
       case "$wave" in '' | *[!0-9]*) wave=1 ;; esac
       { [ -z "$dfix_minw" ] || [ "$wave" -lt "$dfix_minw" ]; } && dfix_minw="$wave"
@@ -11575,18 +11577,25 @@ cmd_dispatch() {
       hs="${hline%% on *}"
       [ "${blocked_claims#* "${hs}@${hb}" }" != "$blocked_claims" ] || hold_live=1
     done <<<"$TR_ALL"
-    dfix=0
+    dfix=0; dbase=0
     if [ -n "$dhold" ]; then
-      # The fix: a plan on the base whose issue: names a held issue, or one
-      # a fix's manager is parked on (dfix_n). Held, it would hold the one
-      # row that lifts the hold.
+      # A fix: a plan on the base whose issue: names a parked issue (dfix_n).
+      # The base's own fix (dbase) names a held one: held, it would hold the
+      # one row that lifts the hold.
       case "$path" in
         docs/plans/*)
           while IFS= read -r dhn; do
             [ -n "$dhn" ] || continue
             plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
               { dfix=1; break; }
-          done <<<"$dfix_n" ;;
+          done <<<"$dfix_n"
+          if [ "$dfix" -eq 1 ]; then
+            while IFS= read -r dhn; do
+              [ -n "$dhn" ] || continue
+              plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
+                { dbase=1; break; }
+            done <<<"$dhold_n"
+          fi ;;
       esac
     fi
     if [ -n "$dhold" ] && [ "$dfix" -eq 0 ]; then
@@ -11599,13 +11608,18 @@ cmd_dispatch() {
     # base holds, which never spawn while it stands: it goes first. A later
     # fix waits for the earlier fixes, never for a held row.
     wave_moot=""
-    if [ "$dfix" -eq 1 ] && [ -n "$note" ]; then
-      case "$wave" in '' | *[!0-9]*) dwv=1 ;; *) dwv="$wave" ;; esac
+    case "$wave" in '' | *[!0-9]*) dwv=1 ;; *) dwv="$wave" ;; esac
+    if [ "$dbase" -eq 1 ] && [ -n "$note" ]; then
       if [ "$dwv" -le "${dfix_minw:-$dwv}" ]; then
         wave_moot=1; note=""
       else
-        note="an earlier-wave fix under the red-base hold"
+        note="an earlier-wave fix for the red base"
       fi
+    elif [ "$dfix" -eq 1 ] && [ "$dbase" -eq 0 ] && [ -n "$dfix_minw" ] &&
+      [ "$dwv" -lt "$dfix_minw" ]; then
+      # Another parked issue's fix in a wave before the base's fix: the
+      # base's fix, the row that lifts the hold, goes first.
+      note="the red base's own fix (a later wave)"
     fi
     case "$path" in
       docs/research/*)
@@ -11619,14 +11633,14 @@ cmd_dispatch() {
         if [ -n "$note" ]; then
           n_wait=$((n_wait + 1))
           row="${row}  WAIT — overlaps ${note} in this pass: spawn it only after that one"
-          [ "$dfix" -eq 0 ] || dfix_held="${dfix_held} ${path} (WAIT)"
+          [ "$dbase" -eq 0 ] || dfix_held="${dfix_held} ${path} (WAIT)"
         elif [ -n "$hold" ] && [ "$hold_live" -eq 0 ]; then
           n_free=$((n_free + 1))
           row="${row}  overlaps ${hold} — that branch is BLOCKED on a human: spawn, reconcile expected at step 7"
         elif [ -n "$hold" ]; then
           n_hold=$((n_hold + 1))
           row="${row}  HOLD — overlaps ${hold}: spawn once that branch merges"
-          [ "$dfix" -eq 0 ] || dfix_held="${dfix_held} ${path} (overlap HOLD)"
+          [ "$dbase" -eq 0 ] || dfix_held="${dfix_held} ${path} (overlap HOLD)"
         else
           n_free=$((n_free + 1))
         fi
