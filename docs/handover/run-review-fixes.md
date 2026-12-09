@@ -38,9 +38,15 @@ workflow stopped running (Actions billing).
 - r12: (verifier) a stray on the delete itself named the same sha twice (fixed: suffix only for a later commit; case 9 refutes it)
 - r13: (verifier) re-pass prompts carried a range and a do-not-run line beyond `subagents.md`'s four fields (fixed: round 4 on, the four fields only; the tree is held still by not editing while it lives)
 - r14: (verifier) a one-park fix overlap-held printed "red base waits on its own fix" (fixed: only the base's own fix, a plan naming a held issue, reads so; selftest fix52 block)
-- r15: (verifier) a one-park fix in an earlier wave made the base's own fix WAIT (fixed: waves order the base's fixes alone; a one-park fix ahead of them waits; selftest fix52 block). Churn on r5: r5 renamed the label and kept the order, this separates the two roles instead
+- r15: (verifier) a one-park fix in an earlier wave made the base's own fix WAIT (wontfix: they overlap, so one goes first, and both reds can sit in one suite (gx #2635/#2636), so neither order lifts the hold sooner; round 4 ordered the base's fixes alone and round 5 found it re-held closure fixes on held rows, the deadlock the closure was for. Every fix orders the waves alike again, as in round 1)
 - r16: (verifier) Acceptance named no consumer-side check though the plan ships (fixed: gx `ci` after the sync)
 - r17: (verifier) stale `dfix_n` comment at the per-row fix test (fixed with r14)
+- r19: (verifier) round 5: a non-base fix kept a wave note naming a held row, re-creating the #2354/#2361 deadlock (fixed: r15's split reverted, every fix sets and clears the wave alike)
+- r20: (verifier) round 5: the "red base's own fix (a later wave)" WAIT was untested, a mutation stayed green (fixed: the branch is gone with r19)
+- r21: (verifier) round 5: committed r15 line had no trailing verdict, ci red (fixed)
+- r22: (verifier) round 5: the hint printed shipped on a queue-only branch (fixed: it prints the value the diff needs)
+- r23: (verifier) round 5: AGENTS.md Loop 7 says LAST commit deletes the plan, a repair commit follows it (no change: a repair adds no work after the retire, it only records its outcome; plans.md names it)
+- r24: (verifier) round 5: I edited the review file while the verifier ran, the tree moved (fixed: the edit is committed with these fixes and a fresh pass follows over a still tree)
 - r18: (verifier) the ordered-spawn fix rests on a medium-confidence cause (no change: the doc requires the whole prompt, `--ordered` and role lines both, so it holds whichever mattered)
 ## Blockers
 

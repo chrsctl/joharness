@@ -10075,8 +10075,9 @@ lint_retire_outcome() {
       fi
       st="${rel##*/}"; st="${st%.md}"
       printf '    pushed already? one more commit, no new branch:\n'
-      printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: shipped'\n" "$st"
-      printf '    (no-op when the branch changes no code; your Co-Authored-By lines go in that last -m)\n'
+      v=shipped; [ -n "$code" ] || v=no-op
+      printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: %s'\n" "$st" "$v"
+      printf '    (your Co-Authored-By lines go in that last -m)\n'
       continue
     elif [ "$n" -gt 1 ]; then
       bad=$((bad + 1))
@@ -11518,12 +11519,11 @@ cmd_dispatch() {
   dfix_n=""
   [ -z "$dhold_n" ] ||
     dfix_n="$(printf '%s' "$dpark" | grep -v '^$' | sort -nu)"
-  # Under a red-base hold only fix rows spawn, so waves order the base's
-  # own fixes (a plan naming a held issue) among themselves alone: the
-  # earliest wave holding one spawns (one wave never overlaps itself), a
-  # later one waits. A wave's note names the first conflict the wave hit,
-  # not each row's, so it cannot say this. A fix of another parked issue
-  # never sets that wave: it waits for the base's fix, never the reverse.
+  # Under a red-base hold only fix rows spawn, so waves order fixes among
+  # themselves alone: the earliest wave holding a free fix spawns (one wave
+  # never overlaps itself), a later fix waits. A wave's note names the first
+  # conflict the wave hit, not each row's, so it cannot say this. Every fix
+  # alike: one that never sets the wave waits on held rows that never spawn.
   dfix_minw=""
   if [ -n "$dhold" ]; then
     while IFS='|' read -r path label; do
@@ -11538,7 +11538,7 @@ cmd_dispatch() {
         [ -n "$dhn" ] || continue
         plan_names_issue "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" "$path" "$dhn" &&
           { dfix=1; break; }
-      done <<<"$dhold_n"
+      done <<<"$dfix_n"
       [ "$dfix" -eq 1 ] || continue
       case "$wave" in '' | *[!0-9]*) wave=1 ;; esac
       { [ -z "$dfix_minw" ] || [ "$wave" -lt "$dfix_minw" ]; } && dfix_minw="$wave"
@@ -11608,18 +11608,13 @@ cmd_dispatch() {
     # base holds, which never spawn while it stands: it goes first. A later
     # fix waits for the earlier fixes, never for a held row.
     wave_moot=""
-    case "$wave" in '' | *[!0-9]*) dwv=1 ;; *) dwv="$wave" ;; esac
-    if [ "$dbase" -eq 1 ] && [ -n "$note" ]; then
+    if [ "$dfix" -eq 1 ] && [ -n "$note" ]; then
+      case "$wave" in '' | *[!0-9]*) dwv=1 ;; *) dwv="$wave" ;; esac
       if [ "$dwv" -le "${dfix_minw:-$dwv}" ]; then
         wave_moot=1; note=""
       else
-        note="an earlier-wave fix for the red base"
+        note="an earlier-wave fix under the red-base hold"
       fi
-    elif [ "$dfix" -eq 1 ] && [ "$dbase" -eq 0 ] && [ -n "$dfix_minw" ] &&
-      [ "$dwv" -lt "$dfix_minw" ]; then
-      # Another parked issue's fix in a wave before the base's fix: the
-      # base's fix, the row that lifts the hold, goes first.
-      note="the red base's own fix (a later wave)"
     fi
     case "$path" in
       docs/research/*)

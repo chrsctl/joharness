@@ -492,9 +492,7 @@ the hold stands, a plan naming ANY parked issue, one park or more, is a fix
 too: each is a red measured on the base, and its fix held behind the base's
 can leave that fix's finish red on it (chrsctl/gx, 2026-12-09, #2636 with
 one park behind #2635; 2026-12-02, #2354's fix parked on #2361, lifted by
-hand; `joharness.sh:cmd_dispatch`, `dfix_n`). It never goes ahead of the
-base's own fix (a plan naming the held issue): waves order the base's fixes
-alone, and another parked issue's fix in an earlier wave waits. A
+hand; `joharness.sh:cmd_dispatch`, `dfix_n`). A
 plan naming #<n> whose `needs:` reaches the parked item, directly or through
 plans on the base or a live branch, can never retire first: it is no plan
 naming #<n>, and with no other one the park reads `PARKED #<n> STUCK —

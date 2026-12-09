@@ -1498,7 +1498,7 @@ dfpush 1 "fix51 and fix51c, nested under hp-free"
 out="$(hpx)"
 expect "the earlier fix spawns" "its wave waits only on rows the red base holds: the fix spawns first" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51.md')"
-expect "the later fix waits for it" "WAIT — overlaps an earlier-wave fix for the red base" \
+expect "the later fix waits for it" "WAIT — overlaps an earlier-wave fix under the red-base hold" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51c.md')"
 expect "one spawn, not two" "verdict   : NOT DRAINED — 1 free item(s) now" "$out"
 git -C "$dfwork" rm -q docs/plans/fix51c.md
@@ -1506,9 +1506,9 @@ sed -i 's/^scope: src\/hp-free\/x$/scope: src\/hp-free/' "${dfwork}/docs/plans/f
 dfpush 1 "drop fix51c"
 sed -i 's/^scope: src\/hp-free$/scope: src\/fix51/' "${dfwork}/docs/plans/fix51.md"
 dfpush 1 "fix51 back on its own scope"
-# A fix of a one-park issue (#52) beside the red base (#51): it may spawn
-# under the hold, but never ahead of the base's own fix, and its being
-# held is never "the red base waits on its own fix".
+# A fix of a one-park issue (#52) beside the red base (#51): a fix like
+# the base's own, ordered among the fixes by wave, but its being held is
+# never "the red base waits on its own fix".
 dfplan hp-c none
 dfpush 1 "hp-c"
 dfpark hp-park-c hp-c 'defect: #52: also red on the base' 2
@@ -1522,9 +1522,9 @@ sed -i 's/^scope: src\/fix51$/scope: src\/hp-free\/x\/y/' "${dfwork}/docs/plans/
 sed -i 's/^scope: src\/hp-c$/scope: src\/hp-free\/x/' "${dfwork}/docs/plans/fix52.md"
 dfpush 1 "fix51 and fix52 overlap under hp-free"
 out="$(hpx)"
-refute "the base's own fix does not wait on a one-park fix" "WAIT" \
+refute "the earlier-wave fix does not wait" "WAIT" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix51.md')"
-expect "the one-park fix waits for it" "WAIT — overlaps" \
+expect "the later-wave fix waits for it" "WAIT — overlaps an earlier-wave fix under the red-base hold" \
   "$(printf '%s\n' "$out" | grep '^  docs/plans/fix52.md')"
 expect "one spawn, not two" "verdict   : NOT DRAINED — 1 free item(s) now" "$out"
 git -C "$dfwork" rm -q docs/plans/fix52.md docs/plans/hp-c.md
