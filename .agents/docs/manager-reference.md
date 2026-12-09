@@ -105,7 +105,7 @@ leaves the retire on a branch only.
 The retire commit (any commit deleting a plan file) carries one trailer line,
 `Outcome: shipped` (the branch changes code outside `docs/handover|plans|research|product/`)
 or `Outcome: no-op` (it changes none); `ci` stage `retire outcome` checks it.
-Pushed without it: a later empty commit carries it (`plans.md`, Lifecycle).
+Pushed without it, or wrong: a later empty commit carries it (`plans.md`, Lifecycle).
 
 ## Question
 

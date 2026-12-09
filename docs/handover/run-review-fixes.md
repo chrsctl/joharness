@@ -50,6 +50,12 @@ workflow stopped running (Actions billing).
 - r24: (verifier) round 5: I edited the review file while the verifier ran, the tree moved (fixed: the edit is committed with these fixes and a fresh pass follows over a still tree)
 - r25: (verifier) round 6: a pushed delete with a wrong-valued trailer still had no repair (fixed: the newest trailer wins over the delete's own; case 18)
 - r26: (verifier) round 6: Review list out of order, r18 after r24 (fixed)
+- r27: (verifier) round 7: a later work commit's prose `Outcome:` line was blamed as a stray repair (fixed: only an empty commit is a repair or a stray candidate)
+- r28: (verifier) round 7: no repair hint on a wrong value, two trailers or an invalid value (fixed: every red prints it; case 18)
+- r29: (verifier) round 7: any later commit's trailer overrode a correct one on the delete (fixed: empty commits only; case 19)
+- r30: (verifier) round 7: on main a repaired delete still carries its wrong trailer (fixed: plans.md names the newest empty commit as the record)
+- r31: (verifier) round 7: dead `if :` wrapper (fixed)
+- r32: (verifier) round 7: hold ordering changed back and forth, no research step recorded (no change: r15 is that step, settled by reading round 1 to 5 against the #2354/#2361 deadlock; every fix alike is final)
 ## Blockers
 
 None.

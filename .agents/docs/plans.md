@@ -215,12 +215,12 @@ filename.
   `Outcome:` goes in the SAME final paragraph as `Co-Authored-By` /
   `Claude-Session`, no blank line between; elsewhere it reads as no trailer.
   Run `./joharness.sh ci` after the retire commit, before the push. Pushed
-  without it: a later branch commit deleting no plan carries the trailer,
-  in its last paragraph with `Co-Authored-By` (`git commit --allow-empty`);
-  the newest such commit stands in for every earlier delete, over a wrong
-  value on the delete too; a
-  base commit a merge brought never does. Never a new branch for it
-  (chrsctl/gx, 2026-12-07: three managers re-cut theirs).
+  without it, or with a wrong one: a later EMPTY commit carries the trailer
+  (`git commit --allow-empty`, the command `ci` prints), and the newest such
+  commit is the record, over the delete's own, for every earlier delete. A
+  work commit's trailer never stands in, nor a base commit a merge brought.
+  Never a new branch for it (chrsctl/gx, 2026-12-07: three managers re-cut
+  theirs).
 - **Same-session plan** = plan for an issue or direct ask the writing session
   executes itself. Lives on the work branch, never `main`; deleted in the
   same PR as the code. Handed off instead = a PR adding only the plan.
