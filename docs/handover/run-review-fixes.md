@@ -66,6 +66,8 @@ workflow stopped running (Actions billing).
 - r40: (verifier) round 10: an older valid repair passed over a newer misplaced one (fixed: the newest attempt decides; case 22)
 - r41: (verifier) round 10: dh-np comment claimed a branch-edit property nothing asserts (fixed: claim dropped)
 - r42: (verifier) round 10: a side-branch delete could take a mainline empty commit made before it (fixed: a stand-in descends from the delete)
+- r43: ci selftest red on case 20: the newest misplaced attempt now takes the main red line, so the hint's own stray line was dead (fixed: removed; case 20 asserts the main line)
+- r44: I edited the tree while verifier round 11 ran (fixed: that pass stopped unread, a fresh pass runs over the committed tree)
 
 ## Blockers
 

@@ -10008,14 +10008,11 @@ retire_outcome_stray() {
     git -C "$ROOT" log -1 --format=%b "$1" | grep -qi '^Outcome:'
 }
 
-# <plan path> <first code path, may be empty> <a misplaced repair's sha, may
-# be empty>: the repair, one command.
+# <plan path> <first code path, may be empty>: the repair, one command.
 retire_outcome_hint() {
   local st="${1##*/}" v=shipped
   st="${st%.md}"
   [ -n "$2" ] || v=no-op
-  [ -z "$3" ] ||
-    printf '    %s: its Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)\n' "$3"
   printf '    pushed already? one more commit, no new branch:\n'
   printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: %s'\n" "$st" "$v"
   printf '    (your Co-Authored-By lines go in that last -m, each on a line of its own)\n'
@@ -10089,12 +10086,12 @@ lint_retire_outcome() {
       else
         printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
       fi
-      retire_outcome_hint "$rel" "$code" ""
+      retire_outcome_hint "$rel" "$code"
       continue
     elif [ "$n" -gt 1 ]; then
       bad=$((bad + 1))
       printf '  %s: deletes %s with %s Outcome: trailers, exactly one (shipped|no-op)\n' "$short" "$rel" "$n"
-      retire_outcome_hint "$rel" "$code" "$stray"
+      retire_outcome_hint "$rel" "$code"
       continue
     fi
     v="$vals"
@@ -10103,18 +10100,18 @@ lint_retire_outcome() {
         if [ -z "$code" ]; then
           bad=$((bad + 1))
           printf '  %s: Outcome: shipped but the branch changes only queue files\n' "$short"
-          retire_outcome_hint "$rel" "$code" "$stray"
+          retire_outcome_hint "$rel" "$code"
         fi ;;
       no-op)
         if [ -n "$code" ]; then
           bad=$((bad + 1))
           printf '  %s: Outcome: no-op but the branch changes %s\n' "$short" "$code"
-          retire_outcome_hint "$rel" "$code" "$stray"
+          retire_outcome_hint "$rel" "$code"
         fi ;;
       *)
         bad=$((bad + 1))
         printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v"
-        retire_outcome_hint "$rel" "$code" "$stray" ;;
+        retire_outcome_hint "$rel" "$code" ;;
     esac
   done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" 2>/dev/null)
   if [ "$bad" -gt 0 ]; then

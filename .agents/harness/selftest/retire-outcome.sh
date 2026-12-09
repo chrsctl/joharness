@@ -179,8 +179,8 @@ expect "19: a work commit's trailer is no stand-in" "deletes docs/plans/p20.md w
 out="$(roo_case c20 p21 'Outcome: no-op' src.txt)"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p21" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
 out="$(roo_section "$(rj ci -v)")"
-expect "20: the misplaced repair is named beside the wrong value" \
-  "its Outcome: line is not in the final trailer paragraph" "$out"
+expect "20: the misplaced repair, the newest attempt, is named over the wrong value" \
+  "(put it with Co-Authored-By); for docs/plans/p21.md, deleted in" "$out"
 
 # 21: a repair commit on a merged side branch is not this branch's.
 git -C "$rwork" checkout -q main
