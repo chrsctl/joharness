@@ -218,7 +218,8 @@ filename.
   without it, or with a wrong one: a later EMPTY commit carries the trailer
   (`git commit --allow-empty`, the command `ci` prints), and the newest such
   commit is the record, over the delete's own, for every earlier delete. A
-  work commit's trailer never stands in, nor a base commit a merge brought.
+  work commit's trailer never stands in, nor a commit a merge brought (a
+  worker's or the base's): the branch's own line only.
   Never a new branch for it (chrsctl/gx, 2026-12-07: three managers re-cut
   theirs).
 - **Same-session plan** = plan for an issue or direct ask the writing session

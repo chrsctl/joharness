@@ -68,6 +68,12 @@ workflow stopped running (Actions billing).
 - r42: (verifier) round 10: a side-branch delete could take a mainline empty commit made before it (fixed: a stand-in descends from the delete)
 - r43: ci selftest red on case 20: the newest misplaced attempt now takes the main red line, so the hint's own stray line was dead (fixed: removed; case 20 asserts the main line)
 - r44: I edited the tree while verifier round 11 ran (fixed: that pass stopped unread, a fresh pass runs over the committed tree)
+- r45: (verifier) round 12: ci red on churn for the retire-outcome selftest, 10 commits (fixed: Churn-research trailer on this commit)
+- r46: (verifier) round 12: case 21 passed without --first-parent, side branch cut before the delete (fixed: cut after it, merged --no-ff)
+- r47: (verifier) round 12: `^base` unreachable, the ancestry check already rejects base commits (fixed: removed, comment and plans.md reworded)
+- r48: (verifier) round 12: a repair with Outcome: as its subject went unnamed, the stray check read only %b (fixed: %B; case 23)
+- r49: (verifier) round 12: a merged worker branch's repair does not count and the red does not say why (wontfix: only the branch's own line counts by design, plans.md now says so)
+- r50: (verifier) round 12: stale header comment and plan Scope said any later commit (fixed: an empty commit on the branch's own line)
 
 ## Blockers
 

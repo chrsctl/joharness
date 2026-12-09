@@ -5,7 +5,7 @@
 # helpers, the counters and the shared fixtures, and sourcing is inlining.
 #
 # A commit that deletes a plan file carries one `Outcome: shipped|no-op`
-# trailer (or a later commit deleting no plan does), and the branch's diff agrees (.agents/docs/plans.md, Lifecycle).
+# trailer (or a later EMPTY commit on the branch's own line does), and the branch's diff agrees (.agents/docs/plans.md, Lifecycle).
 # shellcheck shell=bash
 
 step "joharness.sh ci: retire outcome"
@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -130,8 +130,8 @@ git -C "$rwork" commit -qm "retire p15" -m "Outcome: shipped"
 out="$(roo_section "$(rj ci -v)")"
 expect "14: a later plan delete's trailer is its own, not a stand-in" "deletes docs/plans/p14.md with no Outcome: trailer" "$out"
 
-# 15: a base commit a merge of the base brought stands in for nothing: the
-# branch's own delete still has no outcome (only the branch's commits judge).
+# 15: a base commit a merge of the base brought stands in for nothing (it is
+# older than the delete): the branch's own delete still has no outcome.
 out="$(roo_case c15 p16 '' src.txt)"
 git -C "$rwork" checkout -q main
 git -C "$rwork" commit -q --allow-empty -m "Outcome of another" -m "Outcome: shipped"
@@ -182,12 +182,13 @@ out="$(roo_section "$(rj ci -v)")"
 expect "20: the misplaced repair, the newest attempt, is named over the wrong value" \
   "(put it with Co-Authored-By); for docs/plans/p21.md, deleted in" "$out"
 
-# 21: a repair commit on a merged side branch is not this branch's.
-git -C "$rwork" checkout -q main
-git -C "$rwork" checkout -qb side21
-git -C "$rwork" commit -q --allow-empty -m "Outcome of another" -m "Outcome: shipped"
+# 21: a repair commit on a side branch cut AFTER the delete and merged back
+# is not on the branch's own line (only --first-parent keeps it out).
 out="$(roo_case c21 p22 '' src.txt)"
-git -C "$rwork" merge -q --no-edit side21
+git -C "$rwork" checkout -qb side21
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p22" -m "Outcome: shipped"
+git -C "$rwork" checkout -q c21
+git -C "$rwork" merge -q --no-ff --no-edit side21
 out="$(roo_section "$(rj ci -v)")"
 expect "21: a merged side branch's repair is no stand-in" "deletes docs/plans/p22.md with no Outcome: trailer" "$out"
 
@@ -198,3 +199,10 @@ git -C "$rwork" commit -q --allow-empty -m "Outcome of p23" -m "Outcome: no-op"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p23" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
 out="$(roo_section "$(rj ci -v)")"
 expect "22: the newest, misplaced attempt is named" "not in the final trailer paragraph" "$out"
+
+# 23: a repair whose Outcome: is the subject (git reads no trailer there) is
+# named as misplaced, not met with the same no-trailer line again.
+out="$(roo_case c23 p24 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome: shipped"
+out="$(roo_section "$(rj ci -v)")"
+expect "23: a subject-line repair is named" "not in the final trailer paragraph" "$out"

@@ -10001,11 +10001,11 @@ lint_plans_in_diff() {
   return 1
 }
 
-# True when a commit's body has an Outcome: line that git reads as no trailer
-# (outside the final paragraph).
+# True when a commit's message has an Outcome: line that git reads as no
+# trailer (in the subject, or outside the final paragraph).
 retire_outcome_stray() {
   [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$1" | tr -d '[:space:]')" ] &&
-    git -C "$ROOT" log -1 --format=%b "$1" | grep -qi '^Outcome:'
+    git -C "$ROOT" log -1 --format=%B "$1" | grep -qi '^Outcome:'
 }
 
 # <plan path> <first code path, may be empty>: the repair, one command.
@@ -10055,8 +10055,9 @@ lint_retire_outcome() {
     # Empty, so a work commit's prose or trailer never counts. The newest
     # empty commit with an Outcome: line decides, over the delete's own,
     # for every earlier delete; misplaced, it is named. Only the
-    # branch's own commits: `--first-parent` keeps out a merged side
-    # branch's, `^base` a base commit a merge brought.
+    # branch's own line: `--first-parent --no-merges` keeps out every
+    # commit a merge brought (a side branch's, the base's), and the
+    # ancestry check anything older than the delete.
     stray=""
     retire_outcome_stray "$sha" && stray="${sha:0:8}"
     while IFS= read -r later; do
@@ -10076,7 +10077,7 @@ lint_retire_outcome() {
       short="${sha:0:8} (trailer on ${later:0:8})"
       stray=""
       break
-    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "^${base}" "${sha}..HEAD" 2>/dev/null)
+    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "${sha}..HEAD" 2>/dev/null)
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
       if [ -n "$stray" ]; then

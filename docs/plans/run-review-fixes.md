@@ -22,8 +22,8 @@ spawned with the bare `Run /clerk` declined itself (2026-12-09). Fix each.
 
 ## Scope
 
-- `joharness.sh` — `lint_retire_outcome`: a later commit deleting no plan
-  may carry the trailer; the failure prints the repair command.
+- `joharness.sh` — `lint_retire_outcome`: a later EMPTY commit on the
+  branch's own line may carry the trailer; the failure prints the repair command.
   `cmd_dispatch`: under a hold, every parked issue's plan is a fix (replaces
   the transitive closure, which it subsumes).
 - `.agents/harness/selftest/retire-outcome.sh`, `dispatch-park.sh` — cases.
