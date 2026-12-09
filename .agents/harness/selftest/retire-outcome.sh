@@ -107,7 +107,10 @@ expect "11: an empty Outcome: trailer reads as no trailer" "no Outcome: trailer"
 # 12: a pushed delete with no trailer is repaired by a later empty commit
 # carrying it: no history rewrite, no new branch (chrsctl/gx, 2026-12-07).
 out="$(roo_case c12 p12 '' src.txt)"
-expect "12: before the repair, the hint names the empty commit" "git commit --allow-empty -m 'Outcome of p12'" "$out"
+expect "12: before the repair, the hint names the empty commit" \
+  "pushed already? one more commit, no new branch: git commit --allow-empty -m 'Outcome of p12'," "$out"
+expect "12: and where its trailer goes" \
+  "its last paragraph Outcome: shipped (or no-op) beside your Co-Authored-By lines" "$out"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p12" -m "Outcome: shipped"
 out="$(roo_section "$(rj ci -v)")"
 refute "12: a later empty commit's trailer repairs the delete" "Outcome" "$out"
@@ -142,4 +145,4 @@ expect "15: a merged base commit's trailer is no stand-in" "deletes docs/plans/p
 out="$(roo_case c16 p17 '' src.txt)"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p17" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
 out="$(roo_section "$(rj ci -v)")"
-expect "16: a stray repair line is named" "not in the final trailer paragraph" "$out"
+expect "16: a stray repair line is named, with the delete it is for" "(put it with Co-Authored-By); for docs/plans/p17.md, deleted in" "$out"

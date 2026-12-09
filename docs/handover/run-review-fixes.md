@@ -32,6 +32,8 @@ workflow stopped running (Actions billing).
 - r6: (verifier) dispatch-park comments still described a transitive closure (fixed)
 - r7: (verifier) hint printed the plan path, docs say stem (fixed)
 - r8: ci selftest red: manager.md over its byte bound and its `ref §` lint misread my line (fixed: manager.md untouched; the trailer goes on AGENTS.md Loop 7's retire line, the one the gx managers followed)
+- r9: (verifier) repair hint printed a literal newline mid-command, and its `Co-Authored-By: ...` would pass if pasted (fixed: hint is a one-line command plus where the trailer goes; case 12 asserts both lines)
+- r10: (verifier) a stray-repair line named neither the delete nor its plan (fixed: names both; case 16)
 ## Blockers
 
 None.
