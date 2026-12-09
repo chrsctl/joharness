@@ -78,6 +78,10 @@ workflow stopped running (Actions billing).
 - r52: (verifier) round 13: the base's own fix can WAIT behind an earlier-wave one-park fix (wontfix: r15, the earlier-wave fix spawns so the wait ends; ordering the base first re-created the deadlock, r19)
 - r53: (verifier) round 13: an empty-valued repair was passed over for the delete's wrong value (fixed: the newest attempt with an Outcome: key decides; case 24)
 - r54: (verifier) round 13: the Loop 7 line outran every other line in AGENTS.md (fixed: rewrapped)
+- r55: (verifier) round 14: an empty commit with prose starting `Outcome:` overrides a valid delete trailer (wontfix: an empty commit has no content but its message, so an Outcome: line there is an attempt at the record; the printed hint clears it)
+- r56: (verifier) round 14: the plan is not on the merge base (no change: r35, a same-session plan)
+- r57: (verifier) round 14: dispatch-park churn note (no change: r32, research recorded in r15)
+- r58: (verifier) pass over 821564ab..57e0a7e6: 3 findings (no change)
 
 ## Blockers
 
