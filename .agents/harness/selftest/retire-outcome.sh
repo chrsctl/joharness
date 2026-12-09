@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -111,7 +111,7 @@ out="$(roo_case c12 p12 '' src.txt)"
 expect "12: before the repair, the hint is the whole repair command" \
   "git commit --allow-empty -m 'Outcome of p12' -m 'Outcome: shipped'" "$out"
 expect "12: and where the attribution goes" \
-  "your Co-Authored-By lines go in that last -m" "$out"
+  "your Co-Authored-By lines go in that last -m, each on a line of its own" "$out"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p12" -m "Outcome: shipped"
 out="$(roo_section "$(rj ci -v)")"
 refute "12: a later empty commit's trailer repairs the delete" "Outcome" "$out"
@@ -181,3 +181,12 @@ git -C "$rwork" commit -q --allow-empty -m "Outcome of p21" -m "Outcome: shipped
 out="$(roo_section "$(rj ci -v)")"
 expect "20: the misplaced repair is named beside the wrong value" \
   "its Outcome: line is not in the final trailer paragraph" "$out"
+
+# 21: a repair commit on a merged side branch is not this branch's.
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb side21
+git -C "$rwork" commit -q --allow-empty -m "Outcome of another" -m "Outcome: shipped"
+out="$(roo_case c21 p22 '' src.txt)"
+git -C "$rwork" merge -q --no-edit side21
+out="$(roo_section "$(rj ci -v)")"
+expect "21: a merged side branch's repair is no stand-in" "deletes docs/plans/p22.md with no Outcome: trailer" "$out"

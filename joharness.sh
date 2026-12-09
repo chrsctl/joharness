@@ -10018,7 +10018,7 @@ retire_outcome_hint() {
     printf '    %s: its Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)\n' "$3"
   printf '    pushed already? one more commit, no new branch:\n'
   printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: %s'\n" "$st" "$v"
-  printf '    (your Co-Authored-By lines go in that last -m)\n'
+  printf '    (your Co-Authored-By lines go in that last -m, each on a line of its own)\n'
 }
 
 # One commit's Outcome: trailer values, one a line, blanks dropped.
@@ -10057,7 +10057,8 @@ lint_retire_outcome() {
     # chrsctl/gx 2026-12-07: three managers re-cut their branch over it).
     # Empty, so a work commit's prose or trailer never counts. The newest
     # counts, over the delete's own, for every earlier delete. Only the
-    # branch's own commits: `^base` keeps out a base commit a merge brought.
+    # branch's own commits: `--first-parent` keeps out a merged side
+    # branch's, `^base` a base commit a merge brought.
     stray=""
     retire_outcome_stray "$sha" && stray="${sha:0:8}"
     while IFS= read -r later; do
@@ -10073,7 +10074,7 @@ lint_retire_outcome() {
       short="${sha:0:8} (trailer on ${later:0:8})"
       stray=""
       break
-    done < <(git -C "$ROOT" rev-list --no-merges "^${base}" "${sha}..HEAD" 2>/dev/null)
+    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "^${base}" "${sha}..HEAD" 2>/dev/null)
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
       if [ -n "$stray" ]; then

@@ -59,6 +59,10 @@ workflow stopped running (Actions billing).
 - r33: (verifier) round 8: a wrong value on the delete plus a misplaced repair repeated the same red and hint (fixed: every red names a misplaced repair commit; case 20)
 - r34: (verifier) round 8: Loop 7 wording read as if the requirement file carried the trailer (fixed: trailer clause after the parenthetical)
 - r35: (verifier) round 8: the plan is not on the merge base (no change: a same-session plan, plans.md allows it on the work branch)
+- r36: (verifier) round 9: a repair on a merged side branch stood in for this branch's delete (fixed: `--first-parent`; case 21)
+- r37: (verifier) round 9: hint's attribution line could be read as same-line (fixed: "each on a line of its own")
+- r38: (verifier) round 9: no blank line before `## Blockers` (fixed)
+
 ## Blockers
 
 None.
