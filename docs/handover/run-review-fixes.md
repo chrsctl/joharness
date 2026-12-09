@@ -31,6 +31,7 @@ workflow stopped running (Actions billing).
 - r5: (verifier) under a hold a one-park fix in an earlier wave can make the base's fix wait, labelled a fix "for the red base" (fixed: label says "under the red-base hold"; the order stands, both are fixes the hold lets through and they overlap)
 - r6: (verifier) dispatch-park comments still described a transitive closure (fixed)
 - r7: (verifier) hint printed the plan path, docs say stem (fixed)
+- r8: ci selftest red: manager.md over its byte bound and its `ref §` lint misread my line (fixed: manager.md untouched; the trailer goes on AGENTS.md Loop 7's retire line, the one the gx managers followed)
 ## Blockers
 
 None.

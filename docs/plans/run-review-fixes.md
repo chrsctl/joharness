@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: joharness.sh, .agents/harness/selftest/retire-outcome.sh, .agents/harness/selftest/dispatch-park.sh, .agents/docs/plans.md, .agents/docs/manager-reference.md, .agents/docs/orchestrated.md, .agents/docs/orchestrator-reference.md, .claude/commands/manager.md, .claude/commands/orchestrator.md
+scope: joharness.sh, .agents/harness/selftest/retire-outcome.sh, .agents/harness/selftest/dispatch-park.sh, .agents/docs/plans.md, .agents/docs/manager-reference.md, .agents/docs/orchestrated.md, .agents/docs/orchestrator-reference.md, .agents/harness/AGENTS.md, .claude/commands/orchestrator.md
 ---
 
 ## Goal
@@ -27,7 +27,7 @@ spawned with the bare `Run /clerk` declined itself (2026-12-09). Fix each.
   `cmd_dispatch`: under a hold, every parked issue's plan is a fix (replaces
   the transitive closure, which it subsumes).
 - `.agents/harness/selftest/retire-outcome.sh`, `dispatch-park.sh` — cases.
-- `.agents/docs/plans.md`, `manager-reference.md`, `.claude/commands/manager.md`
+- `.agents/docs/plans.md`, `manager-reference.md`, `.agents/harness/AGENTS.md` (Loop 7)
   — the repair commit.
 - `.agents/docs/orchestrated.md` — the hold's fix rule.
 - `.agents/docs/orchestrator-reference.md`, `.claude/commands/orchestrator.md`

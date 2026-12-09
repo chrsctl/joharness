@@ -75,7 +75,7 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
 
    Merge-commit method only. Human veto = revert. PR body carries the command
    that recovers its workstream file. LAST commit before the PR opens deletes
-   the workstream file and done plan file (+ requirement file when last plan);
+   the workstream file and done plan file, trailer `Outcome: shipped|no-op` (+ requirement file when last plan);
    keepers go to `AGENTS.md` or `docs/` first. Never delete branches
    (`git push --delete` is human-only). Merge button not yours? Retire and
    record review BEFORE asking the human. Infrastructure state is re-checked
