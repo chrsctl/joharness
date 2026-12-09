@@ -53,3 +53,6 @@ unread. Rows without the cell read `-`; `retro --audit` sums the rest.
 | 2026-12-06 | long-run-declared | FINE | FINE | - | 9.79 |
 | 2026-12-06 | shard-double-worker | FINE | N/A | - | 2.19 |
 | 2026-12-06 | finish-running-pid | FINE | FINE | - | 1.03 |
+| 2026-12-09 | verifier-repass-owed | FINE | FINE | - | 1.63 |
+| 2026-12-09 | orchestrator-retire-wording | FINE | CONCERN | c2 row: "orchestrator-reference.md § RETIRE spells `retire-reported=` goes, it is this session's own.	PASS	PASS	new" — the placement case the Acceptance names does not flip (runner FLIP 1 came from another row) | 1.29 |
+| 2026-12-09 | retire-outcome-trailer-paragraph | FINE | CONCERN | c2 row: "11: an empty Outcome: trailer is not called stray	PASS	PASS	new" — case for review fix r1 reads PASS/PASS (cases 9 and 10 flip, FLIP 2) | 0.99 |
