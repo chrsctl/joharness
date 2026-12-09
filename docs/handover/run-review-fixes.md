@@ -56,6 +56,9 @@ workflow stopped running (Actions billing).
 - r30: (verifier) round 7: on main a repaired delete still carries its wrong trailer (fixed: plans.md names the newest empty commit as the record)
 - r31: (verifier) round 7: dead `if :` wrapper (fixed)
 - r32: (verifier) round 7: hold ordering changed back and forth, no research step recorded (no change: r15 is that step, settled by reading round 1 to 5 against the #2354/#2361 deadlock; every fix alike is final)
+- r33: (verifier) round 8: a wrong value on the delete plus a misplaced repair repeated the same red and hint (fixed: every red names a misplaced repair commit; case 20)
+- r34: (verifier) round 8: Loop 7 wording read as if the requirement file carried the trailer (fixed: trailer clause after the parenthetical)
+- r35: (verifier) round 8: the plan is not on the merge base (no change: a same-session plan, plans.md allows it on the work branch)
 ## Blockers
 
 None.
