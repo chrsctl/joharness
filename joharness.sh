@@ -10056,7 +10056,8 @@ lint_retire_outcome() {
     # --allow-empty`, never a new branch (force-push is forbidden;
     # chrsctl/gx 2026-12-07: three managers re-cut their branch over it).
     # Empty, so a work commit's prose or trailer never counts. The newest
-    # counts, over the delete's own, for every earlier delete. Only the
+    # empty commit with an Outcome: line decides, over the delete's own,
+    # for every earlier delete; misplaced, it is named. Only the
     # branch's own commits: `--first-parent` keeps out a merged side
     # branch's, `^base` a base commit a merge brought.
     stray=""
@@ -10064,10 +10065,14 @@ lint_retire_outcome() {
     while IFS= read -r later; do
       [ -n "$later" ] || continue
       [ -z "$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r "$later" 2>/dev/null)" ] || continue
+      git -C "$ROOT" merge-base --is-ancestor "$sha" "$later" 2>/dev/null || continue
       lvals="$(retire_outcome_vals "$later")"
       if [ -z "$lvals" ]; then
-        [ -n "$stray" ] || ! retire_outcome_stray "$later" || stray="${later:0:8}"
-        continue
+        # The newest attempt decides: a misplaced one is named, never
+        # passed over for an older repair.
+        retire_outcome_stray "$later" || continue
+        stray="${later:0:8}"; vals=""; n=0
+        break
       fi
       vals="$lvals"
       n="$(printf '%s\n' "$vals" | wc -l | tr -d ' ')"

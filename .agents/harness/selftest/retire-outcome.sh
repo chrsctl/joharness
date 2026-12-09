@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -190,3 +190,11 @@ out="$(roo_case c21 p22 '' src.txt)"
 git -C "$rwork" merge -q --no-edit side21
 out="$(roo_section "$(rj ci -v)")"
 expect "21: a merged side branch's repair is no stand-in" "deletes docs/plans/p22.md with no Outcome: trailer" "$out"
+
+# 22: the newest repair attempt decides: a misplaced one after an older,
+# wrong repair is named, never passed over for the older one.
+out="$(roo_case c22 p23 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p23" -m "Outcome: no-op"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p23" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
+out="$(roo_section "$(rj ci -v)")"
+expect "22: the newest, misplaced attempt is named" "not in the final trailer paragraph" "$out"

@@ -62,6 +62,10 @@ workflow stopped running (Actions billing).
 - r36: (verifier) round 9: a repair on a merged side branch stood in for this branch's delete (fixed: `--first-parent`; case 21)
 - r37: (verifier) round 9: hint's attribution line could be read as same-line (fixed: "each on a line of its own")
 - r38: (verifier) round 9: no blank line before `## Blockers` (fixed)
+- r39: (verifier) round 10: ci red on churn, joharness.sh in 10 commits (fixed: research step, trailer Churn-research on the fix commit; pair: a later commit repairs the retire vs only the branch's deliberate repair counts; one rule: the newest empty first-parent descendant of the delete with an Outcome: line decides)
+- r40: (verifier) round 10: an older valid repair passed over a newer misplaced one (fixed: the newest attempt decides; case 22)
+- r41: (verifier) round 10: dh-np comment claimed a branch-edit property nothing asserts (fixed: claim dropped)
+- r42: (verifier) round 10: a side-branch delete could take a mainline empty commit made before it (fixed: a stand-in descends from the delete)
 
 ## Blockers
 

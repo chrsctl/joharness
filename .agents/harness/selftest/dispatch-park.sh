@@ -1256,9 +1256,7 @@ expect "and the unrelated plan stays held" \
 # One park beside the red base, by a manager whose plan is no fix: its
 # issue is a measured red too, so its fix spawns under the hold
 # (chrsctl/gx, 2026-12-09: #2636, one park, its fix held behind #2635's
-# while both reds sat in the suite #2635's fix finishes on). Its branch
-# editing its own plan to name the red base changes nothing: the plan is
-# read on the base, and it names no issue there.
+# while both reds sat in the suite #2635's fix finishes on).
 dfplan dh-np none; dfplan fix46 46; dfplan fix47 47
 dfpush 1 "dh-np, fix46, fix47"
 dfpark dh-np-park dh-np 'defect: #46: unrelated' 2
