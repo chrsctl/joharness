@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -81,6 +81,7 @@ git -C "$rwork" add -A
 git -C "$rwork" commit -qm "retire p9" -m "Outcome: shipped" -m $'Co-Authored-By: A <a@example.com>\nClaude-Session: s'
 out="$(roo_section "$(rj ci -v)")"
 expect "9: Outcome: outside the final trailer paragraph is named" "not in the final trailer paragraph" "$out"
+refute "9: a stray on the delete itself names no second commit" "deleted in" "$out"
 
 # 10: a lowercase stray-paragraph line is named too (git matches trailer keys
 # case-insensitively, so the diagnosis must too).
@@ -107,10 +108,10 @@ expect "11: an empty Outcome: trailer reads as no trailer" "no Outcome: trailer"
 # 12: a pushed delete with no trailer is repaired by a later empty commit
 # carrying it: no history rewrite, no new branch (chrsctl/gx, 2026-12-07).
 out="$(roo_case c12 p12 '' src.txt)"
-expect "12: before the repair, the hint names the empty commit" \
-  "pushed already? one more commit, no new branch: git commit --allow-empty -m 'Outcome of p12'," "$out"
-expect "12: and where its trailer goes" \
-  "its last paragraph Outcome: shipped (or no-op) beside your Co-Authored-By lines" "$out"
+expect "12: before the repair, the hint is the whole repair command" \
+  "git commit --allow-empty -m 'Outcome of p12' -m 'Outcome: shipped'" "$out"
+expect "12: and where the attribution goes" \
+  "your Co-Authored-By lines go in that last -m" "$out"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p12" -m "Outcome: shipped"
 out="$(roo_section "$(rj ci -v)")"
 refute "12: a later empty commit's trailer repairs the delete" "Outcome" "$out"
@@ -146,3 +147,11 @@ out="$(roo_case c16 p17 '' src.txt)"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p17" -m "Outcome: shipped" -m 'Co-Authored-By: A <a@example.com>'
 out="$(roo_section "$(rj ci -v)")"
 expect "16: a stray repair line is named, with the delete it is for" "(put it with Co-Authored-By); for docs/plans/p17.md, deleted in" "$out"
+
+# 17: the hint's command, run as printed, repairs the delete.
+out="$(roo_case c17 p18 '' src.txt)"
+_fix="$(printf '%s\n' "$out" | sed -n 's/^ *\(git commit --allow-empty .*\)$/\1/p' | head -n 1)"
+expect "17: the hint prints a command" "git commit --allow-empty" "$_fix"
+(cd "$rwork" && eval "$_fix" >/dev/null)
+out="$(roo_section "$(rj ci -v)")"
+refute "17: run as printed, it repairs the delete" "Outcome" "$out"

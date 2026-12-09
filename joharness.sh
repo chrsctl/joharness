@@ -10067,14 +10067,16 @@ lint_retire_outcome() {
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
       if [ -n "$stray" ]; then
-        printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By); for %s, deleted in %s\n' \
-          "$stray" "$rel" "${sha:0:8}"
+        printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)' "$stray"
+        [ "$stray" = "${sha:0:8}" ] || printf '; for %s, deleted in %s' "$rel" "${sha:0:8}"
+        printf '\n'
       else
         printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
       fi
       st="${rel##*/}"; st="${st%.md}"
-      printf "    pushed already? one more commit, no new branch: git commit --allow-empty -m 'Outcome of %s',\n" "$st"
-      printf '    its last paragraph Outcome: shipped (or no-op) beside your Co-Authored-By lines\n'
+      printf '    pushed already? one more commit, no new branch:\n'
+      printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: shipped'\n" "$st"
+      printf '    (no-op when the branch changes no code; your Co-Authored-By lines go in that last -m)\n'
       continue
     elif [ "$n" -gt 1 ]; then
       bad=$((bad + 1))

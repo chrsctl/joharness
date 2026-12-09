@@ -34,6 +34,9 @@ workflow stopped running (Actions billing).
 - r8: ci selftest red: manager.md over its byte bound and its `ref §` lint misread my line (fixed: manager.md untouched; the trailer goes on AGENTS.md Loop 7's retire line, the one the gx managers followed)
 - r9: (verifier) repair hint printed a literal newline mid-command, and its `Co-Authored-By: ...` would pass if pasted (fixed: hint is a one-line command plus where the trailer goes; case 12 asserts both lines)
 - r10: (verifier) a stray-repair line named neither the delete nor its plan (fixed: names both; case 16)
+- r11: (verifier) r9's hint dropped the trailer from the command: pasted, it made a dud commit (fixed: the hint prints the whole `-m 'Outcome: shipped'` command; case 17 runs it as printed and goes green)
+- r12: (verifier) a stray on the delete itself named the same sha twice (fixed: suffix only for a later commit; case 9 refutes it)
+- r13: (verifier) re-pass prompts carried a range and a do-not-run line beyond `subagents.md`'s four fields (no change: the range is the re-pass's subject, and the do-not-run line held the tree still while ci ran)
 ## Blockers
 
 None.
