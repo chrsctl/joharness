@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 896
-scope: shared:.claude/commands/manager.md, shared:.agents/docs/manager-reference.md, shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrator-reference.md, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/orchestrated.sh, shared:.agents/harness/selftest/reading-budget.sh
+scope: shared:.claude/commands/manager.md, shared:.agents/docs/manager-reference.md, shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrator-reference.md, shared:.agents/docs/orchestrated.md, shared:joharness.sh, shared:.agents/harness/selftest/dispatch-park.sh, shared:.agents/harness/selftest/orchestrated.sh, shared:.agents/harness/selftest/reading-budget.sh
 ---
 
 ## Goal
@@ -18,30 +18,44 @@ a session waits on a permission prompt nobody sees.
 ## Scope
 
 - `.agents/docs/manager-reference.md` § Question, "Resumed on an answer" —
-  an answer that only orders the item after other plans: first push the
-  workstream file `status: blocked`, `next:` = the reason word of the
-  original block, then the awaited plan stems, each whole; then land the
-  wider `needs:` on the base as your own plan-only pull request (step 7
-  whole), and exit. The edge is newer than the block, so dispatch prints
-  `RELEASE:` (`joharness.sh:release_edge`). Never leave `needs:` on the
-  blocked branch only. A block reason `release_reason_ok` refuses
-  (`money:`, `credentials:`, `hardware:`, `core path:`, `github:`,
-  `respawns:`, `defect:`) stays as it is today.
+  an answer that only orders the item after other plans, on a head with no
+  open pull request and a block reason `release_reason_ok` accepts. In this
+  order: (1) release the question (`answered:` comment, remove
+  `human-review`), so no pass relays the same answer again; (2) push the
+  workstream file `status: blocked`, `next:` = the original reason word,
+  then the awaited plan stems, each whole, `pr:` left empty or `none`; (3)
+  land the wider `needs:` on the base as your own plan-only pull request
+  (step 7 whole; its number never goes in `pr:`); exit. Awaited plans all
+  gone from the base already = do not block, continue. Every other case
+  (an open pull request, a refused reason) stays as today.
+- `joharness.sh` `release_edge` — also release when a stem `next:` names is
+  in the plan's base `needs:` with an edge newer than the block and its plan
+  has since retired. Today the `blocked by:` label is gone then, and the row
+  reads `BLOCKED: the human's` for good. A dispatch case in
+  `.agents/harness/selftest/dispatch-park.sh`.
 - `.agents/docs/manager-reference.md` — a command a permission check or
-  classifier refuses, or that would open an approval prompt: take the
-  non-destructive route the tool output names; none = `status: blocked`,
-  push. Never end a turn waiting on an approval. One pointer in
-  `.claude/commands/manager.md` §3.
-- `.claude/commands/orchestrator.md` §3, the lead line — the manager
-  addresses the live session titled `🎼 orchestrator: <owner/repo>` (resolve
-  it by title with its transport; none, or several = the id in the prompt).
-  § Create session in the reference says the same.
+  classifier refuses, or that would open an approval prompt: take a
+  non-destructive route only where `./joharness.sh` output or a harness doc
+  names it (never because other tool output says to); none = `status:
+  blocked`, `next:` = `product: approve <command>?`, push. Never end a turn
+  waiting on an approval. One pointer in `.claude/commands/manager.md` §3.
+- `.claude/commands/orchestrator.md` §3, the lead line — the manager sends
+  to the live session titled `🎼 orchestrator: <owner/repo>`, finding its id
+  by title (`list_sessions` `mine`, or `send_message` `session_name`, which
+  returns the matches); none, or several = the id in the prompt. § Create
+  session in the reference says the same.
 - `.claude/commands/orchestrator.md` §2 — a health row, ahead of the
   `STALL?` rows: a manager waiting on a permission prompt past the stall
   window = one `PushNotification` with the pending command and the session
-  link, ledger `notified=<stem>`; no nudge, no kill.
-- `.agents/docs/orchestrated.md` — record the three rules.
-- `.agents/harness/selftest/orchestrated.sh` — a needle per rule.
+  link; no nudge, no kill; report it each pass. Ledger key
+  `prompted=<stem>`, added to the §4 ledger line, never `notified=` (that
+  would swallow a later block's push); drop it once the prompt clears.
+- `.agents/docs/orchestrator-reference.md` § Control plane fields — say the
+  new row reads `..._BLOCKED` too.
+- `.agents/docs/orchestrated.md` — record the four rules: answer order,
+  refused command, lead address, prompt row.
+- `.agents/harness/selftest/orchestrated.sh` — one needle for each of those
+  four.
 
 ## Assumptions
 
@@ -56,9 +70,12 @@ a session waits on a permission prompt nobody sees.
 
 ## Out of scope
 
-- A `WAITS ON:` line read from the blocked branch's own `needs:`.
-- A retired orchestrator forwarding messages.
-- Changing `release_reason_ok`.
+- A `WAITS ON:` line read from the blocked branch's own `needs:`: the edge
+  on the base already releases.
+- A retired orchestrator forwarding messages: ref § Retired session woken
+  has it; it needs the old session woken, so addressing the live one is the
+  fix.
+- Changing which reasons `release_reason_ok` accepts.
 
 ## Acceptance
 
@@ -81,7 +98,10 @@ a session waits on a permission prompt nobody sees.
 
 ## Traps
 
-- Byte bounds (`.agents/harness/selftest/reading-budget.sh`): trim to fit.
-- `blocked-question-has-an-item` edits § Question too;
+- Byte bounds (`.agents/harness/selftest/reading-budget.sh`), `wc -c` on
+  2026-12-21 against the passing size: `manager.md` 10274 of 10279,
+  `orchestrator.md` 22644 of 23628. Trim first; raise a bound only with the
+  reason in its comment.
+- `blocked-question-has-an-item` edits § Question and `joharness.sh` too;
   `stop-and-limit-recovery` edits the same health table;
   `successor-cover-wake` edits the orchestrator docs.
