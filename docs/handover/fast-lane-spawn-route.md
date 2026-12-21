@@ -27,6 +27,15 @@ None.
 
 ## Review
 
+- r1: (verifier) spawn prompt to the verifier carried a sentence beyond tier, branch, merge base, stem (wontfix: process only, the report says it judged the diff without it; the re-pass prompt carries none)
+- r2: (verifier) fallback to a plan-only pull request leaves the fast claim standing, issue reads claimed for good (fixed: delete the workstream file and push)
+- r3: (verifier) Out-of-band arm would ledger a spawn dispatch never shows (fixed: no ledger entry, that arm included)
+- r4: (verifier) child never told to write issue: (fixed: in the prompt)
+- r5: (verifier) orchestrator.md Never line can answer "none" without reaching the block (wontfix: outside this item's graduation target, plan fast-lane-order-pointer)
+- r6: (verifier) duplicate guard named no reading (fixed: clerk claimed line or open pull request)
+- r7: (verifier) second no-checkout spawn undefined for a non-role (fixed)
+- r8: (verifier) why not graduated (fixed: why-sentence in the block)
+
 ## Blockers
 
 None.
