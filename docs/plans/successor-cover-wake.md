@@ -54,6 +54,8 @@ keeper checks.
 - `.agents/harness/selftest/orchestrated.sh` — update the needle that pins
   the keeper.md paragraph; needles for the cover wake's message in § 0. Start
   and for the Pass entry rule.
+- `.agents/harness/selftest/reading-budget.sh` — only if a bound is passed
+  after trimming (Traps).
 
 ## Assumptions
 
@@ -74,8 +76,9 @@ keeper checks.
 - Any change to the keeper's steps or tools (no `list_sessions`).
 - A predecessor-armed trigger bound to the successor: a call on another
   session.
-- A run that ended whose RUN END retitle was refused: the cover wake may
-  restart it once, as the keeper would.
+- A run that ended on its FIRST pass with the RUN END retitle refused: no
+  chain wake exists, so the cover wake restarts it once, as the keeper would.
+  A later run's end leaves fired chain wakes: the cover wake does nothing.
 - A human-started orchestrator's first turn: its duplicate exits at § 0.
   Start step 3, as written today.
 - A first turn longer than 60 minutes, and the time before the arm (§ 0.
@@ -111,4 +114,5 @@ keeper checks.
   `.agents/harness/selftest/reading-budget.sh`: trim to fit; raise a bound
   only for a rule that has to live there, with the reason in the comment.
 - `keeper-update-failed` also edits `keeper.md`, `orchestrated.md` and the
-  selftest; `clerk-verdict-per-issue` also edits the selftest.
+  selftest; `clerk-verdict-per-issue` also edits the selftest. All three may
+  edit `reading-budget.sh`.

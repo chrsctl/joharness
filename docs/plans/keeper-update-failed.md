@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 885
-scope: shared:.claude/commands/keeper.md, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/orchestrated.sh
+scope: shared:.claude/commands/keeper.md, shared:.agents/harness/selftest/reading-budget.sh, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
@@ -36,14 +36,18 @@ human once when the update workflow's last run failed.
     failing run's id while it fails. A compaction may forget and push once
     more: accepted.
   - No completed run = nothing.
-  - Tool absent (`ToolSearch` finds none) = `PushNotification` once
-    `harness update unchecked: no actions_list`; reset by a wake that reads a
-    run list. A call refused or erroring = the report line only, no push.
+  - Unread = tool absent (`ToolSearch` finds none), or a call refused or
+    erroring: named in the report line. Two wakes in a row unread =
+    `PushNotification` `harness update unchecked: <why>`, once; reset by a
+    wake that reads a run list. One unread wake alone pushes nothing.
   - The check never ends the turn and never stops steps 2 and 3.
 - `.agents/docs/orchestrated.md` — the keeper's section: one short paragraph,
   what it reads and why.
 - `.agents/harness/selftest/orchestrated.sh` — needles for the check and its
   once-per-outage rule in `keeper.md`.
+- `.agents/harness/selftest/reading-budget.sh` — only if `keeper.md` passes
+  its bound (7643 bytes; 6203 on 2026-12-21) after trimming: raise the counted
+  size and say why in the comment.
 
 ## Assumptions
 
@@ -94,4 +98,5 @@ human once when the update workflow's last run failed.
   tool, never `joharness.sh`.
 - The keeper's context persists: one-line report, no run list kept.
 - `successor-cover-wake` also edits `keeper.md`, `orchestrated.md` and the
-  selftest; `clerk-verdict-per-issue` also edits the selftest.
+  selftest; `clerk-verdict-per-issue` also edits the selftest. All three may
+  edit `reading-budget.sh`.

@@ -71,4 +71,5 @@ pass with its verdict.
 ## Traps
 
 - `successor-cover-wake` and `keeper-update-failed` also edit
-  `.agents/harness/selftest/orchestrated.sh`.
+  `.agents/harness/selftest/orchestrated.sh`; all three may edit
+  `reading-budget.sh`.
