@@ -59,8 +59,9 @@ rb_bound AGENTS.md 862 "${ROOT}"
 # verifier.md 6211 bytes, 2026-10-23: the goal-backward lens is a rule that
 # has to live there (bcddf133).
 rb_bound verifier.md 6211 "${ROOT}/.claude/agents"
-# clerk.md 14415 bytes, 2026-10-23.
-rb_bound clerk.md 14415 "${ROOT}/.claude/commands"
+# clerk.md 14415 bytes, 2026-10-23; 16197 on 2026-12-21: the verdict-per-counted-
+# issue check (issue 892) has to sit in the one file the clerk reads.
+rb_bound clerk.md 16197 "${ROOT}/.claude/commands"
 # scout.md 12432 bytes, 2026-10-23.
 rb_bound scout.md 12432 "${ROOT}/.claude/commands"
 # keeper.md 5134 bytes, 2026-10-23; 6949 on 2026-11-08: the Source check,

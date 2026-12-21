@@ -8,7 +8,7 @@ issue: 892
 session: https://claude.ai/code/session_01J1YMK5Eu4oox7iiHWyoij9
 agent: sonnet
 updated: 2026-12-21
-next: Add the verdict-per-counted-issue rule to clerk.md §4, needle in selftest/orchestrated.sh, raise the clerk.md bound
+next: Run ci, verify and the verifier, then finish
 ---
 
 ## Goal
@@ -18,6 +18,10 @@ A clerk counted an issue into its batch, gave it no verdict and ended with
 counted issue before either route ends.
 
 ## Decisions
+
+- A1: confirmed — `.claude/commands/clerk.md` §4 on the merge base goes straight to "No plans written = no pull request"; no verdict check.
+- A2: confirmed — `joharness.sh:cmd_clerk` prints "reads no GitHub: git only".
+- Bound raised 14415 -> 16197 (`wc -c`, 2026-12-21): the rule must be in the file the clerk reads.
 
 ## Rejected
 

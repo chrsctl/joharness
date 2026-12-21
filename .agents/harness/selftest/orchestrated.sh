@@ -1104,6 +1104,9 @@ expect "orchestrator-reference.md: an answered question fires a clerk" \
 expect "scout.md: a revision removes approved before it is posted" \
   "FIRST remove \`approved\` from the issue if present" \
   "$(tr '\n' ' ' <"${ROOT}/.claude/commands/scout.md" | tr -s ' ')"
+expect "the clerk ends no pass with a counted issue unjudged" \
+  "One without = decide it now; its plan's size, the curate step or the verifier is no reason." "$clerktext"
+expect "and names one it could not decide" "\`UNDECIDED #N: <why>\`" "$clerktext"
 expect "and the plan carries an Issue remainder section" \
   "the plan carries a" "$clerktext"
 expect "and an Issue remainder plan says Refs, never Closes" \
