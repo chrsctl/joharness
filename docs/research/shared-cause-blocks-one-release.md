@@ -114,9 +114,18 @@ A reader may also decide the cost is rare enough to leave as is.
 
 ## Verification
 
-Not yet verified from a second context. The gx measurements are the
-orchestrator's and the canonical reads are the reporter's. A verifier should
-re-run the three canonical greps on a fresh checkout.
+Second context: a verifier that did not write the answer re-took the canonical
+reads on `1863555b`.
+
+- Count line, `credentials:*` excluded from the needs-edge scan: GROUNDED.
+- "No awk or sort keyed on the `next:` reason word or a host precedes it":
+  REFUTED in part. An `awk` groups `core path: waiting on #<n>` rows by pull
+  request just before the count; nothing groups an outside cause.
+- The gx readings (dispatch output, `curl`, `npm view`, comments, merges):
+  WEAK, outside this checkout.
+
+Answer: no. Graduated into § Relay; the dispatch line is plan
+`blocked-reason-line`.
 
 ## Graduates to
 

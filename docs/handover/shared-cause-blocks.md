@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5jehW7FzTgG3HJra4
 agent: opus
 updated: 2026-12-21
-next: Re-run the research file's canonical reads on origin/main, record the answer, graduate it to orchestrator-reference.md
+next: Verifier re-pass over the fix commit, then retire (delete node + this file), PR, finish, merge
 ---
 
 ## Goal
@@ -37,6 +37,20 @@ relay treat N blocks with one external cause as one block?
   off (orchestrated.md, Release).
 
 ## Review
+
+- r1: (verifier) blocked-reason-line acceptance names no real subcommand and greps FAIL, which passing names hold (fixed: selftest.sh count line)
+- r2: (verifier) the planned line would call two product: blocks one cause, against § Relay (fixed: credentials:, github:, hardware: only)
+- r3: (verifier) plan scope and out-of-scope disagree on STARVED rows (fixed: conflict: never joins the line)
+- r4: (verifier) dispatch cuts next: at ` #`, hiding the host the match needs (fixed: § Relay reads the workstream file; the cut itself is open as #899)
+- r5: (verifier) sibling relay reads as "another question's answer" (fixed: stated as the answer to each matching row's own question)
+- r6: (verifier) the filed plan would make § Relay's dispatch sentence false, file not in scope: (fixed: sentence dropped, file added to scope:)
+- r7: (verifier) "costs one wake" understates a wrong match (fixed: wake, slot, new question and label)
+- r8: (verifier) gx reading stated as fact, dated story (fixed: marked WEAK, date dropped)
+- r9: (verifier) node keeps a refuted claim and no grades (fixed: ## Verification written before the delete)
+- r10: (verifier) SHIPS plan names no consumer-side check (fixed: acceptance line)
+- r11: (verifier) stalled:, respawns:, defect: in neither class (fixed: any other reason word answers its own question only)
+- r12: (verifier) next: stale (fixed: rewritten)
+- r13: (verifier) selftest reds "first name not listed" now and then, SIGPIPE under pipefail, on origin/main too (wontfix: outside the item, filed #903)
 
 ## Blockers
 
