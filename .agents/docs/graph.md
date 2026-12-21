@@ -50,6 +50,12 @@ discipline fails exactly when someone hurries.
 
 - A `needs:` cycle is red (`ci`, graph lint): plans, requirements and
   questions can wait on each other in a ring, and nothing in it is offered.
+- Lint green is no proof an edge is single-valued. Committed conflict markers
+  inside frontmatter pass `ci`: the reader keeps a key's first value and skips
+  every other line, so lint states one side's `needs:` as the edge and
+  `dispatch` schedules on it. The other side is never read, and nothing warns.
+  Resolving a merge: `git grep -nE '^(<<<<<<<|>>>>>>>)' -- docs` before the
+  commit.
 - Single-hop only. Every session question (what next, whose is it, what
   overlaps, why this rule) answers in one hop from hook output. Multi-hop
   need = re-run the value test before adding anything: single-hop lookups
