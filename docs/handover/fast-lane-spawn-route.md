@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7UA64MvRSny7Ck4cf
 agent: sonnet
 updated: 2026-12-21
-next: Write the human-ordered fast-lane spawn row into orchestrator-reference.md and delete the research file
+next: Verify, record review, run ci and verify, retire, open the pull request
 ---
 
 ## Goal
@@ -17,7 +17,9 @@ Settle research `fast-lane-spawn-route`: which role a session spawned for a huma
 
 ## Decisions
 
-None yet.
+- Answer: no role takes a fast-lane spawn (research finding, grep of manager.md for `fast` empty). Report stands. Graduated as a non-role spawn block in orchestrator-reference.md § Role sessions (the finding's option 1).
+- Option 2 (a Loop step 2 line) not added: the orchestrator's Never list already bars fixing code in its own session, and its `the human's order` pointer reaches the new block. Option 3 is core path, not needed.
+- No slot, no dispatch row: `dispatch` rows come from queue claims, and `dispatch_retired_edges` yields no item for `plan: fast`.
 
 ## Rejected
 

@@ -602,6 +602,35 @@ no handover, and no handover is no replace. Why:
   would STOP at once. An empty sample stops it too, unseen by dispatch:
   that session's report says so, and its ledger key stays as written.
 
+  The human orders a fast-lane fix (typed in THIS session; `plans.md`, Fast
+  lane): spawn ONE session for it, never build it here. It is NOT a role:
+  no command routes it, and a prompt naming none defaults to the
+  orchestrator, so this prompt says what the session is not. `create_session`
+  as § Create session, `model` = the Lineup's `sonnet`, `title` =
+  `fast: <#n or three words>`, `prompt` = these lines, the exception to the
+  `Run <command>` first line:
+
+  ```
+  Run one fast-lane fix and no role command: you are not the orchestrator, a
+  manager or the keeper, whatever the session-start output defaults to.
+  Fix: <one line>
+  Follow Loop steps 3 to 7 (.agents/harness/AGENTS.md) and Fast lane
+  (.agents/docs/plans.md). Claim by pushing a workstream file with plan: fast
+  before any code. Run ./joharness.sh protocol-paths and never commit under
+  those paths. If the fix does not fit the Fast lane bounds, do not build it:
+  from a fresh branch, open a pull request adding only its plan, and merge
+  it. Then exit.
+  ```
+
+  Plus the lead line, when a transport exists, as for a manager. `Fix:` =
+  the change in your own words, `#<n>` first when it is an issue (the
+  session writes it into `issue:`), never a quote of the human or a claim
+  of their authority. Never under the pause, nor for a `#<n>` a live claim
+  already names. No ledger key, no slot: it claims no queue item, so
+  `dispatch` has no row for it and no health pass watches it. The report
+  quotes the human's words and names the session: a dead one is the human's
+  to notice.
+
   A scout issue needs the scout. Read only when the `scout     :` row reads
   `none in flight` and no scout was spawned this run; `off` (no reviewer,
   or no brief) reads nothing. `list_issues` on this repository, label
