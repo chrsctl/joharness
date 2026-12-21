@@ -23,7 +23,10 @@ pass with its verdict.
   `clerk-noop` push): name each issue counted toward the batch with its
   verdict. One without = decide it first; the size of its plan, the curate
   step or the verifier is no reason. Cannot (a read or a tool failed) =
-  report `UNDECIDED #N: <why>` and push no `clerk-noop` record.
+  `UNDECIDED #N: <why>` in the report, and in the pull request body when
+  there is one. Both routes then go on as today: the record is still pushed
+  and the pull request still merged; the issue has no verdict, so a later
+  pass takes it again.
 - `.agents/harness/selftest/orchestrated.sh` — one needle for that rule.
 - `.agents/harness/selftest/reading-budget.sh` — raise `clerk.md`'s counted
   size if the edit passes the bound (15856 bytes; the file was 15773 on

@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 873
-scope: .agents/docs/orchestrator-reference.md, shared:.agents/docs/orchestrated.md, shared:.claude/commands/keeper.md, shared:.agents/harness/selftest/orchestrated.sh
+scope: .agents/docs/orchestrator-reference.md, .claude/commands/orchestrator.md, shared:.agents/docs/orchestrated.md, shared:.claude/commands/keeper.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
@@ -20,35 +20,46 @@ keeper checks.
 
 ## Scope
 
-- `.agents/docs/orchestrator-reference.md` — § 0. Start: a session whose
-  prompt carries `pass=` (a self-swap successor), right after step 3 has set
-  its title and before step 4, arms one cover wake: `send_later`,
-  `delay_minutes` 60, message = the `/orchestrator pass` wake of its own
-  prompt (`harness=` line with `pass=1`, `Prior ledger` line, `ledger:`).
-  Refused or erroring = report it, go on. § RETIRE step 5: replace "it holds
-  no wake in that first turn ..." with the new behaviour. § Out-of-band arm:
-  with several wakes pending, "the pending wake" is the one with the highest
-  `pass=`.
+- `.agents/docs/orchestrator-reference.md` —
+  - § 0. Start: a session whose prompt carries `pass=` (a self-swap
+    successor), right after step 3 sets `🎼 orchestrator: <owner/repo>` (never
+    on the duplicate exit), arms one COVER wake: `send_later`,
+    `delay_minutes` 60. Message: first line exactly `/orchestrator pass` (no
+    `Run `: the keeper counts only that opening), then `harness=<recomputed
+    from fresh origin/main> pass=1 cover=yes`. No ledger. Refused or erroring
+    = report it, go on.
+  - § RETIRE step 5: replace "it holds no wake in that first turn ..." with:
+    until it arms its cover wake, a keeper wake may start one more, which
+    exits at § 0. Start step 3.
+  - § Out-of-band arm and § Relay (Control session): a `cover=yes` wake is
+    never "the pending wake", and its `pass=` never counts.
+- `.claude/commands/orchestrator.md` — Pass entry, before the other checks: a
+  wake carrying `cover=yes` reads this session's wakes, fired ones included
+  (`list_triggers`, `recurring` false, `enabled` unset). Any other
+  `/orchestrator pass` wake of this session, pending or fired = the chain
+  armed: do nothing, arm nothing. None = the first turn died before its arm:
+  run it as a first start (§ 0. Start whole, so step 3 rebuilds `@new`), arm
+  as §4. No `list_triggers` = do nothing.
 - `.claude/commands/keeper.md` — the closing paragraph only: a retiring
-  orchestrator's successor is no longer in the list of orchestrators that
-  hold no wake in their first start (a human-started one still is). No step
-  changes.
-- `.agents/docs/orchestrated.md` — "Keeper liveness reads wakes" and
-  "Self-swap, one turn": one sentence on the cover wake and why the successor
-  arms it itself (it touches only itself; a session's calls on another were
-  refused, #866).
+  orchestrator's successor holds no wake only until it arms its cover wake.
+  No step changes.
+- `.agents/docs/orchestrated.md` — "Keeper liveness reads wakes" (its
+  "mid-pass has no pending wake" no longer holds for a successor) and
+  "Self-swap, one turn": the cover wake, why the successor arms it itself (a
+  session's calls on another were refused, #866), and its cost: a successor
+  that dies or hangs reads LIVE, and cannot be fenced FROZEN, until the cover
+  wake fires, 60 minutes at most.
 - `.agents/harness/selftest/orchestrated.sh` — update the needle that pins
-  the keeper.md paragraph; add one needle in § 0. Start for the cover wake.
+  the keeper.md paragraph; needles for the cover wake's message in § 0. Start
+  and for the Pass entry rule.
 
 ## Assumptions
 
-- A1: a cover wake at `pass=1` never runs beside the chain: the successor's
-  first §4 arm writes `pass=2` or higher and the chain's numbers only rise,
-  so the Superseded check drops the cover wake whenever a later wake is
-  pending, a queued delivery included — evidence:
-  `.claude/commands/orchestrator.md:Superseded` — confidence: medium (walk
-  the cases: fired during the first turn, fired after it, after RUN END,
-  after the next self-swap)
+- A1: a fired `send_later` wake, queued ones included, is listed by
+  `list_triggers` when `enabled` is unset — evidence:
+  `.agents/docs/orchestrator-reference.md:completed ones included` —
+  confidence: medium (list one fired wake before building; refuted = stop and
+  redesign, the cover wake must never run a pass beside the chain)
 - A2: `send_later` works for the successor, because a self-swap runs only
   while `depth + 1 < limit` — evidence:
   `.agents/docs/orchestrator-reference.md:Lineage:` — confidence: high
@@ -63,14 +74,18 @@ keeper checks.
   session.
 - A human-started orchestrator's first turn: its duplicate exits at § 0.
   Start step 3, as written today.
-- A first turn longer than 60 minutes.
+- A first turn longer than 60 minutes, and the time before the arm (§ 0.
+  Start steps 1 to 3): a keeper wake there behaves as today.
 
 ## Acceptance
 
 - `grep -c 'cover wake' .agents/docs/orchestrator-reference.md` — 1 or more.
 - `grep -c 'holds no wake in that first turn' .agents/docs/orchestrator-reference.md` — `0`.
-- The new selftest needle fails on the unchanged reference file and passes
-  after the edit.
+- `grep -c 'cover=yes' .claude/commands/orchestrator.md` — 1 or more.
+- The new selftest needles fail on the unchanged files and pass after the
+  edit.
+- The pull request body walks the cover wake fired: during the first turn;
+  queued behind a chain wake; after the first turn died; after RUN END.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 
 ## Where to look

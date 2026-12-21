@@ -19,19 +19,25 @@ human once when the update workflow's last run failed.
 ## Scope
 
 - `.claude/commands/keeper.md` —
-  - `## Tools`: the GitHub MCP `actions_list`. Absent, refused or erroring =
-    named in the wake's one-line report, no push.
-  - `## Run`: a check after step 1 and before step 2 (step 2 ends the turn on
-    LIVE). Skipped on the register wake, in the canonical (`git show
-    origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`) and where
-    `origin/main` has no `.github/workflows/update.yml`. Read the newest
-    COMPLETED run of `update.yml` only (`list_workflow_runs`, one per page).
+  - `## Tools`: the GitHub MCP `actions_list`.
+  - `## Run`: a check numbered `1b`, after step 1 and before step 2 (step 2
+    ends the turn on LIVE), run on hourly and doorbell wakes (say "steps 1 to
+    3" still covers it). Skipped on the register wake, in the canonical (`git
+    show origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`) and
+    where `origin/main` has no `.github/workflows/update.yml`. Read the newest
+    run of `update.yml` with status `completed` only, one result.
     Conclusion `failure`, `startup_failure` or `timed_out` =
-    `PushNotification` once `harness update failing: update.yml run <id>
-    <conclusion>; sync by hand (./joharness.sh upgrade)`. Once per outage: no
-    push if an earlier wake already sent it and no wake since has read a
-    successful newest run. The check never ends the turn and never stops
-    steps 2 and 3.
+    `PushNotification` `harness update failing: update.yml run <id>
+    <conclusion>; read the run's log`. No remedy in the push: a run also fails
+    on purpose (consumer files AHEAD of canonical), where a hand sync fails
+    too.
+  - Once per outage: no push if an earlier wake already sent it and no wake
+    since has read a successful newest run. The wake's report line names the
+    failing run's id while it fails. A compaction may forget and push once
+    more: accepted.
+  - Tool absent, refused or erroring = `PushNotification` once `harness
+    update unchecked: <why>`, and name it in the report line.
+  - The check never ends the turn and never stops steps 2 and 3.
 - `.agents/docs/orchestrated.md` — the keeper's section: one short paragraph,
   what it reads and why.
 - `.agents/harness/selftest/orchestrated.sh` — needles for the check and its
@@ -46,8 +52,8 @@ human once when the update workflow's last run failed.
   `failure` — evidence: issue 885's run messages; not re-read here (another
   repository) — confidence: medium
 - A3: a keeper session has the GitHub MCP actions tool — evidence: none here;
-  confirm from a keeper's tool list, or keep the absent-tool line as the only
-  outcome and say so in the pull request — confidence: low
+  confirm from a keeper's tool list; absent = the `unchecked` push is what
+  ships, and the pull request says so — confidence: low
 - A4: one run object is small enough to read hourly into the keeper's context
   — evidence: `.agents/docs/orchestrated.md:is too large` (the standard it
   must meet; measure one result) — confidence: medium
@@ -58,6 +64,7 @@ human once when the update workflow's last run failed.
   (option 1, not chosen).
 - Running or re-running the workflow, or a sync, from the keeper.
 - Editing `.github/workflows/update.yml`: a core path, and consumer-own.
+- A schedule GitHub has disabled: the newest run stays `success`.
 - A manual-cadence rule for `JOHARNESS_CHECKS=local` consumers (option 3).
 
 ## Acceptance
