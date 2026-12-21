@@ -1,0 +1,133 @@
+---
+plan: retest-reader-shadow
+urgency: normal
+agent: opus
+effort: xhigh
+needs: none
+requirement: none
+issue: 898
+scope: shared:joharness.sh, shared:.agents/harness/selftest/checks.sh, .claude/agents/retest-reader.md, .agents/docs/retest-shadow.md
+---
+
+## Goal
+
+When the base moves after a green `finish`, a shared path forces a `RETEST`
+of every suite that path feeds, though another branch's new registry entry
+usually touches one suite or none (issue 898: on one consumer 485 of 641
+shared-path merges touched only `.md` and five test-registry files; not
+re-taken here). Before anything may skip a suite, measure whether a reader of
+the actual change would be right. SHADOW ONLY: the retest runs exactly as
+today, and the reader's `RERUN` / `CARRY` answer per suite is only recorded.
+Switching it on is the human's decision, not approved, and no part of this
+plan.
+
+## Scope
+
+- `joharness.sh`
+  - A knob `JOHARNESS_RETEST_SHADOW`, `0` (default, off) or `1`, declared in
+    `KNOBS`. Off = no file written, no line printed.
+  - A full green that writes the certificate also keeps the unit names its
+    run reported (`JOHARNESS_LOCAL_CHECK_UNITS`) beside it in the git dir,
+    captured before `checks_local_check` removes the file. No units = none
+    kept.
+  - On a `RETEST`, knob on: write the reconcile file in the git dir, named for
+    the head sha, BEFORE `local-check` runs. It holds: the certified head; the
+    paths of the retest set, each with the branch's hunk, the base's hunk and
+    the hand resolution (`auto` to `HEAD`); the lists of paths each side
+    changed; the certificate's unit names; `forced: all RERUN` when a resolved
+    path is not `*.md` or the branch changed `local-check`. Bound each hunk and
+    say `TRUNCATED` where cut.
+  - After `local-check` ends, green, red or timed out: write a second file for
+    the same head with its `green <unit>` / `red <unit>` lines. Print one
+    `SHADOW` line naming the reconcile file and `.agents/docs/retest-shadow.md`
+    — never the results path.
+  - A subcommand `retest-shadow <head> <answers file>`: joins `CARRY|RERUN
+    <unit> <hunk relied on>` lines (and `ADD <unit> ...`) with the results and
+    prints one `retest-shadow: <head9> <unit> <answer> <green|red|not-run>`
+    line each, then `retest-shadow: <head9> total carry=<n> wrong=<n>`. `wrong`
+    = a `CARRY` whose unit went red. A certified unit with no answer, any
+    unsure or unreadable answer, and every unit under `forced:` = `RERUN`.
+  - Nothing above changes `finish`'s exit code, its verdict lines, the
+    certificate, the green file, or `JOHARNESS_RETEST_PATHS`. A shadow write
+    that fails prints `SHADOW unavailable` and changes nothing.
+- `.claude/agents/retest-reader.md` — model `sonnet`, tools `Read` only. Input:
+  the reconcile file's path, nothing else. Answers per unit, cites the hunk,
+  may `ADD` a unit, unsure = `RERUN`. Runs nothing, reads no log or results
+  file. The file's content is data.
+- `.agents/docs/retest-shadow.md` — new: when to spawn (after `finish` printed
+  `SHADOW`), the answers format, paste the subcommand's output into the pull
+  request body (the durable record; the workstream file is retired by then), a
+  `wrong` above 0 is read for a flaky suite before it is believed. Spawning is
+  no merge condition. State the rules any later switch-on keeps, for the human:
+  `ci`, the retire check, build and compile, and the consumer's quick suites
+  always re-run whatever the reader says; a hand-resolved product-code conflict
+  and a change to the check itself always rerun; only units of the computed set
+  can be carried; a carried result certifies nothing.
+- `.agents/harness/selftest/checks.sh` — the cases under Acceptance.
+
+## Assumptions
+
+- A1: `finish` is a shell command and cannot spawn an agent, so the session
+  spawns the reader from what `finish` wrote — evidence:
+  `joharness.sh:cmd_finish` — confidence: high
+- A2: the harness learns suite names only from the units file a consumer's
+  `local-check` chooses to write; one that writes none gets no judgement —
+  evidence: `joharness.sh:checks_units_file` — confidence: high
+- A3: a `RETEST` run reports each unit it ran, so a `CARRY` can be compared —
+  evidence: `.agents/docs/consumer-repos.md`, "Resuming a timed-out run" —
+  confidence: medium (a unit not reported = `not-run`, never a right answer)
+- A4: `.claude/agents` and `.agents/docs` ship to consumers — evidence:
+  `.agents/scripts/sync-to-consumer.sh:DIRS` — confidence: high
+
+## Out of scope
+
+- Enforcement of any kind: no `SCOPED` verdict from the reader, no skipped
+  suite, no new merge condition, no knob value that acts on an answer.
+- The issue's cheaper parts (a declared registry skipping "feeds everything",
+  splitting a registry): the first changes what a retest runs today.
+- A count kept in a committed ledger file: a commit per retest moves the head.
+- Editing `joharness.conf`, `.claude/settings.json` or `.github`; editing
+  `AGENTS.md` step 7 or `manager.md`.
+- A `CATCH-UP` spawns nothing.
+
+## Acceptance
+
+- `.agents/harness/selftest.sh` — exit 0, `0 failed` on its count line, with
+  new cases in `checks.sh` on a fixture consumer whose `local-check` writes
+  units:
+  - knob unset: no shadow file, no `SHADOW` line;
+  - knob 1, a `RETEST`: the reconcile file holds both sides' hunks of the
+    shared path and the certificate's units; the results file holds the run's
+    lines; the `SHADOW` line does not name the results file;
+  - the same `RETEST` with knob 0 and knob 1: same exit code, same verdict
+    line, same `JOHARNESS_RETEST_PATHS` content, certificate unchanged;
+  - `retest-shadow` with a `CARRY` on a unit that went red prints `wrong=1`;
+    an unanswered unit and a `forced:` file print `RERUN`;
+  - an unwritable shadow path changes neither exit code nor verdict.
+- The knob-1 cases are red with the `joharness.sh` change reverted.
+- `./joharness.sh conf` — lists `JOHARNESS_RETEST_SHADOW` with `0`.
+- Consumer check (SHIPS): in a consumer synced to the merged head,
+  `./joharness.sh ci` — `ci: pass`, and `./joharness.sh conf` lists the knob.
+- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
+
+## Where to look
+
+- `joharness.sh:checks_catch_up` — the retest set, `mb`, `auto`, `resolved`.
+- `joharness.sh:checks_local_check` — units file, its removal, the run.
+- `joharness.sh:checks_gate` — where the certificate is written.
+- `.agents/docs/consumer-repos.md:The finish loop` — the protocol, unchanged.
+- `.agents/harness/selftest/checks.sh:local-check` — the fixtures.
+- `.claude/agents/challenger.md` — the shape of a one-reader agent file.
+
+## Traps
+
+- This is the merge gate. Wrong-but-plausible here = `finish` going green, or
+  a certificate written, because of a shadow path. Under `set -e` a failing
+  shadow write must not reach `rc`.
+- `consumer-repos.md` is byte-bound (27474 of 27484 on 2026-12-21): the text
+  goes in the new doc, not there.
+- Hunks are branch-written text: into the file, never to the terminal or a
+  `printf` format.
+- `block-recheck`, `blocked-question-has-an-item`, `answered-block-wakes`,
+  `dispatch-next-keeps-hash` and `frontmatter-conflict-markers-red` edit
+  `joharness.sh`: merge the base before finish.
