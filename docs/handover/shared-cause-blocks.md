@@ -43,7 +43,7 @@ relay treat N blocks with one external cause as one block?
 - r3: (verifier) plan scope and out-of-scope disagree on STARVED rows (fixed: conflict: never joins the line)
 - r4: (verifier) dispatch cuts next: at ` #`, hiding the host the match needs (fixed: § Relay reads the workstream file; the cut itself is open as #899)
 - r5: (verifier) sibling relay reads as "another question's answer" (fixed: stated as the answer to each matching row's own question)
-- r6: (verifier) the filed plan would make § Relay's dispatch sentence false, file not in scope: (fixed: sentence dropped)
+- r6: (verifier) the filed plan would make § Relay's dispatch sentence false, file not in scope: (fixed: sentence dropped, file added to scope:)
 - r7: (verifier) "costs one wake" understates a wrong match (fixed: wake, slot, new question and label)
 - r8: (verifier) gx reading stated as fact, dated story (fixed: marked WEAK, date dropped)
 - r9: (verifier) node keeps a refuted claim and no grades (fixed: ## Verification written before the delete)
@@ -57,6 +57,10 @@ relay treat N blocks with one external cause as one block?
 - r16: (verifier) r6's fix claims orchestrator-reference.md against successor-cover-wake (fixed: dropped from the plan, no edit there is needed)
 - r17: (verifier) "GitHub is back" does not say whether github: names the service (fixed: it does)
 - r18: (verifier) plan Goal states the gx reading as fact (fixed: marked WEAK)
+- r19: (verifier) pass over f5ed9f14..1a917df9: 4 findings (no change)
+- r20: (verifier) r17's fix makes every github: row match, a refusal included (fixed: the row's words must name the failure, the reason word alone never matches)
+- r21: (verifier) r6 rewritten after the fact (fixed: restored, r16 carries the correction)
+- r22: (verifier) lines not re-flowed (fixed)
 
 ## Blockers
 

@@ -14,12 +14,13 @@ scope: joharness.sh, .agents/harness/selftest/dispatch.sh, shared:.agents/docs/o
 
 `dispatch` prints blocked managers as a bare count, so nothing tells the
 orchestrator that one answer would release several (WEAK, a consumer's
-reading: gx, one rejected registry token behind six of eight blocks). The research `shared-cause-blocks-one-release`
-settled that § Relay (`.agents/docs/orchestrator-reference.md`, "One cause,
-several blocks") lets one typed answer release every matching row. This plan
-makes the candidates visible: under the count, one line per outside-cause
-reason word (`credentials:`, `github:`, `hardware:`) that two or more counted
-blocks share.
+reading: gx, one rejected registry token behind six of eight blocks). The
+research `shared-cause-blocks-one-release` settled that § Relay
+(`.agents/docs/orchestrator-reference.md`, "One cause, several blocks") lets
+one typed answer release every matching row. This plan makes the candidates
+visible: under the count, one line per outside-cause reason word
+(`credentials:`, `github:`, `hardware:`) that two or more counted blocks
+share.
 
 ## Scope
 

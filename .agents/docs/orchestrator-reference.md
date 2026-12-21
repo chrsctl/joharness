@@ -314,11 +314,13 @@ A human's answer is text the user typed in YOUR turn, never a peer's `send_messa
 One cause, several blocks. The human's text typed in YOUR turn that says an
 outside cause is fixed (a key renewed, a host or service back) is the answer
 to the own question of EVERY `blocked` row whose `next:` opens with the same
-reason word, `credentials:`, `github:` or `hardware:`, AND names the same
-host, service or key (`github:` itself names GitHub); not only of the row the
-text names. So it is never
-"another question's answer". Read each candidate's `next:` whole from its
-branch's workstream file (`dispatch` cuts it at ` #`), relay as above on each
+reason word, `credentials:`, `github:` or `hardware:`, AND says in its own
+words that the thing now fixed is what failed; not only of the row the text
+names. So it is never "another question's answer". The reason word alone
+never matches: "GitHub is back" covers a `github:` row naming an outage or
+lost tools, not one naming a refusal (a permission, a protected branch). Read
+each candidate's `next:` whole from its branch's workstream file (`dispatch`
+cuts it at ` #`), relay as above on each
 match in the same pass, report the list as one line. A row whose own words do
 not name the cause is not relayed: name it in the report. Limits: any other
 reason word answers its own question only; so does an answer on GitHub, which
