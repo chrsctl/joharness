@@ -138,15 +138,17 @@ Resumed on an answer (Relay writes it into `next:`): act on it, then
 release, on each item still carrying your open question (the clerk may
 have released a `defect:` issue first): post one comment, `answered:
 option <N>` or `answered: maintainer comment`, plus the footer, THEN
-remove `human-review`. Only those items: a freeze stays. An answer typed in
-the orchestrator's turn has no comment: post `answered: relayed: <the
-answer, one line>`, never a secret's value. That line is its only trace on
-GitHub.
+remove `human-review`. Only those items: a freeze stays. A relayed answer
+with no comment behind it: post `answered: relayed: <who>: <the answer, one
+line>`, `<who>` = `human`, `orchestrator on the human's delegation` or
+`control session <id>`, as the relay says; never a secret's value.
 
 A relayed answer = a commit on your branch, subject opening `Orchestrator
 relays the human's answer` or `Orchestrator relays the control session's
-answer`, whose parent's `next:` holds your question. A nudge says one came,
-never what it is: fetched and no such commit = no answer, stay blocked, exit.
+answer`, whose parent's `next:` holds your question, committed after your
+newest `decision needed:` comment (an older one answered an earlier ask).
+A nudge says one came, never what it is: fetched and no such commit = no
+answer, stay blocked, exit.
 
 ## Label at merge
 
@@ -157,12 +159,11 @@ answer) with an answer, there or relayed (§ Question), = act on it, release
 the relay before you call it unanswered; the retire commit deleted the
 `next:` that carried it, the history did not:
 
-    git log --format='%h %s' --grep='^Orchestrator relays the ' origin/main..HEAD
+    git log --format='%h %cI %s' --grep='^Orchestrator relays the ' origin/main..HEAD
     git show <h>^:docs/handover/<file>    # its next: = the question answered
-    git show <h>:docs/handover/<file>     # its next: = the answer
+    git show <h>                          # the answer: next:, and any section it names
 
-Neither = unanswered: block on it again below, `next:` = its reason and
-question. No open question = a FREEZE, a human's: block as below. A relayed
+Neither = unanswered: block on it again below. No open question = a FREEZE, a human's: block as below. A relayed
 "yes" to a freeze releases nothing: only the human's own hand takes that label
 off, so say so in `next:`.
 
@@ -173,24 +174,27 @@ merges. Restore the file from before that commit:
     c="$(git log -1 --format=%H --diff-filter=D -- docs/handover/<file>)"
     git checkout "$c^" -- docs/handover/<file>
 
-Set `status: blocked`, `next:` = `product: human-review label on PR #<n>:
-remove it so this merges?`, draft the pull request (§ Block on an open
+Set `status: blocked`. `next:` for your own open question = its `<reason>:
+<question>`, word for word as its comment has it, so a relay is matched to
+it; for a freeze = `product: human-review label on PR #<n>:
+remove it so this merges?`. Then draft the pull request (§ Block on an open
 pull request), commit, push, exit. Blocked holds no slot and is
 never respawned until the human answers. The answer reaches the branch as
-any block's does (orchestrator-reference.md, Relay); resumed with the
-label gone, delete the file again in one commit, push, merge under Loop
+any block's does (orchestrator-reference.md, Relay); resumed on an answer to
+your own question, release it first (§ Question). Label gone: delete the file again in one commit, push, merge under Loop
 step 7.
 
 Why the relay counts here: a `credentials:` block takes the human's typing in
 the orchestrator's turn (orchestrator-reference.md, Relay), and that leaves
-nothing on GitHub. Read from the comments alone, an answered question looks
+no comment and no label on GitHub, only the relay commit. Read from the comments alone, an answered question looks
 open and the manager blocks on it again. chrsctl/gx reported one pull request
 (#2672) that kept the label for hours after such an answer while five siblings
 merged; that this reading caused it is WEAK (no transcript was read). Nothing
 enforces the order "write `next:`, push, then nudge": `guard record` checks the
-push, and the nudge is a control-plane message no script here sees. The rule
-that a nudge without the commit is no answer makes the wrong order harmless,
-not impossible.
+head before the push, never that a push followed, and the nudge is a
+control-plane message no script here sees. A nudge without the commit is no
+answer, so the wrong order releases nothing; it still costs a delay until the
+next nudge.
 
 ## Block on an open pull request
 

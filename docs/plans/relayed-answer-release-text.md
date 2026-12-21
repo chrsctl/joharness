@@ -13,7 +13,7 @@ scope: shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/orch
 
 `manager-reference.md` § Question and § Label at merge count an answer the
 orchestrator relayed (a commit on the manager's branch) and release on it with
-`answered: relayed: <answer>`. `orchestrated.md`, "A human's answer", still
+`answered: relayed: <who>: <answer>`. `orchestrated.md`, "A human's answer", still
 lists GitHub answers alone and two `answered:` forms. Make it agree, and pin
 the manager rules so an edit cannot drop them unseen.
 
@@ -23,7 +23,7 @@ the manager rules so an edit cannot drop them unseen.
   - **Answer**: one sentence after the read order. For a manager's question,
     none on GitHub is not the end of the read: a relay commit counts too
     (`manager-reference.md` § Question). The clerk's read order is unchanged.
-  - **Release**: name the third form, `answered: relayed: <answer>`, for a
+  - **Release**: name the third form, `answered: relayed: <who>: <answer>`, for a
     manager acting on a relayed answer.
 - `.agents/harness/selftest/orchestrated.sh`, beside the `manager-reference.md:
   a manager question opens its first line` case, reading the file with
@@ -32,6 +32,9 @@ the manager rules so an edit cannot drop them unseen.
   - § Label at merge: a relayed "yes" to a freeze releases nothing;
   - § Question: the `answered: relayed:` form and "never a secret's value";
   - § Question: a nudge with no such commit is no answer;
+  - § Question: a relay older than the newest question answers nothing;
+  - § Label at merge: the block's `next:` repeats the own question word for
+    word;
   - `orchestrated.md`: the third form in Release.
 
 ## Assumptions
@@ -64,5 +67,5 @@ the manager rules so an edit cannot drop them unseen.
 
 ## Traps
 
-- `.agents/harness/selftest/dispatch.sh` runs the restore commands of § Label
-  at merge as written: do not reword them.
+- `.agents/harness/selftest/dispatch.sh` matches the restore commands of § Label
+  at merge as literal text: do not reword them.

@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK3PA5u1oe14Fttxkzp
 agent: opus
 updated: 2026-12-21
-next: Run ci and the opus verifier on the pushed head, then retire and open the PR
+next: Verifier re-pass over the fix commit, then retire and open the PR
 ---
 
 ## Goal
@@ -18,7 +18,7 @@ Settle the research file: does a human answer typed in the orchestrator's turn, 
 ## Decisions
 
 - Answer: OPEN. § Question releases on an answer in `next:`; § Label at merge sent the reader to `orchestrated.md` § A human's answer, which reads GitHub alone. Fixed in § Label at merge.
-- Trace = the relay commit, not `next:`: the retire commit deletes the file at exactly this step. Checked on four relays in canonical's history (f81fb7f5, a8fcb1d8, 368a16e8, e7513a85): each one's parent has the question as `next:`, itself the answer.
+- Trace = the relay commit, not `next:`: the retire commit deletes the file at exactly this step. Checked on four relays in canonical's history (f81fb7f5, a8fcb1d8, 368a16e8, e7513a85): each one's parent has the question as `next:`; the answer is in the commit, not always whole in `next:` (two point into `## Decisions`, one is an instruction).
 - Order stays advisory: `guard record` (`joharness.sh:cmd_guard`) covers the push; the nudge is a control-plane message. The manager-side rule (nudge without commit = no answer) covers the wrong order.
 - The freeze rule is unchanged: a relayed yes never lifts a freeze.
 - `orchestrated.md` and selftest needles are outside a research diff (`research.md`, "What a research file is not"): plan `relayed-answer-release-text`.
@@ -29,6 +29,14 @@ Settle the research file: does a human answer typed in the orchestrator's turn, 
 - A selftest asserting push before nudge: it could only pin the wording, no script sees the nudge.
 
 ## Review
+
+- r1: (verifier) the merge-time block's `next:` was the label sentence, so a relay never matched the own question (fixed: own question word for word; label sentence for a freeze only)
+- r2: (verifier) the answer is not always in the relay's `next:`; the record overclaimed (fixed: read the whole commit; record corrected)
+- r3: (verifier) a relay older than a re-asked question could release it (fixed: must be committed after the newest question)
+- r4: (verifier) no release form for a delegated or control-session answer (fixed: `<who>` in the form)
+- r5: (verifier) "only trace on GitHub" false, the commit is there too (fixed: reworded)
+- r6: (verifier) `guard record` checks the head before the push, not the push (fixed: reworded)
+- r7: (verifier) wrong order is a delay, not harmless (fixed: reworded)
 
 ## Blockers
 
