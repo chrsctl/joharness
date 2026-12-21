@@ -7,14 +7,14 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: joharness.sh, .agents/harness/selftest/dispatch.sh, .agents/docs/orchestrated.md, .agents/docs/orchestrator-reference.md
+scope: joharness.sh, .agents/harness/selftest/dispatch.sh, shared:.agents/docs/orchestrated.md
 ---
 
 ## Goal
 
-Six managers blocked on one rejected registry token showed in `dispatch` as a
-bare count (`8 manager(s) blocked`), so nothing told the orchestrator that one
-answer would release six. The research `shared-cause-blocks-one-release`
+`dispatch` prints blocked managers as a bare count, so nothing tells the
+orchestrator that one answer would release several (WEAK, a consumer's
+reading: gx, one rejected registry token behind six of eight blocks). The research `shared-cause-blocks-one-release`
 settled that § Relay (`.agents/docs/orchestrator-reference.md`, "One cause,
 several blocks") lets one typed answer release every matching row. This plan
 makes the candidates visible: under the count, one line per outside-cause
@@ -40,8 +40,6 @@ blocks share.
 - `.agents/docs/orchestrated.md` — one row in the command table beside the
   `dispatch` wait line row, saying what the line means and that it orders
   nothing.
-- `.agents/docs/orchestrator-reference.md` — § Relay, "One cause, several
-  blocks": one clause naming the line as where the candidates show.
 
 ## Assumptions
 
@@ -53,6 +51,7 @@ blocks share.
 
 ## Out of scope
 
+- § Relay's text: the printed line points at it, nothing there changes.
 - Reading a host, service or key out of `next:`: it is free text a branch
   writes, and `crm-all.sh` or `manager.md` is as host-shaped as
   `npm.pkg.github.com`. The reason word is a closed list.

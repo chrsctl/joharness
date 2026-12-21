@@ -43,7 +43,7 @@ relay treat N blocks with one external cause as one block?
 - r3: (verifier) plan scope and out-of-scope disagree on STARVED rows (fixed: conflict: never joins the line)
 - r4: (verifier) dispatch cuts next: at ` #`, hiding the host the match needs (fixed: § Relay reads the workstream file; the cut itself is open as #899)
 - r5: (verifier) sibling relay reads as "another question's answer" (fixed: stated as the answer to each matching row's own question)
-- r6: (verifier) the filed plan would make § Relay's dispatch sentence false, file not in scope: (fixed: sentence dropped, file added to scope:)
+- r6: (verifier) the filed plan would make § Relay's dispatch sentence false, file not in scope: (fixed: sentence dropped)
 - r7: (verifier) "costs one wake" understates a wrong match (fixed: wake, slot, new question and label)
 - r8: (verifier) gx reading stated as fact, dated story (fixed: marked WEAK, date dropped)
 - r9: (verifier) node keeps a refuted claim and no grades (fixed: ## Verification written before the delete)
@@ -51,6 +51,12 @@ relay treat N blocks with one external cause as one block?
 - r11: (verifier) stalled:, respawns:, defect: in neither class (fixed: any other reason word answers its own question only)
 - r12: (verifier) next: stale (fixed: rewritten)
 - r13: (verifier) selftest reds "first name not listed" now and then, SIGPIPE under pipefail, on origin/main too (wontfix: outside the item, filed #903)
+
+- r14: (verifier) re-pass prompt carried a note beyond the listed fields (no change: process only, judged as if absent)
+- r15: (verifier) ci red, plan declares orchestrated.md bare while two plans share it (fixed: shared:)
+- r16: (verifier) r6's fix claims orchestrator-reference.md against successor-cover-wake (fixed: dropped from the plan, no edit there is needed)
+- r17: (verifier) "GitHub is back" does not say whether github: names the service (fixed: it does)
+- r18: (verifier) plan Goal states the gx reading as fact (fixed: marked WEAK)
 
 ## Blockers
 

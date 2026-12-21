@@ -315,7 +315,8 @@ One cause, several blocks. The human's text typed in YOUR turn that says an
 outside cause is fixed (a key renewed, a host or service back) is the answer
 to the own question of EVERY `blocked` row whose `next:` opens with the same
 reason word, `credentials:`, `github:` or `hardware:`, AND names the same
-host, service or key; not only of the row the text names. So it is never
+host, service or key (`github:` itself names GitHub); not only of the row the
+text names. So it is never
 "another question's answer". Read each candidate's `next:` whole from its
 branch's workstream file (`dispatch` cuts it at ` #`), relay as above on each
 match in the same pass, report the list as one line. A row whose own words do
