@@ -47,6 +47,9 @@ Settle the research file: does a human answer typed in the orchestrator's turn, 
 - r14: (verifier) with no comment posted a spent relay answers a re-asked question; r8's fix undid r3's (fixed: a later block on the same question spends the relay)
 - r15: (verifier) freeze tested after the relay lookup (fixed: tested first)
 - r16: (verifier) why-sentence covers only the in-turn half (fixed)
+- r17: (verifier) pass over 76576462..f277c5b8: 2 findings (no change)
+- r18: (verifier) same words re-asked, then death between the comment and its block commit: the spent relay reads as live (wontfix: needs a same-words re-ask and a death inside one push window; a comment-time test reopens r8)
+- r19: (verifier) one short source line in the why paragraph (wontfix: renders the same)
 
 ## Blockers
 
