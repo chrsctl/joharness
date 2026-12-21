@@ -27,12 +27,20 @@ relay treat N blocks with one external cause as one block?
 - Dispatch line keyed on the reason word, not a host: plan
   `blocked-reason-line`.
 
+- Research step on the sibling match (r17, r20, r24 swung one sentence).
+  It must: (1) match a host-only row when the human names its key; (2) let
+  "GitHub is back" cover outage rows that name no host; (3) never cover a
+  refusal by rule; (4) read the same to two sessions. (1)+(2) want a loose
+  place test, (3) a strict one. Resolved with two tests, one rule per case:
+  place (loose) AND kind of failure (strict); unclear = report, no relay.
+
 ## Rejected
 
 - Manager cites a sibling's open question instead of posting its own: it reads
   no other branch, and its own item would carry nothing to answer or release.
 - Orchestrator curls the cause before relaying: the manager re-runs the failed
-  command anyway; a wrong relay costs one wake.
+  command anyway; a wrong relay costs a wake, a slot and a
+  new question.
 - A GitHub answer covering siblings: each label needs its own answer to come
   off (orchestrated.md, Release).
 
@@ -61,6 +69,11 @@ relay treat N blocks with one external cause as one block?
 - r20: (verifier) r17's fix makes every github: row match, a refusal included (fixed: the row's words must name the failure, the reason word alone never matches)
 - r21: (verifier) r6 rewritten after the fact (fixed: restored, r16 carries the correction)
 - r22: (verifier) lines not re-flowed (fixed)
+- r23: (verifier) pass over 6cb08b62..c8d7b2fd: 4 findings (no change)
+- r24: (verifier) r20's fix drops the host match: "token renewed" covers no row naming only host and 401 (fixed: two tests, place and kind of failure)
+- r25: (verifier) third swing on one sentence with no research step (fixed: step in ## Decisions, trailer on this commit)
+- r26: (verifier) ## Rejected still says one wake (fixed)
+- r27: (verifier) plan case line not re-flowed (fixed)
 
 ## Blockers
 

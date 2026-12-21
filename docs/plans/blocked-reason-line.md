@@ -36,8 +36,9 @@ share.
   The existing count line stays byte for byte.
 - `.agents/harness/selftest/dispatch.sh` — cases: (i) two blocks opening
   `credentials:` and two `product:` = one line naming the two `credentials`
-  stems, none for `product`; (ii) one `credentials:` and one `github:` block = no such line; (iii) a
-  block whose `next:` opens with no reason word joins no line.
+  stems, none for `product`; (ii) one `credentials:` and one `github:` block =
+  no such line; (iii) a block whose `next:` opens with no reason word joins no
+  line.
 - `.agents/docs/orchestrated.md` — one row in the command table beside the
   `dispatch` wait line row, saying what the line means and that it orders
   nothing.
