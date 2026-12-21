@@ -32,8 +32,8 @@ the manager rules so an edit cannot drop them unseen.
   - § Label at merge: a relayed "yes" to a freeze releases nothing;
   - § Question: the `answered: relayed:` form and "never a secret's value";
   - § Question: a nudge with no such commit is no answer;
-  - § Question: a relay older than the newest `decision needed:` comment
-    answers nothing, and with no comment posted the parent's `next:` decides;
+  - § Question: a relay with a later commit blocking on the same question
+    again answers nothing;
   - § Label at merge: the block's `next:` repeats the own question word for
     word;
   - `orchestrated.md`: the third form in Release.

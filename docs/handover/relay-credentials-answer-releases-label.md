@@ -19,6 +19,7 @@ Settle the research file: does a human answer typed in the orchestrator's turn, 
 
 - Answer: OPEN. § Question releases on an answer in `next:`; § Label at merge sent the reader to `orchestrated.md` § A human's answer, which reads GitHub alone. Fixed in § Label at merge.
 - Trace = the relay commit, not `next:`: the retire commit deletes the file at exactly this step. Checked on four relays in canonical's history (f81fb7f5, a8fcb1d8, 368a16e8, e7513a85): each one's parent has the question as `next:`; the answer is in the commit, not always whole in `next:` (two point into `## Decisions`, one is an instruction).
+- Churn research (r3 vs r8 vs r14): a relay must answer THIS ask; a block may have no comment to date it by. One rule holds both: each ask is a block commit, so a relay counts only with no later block on the same question. No clocks, no comments.
 - Order stays advisory: `guard record` (`joharness.sh:cmd_guard`) checks the head before the push, never the push; the nudge is a control-plane message. The manager-side rule (nudge without commit = no answer) covers the wrong order.
 - The freeze rule is unchanged: a relayed yes never lifts a freeze.
 - `orchestrated.md` and selftest needles are outside a research diff (`research.md`, "What a research file is not"): plan `relayed-answer-release-text`.
@@ -42,6 +43,10 @@ Settle the research file: does a human answer typed in the orchestrator's turn, 
 - r9: (verifier) "no label on GitHub" false, `human-review` is there (fixed: `approved` named)
 - r10: (verifier) `## Decisions` still said guard covers the push (fixed)
 - r11: (verifier) unwrapped lines run two cases together (fixed: split, re-wrapped)
+- r13: (verifier) pass over 2045675d..76576462: 3 findings (no change)
+- r14: (verifier) with no comment posted a spent relay answers a re-asked question; r8's fix undid r3's (fixed: a later block on the same question spends the relay)
+- r15: (verifier) freeze tested after the relay lookup (fixed: tested first)
+- r16: (verifier) why-sentence covers only the in-turn half (fixed)
 
 ## Blockers
 

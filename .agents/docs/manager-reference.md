@@ -145,31 +145,31 @@ line>`, `<who>` = `human`, `orchestrator on the human's delegation` or
 
 A relayed answer = a commit on your branch, subject opening `Orchestrator
 relays the human's answer` or `Orchestrator relays the control session's
-answer`, whose parent's `next:` holds your question. You posted a `decision
-needed:` comment? The commit is newer than your newest one (an older relay
-answered an earlier ask). Posted none (no item, or the call failed): the
-parent's `next:` alone decides, newest relay first.
-A nudge says one came, never what it is: fetched and no such commit = no
-answer, stay blocked, exit.
+answer`, whose parent's `next:` holds your question, with no later commit
+blocking on that question again: each ask is a block commit, so a relay
+before the newest one answered an earlier ask. Comments and their times decide
+nothing here (a block may have posted none). A nudge says one came, never what
+it is: fetched and no such commit = no answer, stay blocked, exit.
 
 ## Label at merge
 
-The pull request carries `human-review` at merge. Read its comments first:
-an open question of yours on it (`.agents/docs/orchestrated.md`, A human's
-answer) with an answer, there or relayed (§ Question), = act on it, release
-(§ Question), merge under Loop step 7. No answer among the comments? Look for
-the relay before you call it unanswered; the retire commit deleted the
-`next:` that carried it, the history did not:
+The pull request carries `human-review` at merge. Read its comments first. No
+open question of yours on it (`.agents/docs/orchestrated.md`, A human's
+answer) = a FREEZE, a human's: block as below, whatever was relayed. A relayed
+"yes" to a freeze releases nothing: only the human's own hand takes that label
+off, so say so in `next:`.
 
-    git log --format='%h %cI %s' --grep='^Orchestrator relays the ' origin/main..HEAD
+An open question of yours with an answer, there or relayed (§ Question), = act
+on it, release (§ Question), merge under Loop step 7. No answer among the
+comments? Look for the relay before you call it unanswered; the retire commit
+deleted the `next:` that carried it, the history did not:
+
+    git log --format='%h %s' --grep='^Orchestrator relays the ' origin/main..HEAD
     git show <h>^:docs/handover/<file>    # its next: = the question answered
     git show <h>                          # the answer: next:, and any section it names
+    git log -p <h>..HEAD -- docs/handover/<file> | grep '^+next:'    # that question again = spent
 
 Neither = unanswered: block on it again below.
-
-No open question = a FREEZE, a human's: block as below. A relayed "yes" to a
-freeze releases nothing: only the human's own hand takes that label off, so
-say so in `next:`.
 
 The retire commit already
 deleted your workstream file, and a branch past it holds a slot until it
@@ -189,7 +189,8 @@ release it first (§ Question). Label gone: delete the file again in one
 commit, push, merge under Loop step 7.
 
 Why the relay counts here: a `credentials:` block takes the human's typing in
-the orchestrator's turn (orchestrator-reference.md, Relay), and that leaves
+the orchestrator's turn or on GitHub (orchestrator-reference.md, Relay), and
+typing in the turn leaves
 no comment and no `approved` label on GitHub, only the relay commit. Read from
 the comments alone, an answered question looks open and the manager blocks on
 it again. chrsctl/gx reported one pull request
