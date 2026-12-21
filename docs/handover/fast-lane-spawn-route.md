@@ -42,6 +42,12 @@ None.
 - r13: (verifier) fallback plan did not record the issue number (fixed: in the prompt)
 - r14: (verifier) Decisions claimed the pointer reaches the block, against r5 (fixed)
 - r15: (verifier) pass over 1863555b..ec6155f7: 5 findings beyond the prompt one (no change)
+- r16: (verifier) pass over ec6155f7..9bb0f7a2: 4 findings beyond the base one (no change)
+- r17: (verifier) flags the given base as not the merge base (wontfix: agent-selection.md sets a re-pass base to the parent of the earliest fix commit)
+- r18: (verifier) guard ignored planned, a manager and a fast session could take one issue (fixed)
+- r19: (verifier) an UNREADABLE claimed line passed the guard (fixed)
+- r20: (verifier) r15 count reads one high (no change: five findings, r11 carries two)
+- r21: (verifier) fallback plan had no value for an order with no number (fixed: as the claim line)
 
 ## Blockers
 
