@@ -172,6 +172,6 @@ that vanish.
   `blocked-question-has-an-item` and `answered-block-wakes`; the last rewrites
   the same resume paragraph. The orchestrator docs are also edited by those last
   two, `stop-and-limit-recovery` and `successor-cover-wake`.
-  `keeper-update-failed` edits `orchestrated.md`; both and
+  `keeper-update-failed` edits `orchestrated.md`. All of these and
   `clerk-verdict-per-issue` edit `orchestrated.sh`. `blocked-reason-line` (on a
   branch, 2026-12-21) edits the same `dispatch` block.
