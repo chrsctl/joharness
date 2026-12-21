@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 895
-scope: .agents/docs/manager-reference.md, shared:.claude/commands/manager.md, shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrator-reference.md, shared:.claude/commands/clerk.md, shared:.agents/docs/orchestrated.md, shared:joharness.sh, shared:.agents/harness/selftest/dispatch-park.sh, shared:.agents/harness/selftest/orchestrated.sh, shared:.agents/harness/selftest/reading-budget.sh
+scope: shared:.agents/docs/manager-reference.md, shared:.claude/commands/manager.md, shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrator-reference.md, shared:.claude/commands/clerk.md, shared:.agents/docs/orchestrated.md, shared:joharness.sh, shared:.agents/harness/selftest/dispatch-park.sh, shared:.agents/harness/selftest/orchestrated.sh, shared:.agents/harness/selftest/reading-budget.sh
 ---
 
 ## Goal
