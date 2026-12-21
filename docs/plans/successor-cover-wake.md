@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 873
-scope: .agents/docs/orchestrator-reference.md, .claude/commands/orchestrator.md, shared:.agents/harness/selftest/reading-budget.sh, shared:.agents/docs/orchestrated.md, shared:.claude/commands/keeper.md, shared:.agents/harness/selftest/orchestrated.sh
+scope: shared:.agents/docs/orchestrator-reference.md, shared:.claude/commands/orchestrator.md, shared:.agents/harness/selftest/reading-budget.sh, shared:.agents/docs/orchestrated.md, shared:.claude/commands/keeper.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
