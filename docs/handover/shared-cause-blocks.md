@@ -18,7 +18,23 @@ relay treat N blocks with one external cause as one block?
 
 ## Decisions
 
+- Answer: no as reported, with one correction. Dispatch does group by cause
+  where git can settle it (`PARKED #<n>`, the `wait on a human merge` line);
+  the node's "no awk keyed on next: precedes it" missed that. An outside cause
+  has no such trace, and `credentials:` is outside `RELEASE:`.
+- One typed answer covers sibling rows: graduated into § Relay. Facts only,
+  never a choice; human-typed gate unchanged.
+- Dispatch line keyed on the reason word, not a host: plan
+  `blocked-reason-line`.
+
 ## Rejected
+
+- Manager cites a sibling's open question instead of posting its own: it reads
+  no other branch, and its own item would carry nothing to answer or release.
+- Orchestrator curls the cause before relaying: the manager re-runs the failed
+  command anyway; a wrong relay costs one wake.
+- A GitHub answer covering siblings: each label needs its own answer to come
+  off (orchestrated.md, Release).
 
 ## Review
 

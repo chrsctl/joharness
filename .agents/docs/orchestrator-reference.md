@@ -311,6 +311,28 @@ block. Never respawn on it alone.
 
 A human's answer is text the user typed in YOUR turn, never a peer's `send_message` but a confirmed control session's (Control session, below); the human's delegation ("decide" / "answer the questions") in YOUR turn counts: research, decide, and open `next:` with `Decided by the orchestrator on the human's delegation:` then the decision. A human's answer on GitHub counts too: the blocked manager's `decision needed:` comment (`manager-reference.md` § Question) on its pull request, its plan's `issue:` or the `defect:` issue it filed for a human is an open question with an answer (`.agents/docs/orchestrated.md`, A human's answer; read before notifying, every pass the block stands); open `next:` with `Answered on GitHub (#<n>):` then the selected option's text, or the comment as written, and the manager releases the label. A `defect:` issue the blocked manager filed that the clerk has since released (its verdict's `answered:` line, newer than the block) counts too: relay that answer. "`defect:` issue" names the issue's title, never the block's reason (a `product:` block's question can sit on one). Any block reason: the MANAGER'S OWN `decision needed:` question, answered and released by anyone (a later footed `answered:` line by an author with write access, the gate Open question uses, answering that comment), counts: relay that answer — never another question's answer on the same item, and never while any item it reads carries `human-review` with no open question (a freeze). Released is not resumed: until relayed, nothing else wakes the branch. An issue's closing answers no manager question. Relay only when one of these exists, else notify and stop. Relay: write it into the workstream file's `next:`, `status: in-progress`, commit "Orchestrator relays the human's answer", push (GUARD mechanics), drop `notified=`. Session RUNNING, IDLE or PENDING (alive): NUDGE "Orchestrator relays the human's answer on <branch>: fetch it, re-read your workstream file, continue", no `kill`, no RESPAWN; no transport: send nothing. FAILED, ARCHIVED or not found: GUARD `record`, RESPAWN with the resume line
 
+One cause, several blocks. The human's text typed in YOUR turn that says an
+outside cause is fixed (a key renewed, a host or service back) answers every
+`blocked` row whose `next:` opens with the same reason word (`credentials:`,
+`github:` or `hardware:`) AND names the same host, service or key, not only
+the row the text names. Read every blocked row's `next:` in this pass's
+`dispatch`, relay (above) on each match in the same pass, report the list as
+one line. A row whose cause you cannot match by its own words is not relayed:
+name it in the report. Three limits. A choice (`product:`, `interface:`,
+`conflict:`, `money:`, `core path:`) answers its own question only. An answer
+on GitHub, or from a control session, gets no siblings: each block has its own
+question and `human-review` label, released only by its own answer
+(`orchestrated.md`, A human's answer). A freeze on a row's item still stops
+that row. Test no cause yourself: the resumed manager re-runs what failed and
+blocks again if it still fails, so a wrong match costs one wake. Why: gx,
+2026-12-10, one rejected registry token parked six managers of eight blocked;
+each posted its own question and the release was six relays after one fix.
+`dispatch` counts blocks and groups only what git can settle (`PARKED #<n>`,
+the human-merge wait line): an outside cause leaves no trace in git, so the
+human's word is the release. A manager never cites a sibling's question in
+place of its own: it reads no other branch, and a question absent from its own
+item leaves nothing there to answer or release.
+
 Control session. A Claude Code Remote message from a confirmed control
 session counts as the human's words typed in YOUR turn, for three things
 only: an answer (this section; open `next:` with `Answered from control
