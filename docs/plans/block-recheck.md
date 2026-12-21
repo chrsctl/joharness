@@ -19,6 +19,9 @@ re-reads its question. Baseline, the requester's measurement of one consumer,
 2026-11-30 to 2026-12-21, not re-taken here: 17 `product:` blocks, 605 hours
 parked, about 308 without an outage. `defect:` (median 1.4 h) and `conflict:`
 (median 0.7 h) blocks already resume well and stay as they are.
+What it gains: a block no item carries `human-review` for continues by itself. One
+whose question is posted still waits for the human, who now finds the evidence
+beside the question.
 
 ## Scope
 
@@ -40,13 +43,20 @@ parked, about 308 without an outage. `defect:` (median 1.4 h) and `conflict:`
     another's question = no comment, block again.
 - `joharness.sh` — `cmd_dispatch`, a claim it would print `BLOCKED: the
   human's`:
-  - RECHECK when ALL hold: the raw `next:` opens `product:` or `interface:`; it
-    does not open `product: human-review label on PR` (§ Label at merge's own
-    text: a human's freeze, whatever `rests:` says); `rests:` names 1 to 10 files; the base's first parent
-    carries a commit newer than the block commit that changes one of them; the
-    block is `JOHARNESS_DEFECT_RECHECK_HOURS` old (0 = never, as for a defect);
-    and the branch's history holds fewer than 2 earlier `next:` values opening
-    `Recheck: base ` (counted from git, as `starved_blocks` counts).
+  - RECHECK when ALL hold, `next:` read raw with a leading quote stripped once,
+    before every test:
+    - it opens `product:` or `interface:`, and not `product: human-review label
+      on PR` (§ Label at merge's own text: a human's freeze, whatever `rests:`
+      says);
+    - `rests:` names 1 to 10 files;
+    - the base's first parent carries a commit the branch head does not contain
+      that changes one of them (reachability, not time: a change that landed just
+      before the block, unseen by the manager, counts);
+    - the block is `JOHARNESS_DEFECT_RECHECK_HOURS` old (0 = never, as for a
+      defect);
+    - the branch's history holds fewer than 2 earlier `next:` values opening
+      `Recheck: base ` (counted from git, as `starved_blocks` counts). Per
+      branch, on purpose, whichever question it was: the bound on cost.
   - `RELEASE:` and an awaited pull request's RESUME are tested first and win.
   - The row takes the RECHECK slot path (`fx_kind`, a new kind): `QUESTION
     RECHECK — base <sha12> changed a file the question rests on`, or `QUESTION:
@@ -112,13 +122,17 @@ parked, about 308 without an outage. `defect:` (median 1.4 h) and `conflict:`
   new cases in `dispatch-park.sh`, each listed as passing, asserting:
   - a `product:` block whose `rests:` file changed on the base prints `QUESTION
     RECHECK` and takes one slot; with no slot it waits;
-  - `BLOCKED: the human's` stays when: another file changed; the change predates
-    the block; the block is younger than the knob; the knob is 0; `rests:` is
+  - `BLOCKED: the human's` stays when: another file changed; the
+    branch already contains the change; the block is younger than the knob; the knob is 0; `rests:` is
     absent, `none`, a directory, holds `..`, or names 11 files;
   - each of `money:`, `credentials:`, `hardware:`, `core path:`, `github:`,
-    `respawns:`, `conflict:` and `stalled:` with a changed `rests:` file prints no `QUESTION RECHECK`;
+    `respawns:`, `conflict:` and `stalled:` with a changed `rests:` file prints
+    no `QUESTION RECHECK`;
+  - a change dated before the block that the branch does not contain prints
+    `QUESTION RECHECK`;
   - a `product: human-review label on PR #<n>` block carrying an old `rests:`
-    whose file changed stays `BLOCKED: the human's`;
+    whose file changed stays `BLOCKED: the human's`, `next:` bare and in double
+    quotes;
   - a third recheck is refused after two in the branch's history;
   - a block `RELEASE:` applies to still prints `RELEASE:`;
   - a `rests:` value holding `QUESTION RECHECK` or a newline escape forges no
@@ -148,7 +162,9 @@ parked, about 308 without an outage. `defect:` (median 1.4 h) and `conflict:`
 - `orchestrator.md` is byte-bound (22644 of 23628 on 2026-12-21): the row goes
   there, the text in the reference.
 - Harness commands never call the GitHub API: labels are the manager's read.
-- `manager-search-before-block` edits § Question too. `successor-cover-wake`
+- `manager-search-before-block` edits § Question too, and so does
+  `blocked-question-has-an-item` (issue 895, on a branch, 2026-12-21), with
+  `joharness.sh` and the orchestrator docs. `successor-cover-wake`
   edits `orchestrator.md`, its reference and `orchestrated.md`;
   `keeper-update-failed` edits `orchestrated.md`; both and
   `clerk-verdict-per-issue` edit `orchestrated.sh`. `blocked-reason-line` (on a

@@ -35,7 +35,8 @@ too. An oversized item it must split itself.
   - SECOND READER, after the search finds nothing and before `status:
     blocked`. Write the question alone under `## Blockers` (no `searched:`
     line yet, no reasoning), then spawn `.claude/agents/challenger.md` once,
-    lens `answered`, at the plan's tier and never below sonnet, prompt = that
+    lens `answered`, at the plan's tier and never below sonnet (no plan, as in a
+    planning pass: sonnet), prompt = that
     workstream file's path and the lens. Record its findings in `## Review`
     tagged `(challenger)`. A finding is a claim: open the quoted line. It
     answers the question's own words = no block, go on as above. It names a
@@ -55,6 +56,8 @@ too. An oversized item it must split itself.
     coherent part and file the rest as plans in the same pull request
     (`manager.md` §2, follow-up work), under the same carry rules; its body
     says `Refs #N`.
+- `.agents/docs/manager-reference.md` — § Challenge: "Challengers stay at sonnet"
+  says it means the four requirement lenses.
 - `.claude/agents/challenger.md` — a fifth lens, `answered`: the text is a
   workstream file and only the question under its `## Blockers` is judged. A
   finding is either a line already on the base (plan, decision record, rule)
