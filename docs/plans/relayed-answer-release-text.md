@@ -52,6 +52,9 @@ the manager rules so an edit cannot drop them unseen.
 - `./joharness.sh ci` — `ci: pass`.
 - Each new needle fails with its sentence deleted from the document, one at a
   time; quote the failing lines in the workstream file.
+- Consumer side, after its next sync: `grep -c 'answered: relayed'
+  .agents/docs/orchestrated.md` prints 1 or more, and its `./joharness.sh ci`
+  is green (it skips the canonical selftest or passes it).
 
 ## Where to look
 
