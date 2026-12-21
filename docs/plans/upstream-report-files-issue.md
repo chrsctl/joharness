@@ -34,7 +34,8 @@ as ONE issue on the canonical, which the clerk already reads.
   - Canonical outside this session's GitHub scope and not addable = hand the
     human the issue text.
 - `.agents/docs/feedback.md` § 5 — one issue, at both places it says one research
-  node (edge and practice mode).
+  node (edge and practice mode), and `files at most one pull request` becomes
+  `files at most one issue`.
 - `.agents/docs/manager-reference.md` — the sentence ending `plan-only pull
   requests too`: upstream-report's final report stays bound by the rule, and the
   sentence no longer implies it opens a pull request.
@@ -75,6 +76,10 @@ as ONE issue on the canonical, which the clerk already reads.
   'research node\|pull request'` — no hit tells the reporter to make one; each
   remaining hit is quoted in the pull request body.
 - `grep -c 'research node' .agents/docs/feedback.md` — `0`.
+- `tr '\n' ' ' <.agents/docs/feedback.md | tr -s ' ' | grep -c 'at most one pull
+  request'` — `0`.
+- `grep -c 'ONE research node' .claude/commands/upstream-report.md joharness.sh`
+  — `0` for each.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - The changed needle and the new one fail on the unchanged files and pass
   after.

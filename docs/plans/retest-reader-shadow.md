@@ -36,7 +36,8 @@ plan.
     run reported (`JOHARNESS_LOCAL_CHECK_UNITS`) beside it in the git dir,
     captured before `checks_local_check` removes the file. Knob on only; no
     units = none kept, and the reconcile file says so (also the case when the
-    knob went on after the certificate). A full run removes older shadow files.
+    knob went on after the certificate). A full run removes older shadow files
+    and unit names, knob on or off, so no certificate inherits another's units.
   - On a `RETEST`, knob on: write the reconcile file in the git dir, named for
     the head sha, BEFORE `local-check` runs. It holds: the certified head; the
     paths of the retest set, each with the branch's hunk, the base's hunk and
@@ -56,9 +57,11 @@ plan.
     tab-separated `<CARRY|RERUN|ADD><TAB><unit><TAB><hunk relied on>` lines (a
     unit name may hold spaces) with the results and prints one `retest-shadow:
     <head9> <unit> <answer> <green|red|not-run>` line each, then
-    `retest-shadow: <head9> total carry=<n> judged=<n> not-run=<n> wrong=<n>`.
+    `retest-shadow: <head9> total carry=<n> judged=<n> not-run=<n> wrong=<n>
+    unreadable=<n>`.
     `judged` = carries whose unit ran, `not-run` = the rest, `wrong` = a `CARRY`
-    whose unit went red. A not-run carry is evidence of nothing. A certified unit with no answer, any
+    whose unit went red, `unreadable` = answer lines that did not parse. A not-run
+    carry is evidence of nothing. A certified unit with no answer, any
     unsure or unreadable answer, and every unit under `forced:` = `RERUN`.
   - Nothing above changes `finish`'s exit code, its verdict lines, the
     certificate, the green file, or `JOHARNESS_RETEST_PATHS`. A shadow write
@@ -120,10 +123,13 @@ plan.
     lines; the `SHADOW` line does not name the results file;
   - the same `RETEST` with knob 0 and knob 1: same exit code, same verdict
     line, same `JOHARNESS_RETEST_PATHS` content, certificate unchanged, and the
-    knob-1 run printed `SHADOW` (so the comparison is not vacuous);
+    knob-1 run printed `SHADOW` (so the comparison is not vacuous). Restore the
+    fixture's git-dir state (certificate, `joharness-retest-green`) between the
+    two runs, or the second is no `RETEST`;
   - `retest-shadow` with a `CARRY` on a unit that went red prints `wrong=1`;
     an unanswered unit and a `forced:` file print `RERUN`;
-  - a `CARRY` on a unit that did not run counts in `not-run`, not `judged`;
+  - a `CARRY` on a unit that did not run counts in `not-run`, not `judged`; a space-separated answer line counts in
+    `unreadable`;
   - an unwritable shadow path prints `SHADOW unavailable` and changes neither
     exit code nor verdict.
 - Each case above that expects a `SHADOW` line or a shadow file is red with the
