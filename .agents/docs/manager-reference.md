@@ -182,10 +182,11 @@ Set `status: blocked`. `next:` for your own open question = its `<reason>:
 <question>`, word for word as its comment has it, so a relay is matched to
 it; for a freeze = `product: human-review label on PR #<n>: remove it so this
 merges?`. Then draft the pull request (§ Block on an open pull request),
-commit, push, exit. Blocked holds no slot and is never respawned until the human answers. The answer reaches the branch as
-any block's does (orchestrator-reference.md, Relay); resumed on an answer to
-your own question, release it first (§ Question). Label gone: delete the file
-again in one commit, push, merge under Loop step 7.
+commit, push, exit. Blocked holds no slot and is never respawned until the
+human answers. The answer reaches the branch as any block's does
+(orchestrator-reference.md, Relay); resumed on an answer to your own question,
+release it first (§ Question). Label gone: delete the file again in one
+commit, push, merge under Loop step 7.
 
 Why the relay counts here: a `credentials:` block takes the human's typing in
 the orchestrator's turn (orchestrator-reference.md, Relay), and that leaves
