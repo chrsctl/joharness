@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 873
-scope: .agents/docs/orchestrator-reference.md, .claude/commands/orchestrator.md, shared:.agents/docs/orchestrated.md, shared:.claude/commands/keeper.md, shared:.agents/harness/selftest/orchestrated.sh
+scope: .agents/docs/orchestrator-reference.md, .claude/commands/orchestrator.md, shared:.agents/harness/selftest/reading-budget.sh, shared:.agents/docs/orchestrated.md, shared:.claude/commands/keeper.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
@@ -33,13 +33,15 @@ keeper checks.
     exits at § 0. Start step 3.
   - § Out-of-band arm and § Relay (Control session): a `cover=yes` wake is
     never "the pending wake", and its `pass=` never counts.
-- `.claude/commands/orchestrator.md` — Pass entry, before the other checks: a
-  wake carrying `cover=yes` reads this session's wakes, fired ones included
-  (`list_triggers`, `recurring` false, `enabled` unset). Any other
-  `/orchestrator pass` wake of this session, pending or fired = the chain
-  armed: do nothing, arm nothing. None = the first turn died before its arm:
-  run it as a first start (§ 0. Start whole, so step 3 rebuilds `@new`), arm
-  as §4. No `list_triggers` = do nothing.
+- `.claude/commands/orchestrator.md` — Pass entry, after Retired and before
+  the other checks: a wake carrying `cover=yes` looks for any other
+  `/orchestrator pass` wake of this session. First the pending ones
+  (`list_triggers`, `recurring` false, `enabled` true, `limit` 100), then,
+  none found, all of them (`enabled` unset, every page). One found = the
+  chain armed: do nothing, arm nothing. None, with every page read = the
+  first turn died before its arm: run it as a first start (§ 0. Start whole,
+  so step 3 rebuilds `@new`), arm as §4. A read cut short, erroring, or no
+  `list_triggers` = do nothing.
 - `.claude/commands/keeper.md` — the closing paragraph only: a retiring
   orchestrator's successor holds no wake only until it arms its cover wake.
   No step changes.
@@ -72,6 +74,8 @@ keeper checks.
 - Any change to the keeper's steps or tools (no `list_sessions`).
 - A predecessor-armed trigger bound to the successor: a call on another
   session.
+- A run that ended whose RUN END retitle was refused: the cover wake may
+  restart it once, as the keeper would.
 - A human-started orchestrator's first turn: its duplicate exits at § 0.
   Start step 3, as written today.
 - A first turn longer than 60 minutes, and the time before the arm (§ 0.
@@ -86,6 +90,9 @@ keeper checks.
   edit.
 - The pull request body walks the cover wake fired: during the first turn;
   queued behind a chain wake; after the first turn died; after RUN END.
+- Consumer check (SHIPS): in a consumer synced to the merged head,
+  `./joharness.sh ci` — `ci: pass`, and `grep -c 'cover=yes'
+  .claude/commands/orchestrator.md` — 1 or more.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 
 ## Where to look
@@ -101,6 +108,7 @@ keeper checks.
 ## Traps
 
 - `.claude/commands/orchestrator.md` and `keeper.md` have byte bounds in
-  `.agents/harness/selftest/reading-budget.sh`.
+  `.agents/harness/selftest/reading-budget.sh`: trim to fit; raise a bound
+  only for a rule that has to live there, with the reason in the comment.
 - `keeper-update-failed` also edits `keeper.md`, `orchestrated.md` and the
   selftest; `clerk-verdict-per-issue` also edits the selftest.

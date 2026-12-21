@@ -35,8 +35,10 @@ human once when the update workflow's last run failed.
     since has read a successful newest run. The wake's report line names the
     failing run's id while it fails. A compaction may forget and push once
     more: accepted.
-  - Tool absent, refused or erroring = `PushNotification` once `harness
-    update unchecked: <why>`, and name it in the report line.
+  - No completed run = nothing.
+  - Tool absent (`ToolSearch` finds none) = `PushNotification` once
+    `harness update unchecked: no actions_list`; reset by a wake that reads a
+    run list. A call refused or erroring = the report line only, no push.
   - The check never ends the turn and never stops steps 2 and 3.
 - `.agents/docs/orchestrated.md` — the keeper's section: one short paragraph,
   what it reads and why.
@@ -72,8 +74,10 @@ human once when the update workflow's last run failed.
 - `grep -c 'harness update failing' .claude/commands/keeper.md` — 1 or more.
 - The new selftest needles fail on the unchanged `keeper.md` and pass after
   the edit.
-- `./joharness.sh ci` — `ci: pass` (SHIPS: `keeper.md` ships to consumers);
-  `./joharness.sh verify` — 0 failed.
+- Consumer check (SHIPS): in a consumer synced to the merged head,
+  `./joharness.sh ci` — `ci: pass`, and `grep -c 'harness update failing'
+  .claude/commands/keeper.md` — 1 or more.
+- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 
 ## Where to look
 

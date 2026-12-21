@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 892
-scope: .claude/commands/clerk.md, .agents/harness/selftest/reading-budget.sh, shared:.agents/harness/selftest/orchestrated.sh
+scope: .claude/commands/clerk.md, shared:.agents/harness/selftest/reading-budget.sh, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
@@ -57,8 +57,10 @@ pass with its verdict.
 - `grep -c 'UNDECIDED' .claude/commands/clerk.md` — 1 or more.
 - The new selftest needle fails on the unchanged `clerk.md` and passes after
   the edit.
-- `./joharness.sh ci` — `ci: pass` (SHIPS: `clerk.md` ships to consumers);
-  `./joharness.sh verify` — 0 failed.
+- Consumer check (SHIPS): in a consumer synced to the merged head,
+  `./joharness.sh ci` — `ci: pass`, and `grep -c 'UNDECIDED'
+  .claude/commands/clerk.md` — 1 or more.
+- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 
 ## Where to look
 
