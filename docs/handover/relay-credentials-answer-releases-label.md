@@ -19,7 +19,7 @@ Settle the research file: does a human answer typed in the orchestrator's turn, 
 
 - Answer: OPEN. § Question releases on an answer in `next:`; § Label at merge sent the reader to `orchestrated.md` § A human's answer, which reads GitHub alone. Fixed in § Label at merge.
 - Trace = the relay commit, not `next:`: the retire commit deletes the file at exactly this step. Checked on four relays in canonical's history (f81fb7f5, a8fcb1d8, 368a16e8, e7513a85): each one's parent has the question as `next:`; the answer is in the commit, not always whole in `next:` (two point into `## Decisions`, one is an instruction).
-- Order stays advisory: `guard record` (`joharness.sh:cmd_guard`) covers the push; the nudge is a control-plane message. The manager-side rule (nudge without commit = no answer) covers the wrong order.
+- Order stays advisory: `guard record` (`joharness.sh:cmd_guard`) checks the head before the push, never the push; the nudge is a control-plane message. The manager-side rule (nudge without commit = no answer) covers the wrong order.
 - The freeze rule is unchanged: a relayed yes never lifts a freeze.
 - `orchestrated.md` and selftest needles are outside a research diff (`research.md`, "What a research file is not"): plan `relayed-answer-release-text`.
 
@@ -37,6 +37,10 @@ Settle the research file: does a human answer typed in the orchestrator's turn, 
 - r5: (verifier) "only trace on GitHub" false, the commit is there too (fixed: reworded)
 - r6: (verifier) `guard record` checks the head before the push, not the push (fixed: reworded)
 - r7: (verifier) wrong order is a delay, not harmless (fixed: reworded)
+- r8: (verifier) re-pass over 3291a2f6..2045675d: a relay for a block that posted no comment never qualified (fixed: the parent's `next:` alone decides)
+- r9: (verifier) "no label on GitHub" false, `human-review` is there (fixed: `approved` named)
+- r10: (verifier) `## Decisions` still said guard covers the push (fixed)
+- r11: (verifier) unwrapped lines run two cases together (fixed: split, re-wrapped)
 
 ## Blockers
 
