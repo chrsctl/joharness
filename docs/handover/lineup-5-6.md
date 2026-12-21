@@ -28,6 +28,8 @@ and Sonnet 5.6, as gx already does.
 ## Review
 
 - r1: self review of the whole diff: clean pass (no change)
+- r2: (verifier) Sonnet 5.6 effort default and the unchanged prices have no source in the checkout (no change: both read from the claude-api skill 2026-12-21, as the stamp says)
+- r3: (verifier) pass over c5771bd9..d326f58e: 1 findings (no change)
 
 ## Blockers
 
