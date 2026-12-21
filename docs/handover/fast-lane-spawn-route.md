@@ -18,7 +18,7 @@ Settle research `fast-lane-spawn-route`: which role a session spawned for a huma
 ## Decisions
 
 - Answer: no role takes a fast-lane spawn (research finding, grep of manager.md for `fast` empty). Report stands. Graduated as a non-role spawn block in orchestrator-reference.md § Role sessions (the finding's option 1).
-- Option 2 (a Loop step 2 line) not added: the orchestrator's Never list already bars fixing code in its own session, and its `the human's order` pointer reaches the new block. Option 3 is core path, not needed.
+- Option 2 (a Loop step 2 line) not added: the orchestrator's Never list already bars fixing code in its own session. Reaching the block from that line is plan fast-lane-order-pointer (r5). Option 3 is core path, not needed.
 - No slot, no dispatch row: `dispatch` rows come from queue claims, and `dispatch_retired_edges` yields no item for `plan: fast`.
 
 ## Rejected
@@ -35,6 +35,13 @@ None.
 - r6: (verifier) duplicate guard named no reading (fixed: clerk claimed line or open pull request)
 - r7: (verifier) second no-checkout spawn undefined for a non-role (fixed)
 - r8: (verifier) why not graduated (fixed: why-sentence in the block)
+- r9: (verifier) pass over 1863555b..88578a4c: 8 findings (no change)
+- r10: (verifier) re-pass prompt named the fix commit (wontfix: process only, the report judged the whole diff)
+- r11: (verifier) duplicate guard could read stale refs or a clerk with no claimed line (fixed: fetch first, no line = no spawn)
+- r12: (verifier) plan A1 evidence command matched fast-forward (fixed)
+- r13: (verifier) fallback plan did not record the issue number (fixed: in the prompt)
+- r14: (verifier) Decisions claimed the pointer reaches the block, against r5 (fixed)
+- r15: (verifier) pass over 1863555b..ec6155f7: 5 findings beyond the prompt one (no change)
 
 ## Blockers
 

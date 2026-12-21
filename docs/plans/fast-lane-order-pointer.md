@@ -20,7 +20,7 @@ An orchestrator a human orders to "fix this typo" must reach the fast-lane spawn
 
 ## Assumptions
 
-- A1: no line of `orchestrator.md` names the fast lane — evidence: `grep -c -i 'fast' .claude/commands/orchestrator.md` — confidence: high
+- A1: no line of `orchestrator.md` names the fast lane — evidence: `grep -c -i 'fast lane\|fast-lane' .claude/commands/orchestrator.md` prints `0` — confidence: high
 
 ## Out of scope
 

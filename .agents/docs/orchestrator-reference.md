@@ -621,15 +621,16 @@ no handover, and no handover is no replace. Why:
   ./joharness.sh protocol-paths and never commit under those paths. If the
   fix does not fit the Fast lane bounds, do not build it: delete your
   workstream file if you pushed one, push, then from a fresh branch open a
-  pull request adding only its plan, and merge it. Then exit.
+  pull request adding only its plan (issue: that number), and merge it. Then exit.
   ```
 
   Plus the lead line, when a transport exists, as for a manager. `Fix:` =
   the change in your own words, `#<n>` first when it is an issue, never a
   quote of the human or a claim of their authority. Never under the pause,
-  nor for a `#<n>` that `./joharness.sh clerk` prints `claimed` (`dispatch`
-  does not show a fast claim) or an open pull request names (a retired claim
-  no longer reads claimed). A second spawn with no checkout: `archive_session`
+  nor for a `#<n>` unless, after `git fetch origin`, `./joharness.sh clerk`
+  prints a `claimed` line without it (`dispatch` does not show a fast claim;
+  no line = no spawn) and no open pull request names it (a retired claim no
+  longer reads claimed). A second spawn with no checkout: `archive_session`
   it, report, stop. No ledger key or entry, an Out-of-band arm included, and
   no slot: it claims no queue item, so `dispatch` has no row for it and no
   health pass watches it. The report quotes the human's words and names the
