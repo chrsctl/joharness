@@ -28,10 +28,14 @@ certifies such a head. Make graph lint red on it.
   file has no opening `---`, so `gr_fields` reads nothing and a research node
   reads as a plain document. This one red applies to documents as well.
 
-  One `DEAD <path>: …` line per file, naming the line number. Frontmatter =
+  One marker or duplicate-key `DEAD <path>: …` line per file, containing
+  `conflict marker` or `duplicate key` and the line number. It adds to the
+  other reds (a plan with a marker on line 1 is already red on each missing
+  required key); it suppresses none. Frontmatter =
   line 2 to the next `---` line, as `gr_fields` reads it.
 - `.agents/harness/selftest/ci-graph-lint.sh` — cases below. Every case
-  asserting a `DEAD` line fails without the change; the refuting case is green
+  asserting the new `DEAD` line (matched on its message, never on the path
+  alone) fails without the change; the refuting case is green
   with and without it.
 - `.agents/docs/graph.md` — the Rules bullet "Lint green is no proof an edge is
   single-valued" becomes the rule `ci` now enforces.

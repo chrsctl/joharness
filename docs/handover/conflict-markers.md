@@ -32,6 +32,9 @@ whose plan frontmatter carries committed conflict markers.
 - r4: (verifier) plan A2 cited a check that does not exist yet (fixed: awk command, run here, prints nothing)
 - r5: (verifier) research file still present, probe re-run recorded only here (fixed: retire commit deletes it, PR body carries the re-run)
 - r6: plan asked every new case to fail without the change, the refuting one cannot (fixed: says which)
+- r7: (verifier) plan's line-1 plan case passes today on missing-key reds (fixed: case matches the new message; new red adds, suppresses none)
+- r8: (verifier) r5 recorded before the delete (fixed: retire commit on this branch deletes the research file, PR body carries the re-run)
+- r9: (verifier) pass over a54f8f4e..0f58f14a: 2 findings (no change)
 
 ## Blockers
 
