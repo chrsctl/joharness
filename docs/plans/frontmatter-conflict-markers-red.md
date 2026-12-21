@@ -21,14 +21,18 @@ certifies such a head. Make graph lint red on it.
   `docs/research/`, `docs/handover/`, `docs/product/`, through `lint_nodes`)
   when either holds in its frontmatter:
   - a line starts with a conflict marker: `<<<<<<<`, `|||||||`, `=======` or
-    `>>>>>>>`, seven characters then a space, a CR or end of line. Line 1
-    being a marker counts, though the frontmatter then has no opening `---`.
+    `>>>>>>>`, seven characters then a space, a CR or end of line.
   - a key appears twice (`^<key>:` at line start).
+
+  Line 1 being a marker is red too, checked BEFORE the research node test: that
+  file has no opening `---`, so `gr_fields` reads nothing and a research node
+  reads as a plain document. This one red applies to documents as well.
 
   One `DEAD <path>: …` line per file, naming the line number. Frontmatter =
   line 2 to the next `---` line, as `gr_fields` reads it.
-- `.agents/harness/selftest/ci-graph-lint.sh` — cases below, each red without
-  the change.
+- `.agents/harness/selftest/ci-graph-lint.sh` — cases below. Every case
+  asserting a `DEAD` line fails without the change; the refuting case is green
+  with and without it.
 - `.agents/docs/graph.md` — the Rules bullet "Lint green is no proof an edge is
   single-valued" becomes the rule `ci` now enforces.
 
@@ -37,8 +41,9 @@ certifies such a head. Make graph lint red on it.
 - A1: a frontmatter reader keeps a key's first value and skips other lines —
   evidence: `joharness.sh:gr_fields` (`if (i in v) continue`) — confidence: high
 - A2: no node on `main` holds a duplicate frontmatter key, so the new red
-  breaks no current tree here — evidence: run the new check on the branch's
-  base (`./joharness.sh ci`, graph lint stage) — confidence: high
+  breaks no current tree here — evidence: `for f in
+  docs/{plans,research,handover,product}/*.md; do [ -f "$f" ] && awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} match($0,/^[a-z-]+:/){k=substr($0,1,RLENGTH); if(s[k]++) print FILENAME, k}' "$f"; done`
+  prints nothing — confidence: high
 
 ## Out of scope
 
@@ -53,7 +58,8 @@ certifies such a head. Make graph lint red on it.
 - `./joharness.sh verify` — `0 failed`.
 - New selftest cases, each asserting the `DEAD` line: a plan with a conflicted
   `needs:` naming two existing plans; the same in a workstream file; a
-  duplicate key with no marker; a marker on line 1. One refuting case: a node
+  duplicate key with no marker; a marker on line 1 of a plan; the same of a
+  research node no plan routes to. One refuting case: a node
   whose BODY quotes all marker forms inside a code fence stays green.
 - SHIPS: in a consumer, after sync, `./joharness.sh ci` graph lint reds a
   committed conflicted plan frontmatter.

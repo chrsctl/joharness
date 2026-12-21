@@ -26,6 +26,13 @@ whose plan frontmatter carries committed conflict markers.
 
 ## Review
 
+- r1: (verifier) plan's line-1 marker check sat behind the research node test (fixed: checked before it, research case added)
+- r2: (verifier) graph.md merge grep missed `=======` and `|||||||` (fixed: all four forms)
+- r3: (verifier) "the other side is never read" and "markers pass ci" overclaimed (fixed: bullet reworded)
+- r4: (verifier) plan A2 cited a check that does not exist yet (fixed: awk command, run here, prints nothing)
+- r5: (verifier) research file still present, probe re-run recorded only here (fixed: retire commit deletes it, PR body carries the re-run)
+- r6: plan asked every new case to fail without the change, the refuting one cannot (fixed: says which)
+
 ## Blockers
 
 None.
