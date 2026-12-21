@@ -103,7 +103,8 @@ too. An oversized item it must split itself.
 - `block-recheck`: re-asking once the base changes.
 - A `dispatch` flag for a block with no `searched:` line.
 - The surveyor: it still never splits a plan.
-- Issue 895 (a block with no item to ask on) and issue 896 (resuming).
+- `blocked-question-has-an-item` (issue 895) and `answered-block-wakes` (issue
+  896).
 
 ## Acceptance
 
@@ -133,7 +134,8 @@ too. An oversized item it must split itself.
 
 - A new `## ` section in the reference needs a `ref §` pointer in
   `manager.md` (selftest), which has no room: stay inside § Question.
-- `block-recheck` edits § Question and `orchestrated.sh` too;
+- `block-recheck`, `blocked-question-has-an-item` and `answered-block-wakes`
+  edit § Question and `orchestrated.sh` too: merge the base before finish;
   `clerk-verdict-per-issue`, `keeper-update-failed` and
   `successor-cover-wake` also edit `orchestrated.sh`.
 - The challenger's spawn prompt stays one path and one lens

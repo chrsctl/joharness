@@ -19,9 +19,11 @@ re-reads its question. Baseline, the requester's measurement of one consumer,
 2026-11-30 to 2026-12-21, not re-taken here: 17 `product:` blocks, 605 hours
 parked, about 308 without an outage. `defect:` (median 1.4 h) and `conflict:`
 (median 0.7 h) blocks already resume well and stay as they are.
-What it gains: a block no item carries `human-review` for continues by itself. One
-whose question is posted still waits for the human, who now finds the evidence
-beside the question.
+What it gains: a question already posted under `human-review` still waits for
+the human, who now finds the evidence beside it. Only a block no item carries
+that label for continues by itself, and `blocked-question-has-an-item` (issue
+895) makes those rare. So the measure is the human's time to answer, not blocks
+that vanish.
 
 ## Scope
 
@@ -33,8 +35,8 @@ beside the question.
     exist yet may be named. Never a directory. None = `rests: none`.
   - Every resume, whatever woke it (Relay, Resume, RECHECK), deletes the
     `rests:` line in its first commit; a new block writes its own.
-  - Resumed by a RECHECK: merge `origin/main`, read what changed in those files
-    since the block, decide whether the question still stands. Stands = block
+  - Resumed by a RECHECK: merge `origin/main`, read what that merge changed in
+    those files (what the branch lacked, whatever its date), decide whether the question still stands. Stands = block
     again, same question, its own `rests:`, no second comment. Gone, and no item
     carries `human-review` = record why in `## Decisions`, continue. Gone, but
     an item carries your own open question = one footed comment there giving the
@@ -89,23 +91,25 @@ beside the question.
   base moves; any other block stays the human's — evidence:
   `joharness.sh:base_moved_since` (its callers) and
   `joharness.sh:BLOCKED: the human's` — confidence: high
-- A2: § Label at merge writes one fixed opening, `product: human-review label on
-  PR #<n>` — evidence: `.agents/docs/manager-reference.md:human-review label on
-  PR` — confidence: high
+- A2: a human's freeze found at merge is written with one fixed opening,
+  `product: human-review label on PR #<n>` — evidence:
+  `.agents/docs/manager-reference.md:human-review label on PR` — confidence:
+  high. The same section's other block (the manager's own question, unanswered)
+  has no fixed opening: only the deleted `rests:` line keeps it out
 - A3: a block commit's time is read already — evidence:
   `joharness.sh:dispatch_block_ts` — confidence: high
-- A4: a first-parent `git log` with a pathspec lists the merge that brought a
-  change, dated when it landed — evidence: `joharness.sh:retro_landed_ts` relies
-  on it — confidence: high
+- A4: a first-parent `git log <base> ^<branch head>` with a pathspec lists the
+  merges that brought a change the branch lacks — evidence: the walk without a
+  pathspec is in `joharness.sh:dispatch_defect_state`, the pathspec without the
+  exclusion in `joharness.sh:retro_landed_ts`; the two together are untested,
+  so the first fixture proves them — confidence: medium
 - A5: an extra frontmatter line in a workstream file reds nothing — evidence:
   `drafted:` is one (`joharness.sh:gr_field drafted`) — confidence: medium
 
 ## Out of scope
 
-- A dependency that lands, and an answer that only adds `needs:`: issue 896 asks
-  for both (`needs:` on the base, or `dispatch` reading the blocked branch's own
-  plan). Open and unplanned on 2026-12-21; this plan works without it. The part
-  that exists today is `RELEASE:` and retro's `repair`.
+- A dependency that lands, and an answer that only adds `needs:`:
+  `answered-block-wakes` (issue 896). This plan works without it.
 - Guessing `rests:` for blocks written before this lands, or from a plan's
   `scope:`: they stay as today.
 - Resuming the item with an answer: the recheck re-asks, its manager judges.
@@ -133,6 +137,8 @@ beside the question.
   - a `product: human-review label on PR #<n>` block carrying an old `rests:`
     whose file changed stays `BLOCKED: the human's`, `next:` bare and in double
     quotes;
+  - a block resumed from a recheck and parked again with no `rests:` line stays
+    `BLOCKED: the human's` though the old file changes;
   - a third recheck is refused after two in the branch's history;
   - a block `RELEASE:` applies to still prints `RELEASE:`;
   - a `rests:` value holding `QUESTION RECHECK` or a newline escape forges no
@@ -162,10 +168,10 @@ beside the question.
 - `orchestrator.md` is byte-bound (22644 of 23628 on 2026-12-21): the row goes
   there, the text in the reference.
 - Harness commands never call the GitHub API: labels are the manager's read.
-- `manager-search-before-block` edits § Question too, and so does
-  `blocked-question-has-an-item` (issue 895, on a branch, 2026-12-21), with
-  `joharness.sh` and the orchestrator docs. `successor-cover-wake`
-  edits `orchestrator.md`, its reference and `orchestrated.md`;
+- § Question is also edited by `manager-search-before-block`,
+  `blocked-question-has-an-item` and `answered-block-wakes`; the last rewrites
+  the same resume paragraph. The orchestrator docs are also edited by those last
+  two, `stop-and-limit-recovery` and `successor-cover-wake`.
   `keeper-update-failed` edits `orchestrated.md`; both and
   `clerk-verdict-per-issue` edit `orchestrated.sh`. `blocked-reason-line` (on a
   branch, 2026-12-21) edits the same `dispatch` block.
