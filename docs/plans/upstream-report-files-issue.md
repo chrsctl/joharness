@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 900
-scope: .claude/commands/upstream-report.md, .agents/docs/feedback.md, shared:.agents/docs/manager-reference.md, .agents/docs/leftover.md, shared:joharness.sh, .agents/harness/selftest/upstream.sh, shared:.agents/harness/selftest/reading-budget.sh
+scope: .claude/commands/upstream-report.md, .agents/docs/feedback.md, shared:.agents/docs/manager-reference.md, shared:joharness.sh, .agents/harness/selftest/upstream.sh
 ---
 
 ## Goal
@@ -26,14 +26,18 @@ as ONE issue on the canonical, which the clerk already reads.
     count dropped and why, and the sentence that canonical decides. Nothing
     private. Search canonical's open issues first: same finding = link it, file
     nothing. Then exit. No branch, no file, no pull request.
-  - The frontmatter `description`, the opening, § 0 step 3, § 3 step 4 and
-    `## Never` say issue where they say pull request or research node.
+  - § 1's closing sentence (the dropped count goes in the issue body), the
+    frontmatter `description`, § 3 step 4 and `## Never` say issue where they
+    say pull request or research node.
+  - Same finding already open: name that issue in the session's final report;
+    no comment on it.
   - Canonical outside this session's GitHub scope and not addable = hand the
     human the issue text.
-- `.agents/docs/feedback.md` § 5 — the same: one issue.
-- `.agents/docs/leftover.md` and `.agents/docs/manager-reference.md` — each
-  place that lists upstream-report among pull request openers: take it off
-  that list where the sentence is about its own pull request.
+- `.agents/docs/feedback.md` § 5 — one issue, at both places it says one research
+  node (edge and practice mode).
+- `.agents/docs/manager-reference.md` — the sentence ending `plan-only pull
+  requests too`: upstream-report's final report stays bound by the rule, and the
+  sentence no longer implies it opens a pull request.
 - `joharness.sh` — `upstream`'s closing text `as ONE research node` says `as
   ONE issue`; any other line there naming its pull request.
 - `.agents/harness/selftest/upstream.sh` — the needle follows; add one that
@@ -55,6 +59,8 @@ as ONE issue on the canonical, which the clerk already reads.
 
 ## Out of scope
 
+- `.agents/docs/leftover.md`: its `## Roles with no workstream file` still covers
+  upstream-report, and its Routes mention stays.
 - A clerk that merges or closes `Report from` pull requests: the issue's other
   option, a wider merge authority.
 - `clerk.md`: its UPSTREAM route already files issues; a report issue is an
@@ -65,6 +71,10 @@ as ONE issue on the canonical, which the clerk already reads.
 
 - `grep -c 'docs/research/' .claude/commands/upstream-report.md` — `0` (2
   today: `grep` it first).
+- `tr '\n' ' ' <.claude/commands/upstream-report.md | tr -s ' ' | grep -oi
+  'research node\|pull request'` — no hit tells the reporter to make one; each
+  remaining hit is quoted in the pull request body.
+- `grep -c 'research node' .agents/docs/feedback.md` — `0`.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - The changed needle and the new one fail on the unchanged files and pass
   after.
@@ -85,5 +95,6 @@ as ONE issue on the canonical, which the clerk already reads.
   `reading-budget.sh`).
 - `block-recheck`, `blocked-question-has-an-item`, `answered-block-wakes`,
   `manager-search-before-block` also edit `manager-reference.md`;
+  `frontmatter-conflict-markers-red`,
   `dispatch-next-keeps-hash`, `retest-reader-shadow` and those first three
   edit `joharness.sh`: merge the base before finish.
