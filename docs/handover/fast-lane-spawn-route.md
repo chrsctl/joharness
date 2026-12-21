@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7UA64MvRSny7Ck4cf
 agent: sonnet
 updated: 2026-12-21
-next: Verify, record review, run ci and verify, retire, open the pull request
+next: Retire, open the pull request, merge
 ---
 
 ## Goal
@@ -48,6 +48,8 @@ None.
 - r19: (verifier) an UNREADABLE claimed line passed the guard (fixed)
 - r20: (verifier) r15 count reads one high (no change: five findings, r11 carries two)
 - r21: (verifier) fallback plan had no value for an order with no number (fixed: as the claim line)
+- r22: (verifier) pass over 9bb0f7a2..9d2a0db6: 0 findings on the diff (no change)
+- r23: (verifier) a repeat order before the first fast session pushes can spawn twice (wontfix: the human's own repeat, in a window the report's session id shows)
 
 ## Blockers
 
