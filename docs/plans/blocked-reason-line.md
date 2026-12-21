@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: joharness.sh, .agents/harness/selftest/dispatch.sh, shared:.agents/docs/orchestrated.md
+scope: shared:joharness.sh, .agents/harness/selftest/dispatch.sh, shared:.agents/docs/orchestrated.md
 ---
 
 ## Goal

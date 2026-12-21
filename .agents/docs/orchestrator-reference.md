@@ -316,25 +316,24 @@ outside cause is fixed (a key renewed, a host or service back) is the answer
 to the own question of EVERY `blocked` row whose `next:` opens with the same
 reason word, `credentials:`, `github:` or `hardware:`, AND says in its own
 words that the thing now fixed is what failed; not only of the row the text
-names. So it is never "another question's answer". The reason word alone
-never matches: "GitHub is back" covers a `github:` row naming an outage or
-lost tools, not one naming a refusal (a permission, a protected branch). Read
-each candidate's `next:` whole from its branch's workstream file (`dispatch`
-cuts it at ` #`), relay as above on each
-match in the same pass, report the list as one line. A row whose own words do
-not name the cause is not relayed: name it in the report. Limits: any other
-reason word answers its own question only; so does an answer on GitHub, which
-is read against the one comment it follows, or from a control session; a
-freeze on a row's item stops that row. Test no cause yourself: the resumed
-manager re-runs what failed. A wrong match costs a wake, a slot while it runs,
-and a new question and label, so match by the row's words, never by guess.
-Why: an outside cause leaves no trace in git, unlike a retired fix or a merged
-pull request, so nothing but the human's word can release its victims, and
-asking for that word once per victim buys nothing. (WEAK, a consumer's
-reading, not re-taken here: gx, one rejected registry token, six of eight
-blocks, six relays.) A manager never cites a sibling's question in place of
-its own: it reads no other branch, and its own item would then carry nothing
-to answer or release.
+names. So it is never "another question's answer". The reason word alone never
+matches: "GitHub is back" covers a `github:` row naming an outage or lost
+tools, not one naming a refusal (a permission, a protected branch). Read each
+candidate's `next:` whole from its branch's workstream file (`dispatch` cuts
+it at ` #`), relay as above on each match in the same pass, report the list as
+one line. A row whose own words do not name the cause is not relayed: name it
+in the report. Limits: any other reason word answers its own question only; so
+does an answer on GitHub, which is read against the one comment it follows, or
+from a control session; a freeze on a row's item stops that row. Test no cause
+yourself: the resumed manager re-runs what failed. A wrong match costs a wake,
+a slot while it runs, and a new question and label, so match by the row's
+words, never by guess. Why: an outside cause leaves no trace in git, unlike a
+retired fix or a merged pull request, so nothing but the human's word can
+release its victims, and asking for that word once per victim buys nothing.
+(WEAK, a consumer's reading, not re-taken here: gx, one rejected registry
+token, six of eight blocks, six relays.) A manager never cites a sibling's
+question in place of its own: it reads no other branch, and its own item would
+then carry nothing to answer or release.
 
 Control session. A Claude Code Remote message from a confirmed control
 session counts as the human's words typed in YOUR turn, for three things
