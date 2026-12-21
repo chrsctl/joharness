@@ -36,11 +36,11 @@ that vanish.
   - Every resume, whatever woke it (Relay, Resume, RECHECK), deletes the
     `rests:` line in its first commit; a new block writes its own.
   - Resumed by a RECHECK: merge `origin/main`, read what that merge changed in
-    those files (what the branch lacked, whatever its date), decide whether the question still stands. Stands = block
-    again, same question, its own `rests:`, no second comment. Gone, and no item
-    carries `human-review` = record why in `## Decisions`, continue. Gone, but
-    an item carries your own open question = one footed comment there giving the
-    evidence, with no `answered:` and no `decision needed:` line, then block
+    those files (what the branch lacked, whatever its date), decide whether the
+    question still stands. Stands = block again, same question, its own
+    `rests:`, no second comment. Gone, and no item carries `human-review` =
+    record why in `## Decisions`, continue. Gone, but an item carries your own
+    open question = one footed comment there giving the evidence, with no `answered:` and no `decision needed:` line, then block
     again: only a human's answer lifts the label. An item under a freeze, or
     another's question = no comment, block again.
 - `joharness.sh` — `cmd_dispatch`, a claim it would print `BLOCKED: the
@@ -53,7 +53,10 @@ that vanish.
     - `rests:` names 1 to 10 files;
     - the base's first parent carries a commit the branch head does not contain
       that changes one of them (reachability, not time: a change that landed just
-      before the block, unseen by the manager, counts);
+      before the block, unseen by the manager, counts). Walk it without a
+      pathspec, `--first-parent --diff-merges=first-parent --name-only <base>
+      ^<branch head>`, and match the paths afterwards: with `-- <path>` git
+      drops the first merge after the branch point, silently;
     - the block is `JOHARNESS_DEFECT_RECHECK_HOURS` old (0 = never, as for a
       defect);
     - the branch's history holds fewer than 2 earlier `next:` values opening
@@ -64,7 +67,9 @@ that vanish.
     RECHECK — base <sha12> changed a file the question rests on`, or `QUESTION:
     base <sha12> …, recheck waits for a slot`. Counted out of `manager(s)
     blocked` and scope held, as a defect's RECHECK is.
-  - Paths are literal (`GIT_LITERAL_PATHSPECS=1`), relative, without `..`; an
+  - The recheck row replaces `BLOCKED: the human's` for that pass, so it carries
+    no `UNASKED:` line (`blocked-question-has-an-item`).
+  - Paths match whole and literally, relative, without `..`; an
     entry that is a directory on the base is ignored; more than 10 = no
     RECHECK. No path is ever printed. A read that fails = the row of today.
   - `KNOBS`: the `JOHARNESS_DEFECT_RECHECK_HOURS` description names both kinds
@@ -82,8 +87,8 @@ that vanish.
   and its bound of 2; the `JOHARNESS_DEFECT_RECHECK_HOURS` row says it covers
   both.
 - `.agents/harness/selftest/dispatch-park.sh` — the cases under Acceptance;
-  `.agents/harness/selftest/orchestrated.sh` — needles for the `rests:` rule and
-  the health row.
+  `.agents/harness/selftest/orchestrated.sh` — needles for writing `rests:`, for
+  deleting it on resume, and for the health row.
 
 ## Assumptions
 
@@ -98,11 +103,10 @@ that vanish.
   has no fixed opening: only the deleted `rests:` line keeps it out
 - A3: a block commit's time is read already — evidence:
   `joharness.sh:dispatch_block_ts` — confidence: high
-- A4: a first-parent `git log <base> ^<branch head>` with a pathspec lists the
-  merges that brought a change the branch lacks — evidence: the walk without a
-  pathspec is in `joharness.sh:dispatch_defect_state`, the pathspec without the
-  exclusion in `joharness.sh:retro_landed_ts`; the two together are untested,
-  so the first fixture proves them — confidence: medium
+- A4: that walk lists every merge that brought a change the branch lacks —
+  evidence: `joharness.sh:dispatch_defect_state` walks the base so; the same
+  walk with a pathspec missed 43 of 43 merges on this repo's history
+  (verifier, 2026-12-21, git 2.43.0) — confidence: high
 - A5: an extra frontmatter line in a workstream file reds nothing — evidence:
   `drafted:` is one (`joharness.sh:gr_field drafted`) — confidence: medium
 
@@ -125,10 +129,12 @@ that vanish.
 - `.agents/harness/selftest.sh` — exit 0 and `0 failed` on its count line, with
   new cases in `dispatch-park.sh`, each listed as passing, asserting:
   - a `product:` block whose `rests:` file changed on the base prints `QUESTION
-    RECHECK` and takes one slot; with no slot it waits;
-  - `BLOCKED: the human's` stays when: another file changed; the
-    branch already contains the change; the block is younger than the knob; the knob is 0; `rests:` is
-    absent, `none`, a directory, holds `..`, or names 11 files;
+    RECHECK` and takes one slot; with no slot it waits. The base moves by a
+    `--no-ff` merge, the FIRST after the claim's base, with a commit on the
+    claim: a plain commit, or an earlier merge, hides a broken walk;
+  - `BLOCKED: the human's` stays when: another file changed; the branch already
+    contains the change; the block is younger than the knob; the knob is 0;
+    `rests:` is absent, `none`, a directory, holds `..`, or names 11 files;
   - each of `money:`, `credentials:`, `hardware:`, `core path:`, `github:`,
     `respawns:`, `conflict:` and `stalled:` with a changed `rests:` file prints
     no `QUESTION RECHECK`;
@@ -137,12 +143,12 @@ that vanish.
   - a `product: human-review label on PR #<n>` block carrying an old `rests:`
     whose file changed stays `BLOCKED: the human's`, `next:` bare and in double
     quotes;
-  - a block resumed from a recheck and parked again with no `rests:` line stays
-    `BLOCKED: the human's` though the old file changes;
   - a third recheck is refused after two in the branch's history;
   - a block `RELEASE:` applies to still prints `RELEASE:`;
   - a `rests:` value holding `QUESTION RECHECK` or a newline escape forges no
     row.
+- `orchestrated.sh` needles, one each: a block writes `rests:`; every resume
+  deletes it.
 - The first case is red with the `joharness.sh` change reverted.
 - `grep -n 'QUESTION RECHECK\|human.s. Never respawn'
   .claude/commands/orchestrator.md` — the first at the lower line number.
@@ -168,10 +174,12 @@ that vanish.
 - `orchestrator.md` is byte-bound (22644 of 23628 on 2026-12-21): the row goes
   there, the text in the reference.
 - Harness commands never call the GitHub API: labels are the manager's read.
-- § Question is also edited by `manager-search-before-block`,
-  `blocked-question-has-an-item` and `answered-block-wakes`; the last rewrites
-  the same resume paragraph. The orchestrator docs are also edited by those last
-  two, `stop-and-limit-recovery` and `successor-cover-wake`.
-  `keeper-update-failed` edits `orchestrated.md`. All of these and
-  `clerk-verdict-per-issue` edit `orchestrated.sh`. `blocked-reason-line` (on a
-  branch, 2026-12-21) edits the same `dispatch` block.
+- `joharness.sh` and `dispatch-park.sh` are also edited by
+  `blocked-question-has-an-item` (`UNASKED:` on the same `BLOCKED: the human's`
+  row) and `answered-block-wakes` (`release_edge`, which must win here);
+  `blocked-reason-line` (on a branch, 2026-12-21) edits the same block.
+- § Question is also edited by those first two and `manager-search-before-block`;
+  `answered-block-wakes` rewrites the same resume paragraph. The orchestrator
+  docs are also edited by the first two, `stop-and-limit-recovery` and
+  `successor-cover-wake`; `keeper-update-failed` edits `orchestrated.md`. All
+  of these and `clerk-verdict-per-issue` edit `orchestrated.sh`.
