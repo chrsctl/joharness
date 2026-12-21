@@ -6,14 +6,15 @@ effort: high
 needs: none
 requirement: none
 issue: 901
-scope: shared:.agents/docs/manager-reference.md, .claude/agents/challenger.md, shared:.agents/harness/selftest/orchestrated.sh
+scope: shared:.agents/docs/manager-reference.md, .claude/agents/challenger.md, .agents/docs/subagents.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
 
 Managers park on the human for questions the repository already answers, or
-because the item is too large for one session (issue 901, § 3; the consumer
-counts are the reporter's, not re-read here). Before it asks, a manager must
+because the item is too large for one session (issue 901, § 3). The requester's
+measurement of one consumer, 2026-11-30 to 2026-12-21, not re-taken here: 17
+`product:` blocks, 605 hours parked, about 308 without an outage. Before it asks, a manager must
 look for the answer, then have a reader that did not write the question look
 too. An oversized item it must split itself.
 
@@ -62,6 +63,8 @@ too. An oversized item it must split itself.
   answers a neighbouring question is no finding. The file's opening and
   `description` say it also reads a manager's question. The four lenses a
   requirement gets stay four (§ Challenge).
+- `.agents/docs/subagents.md` — the Challenge bullet: one reader per lens on a
+  requirement before any plan, or one on a manager's question before it blocks.
 - `.agents/harness/selftest/orchestrated.sh` — one needle per rule, read from
   § Question, and one for the `answered` lens.
 
@@ -91,17 +94,13 @@ too. An oversized item it must split itself.
 
 - `.claude/commands/manager.md`: 10274 bytes on 2026-12-21, bound 10279; its
   §3 already points every such block at § Question.
-- A new role that re-reads blocks after they are parked: deferred on issue 901.
+- Deferred with issue 901's resolver role, by the requester's order: that role,
+  a delegation knob, a timed default answer. This plan needs none of them. The
+  part left undone means `Refs`, not `Closes`, on issue 901.
 - `block-recheck`: re-asking once the base changes.
 - A `dispatch` flag for a block with no `searched:` line.
 - The surveyor: it still never splits a plan.
 - Issue 895 (a block with no item to ask on) and issue 896 (resuming).
-
-## Issue remainder
-
-- Whether an agent may ever decide or withdraw a question put to the human
-  (a delegation knob, a product decision by a resolver, a timed default
-  answer, lifting `human-review`). Asked on issue 901.
 
 ## Acceptance
 
@@ -134,5 +133,5 @@ too. An oversized item it must split itself.
 - `block-recheck` edits § Question and `orchestrated.sh` too;
   `clerk-verdict-per-issue`, `keeper-update-failed` and
   `successor-cover-wake` also edit `orchestrated.sh`.
-- `.agents/docs/subagents.md` already gives the challenger's prompt as one path
-  and one lens: nothing more goes in it.
+- The challenger's spawn prompt stays one path and one lens
+  (`.agents/docs/subagents.md`): no reasoning, no `searched:` line.
