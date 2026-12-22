@@ -39,8 +39,8 @@ relay treat N blocks with one external cause as one block?
 - Manager cites a sibling's open question instead of posting its own: it reads
   no other branch, and its own item would carry nothing to answer or release.
 - Orchestrator curls the cause before relaying: the manager re-runs the failed
-  command anyway; a wrong relay costs a wake, a slot and a
-  new question.
+  command anyway; a wrong relay costs a wake, a slot
+  and a new question.
 - A GitHub answer covering siblings: each label needs its own answer to come
   off (orchestrated.md, Release).
 
@@ -74,6 +74,11 @@ relay treat N blocks with one external cause as one block?
 - r25: (verifier) third swing on one sentence with no research step (fixed: step in ## Decisions, trailer on this commit)
 - r26: (verifier) ## Rejected still says one wake (fixed)
 - r27: (verifier) plan case line not re-flowed (fixed)
+- r28: (verifier) pass over 05901be2..7068cb0a: 4 findings (no change)
+- r29: (verifier) hardware: rows admitted, their failure kind has no clause (fixed: tool or capacity added, limit lifted)
+- r30: (verifier) a row naming only the key is undecided (fixed: key and host are one place, either side)
+- r31: (verifier) research step records no raised tier or effort (no change: opus session, tier not switchable in place; the step listed all four requirements first)
+- r32: (verifier) one Rejected line not re-flowed (fixed)
 
 ## Blockers
 
