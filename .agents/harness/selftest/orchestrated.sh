@@ -1307,6 +1307,12 @@ expect "the ledger defines throttled=" '[throttled=<head>[+told]]' "$orcfold"
 expect "a session: line not RUNNING falls back to the title" \
   '`get_session` on its `session:` URL, none or not RUNNING = by title' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needle
+expect "and never to a manager another session spawned" \
+  '(newest not `ARCHIVED`, never a FOREIGN one;' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a respawned entry keeps throttled=: its head has not moved" \
+  'no `seen=`, `held=`, `unratified=`, `prompted=`, `killing=` or nudge' "$reffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
 expect "a throttle is read without status_bucket too" \
   'a usage/rate-limit `status_detail` = § Throttled, bucket unread' "$reffold"
 ref_sec() { awk -v h="## $1" '$0==h{on=1;next} on&&/^## /{on=0} on' "$refmd" | tr '\n' ' ' | tr -s ' '; }
@@ -1315,6 +1321,7 @@ thrfold="$(ref_sec Throttled)"
 for needle in 'Never CRASHED, `archive_session` or RESPAWN for that detail while the nudge delivers, however many passes.' \
   '`throttled=<head>` from an earlier pass, no `+told` = `PushNotification` once' \
   '`seen=` with `updated_at` and head unchanged = `archive_session`, RESPAWN' \
+  'No push of its own; report `throttled <stem>: not nudged' \
   'is judged against the head alone and only a head move ends it' \
   'Never `notified=`, which would swallow a later block'"'"'s push.'; do
   expect "ref § Throttled spells ${needle}" "$needle" "$thrfold"
@@ -1340,6 +1347,7 @@ for needle in 'a turn in which a human TYPED text that is not a stop' \
   'the ledger is its stored ledger, `respawns=` and `notified=` kept' \
   '`paused`, or the read errored = arm nothing' \
   '`parent_session_id` = your id and a `created_at` after that wake'"'"'s `run_once_at` and before this turn was respawned by it = its entry becomes `<stem>@new`, `respawns`+1' \
+  'of yours in that same window = the ledger key its row writes' \
   'cut in its first start, which must run again whole: a `cover=yes` wake pending = arm nothing' \
   '- The run ended and nothing was spawned: arm nothing.'; do
   expect "ref § Out-of-band arm spells ${needle}" "$needle" "$armfold"

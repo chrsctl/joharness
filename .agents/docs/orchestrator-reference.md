@@ -933,7 +933,7 @@ arms nothing.
   `parent_session_id` = your id and a `created_at` after that wake's
   `run_once_at` and before this turn was respawned by it = its entry
   becomes `<stem>@new`, `respawns`+1, no `seen=`, `held=`, `unratified=`,
-  `throttled=`, `prompted=`, `killing=` or nudge; the rest by "## 0. Start" step 3's `@new`
+  `prompted=`, `killing=` or nudge; the rest by "## 0. Start" step 3's `@new`
   rebuild. A role session (§ Role sessions, the title column) of yours in that
   same window = the ledger key its row writes. Its `harness=` differs from the recomputed one = Pass entry's
   Harness step first. `delay_minutes` = `JOHARNESS_HEALTH_MINUTES`.

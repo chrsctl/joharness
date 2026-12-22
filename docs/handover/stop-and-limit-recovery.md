@@ -72,8 +72,12 @@ title, an interrupted orchestrator re-arms.
 - r28: (verifier) no bucket and no transport = no exit (fixed: steps spelled in § Throttled)
 - r29: (verifier) respawn inference catches foreign and this turn's spawns (fixed: parent and window)
 - r30: (verifier) the cut pass's role spawns are lost (fixed)
-- r31: (verifier) fixes undid fixes with no research step (fixed: Decisions, Churn-research trailers)
+- r31: (verifier) fixes undid fixes with no research step (fixed: Decisions, Churn-research trailer on the fix commit)
 - r32: merge resolution reworded the line #896's self-swap needle reads (fixed)
+- r33: (verifier) the title read may pick a FOREIGN twin and leave ours unread (fixed)
+- r34: (verifier) the re-arm drops `throttled=` with the head unmoved (fixed)
+- r35: (verifier) r27 and r30 have no test (fixed)
+- r36: (verifier) one Churn-research trailer, recorded as several (fixed)
 
 ## Blockers
 
