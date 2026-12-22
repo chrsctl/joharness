@@ -8,9 +8,11 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK37RJa7RA3YAGNCUk2
 agent: sonnet
 updated: 2026-12-22
-next: Add the fast-lane sentence to orchestrator.md § Never, then verify
+next: Verify, review, retire, open PR
 ---
 
 ## Decisions
+
+- A1: confirmed — `grep -c -i` for fast lane in orchestrator.md printed `0` before the edit (2026-12-22).
 
 ## Review
