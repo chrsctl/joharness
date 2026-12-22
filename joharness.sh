@@ -1063,6 +1063,35 @@ lint_nodes() {
     2>/dev/null | sort)
 }
 
+# <rel-path> [first]: committed conflict markers or a repeated key in the
+# frontmatter gr_fields reads, which keeps a key's first value and so states one
+# side as the edge. Line 1 to the closing `---`; `first` = line 1 only. One red
+# per file; non-zero when it printed one.
+lint_frontmatter() {
+  local hit
+  [ -r "${ROOT}/$1" ] || return 0
+  hit="$(awk -v first="${2:-}" '
+    function marker(   h, c) {
+      h = substr($0, 1, 7); c = substr($0, 8, 1)
+      return (h == "<<<<<<<" || h == "|||||||" || h == "=======" || h == ">>>>>>>") &&
+        (c == "" || c == " " || c == "\r")
+    }
+    marker() { print "conflict marker on line " NR; exit }
+    NR == 1 { if (first != "" || $0 != "---") exit; next }
+    $0 == "---" { exit }
+    match($0, /^[A-Za-z0-9_-]+:/) {
+      k = substr($0, 1, RLENGTH - 1)
+      if (k in seen) { print "duplicate key \047" k "\047 on line " NR; exit }
+      seen[k] = 1
+    }' "${ROOT}/$1")"
+  [ -n "$hit" ] || return 0
+  case "$hit" in
+    *"on line 1") lint_red "$1: ${hit} — no frontmatter is read at all; resolve it" ;;
+    *) lint_red "$1: ${hit} — a key's first value wins, so lint and dispatch take one side; resolve it" ;;
+  esac
+  return 1
+}
+
 # Did <rel-path> ever exist on HEAD's line?
 lint_existed() {
   [ -n "$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --full-history \
@@ -1566,7 +1595,7 @@ lint_graph() {
   LINT_WARNED=0
   local rel val n p r urgency agent effort iss rq grad pstem rstem fstem piss
   local -a need_list
-  local plans=0 workstreams=0 reqs=0 research=0 rdocs=0
+  local plans=0 workstreams=0 reqs=0 research=0 rdocs=0 fm
   # Stems the open plans' `research:` edges name, one per line.
   local rrefs=""
   # Stems the open plans' `requirement:` edges name, one per line.
@@ -1579,6 +1608,7 @@ lint_graph() {
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     plans=$((plans + 1))
+    lint_frontmatter "$rel" || :
     { read -r urgency; read -r agent; read -r effort; read -r val; read -r r
       read -r rq; read -r pstem; read -r pscope; read -r piss; } \
       <<<"$(gr_fields urgency agent effort needs requirement research plan scope issue <"${ROOT}/${rel}")"
@@ -1689,6 +1719,10 @@ lint_graph() {
       <<<"$(gr_fields urgency agent effort graduates research <"${ROOT}/${rel}")"
     fstem="$(lint_stem "$rel")"
     lint_not_fast "$rel"
+    # Before the node test: a marker on line 1 leaves no frontmatter to read,
+    # and the node reads as a document.
+    fm=0
+    lint_frontmatter "$rel" first || fm=1
     if [ -z "$rstem" ] &&
        ! printf '%s' "$rrefs" | grep -qxF -- "$fstem"; then
       if ! grep -qE "^research:[[:space:]]*${fstem//./\\.}[[:space:]]*(#.*)?$" \
@@ -1699,6 +1733,10 @@ lint_graph() {
         lint_red "${rel}: was a node — this history carried 'research: ${fstem}'" \
           "and the file no longer does. Restore the frontmatter or delete the" \
           "file; dropping the block is not how a node leaves the queue"
+      elif [ "$fm" -eq 1 ]; then
+        # Red already, and its frontmatter is unread: "no research: key"
+        # would be a guess.
+        :
       elif is_canonical; then
         # Silent in a consumer, where the document is the legitimate case.
         lint_warn "${rel}: a document, not a node — no research: key and no" \
@@ -1709,6 +1747,7 @@ lint_graph() {
       continue
     fi
     research=$((research + 1))
+    [ "$fm" -eq 1 ] || lint_frontmatter "$rel" || :
     # Same gap, same fix, one type over: a research node the queue lists is
     # scheduled on these too.
     lint_required "$rel" research "$rstem"
@@ -1735,6 +1774,7 @@ lint_graph() {
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     workstreams=$((workstreams + 1))
+    lint_frontmatter "$rel" || :
     { read -r val; read -r agent; read -r p; read -r iss; } \
       <<<"$(gr_fields status agent plan issue <"${ROOT}/${rel}")"
     if [ -z "$val" ]; then
@@ -1773,6 +1813,7 @@ lint_graph() {
     [ -n "$rel" ] || continue
     reqs=$((reqs + 1))
     lint_not_fast "$rel"
+    lint_frontmatter "$rel" || :
     { read -r val; read -r rneeds; read -r rhold; } \
       <<<"$(gr_fields priority needs hold <"${ROOT}/${rel}")"
     lint_enum "$rel" priority "$val" normal urgent
