@@ -133,8 +133,8 @@ Three rules first, before the block and before the steps below:
   and the next: a § Label at merge block, and § Defect step 0's (its evidence
   is the failed reproduction).
 - **SECOND READER**, after the search finds nothing and before `status:
-  blocked`. Write the question alone under `## Blockers` (no `searched:` line
-  yet, no reasoning), then spawn `.claude/agents/challenger.md` once, lens
+  blocked`, for those two reasons only. Add the question under `## Blockers`
+  (other lines stay; no `searched:` line yet, no reasoning), then spawn `.claude/agents/challenger.md` once, lens
   `answered`, at the plan's tier and never below sonnet (no plan, as in a
   planning pass: sonnet), prompt = that workstream file's path and the lens.
   Record its findings in `## Review` tagged `(challenger)`. A finding is a
@@ -144,17 +144,18 @@ Three rules first, before the block and before the steps below:
   say so on the `searched:` line and block.
 - **TOO LARGE** is never a block reason. No build commit on the branch yet =
   SPLIT: a plan-only pull request from the claim branch. The item's own file
-  stays, narrowed to the LAST part, its `needs:` gaining the new parts it
-  reads; each other part is a new plan file by `/plan`. Every `## Scope` and
-  `## Acceptance` line of the original lands in exactly one part, none
-  dropped or weakened. `issue:`, `requirement:`, `urgency:`, `## Issue
-  remainder` and a tier no lower are carried to each part; `serves:` is
-  divided, its union unchanged. Retire the workstream file only (no plan is
-  deleted, so no `Outcome:`), body says `Refs #N`, merge under step 7, exit;
-  dispatch offers the parts. Build commits already there = finish the
-  coherent part and file the rest as plans in the same pull request
-  (`manager.md` §2, follow-up work), under the same carry rules; its body
-  says `Refs #N`.
+  stays, narrowed to the LAST part, its `needs:` gaining every new part (so a
+  plan needing it waits for the whole); each other part is a new plan file by
+  `/plan`. Every `## Scope` and `## Acceptance` line of the original lands in
+  exactly one part, none dropped or weakened. `issue:`, `requirement:`,
+  `urgency:`, `## Issue remainder`, a tier and an `effort:` no lower are
+  carried to each part; `serves:` is divided, its union unchanged. Retire the
+  workstream file only (no plan is deleted, so no `Outcome:`), body says
+  `Refs #N`, merge under step 7, exit; dispatch offers the parts. Build
+  commits already there = finish the coherent part and file the rest as plans
+  in the same pull request (`manager.md` §2, follow-up work), under the same
+  carry rules. The item's own file is not deleted: it is narrowed to the
+  rest, `needs:` every new part; body says `Refs #N`.
 
 1. `approved` on the item: remove it (`issue_write` `update`, labels =
    the existing minus it).

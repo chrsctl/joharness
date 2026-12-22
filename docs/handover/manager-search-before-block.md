@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK5SDTEe3KmibbU4EjU
 agent: sonnet
 updated: 2026-12-22
-next: Verifier, then PR
+next: Confirm ci (c2-run selftest failed once, origin/main passed), run verify and finish, open PR
 ---
 
 ## Goal
@@ -25,6 +25,7 @@ and split rules before a manager may block.
 - A4: confirmed — `.agents/docs/plans.md` § Dependencies: file existence IS the gate.
 - A5: confirmed — throwaway clone, split branch retiring only the workstream file, 2026-12-22: `./joharness.sh ci` `ci: pass`, `finish` `finish: pass` (after `curate --apply` marked the copied scope shared:).
 - Trials of lens `answered` (sonnet, general-purpose reading challenger.md, since the session's agent types predate the edit): plan-file question quoted `.agents/docs/plans.md:210`; German-comment question no finding.
+- Scope widened into joharness.sh (dispatch_retired_edges) and dispatch.sh: the new split shape would otherwise respawn the old plan. Flag for human.
 - Built without workers: four short doc edits sharing wording; one needle file.
 
 ## Rejected
@@ -33,7 +34,14 @@ and split rules before a manager may block.
 
 ## Review
 
-- r0: no review yet (no change)
+- r1: dispatch offers the old plan while a split pull request is open (fixed: retired reader holds a changed, kept plan; dispatch.sh needle)
+- r2: kept part's needs: only on parts it reads lets dependents start early (fixed: needs every new part, mid-build keeps the file)
+- r3: effort not carried to split parts (fixed)
+- r4: SECOND READER trigger unclear for other block reasons (fixed: product:/interface: only)
+- r5: question could overwrite other ## Blockers lines (fixed)
+- r6: (verifier) split releases a dependent before split work is built (fixed: same as r2)
+- r7: (verifier) no manager.md pointer reaches SPLIT without a question (wontfix: manager.md at its byte bound, out of scope; plan split-reaches-a-manager)
+- r8: (verifier) SECOND READER trigger unclear (fixed: same as r4)
 
 ## Blockers
 
