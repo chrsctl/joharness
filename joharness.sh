@@ -11126,6 +11126,25 @@ tab_rows() {
   done <<<"$1"
 }
 
+# <branch> <item stem> <workstream paths, one per line>: the path whose `plan:`
+# claims the item, as queue-context.sh's claim_of matches it — a branch can
+# carry two. A live claim before an abandoned one; none claims it = the first.
+claim_file_of() {
+  local f p st first="" dropped=""
+  # One file, or none: nothing to choose, nothing to read.
+  case "$3" in *$'\n'*) ;; *) printf '%s' "$3"; return 0 ;; esac
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    [ -n "$first" ] || first="$f"
+    { read -r p; read -r st; } <<<"$(git -C "$ROOT" show "refs/remotes/origin/${1}:${f}" 2>/dev/null |
+      gr_fields plan status)"
+    [ "$(lint_stem "$p")" = "$2" ] || continue
+    [ "$st" = abandoned ] || { printf '%s' "$f"; return 0; }
+    [ -n "$dropped" ] || dropped="$f"
+  done <<<"$3"
+  printf '%s' "${dropped:-$first}"
+}
+
 cmd_dispatch() {
   local cap stall health passes respawn churnt churnl hout qout rows wavemap edge req
   local path label branch ws doc status session next age agetext flag tier
@@ -11500,7 +11519,8 @@ cmd_dispatch() {
     # `<stem>-<session id>` reads in full from any other branch. Run from the
     # branch itself, the row is blank (`?`, 0 findings) — position, not name.
     ws="$(printf '%s\n' "$hout" |
-      sed -n "s#^  origin/${branch}: \(docs/handover/[^ ]*\.md\)\$#\1#p" | head -1)"
+      sed -n "s#^  origin/${branch}: \(docs/handover/[^ ]*\.md\)\$#\1#p")"
+    ws="$(claim_file_of "$branch" "$(lint_stem "$path")" "$ws")"
     status=""; session=""; next=""; doc=""; pr=""
     if [ -n "$ws" ]; then
       doc="$(git -C "$ROOT" show "refs/remotes/origin/${branch}:${ws}" 2>/dev/null)"

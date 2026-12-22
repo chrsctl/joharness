@@ -2019,3 +2019,44 @@ printf '%s\n' "$qrcut" >"${TMP}/qrcut/.git/shallow"
 out="$( cd "${TMP}/qrcut" && JOHARNESS_CONF="${TMP}/qrcut/joharness.conf" DRAIN_FETCH=0 \
   DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
 qrhuman "two rechecks past a shallow clone's cut" q-cut
+
+# --- one branch, two claims: each row reads the file claiming ITS item ------
+# The hook lists the live file first, whatever its name (rank_of), so the
+# blocked claim's row used to read the live one and reach nobody (#917).
+git -C "$dfwork" checkout -q main
+dfplan two-a none; dfplan two-b none
+dfpush 3 "two-a, two-b"
+# <stem> <status> <next:>
+dftwo() {
+  printf -- '---\nworkstream: %s\nstatus: %s\nbranch: mgr-two\nplan: %s\nsession: https://example.invalid/session_%s\nagent: sonnet\nupdated: 2026-01-02\nnext: %s\n---\n\n## Goal\nFixture.\n' \
+    "$1" "$2" "$1" "$1" "$3" >"${dfwork}/docs/handover/${1}.md"
+}
+dfblk() { printf '%s\n' "$out" | sed -n 's/^ *\([0-9][0-9]*\) manager(s) blocked: report to the human.*/\1/p'; }
+out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
+dftwo_n="$(dfblk)"; dftwo_n="${dftwo_n:-0}"
+# <blocked stem> <live stem>
+dftwocase() {
+  local got
+  git -C "$dfwork" checkout -q mgr-two
+  dftwo "$1" blocked 'product: which of two?'
+  dftwo "$2" in-progress 'Build it'
+  dfcommit 1 "$1 blocked, $2 live"
+  git -C "$dfwork" push -q origin mgr-two
+  git -C "$dfwork" checkout -q main
+  out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
+  expect "two claims, $1 blocked: its row reads its own file" \
+    "docs/plans/${1}.md  mgr-two  blocked" "$(dfrow "$1")"
+  expect "two claims, $1 blocked: ${2}'s row reads its own file" \
+    "docs/plans/${2}.md  mgr-two  in-progress" "$(dfrow "$2")"
+  got="$(dfblk)"
+  if [ "${got:-0}" = "$((dftwo_n + 1))" ]; then
+    pass "two claims, $1 blocked: counted for the human once"
+  else
+    fail "two claims, $1 blocked: counted for the human once (before ${dftwo_n}, now ${got:-0})"
+  fi
+}
+git -C "$dfwork" checkout -qb mgr-two origin/main
+mkdir -p "${dfwork}/docs/handover"
+git -C "$dfwork" checkout -q main
+dftwocase two-a two-b
+dftwocase two-b two-a
