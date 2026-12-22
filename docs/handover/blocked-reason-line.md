@@ -35,6 +35,8 @@ None.
 - r6: (verifier) pass over 9bcfa919..92f827a5: 2 findings (no change)
 - r4: (verifier) re-pass: the unanchored pattern `*credentials:*` passed case iii, only one row matching it (fixed: czc and czd carry the same text; that mutant now reds, 4827 passed, 1 failed)
 - r5: (verifier) re-pass: the Decisions count named no commit (fixed: names 9bcfa919)
+- r7: (verifier) pass over 92f827a5..70ea230f: 1 finding (no change)
+- r8: (verifier) no case expected a `github:` line, so dropping that word stayed green (fixed: a case with two of each word; the `credentials:*`-only mutant now reds)
 
 ## Blockers
 
