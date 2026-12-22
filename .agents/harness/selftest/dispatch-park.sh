@@ -1792,9 +1792,9 @@ done
 git -C "$dfwork" rm -q docs/plans/q-one.md docs/plans/q-other.md
 
 mkdir -p "${dfwork}/dir" "${dfwork}/docs/plans"
-for s in ruled moved same turned dir/in; do printf 'first\n%s\n' "$s" >"${dfwork}/${s}.md"; done
+for s in ruled moved same turned dir/in é; do printf 'first\n%s\n' "$s" >"${dfwork}/${s}.md"; done
 qrreasons='money credentials hardware core-path github respawns conflict stalled'
-for s in iface moved has absent none dir dots eleven ten late freeze freezeq third renamed turned second forge same \
+for s in iface moved has absent none dir dots eleven ten late freeze freezeq third cut accent renamed turned second forge same \
   rel dep $qrreasons; do
   dfplan "q-${s}" none
 done
@@ -1805,6 +1805,7 @@ qrask ask-absent q-absent 'product: which?' 4
 qrask ask-none q-none 'product: which?' 4 none
 qrask ask-dir q-dir 'product: which?' 4 'dir, dir/'
 qrask ask-turned q-turned 'product: which?' 4 'turned.md'
+qrask ask-accent q-accent 'product: which?' 4 'é.md'
 qrask ask-dots q-dots 'product: which?' 4 'dir/../ruled.md'
 qrask ask-eleven q-eleven 'product: which?' 4 'ruled.md, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11'
 qrask ask-ten q-ten 'product: which?' 4 'ruled.md, 2, 3, 4, 5, 6, 7, 8, 9, 10'
@@ -1834,6 +1835,7 @@ qrrepeat() {
 }
 qrrepeat second 1
 qrrepeat third 2
+qrrepeat cut 2
 # The workstream file renamed after its two: still this branch's two.
 qrrepeat renamed 2
 git -C "$dfwork" checkout -q ask-renamed
@@ -1843,10 +1845,16 @@ git -C "$dfwork" push -q origin ask-renamed
 git -C "$dfwork" checkout -q main
 git -C "$dfwork" checkout -qb land-side main
 printf 'side\n' >"${dfwork}/side.md"
-dfcommit 3 "an unrelated change"
+# same.md changed and put back inside one pull request: the base's first
+# parent never saw it change.
+printf 'tried\n' >>"${dfwork}/same.md"
+dfcommit 3 "an unrelated change, and same.md"
+git -C "$dfwork" checkout -q HEAD~1 -- same.md
+dfcommit 3 "same.md put back"
 git -C "$dfwork" checkout -qb land-two main
 printf 'second\n' >>"${dfwork}/ruled.md"
 printf 'second\n' >>"${dfwork}/dir/in.md"
+printf 'second\n' >>"${dfwork}/é.md"
 git -C "$dfwork" mv moved.md moved-away.md
 git -C "$dfwork" rm -q turned.md; mkdir -p "${dfwork}/turned.md"
 printf 'in\n' >"${dfwork}/turned.md/in"
@@ -1868,6 +1876,7 @@ git -C "$dfwork" checkout -q main
 
 out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
 for s in 'iface|an interface: block, both fields quoted' 'moved|a rests: file moved away on the base' \
+  'accent|a rests: file named in no plain ASCII' \
   'late|a change dated before the block that the branch lacks' 'ten|ten files' \
   'second|one earlier recheck'; do
   expect "${s#*|}: QUESTION RECHECK" "QUESTION RECHECK — base ${qrtwo:0:12} changed" "$(dfrow "q-${s%%|*}")"
@@ -1893,7 +1902,7 @@ done
 expect "a block RELEASE: applies to is released, not rechecked" \
   "RELEASE: the queue holds it by needs: q-dep" "$(dfrow q-rel)"
 refute "and it takes no recheck" "QUESTION RECHECK" "$(dfrow q-rel)"
-expect "several rechecks at once" "after 5 RECHECK row(s)" "$out"
+expect "several rechecks at once" "after 6 RECHECK row(s)" "$out"
 refute "are no red base" "red base" "$out"
 # A clone cut at the ruling's merge, the claims' base still reachable through
 # the side merge: git diffs the cut commit against nothing, so every file,
@@ -1905,3 +1914,27 @@ out="$( cd "$qrshallow" && JOHARNESS_CONF="${qrshallow}/joharness.conf" DRAIN_FE
   DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
 qrhuman "a shallow clone cut inside the walk" q-same
 refute "a shallow clone cut inside the walk: none at all" "QUESTION RECHECK" "$out"
+# A clone cut inside the claim's branch, the merge base still visible through
+# the base merge a recheck makes: the two older rechecks are past the cut, and
+# a count that cannot see them is no count.
+git -C "$dfwork" checkout -q ask-cut
+GIT_AUTHOR_DATE="@$((dfnow - 5 * 3600)) +0000" GIT_COMMITTER_DATE="@$((dfnow - 5 * 3600)) +0000" \
+  git -C "$dfwork" merge -q --no-ff -m "Merge origin/main" main
+qrcut="$(git -C "$dfwork" rev-parse HEAD^1)"
+# The block itself on this side of the cut: its age must be readable.
+qrwrite q-cut ask-cut in-progress 'Build it'
+dfcommit 5 "q-cut goes on"
+qrwrite q-cut ask-cut blocked 'product: which?' 'ruled.md'
+dfcommit 4 "block q-cut again"
+git -C "$dfwork" push -q origin ask-cut
+git -C "$dfwork" checkout -qb land-three main
+printf 'third\n' >>"${dfwork}/ruled.md"
+dfcommit 2 "a second ruling"
+qrmerge 2 land-three
+out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
+qrhuman "two rechecks, the full history" q-cut
+git clone -q -b main "file://${dforigin}" "${TMP}/qrcut" 2>/dev/null
+printf '%s\n' "$qrcut" >"${TMP}/qrcut/.git/shallow"
+out="$( cd "${TMP}/qrcut" && JOHARNESS_CONF="${TMP}/qrcut/joharness.conf" DRAIN_FETCH=0 \
+  DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
+qrhuman "two rechecks past a shallow clone's cut" q-cut

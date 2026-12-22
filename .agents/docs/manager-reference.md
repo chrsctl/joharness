@@ -130,16 +130,16 @@ absence quotes the command that would find it (`plans.md` § Shape).
 3. THEN label it `human-review` (labels = the existing plus it): a label
    whose comment failed would read as a freeze for good.
 
+Neither item exists = an orchestrator turn only (orchestrator-reference.md,
+Relay). A call fails = say so in `next:` after the question; still push,
+still exit. Never apply `approved`.
+
 A `product:` or `interface:` block also writes a frontmatter line `rests:
 <path>, <path>`: at most 10 repository files whose change could answer or
 remove the question, the plan file included when the question is about its
 text. Paths whole, from the root; a file that does not exist yet may be named,
 never a directory. None = `rests: none`. A § Label at merge block writes none.
 Once the base changes one of them, dispatch wakes you to look again.
-
-Neither item exists = an orchestrator turn only (orchestrator-reference.md,
-Relay). A call fails = say so in `next:` after the question; still push,
-still exit. Never apply `approved`.
 
 Every resume, whatever woke it (Relay, Resume, Recheck), deletes the `rests:`
 line in its first commit; a new block writes its own.

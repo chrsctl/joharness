@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: One verifier re-pass over the fixes of r12-r14, then finish (Loop step 7)
+next: One verifier re-pass over the fixes of r15-r17, then finish (Loop step 7)
 ---
 
 ## Goal
@@ -46,6 +46,9 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 - r12: (verifier) the first case stayed green under a pathspec walk; the drop needs a claim tip newer than the merge (fixed: the case is dated so, comments and plan say when git drops it)
 - r13: (verifier) the bound of 2 was per workstream file name, a rename reset it (fixed: counted over docs/handover on the branch, a case)
 - r14: (verifier) the directory guard was untested (fixed: a case where the base turns the file into a directory)
+- r15: (verifier) re-pass: a shallow clone cut inside the claim's branch hides older rechecks, a third is offered (fixed: a shallow root in the branch walk fails the count, a case)
+- r16: (verifier) re-pass: `core.quotePath=false` and `--first-parent` on the base walk untested (fixed: a non-ASCII name, a file changed and put back inside one merge)
+- r17: (verifier) re-pass: the `rests:` paragraph split "neither item exists" from its list; two comment lines unwrapped (fixed)
 
 ## Blockers
 

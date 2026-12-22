@@ -10695,13 +10695,21 @@ starved_blocks() {
       END { print n + 0 }'
 }
 
-# <branch> <merge base>: how many commits on the claim's branch (first
-# parent, since the merge base, merges aside) wrote a frontmatter `next:`
-# opening `Recheck: base ` in any workstream file — the question rechecks this
-# branch has had, whichever question or file name each was for. The defect's own wording, `Recheck: the
-# base moved`, is not one. A failed read returns 1 and prints nothing.
+# <branch> <merge base> <shallow roots>: how many commits on the claim's
+# branch (first parent, since the merge base, merges aside) wrote a
+# frontmatter `next:` opening `Recheck: base ` in any workstream file — the
+# question rechecks this branch has had, whichever question or file name each
+# was for. The defect's own wording, `Recheck: the base moved`, is not one. A
+# failed read returns 1 and prints nothing; so does a branch cut by a shallow
+# root (<shallow roots>: newline-framed ids), whose older rechecks are unseen.
 question_rechecks() {
-  local raw
+  local raw h
+  raw="$(git -C "$ROOT" rev-list --first-parent "${2}..refs/remotes/origin/${1}" \
+    </dev/null 2>/dev/null)" || return 1
+  while IFS= read -r h; do
+    [ -n "$h" ] || continue
+    case "$3" in *$'\n'"${h}"$'\n'*) return 1 ;; esac
+  done <<<"$raw"
   raw="$(git -C "$ROOT" log --first-parent --no-merges -p --unified=99999 --format='C %H' \
     "${2}..refs/remotes/origin/${1}" -- docs/handover </dev/null 2>/dev/null)" || return 1
   awk '
@@ -10718,12 +10726,12 @@ question_rechecks() {
     END { print n + 0 }' <<<"$raw"
 }
 
-# <branch> <merge base> <raw next:> <rests:> <block age, minutes>: true when a `product:` or `interface:` block is due a recheck
-# (manager-reference.md § Question): the base's first parent carries a commit
-# the branch lacks that changed a file `rests:` names. QR_SHA = the newest such
-# commit, 12 characters. A human was asked, so every failed read is false, and
-# the block stays the human's. `rests:` is a session's text: compared, never
-# printed.
+# <branch> <merge base> <raw next:> <rests:> <block age, minutes>: true when a
+# `product:` or `interface:` block is due a recheck (manager-reference.md
+# § Question): the base's first parent carries a commit the branch lacks that
+# changed a file `rests:` names. QR_SHA = the newest such commit, 12
+# characters. A human was asked, so every failed read is false, and the block
+# stays the human's. `rests:` is a session's text: compared, never printed.
 QR_SHA=""
 question_recheck() {
   local ref="refs/remotes/origin/$1" t="${3#[\"\']}" rests="$4" hours n=0 e raw line h="" sf root=$'\n'
@@ -10778,7 +10786,7 @@ question_recheck() {
   done <<<"$raw"
   [ -n "$QR_SHA" ] || return 1
   # Two a branch, whatever it asked: the bound on cost.
-  n="$(question_rechecks "$1" "$2")" || n=""
+  n="$(question_rechecks "$1" "$2" "$root")" || n=""
   case "$n" in 0 | 1) return 0 ;; esac
   QR_SHA=""
   return 1
