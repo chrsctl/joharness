@@ -1,6 +1,6 @@
 ---
 workstream: selftest-first-name-sigpipe
-status: blocked
+status: in-progress
 branch: claude/selftest-first-name-sigpipe
 pr: 940
 plan: selftest-first-name-sigpipe
@@ -8,9 +8,8 @@ issue: 903
 session: https://claude.ai/code/session_01J1YMK3LZL1ZK3xVNCbL4ra
 agent: sonnet
 updated: 2026-12-22
-next: product: approve gh api -X PUT repos/chrsctl/joharness/pulls/940/merge -f merge_method=merge?
+next: Human approved merging #940 in session (2026-12-22); retire, finish, ready, merge
 drafted: 940
-rests: none
 ---
 
 ## Goal
@@ -20,6 +19,7 @@ Plan selftest-first-name-sigpipe (issue 903): `ci` goes red under load with
 
 ## Decisions
 
+- Merge of #940: approved by the human in this session, 2026-12-22, after the classifier denial.
 - A1: confirmed — `grep -c '| *grep -q' .agents/harness/selftest.sh` on origin/main printed 2 (2026-12-22); 0 after the fix.
 - A2: confirmed — `strace -f -e trace=write bash -c 'printf "%s\n" aa bb cc'` shows one write per line; 8 parallel 40 s loops of the piped form on a 60-name list: 10 to 22 failures per about 10,400 runs each (2026-12-22). Loop: `set -o pipefail; t=(); for i in $(seq 1 60); do t+=("topic-name-$i"); done; printf '%s\n' "${t[@]}" | grep -qxF -- topic-name-1 || f=$((f+1))`, 8 parallel 40 s loops counting every run in `n` and each failure in `f`.
 - New case run against origin/main's loops: `./joharness.sh ci` red, only that case (5170 passed, 1 failed, 1 skipped; 2026-12-22). Reverted with `git show origin/main:.agents/harness/selftest.sh > .agents/harness/selftest.sh`.
