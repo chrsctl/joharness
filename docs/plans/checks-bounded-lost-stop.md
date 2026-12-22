@@ -47,9 +47,12 @@ return its own status, at once, whether or not the signal arrives.
   pass it), and under 4 s elapsed.
 - `.agents/harness/selftest/checks.sh` — one abort case: a `bash` of its own on
   the same copy, with `TMPDIR` set to a fresh directory, runs
-  `checks_bounded 20 <log> sleep 30` in the background; after 1 s send it TERM
-  and `wait` for it, give the watcher 3 s, then expect no `*.done` file in that
-  directory. It guards the new file: it passes on `origin/main` too.
+  `checks_bounded 20 <log> bash -c 'echo >"$1"; exec sleep 30' _ <ready>` in
+  the background; poll up to 30 s for the `<ready>` file, send it TERM, `wait`
+  for it, give the watcher 3 s. Expect the `wait` status to be 130 (the trap's
+  own exit; a shell that died before the trap was set reads 143) and no
+  `*.done` file in that directory. It guards the new file: it passes on
+  `origin/main` too.
 
 ## Assumptions
 
@@ -83,9 +86,11 @@ return its own status, at once, whether or not the signal arrives.
 
 ## Acceptance
 
-- The new case fails with `joharness.sh` as on `origin/main` (status 124) and
-  passes with the change: run `./joharness.sh ci` once each way; the red names
-  the case.
+- The dropped-stop case fails with `joharness.sh` as on `origin/main` (status
+  124) and passes with the change: run `./joharness.sh ci` once each way; the
+  red names the case.
+- The abort case is red with the change in place but `rm -f "$done_f"` taken out
+  of the watcher's TERM trap (`./joharness.sh ci` once), green with it back.
 - The A3 loop on the fixed head: source `joharness.sh` without its last line,
   `set +eu`, 12 parallel loops of 250 `checks_bounded 2 <log> true`, each loop
   cut at 45 s — no call returns non-zero.
@@ -100,7 +105,7 @@ return its own status, at once, whether or not the signal arrives.
   confirm and answer with the merge.
 - **Gate** — the bound cases in `checks.sh` assert that an over-long check is
   stopped; none asserts that a short check's watcher stops.
-- **Route** — this repository owns both files; the new case is the gate.
+- **Route** — this repository owns both files; the dropped-stop case is the gate.
 
 ## Where to look
 
