@@ -8,7 +8,7 @@ issue: 873
 session: https://claude.ai/code/session_01J1YMK4xxrUTRNKWWkREoMg
 agent: opus
 updated: 2026-12-22
-next: Settle A1 to A3, run the plan-checker, then edit the documents
+next: Run ci and verify, then the verifier, then finish
 ---
 
 ## Goal
@@ -28,11 +28,27 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - One cover wake per successor: the restart a cover wake runs arms none, else
   a successor that keeps dying reads LIVE for ever.
 
+- A1, queued case: a probe wake fired 00:40:28Z while this session's turn was
+  still running is listed with `include_completed` true, `enabled` false.
+- The cover wake carries the prompt's `ledger:` line, against the plan's "No
+  ledger": a restart takes its ledger from its wake, and an empty one would
+  push notices again and lose `respawns=`.
+
 ## Rejected
 
-None yet.
+- Reading every page of fired wakes: one-shots are account-wide and pages end
+  early on size; the own cover wake bounds the read.
 
 ## Review
+
+- r1: (plan-checker) exemption named two sections only, `stop-and-limit-recovery` reads a pending wake too (fixed: § 0. Start exempts every rule but four, trap names the plan)
+- r2: (plan-checker) ledger of the restarted run is ambiguous (fixed: the cover wake carries it)
+- r3: (plan-checker) fired read ending without the own cover wake is undefined (fixed: do nothing)
+- r4: (plan-checker) A1's queued case unmeasured (fixed: probe wake, Decisions)
+- r5: (plan-checker) acceptance grep passes without the arm (fixed: greps the arm inside § 0. Start)
+- r6: (plan-checker) other plans sharing the files unnamed (fixed: trap points at their scope lines)
+- r7: (plan-checker) FROZEN rule's "a pass holds no wake" goes false (fixed: exception added)
+- r8: (plan-checker) byte room unstated (no change: both files fit their bounds, reading-budget.sh untouched)
 
 ## Blockers
 

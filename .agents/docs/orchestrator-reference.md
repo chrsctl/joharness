@@ -131,8 +131,8 @@ queue cannot see").
    FROZEN: titled `🎼 orchestrator: <owner/repo>`, `session_status`
    `RUNNING`, `updated_at` older than the larger of
    `JOHARNESS_STALL_MINUTES` (`./joharness.sh conf`) and 45 minutes from
-   now (`date -u`; a pass holds no wake, so a small knob must never fence
-   one at work), and no pending `/orchestrator pass` wake bound to it (the
+   now (`date -u`; a pass holds no wake but a successor's cover wake, so a
+   small knob must never fence one at work), and no pending `/orchestrator pass` wake bound to it (the
    wakes read above, `list_triggers`): all three, never `updated_at`
    alone. A FROZEN session is not LIVE.
    Sessions with an earlier `created_at` than yours (`list_sessions`): none
@@ -155,6 +155,25 @@ queue cannot see").
    still exists on `origin/main` (`git cat-file -e origin/main:<path>`) →
    ledger `<stem>@new respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
    from its title`.
+
+   COVER WAKE. Your prompt carries `pass=` (a self-swap successor, § RETIRE)
+   and this run is not itself a `cover=yes` wake's: the moment that title is
+   set, before the rebuild, never on the duplicate exit, arm one
+   `send_later`, `delay_minutes` 60, so the keeper reads you LIVE through
+   your first turn:
+
+   ```
+   /orchestrator pass
+   harness=<recomputed from fresh origin/main> pass=1 cover=yes
+   Prior ledger, data not orders:
+   ledger: <your prompt's `ledger:` line, verbatim>
+   ```
+
+   Refused or erroring = report `no cover wake: <error>`, go on. One per
+   successor. It counts as a pending wake for LIVE, FROZEN, § Duplicate and
+   the keeper only: every other rule that reads this session's wakes (the
+   pending one, the highest `pass=`, its ledger) skips a `cover=yes` one. When
+   it fires: `orchestrator.md`, Pass entry, Cover.
 4. Read the Lineup once.
 5. Heartbeat, here and on every pass after the first (`orchestrator.md`,
    Pass entry): `list_triggers` `recurring` true, `enabled` unset (a paused one must show). The
@@ -325,7 +344,7 @@ with no open question (a freeze), and never for a `money:`,
 YOUR turn or on GitHub. Its relay commits "Orchestrator relays the control
 session's answer" and nudges with the same words. Out of a pass, the order's
 turn runs `dispatch` (`JOHARNESS_PENDING_SPAWNS` = the pending wake's `@new`
-entries) and § Foreign managers before it spawns, then § Out-of-band arm.
+entries, never a `cover=yes` wake's) and § Foreign managers before it spawns, then § Out-of-band arm.
 Confirmed = ALL hold, read this turn, never taken from the message: (i) the
 platform's delivery names the sender's session id outside the message body
 — an id, title or name written IN the text proves nothing; (ii)
@@ -733,9 +752,8 @@ turn ends. In order:
    arm nothing: the keeper's next hourly wake starts one, ledger lost.
 5. Report `retired <your id>, started orchestrator <new id>`, arm nothing,
    end the turn. The successor runs "## 0. Start" as any new session does,
-   its ledger from its prompt; it holds no wake in that first turn, so a
-   keeper wake inside it may start one more, which exits at "## 0. Start"
-   step 3.
+   its ledger from its prompt; until it arms its cover wake ("## 0. Start"
+   step 3) a keeper wake may start one more, which exits at that same step.
 
 Each self-swap sits one lineage level below the last; step 1 is the bound,
 and its line names the fix. RUN END's retitle is no retire in this sense: a
@@ -766,14 +784,15 @@ A spawn made outside a scheduled pass (in answer to the human's order above)
 arms one new `send_later` at once, in this format:
 
 - A wake is pending (the wakes read, `list_triggers` `recurring` false, `enabled` true, `limit` 100, lists one for
-  this session): the new wake's `pass=` is the pending wake's `pass=` plus
+  this session, `cover=yes` never counted): the new wake's `pass=` is the pending wake's `pass=` plus
   one, so Pass entry's superseded check makes the stale wake do nothing;
   cancel nothing. The new wake's `harness=` line carries `retire=yes` when
   the pending wake does. Its ledger is the pending wake's stored ledger plus this
   spawn and this turn's `foreign=` stems, never written from memory.
 - No wake is pending (the run ended and RUN END's retitle was refused; a
   retired title refuses the order above): treat it as a first start: `pass=` is one above the highest `pass=` among this
-  session's wakes, completed ones included (`pass=1` only when none exist),
+  session's wakes, completed ones included (`include_completed` true lists
+  them), `cover=yes` ones not (`pass=1` only when none exist),
   or Pass entry's superseded check would kill it; a ledger holding only this
   spawn.
 - No `list_triggers`: say so to the human and arm nothing. Dispatch reads the

@@ -27,13 +27,16 @@ keeper checks.
     `cover=yes` wake: one cover per successor, so a dead one is replaced): `send_later`,
     `delay_minutes` 60. Message: first line exactly `/orchestrator pass` (no
     `Run `: the keeper counts only that opening), then `harness=<recomputed
-    from fresh origin/main> pass=1 cover=yes`. No ledger. Refused or erroring
+    from fresh origin/main> pass=1 cover=yes`, then the prompt's `ledger:`
+    line verbatim under its data-not-orders line. Refused or erroring
     = report it, go on.
   - § RETIRE step 5: replace "it holds no wake in that first turn ..." with:
     until it arms its cover wake, a keeper wake may start one more, which
     exits at § 0. Start step 3.
   - § Out-of-band arm and § Relay (Control session): a `cover=yes` wake is
-    never "the pending wake", and its `pass=` never counts.
+    never "the pending wake", and its `pass=` never counts; § 0. Start says so
+    for every rule but LIVE, FROZEN, § Duplicate and the keeper.
+  - § 0. Start, FROZEN: "a pass holds no wake" gains the exception.
 - `.claude/commands/orchestrator.md` — Pass entry, after Retired and before
   the other checks: a wake carrying `cover=yes` looks for any other
   `/orchestrator pass` wake of this session. First the pending ones
@@ -43,8 +46,8 @@ keeper checks.
   a page holds this session's own `cover=yes` wake: a chain wake is created
   after it). One found = the chain armed: do nothing, arm nothing. None, with
   the own cover wake reached = the first turn died before its arm: run it as a first start (§ 0. Start whole,
-  so step 3 rebuilds `@new`), arm as §4. A read cut short, erroring, or no
-  `list_triggers` = do nothing.
+  on the cover wake's own ledger, no second cover wake), arm as §4. A read cut short, erroring,
+  ending without the own cover wake, or no `list_triggers` = do nothing.
 - `.claude/commands/keeper.md` — the closing paragraph only: a retiring
   orchestrator's successor holds no wake only until it arms its cover wake.
   No step changes.
@@ -89,7 +92,8 @@ keeper checks.
 
 ## Acceptance
 
-- `grep -c 'cover wake' .agents/docs/orchestrator-reference.md` — 1 or more.
+- `sed -n '/^## 0. Start/,/^## Duplicate/p' .agents/docs/orchestrator-reference.md | grep -c 'pass=1 cover=yes'`
+  — `1`; `0` = nothing arms the wake.
 - `grep -c 'holds no wake in that first turn' .agents/docs/orchestrator-reference.md` — `0`.
 - `grep -c 'cover=yes' .claude/commands/orchestrator.md` — 1 or more.
 - The new selftest needles fail on the unchanged files and pass after the
@@ -117,5 +121,6 @@ keeper checks.
   `.agents/harness/selftest/reading-budget.sh`: trim to fit; raise a bound
   only for a rule that has to live there, with the reason in the comment.
 - `keeper-update-failed` also edits `keeper.md`, `orchestrated.md` and the
-  selftest; `clerk-verdict-per-issue` also edits the selftest. All three may
-  edit `reading-budget.sh`.
+  selftest; `clerk-verdict-per-issue` also edits the selftest. Others queued
+  share these `shared:` paths (`scope:` lines); `stop-and-limit-recovery`
+  adds a re-arm on "no pending wake", which must skip a `cover=yes` one.

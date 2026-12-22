@@ -588,6 +588,16 @@ wake never both start one. Pass entry's duplicate check stops any second one a
 human start makes, and the older rebuilds `@new` from manager titles, since
 the duplicate's unclaimed spawns live only in its ledger.
 
+**The cover wake.** A successor is not the keeper's own start and not its
+parent, so a first turn with no wake armed reads NOT LIVE: the keeper starts
+a second orchestrator or, refused, pages the human about a running fleet. So it arms one `cover=yes` wake 60 minutes out as soon as it holds the
+title (`orchestrator-reference.md`, "## 0. Start" step 3). It arms that
+itself: a session's calls on another were refused (#866), so the predecessor
+cannot. Fired beside a chain it does nothing; with no chain wake ever armed the
+first turn died, and it runs that start again, once. Cost: a successor that
+dies or hangs reads LIVE, and cannot be fenced FROZEN, until the cover wake
+fires, 60 minutes at most.
+
 **What the successor gets.** The successor's prompt is the wake the retiring
 session would have armed: the text that session would have run itself, minus
 leads and directive-shaped ledger keys, so the swap trusts nothing new. A doorbell's text is never read, so a session that
@@ -663,7 +673,8 @@ and `updated_at`, which only that read returns.
 to read hourly into one persistent context; a pending wake costs one
 `list_triggers` (account-wide, each wake with its `persistent_session_id` and
 `derived_state.prompt`) and a `get_session` per candidate. An orchestrator
-mid-pass has no pending wake, so the keeper also counts the one it last
+mid-pass has no pending wake (a self-swap successor's first turn has its cover
+wake: The cover wake, above), so the keeper also counts the one it last
 started, and its own `parent_session_id`, while that reads `RUNNING` or
 `PENDING`: an hourly wake can land inside the parent's first start (the
 orchestrator whose REGISTER or replace made the keeper), before it arms a

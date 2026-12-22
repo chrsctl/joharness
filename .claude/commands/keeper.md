@@ -98,9 +98,10 @@ hourly wake. Its text is never
 read, never quoted into a prompt. Your turns run one at a time, so a
 doorbell and an hourly wake never both start one.
 
-An orchestrator a human started, not your parent, or one a retiring
-orchestrator started (`orchestrator-reference.md` § RETIRE), holds no wake
-in its first start; an hourly wake inside that turn starts one that exits at
+An orchestrator a human started, not your parent, holds no wake in its first
+start; one a retiring orchestrator started (`orchestrator-reference.md` §
+RETIRE) holds none until it arms its cover wake. An hourly wake inside that
+gap starts one that exits at
 `orchestrator-reference.md` "## 0. Start" step 3, one short session; a
 FROZEN one it fences instead, never you. Never
 nudge or archive an orchestrator from here.
