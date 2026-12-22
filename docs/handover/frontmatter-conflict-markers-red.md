@@ -36,6 +36,9 @@ Graph lint reds node frontmatter carrying conflict markers or a duplicate key.
 - r8: (verifier) the "not also a document" case passed without its fix, the fixture was not canonical (fixed)
 - r9: (verifier) flake plan claimed it ships to consumers; the selftest does not (fixed)
 - r10: (verifier) flake plan named the stub as the status writer (fixed)
+- r13: (verifier) pass over ae9981be..85b5f257: 2 findings (no change)
+- r14: (verifier) every new case ran as canonical, none asserted the red in a consumer (fixed)
+- r15: (verifier) flake plan counted two status writes, there are four (fixed)
 
 ## Blockers
 

@@ -1510,10 +1510,8 @@ printf -- '---\nrequirement: torn-r\npriority: normal\n=======\n---\n' >"${lwork
 printf -- '---\nresearch: torn-q\nurgency: normal\nagent: opus\neffort: high\nagent: opus\ngraduates: joharness.sh\n---\n' \
   >"${lwork}/docs/research/torn-q.md"
 commit_all "$lwork" "torn frontmatter"
-# As canonical: only there can a node be called a stray document.
-printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
+# No conf: what a consumer's ci says.
 out="$(lint_section "$(lint_ci)")"
-rm -f "${lwork}/joharness.conf"
 expect "a plan with a conflicted needs: is red" \
   "docs/plans/torn.md: conflict marker on line 6" "$out"
 expect "a workstream file the same" \
@@ -1532,9 +1530,12 @@ expect "a requirement the same" \
   "docs/product/torn-r.md: conflict marker on line 4" "$out"
 expect "a research node's frontmatter below line 1 the same" \
   "docs/research/torn-q.md: duplicate key 'agent' on line 6" "$out"
-refute "an unread node is not also called a document" \
-  "docs/research/top-q.md: a document" "$out"
 refute "markers quoted in a node's body stay green" "docs/plans/quoter.md:" "$out"
+# As canonical: only there can a node be called a stray document.
+printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
+refute "an unread node is not also called a document" \
+  "docs/research/top-q.md: a document" "$(lint_section "$(lint_ci)")"
+rm -f "${lwork}/joharness.conf"
 fixture_rm "$lwork" "drop them" docs/plans/side-a.md docs/plans/side-b.md docs/plans/torn.md \
   docs/handover/torn-ws.md docs/plans/twice.md docs/plans/top.md docs/research/top-q.md docs/plans/quoter.md \
   docs/plans/half-1.md docs/plans/half-2.md docs/plans/half-3.md docs/product/torn-r.md docs/research/torn-q.md

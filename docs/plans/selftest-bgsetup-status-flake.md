@@ -44,4 +44,4 @@ branch touching neither. Observed 2026-12-22 by `./joharness.sh ci`; a second
 
 - `.agents/harness/selftest.sh` — `expect "status is running"`.
 - `joharness.sh:launch_background_setup`, `joharness.sh:cmd_setup_background` —
-  the two writes of the status.
+  every write of the status.
