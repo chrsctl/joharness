@@ -156,9 +156,10 @@ if [ -z "$st_bad" ]; then
 else
   fail "first topics of units, chain or alone, are no problem"
 fi
-# A list larger than a pipe buffer (200 names of 1000 characters, ~200 KB): a
-# pipe into grep -q fails every time there, so the check must not pipe. Few
-# long names, not many short ones: selftest_units is quadratic in their count.
+# A list larger than the 64 KB pipe buffer of a 4 KB-page host (200 names of
+# 1000 characters, ~200 KB): a pipe into grep -q fails every time there, where
+# a short list fails only now and then. Few long names, not many short ones:
+# selftest_units is quadratic in their count.
 st_pad="$(printf '%1000s' '' | tr ' ' x)"
 st_big=(a b)
 for ((st_i = 0; st_i < 200; st_i++)); do

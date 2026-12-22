@@ -838,8 +838,9 @@ selftest_chain_problems() {
 # chain checks.
 selftest_first_problems() {
   local f list
-  # Built once, as a variable and not a pipe: a pipe into grep -q can lose to
-  # SIGPIPE under pipefail once the list outgrows the pipe buffer.
+  # A here-string, never a pipe into grep -q: bash's printf writes line by
+  # line, so grep can match and exit between two writes, at any list size, and
+  # pipefail then reads the dead printf as "not found".
   list="$(printf '%s\n' "${SELFTEST_TOPICS[@]}")"
   for f in ${SELFTEST_FIRST[@]+"${SELFTEST_FIRST[@]}"}; do
     grep -qxF -- "$f" <<<"$list" ||
