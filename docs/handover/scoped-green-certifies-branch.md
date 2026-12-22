@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5wcXeYPV3ZctBWbBm
 agent: opus
 updated: 2026-12-22
-next: Confirm the plan's assumptions, run the plan-checker, then build in joharness.sh
+next: Build joharness.sh per the plan, then the checks.sh cases, then the docs
 ---
 
 ## Goal
@@ -20,9 +20,27 @@ approved by the human on pull request 928.
 
 ## Decisions
 
+- A1: confirmed — `checks_gate` writes the certificate only with `CHECKS_SCOPED` = 0.
+- A2: confirmed — `checks_local_check` tests the marker with `-f` alone.
+- A3: confirmed — `checks_catch_up`: `resolved` joins `rset`, else `stray`; `n` = 0 is the full run.
+- A4: confirmed for `checks_outrun`; grep finds no other reader of the certificate file.
+- `--scope` is a consumer interface pull request 928 leaves to the human's veto. Built: it only narrows what a certificate carries. Flagged in the pull request body.
+
 ## Rejected
 
 ## Review
+
+- r1: (plan-checker) `(branch's suites)` against the `full run` line the acceptance quotes (fixed: plan says CATCH-UP, RETEST and IN REACH carry it, `full run` does not)
+- r2: (plan-checker) `certified for a later` can be false after an end fetch failed (fixed: printed after `checks_level_end`, for every certificate written)
+- r3: (plan-checker) no way to test the 60 s bound (fixed: the shorter of 60 s and the local-check bound; no new knob)
+- r4: (plan-checker) list of corrected sentences incomplete (fixed: three added)
+- r5: (plan-checker) approval does not cover `--scope` (no change: 928 offers it for veto; flagged in the pull request body)
+- r6: (plan-checker) queued plans sharing files not all named (wontfix: all `shared:`, the base merge handles them)
+- r7: (plan-checker) `--scope` comparison not byte-defined (fixed: `cmp`)
+- r8: (plan-checker) RETEST whose path file could not be written is ambiguous (fixed: keyed on the gate's class)
+- r9: (plan-checker) guard-removal acceptance names no procedure (fixed)
+- r10: (plan-checker) no failure look on the suite items (fixed)
+- r11: (plan-checker) chrsctl/gx counts cannot be re-run from the plan (no change: outside this session's repository scope; motivation, not acceptance)
 
 ## Blockers
 

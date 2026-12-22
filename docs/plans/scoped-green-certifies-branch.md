@@ -46,7 +46,9 @@ loop. Loosens the merge gate; the human approved the direction in session on
     `checks_local_check`); stdout and stderr are both read, so a warning = full
     run. A consumer answers `--scope` before it writes the marker. Before `finish`
     carries (`CATCH-UP`) or narrows (`RETEST`) from a certificate holding
-    `covers=branch`, it runs that on HEAD, bounded at 60 s. Not equal to the
+    `covers=branch`, it runs that on HEAD, bounded at 60 s or the
+    `JOHARNESS_LOCAL_CHECK_MINUTES` bound when that is shorter (the selftest's
+    seam; no new knob). Compared with `cmp` against `<text>` plus one newline. Not equal to the
     certificate's `scope=`, non-zero, empty, more than one line or timed out =
     full run, reason `the suites this branch feeds changed since, or could not
     be read`. Why: the base may change the path-to-suite mapping without
@@ -58,14 +60,16 @@ loop. Loosens the merge gate; the human approved the direction in session on
     `IN REACH` does not either (the merge is not made yet), so `IN REACH` can
     still end in a full run.
   - Otherwise `checks_catch_up` treats it as any certificate: same refusals,
-    bound and retest set. Its lines name it: `certified <sha9> (branch's
-    suites)`.
+    bound and retest set. Its `CATCH-UP` and `RETEST` lines, and `IN REACH`,
+    name it: `certified <sha9> (branch's suites)`; the `full run` line stays as it is.
   - A green scoped `RETEST` keeps the certificate byte for byte; an unscoped
     green replaces it with a full one.
   - Printed text: `checks_local_check` says `pass, SCOPED — covers this branch`
     for that marker on a full-run lap, and today's `certifies nothing` on a
     `RETEST` or a resumed run. `checks_gate` prints `certified for a later
-    CATCH-UP or RETEST` only after the certificate was written.
+    CATCH-UP or RETEST` for every certificate written, full or not, after
+    `checks_level_end` left it standing. A `RETEST` is the gate's class
+    (`cu` 2), also when its path file could not be written.
   - Text that becomes false is corrected: the `KNOBS` rows of
     `JOHARNESS_LOCAL_CHECK_SCOPED` and `JOHARNESS_CATCHUP_COMMITS`,
     `CHECKS_REACH_WHY`'s `no certificate: only a full green`,
@@ -73,7 +77,8 @@ loop. Loosens the merge gate; the human approved the direction in session on
 - `.agents/docs/consumer-repos.md` — the marker's content and `--scope` join the
   contract. Corrected: "A scoped green certifies nothing", "each one measures
   from a full run", "its green certifies nothing", "a full green starts a new
-  chain", "a chain of scoped runs would stand on no full run". "The cost,
+  chain", "a chain of scoped runs would stand on no full run", "A full local green certifies", "so the next behind head runs
+  `local-check` again", step 1's "runs `finish` in full". "The cost,
   named" gains: under `covers=branch` the suites the branch does not feed were
   never run on its head. Also `IN REACH` "would not refuse", "so a scoping
   consumer still reaches STARVED", and the refusals list of step 3.
@@ -144,11 +149,13 @@ on every lap, and each green roots anew. The doc says so.
   - an unscoped green after it: certificate without `covers=`.
 - The `CATCH-UP` and `RETEST` cases are red with the `joharness.sh` change
   reverted; the scope-changed, resumed, `RETEST` and odd-marker cases are each
-  red with their own guard removed.
+  red with their own guard removed: edit a scratch copy of the checkout, run its
+  `.agents/harness/selftest.sh`, read the `FAIL` lines naming those cases.
 - The existing `scoped:`, `retest:` and `resume:` cases pass unchanged.
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `./joharness.sh ci` — `ci: pass`.
-- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
+- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed. Any other
+  last line, or a non-zero exit, is red.
 
 ## Where to look
 
