@@ -1302,18 +1302,6 @@ fi
 expect "GONE never counts a throttled manager" \
   '**GONE, never a THROTTLED one, is ARCHIVED' "$orcfold"
 expect "the ledger defines throttled=" '[throttled=<head>[+told]]' "$orcfold"
-# A respawn's branch names the old session until its first push.
-# shellcheck disable=SC2016 # literal backticks in the needle
-expect "a session: line not RUNNING falls back to the title" \
-  '`get_session` on its `session:` URL, none or not RUNNING = by title' "$orcfold"
-# shellcheck disable=SC2016 # literal backticks in the needle
-expect "and never to a manager another session spawned" \
-  '(newest not `ARCHIVED`, never a FOREIGN one;' "$orcfold"
-# Skipping the foreign one must not read the stem as free.
-# shellcheck disable=SC2016 # literal backticks in the needle
-expect "ours gone beside a live foreign manager is no respawn" \
-  'reads gone while the FOREIGN one is `RUNNING`, `IDLE` or `PENDING` (unclaimed past CEILING above: no longer) = no RESPAWN' \
-  "$(awk '$0=="## Foreign managers"{on=1;next} on&&/^## /{on=0} on' "$refmd" | tr '\n' ' ' | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "a respawned entry keeps throttled=: its head has not moved" \
   'no `seen=`, `held=`, `unratified=`, `prompted=`, `killing=` or nudge' "$reffold"

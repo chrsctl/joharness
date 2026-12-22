@@ -127,15 +127,15 @@ confirm each `spawn` item on the control plane first.
 
 For every manager in flight AND every ledger stem dispatch does not list
 (never `bp:`):
-`get_session` on its `session:` URL, none or not RUNNING = by title `🔨 manager: <stem>`
-(newest not `ARCHIVED`, never a FOREIGN one; none = the URL's; neither = gone). That `get_session` is the
+`get_session` on its `session:` URL, else by title `🔨 manager: <stem>`
+(several: newest not `ARCHIVED`; none = gone). That `get_session` is the
 per-manager read; `list_sessions` is §0's, §1's and § Relay's. Before any message, interrupt or archive,
 confirm the title is `🔨 manager: <stem>` (glossary, role title) and the
 branch is the one dispatch printed; mismatch = report, touch nothing.
 
 **GONE, never a THROTTLED one, is ARCHIVED, COMPLETED, not found on the control plane, a FAILED bucket confirmed
 by a second look, or a session that did not move across a nudge and a
-confirming pass. Never IDLE or PENDING on its own.**
+confirming pass. Never IDLE on its own. Never PENDING on its own.**
 
 What each control-plane field decides → ref § Control plane fields.
 
