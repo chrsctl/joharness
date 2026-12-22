@@ -158,6 +158,8 @@ expect "c2-run: and the fix's own case reads PASS PASS new" \
   "c2-other fix B: 5 3 is 2${c2r_tab}PASS${c2r_tab}PASS${c2r_tab}new" "$(cat "${c2r_out}/other.out")"
 c2r_line "c2-run: a new topic and no fix does not flip" newtopicchar "NO FLIP"
 c2r_line "c2-run: a label that differs between the runs is unread" random "NO FLIP, 1 unread"
+expect "c2-run: and its row reads PASS with the change" \
+  "${c2r_tab}PASS${c2r_tab}MISSING${c2r_tab}new" "$(cat "${c2r_out}/random.out")"
 c2r_line "c2-run: a stem merged twice, fix in the first, flips" twopr "FLIP 1"
 c2r_line "c2-run: a claim never retired is no evidence" absent "NO EVIDENCE: pairs (1 adds, 0 deletes)"
 c2r_line "c2-run: an old case skipping both ways is no unread" oldskip "NO FLIP"
