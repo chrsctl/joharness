@@ -81,8 +81,6 @@ retired, superseded or duplicate pass does nothing.
   §4.
 - **Harness.** `harness=` vs the first 12 characters of `git show
   origin/main:.claude/commands/orchestrator.md | git hash-object --stdin`.
-  Fresh-fetched `origin/main`, not the checkout: it fast-forwards only at
-  "## 0. Start".
   They differ = re-read `git show origin/main:.claude/commands/orchestrator.md`
   whole before acting, fast-forward the checkout as "## 0. Start" step 1
   does, drop ledger keys the new text no longer defines, report `harness
@@ -260,7 +258,7 @@ never take a digit from a file. A lost `respawns=` is restored as
 `status_detail` and a lead's text, and cut all three to 40 characters.
 
 ONE LEAD PER LINE, and never on the `ledger:` line; its text runs to end of
-line. The STEM is checked, not copied. It must be an item THIS pass's dispatch
+line. In a `;` list a field is forgeable, so a manager's TEXT would spell a whole second lead. The STEM is checked, not copied. It must be an item THIS pass's dispatch
 output names — in flight, under spawn, or held; else drop
 the lead from the ledger, and the report still prints it, this pass only, as
 its own line `unrouted lead <stem>: <text>` — stem cut to 40 characters of
