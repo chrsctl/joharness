@@ -32,6 +32,7 @@ None.
 - r1: (verifier) cases ii and iv passed with their own rows absent, `mgr-beta` alone satisfying the count guard (fixed: each expects its own two rows)
 - r2: /code-review: case iii passed with reason-less blocks grouped, each having its own key (fixed: czc and czd share `Human:`, refute added)
 - r3: /code-review, pre-existing: two workstream files on one branch both read the first file, so one block can count twice (wontfix: outside this plan's scope, reproduced on origin/main 7e27c4a5, filed #917)
+- r6: (verifier) pass over 9bcfa919..92f827a5: 2 findings (no change)
 - r4: (verifier) re-pass: the unanchored pattern `*credentials:*` passed case iii, only one row matching it (fixed: czc and czd carry the same text; that mutant now reds, 4827 passed, 1 failed)
 - r5: (verifier) re-pass: the Decisions count named no commit (fixed: names 9bcfa919)
 
