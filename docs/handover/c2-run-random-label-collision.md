@@ -8,7 +8,7 @@ issue: 926
 session: https://claude.ai/code/session_01J1YMK43ds5pJWsiJBUoAbv
 agent: sonnet
 updated: 2026-12-22
-next: Verify (ci, verify), review, verifier, retire, PR, merge
+next: Retire, PR, finish, merge
 ---
 
 ## Goal
@@ -26,6 +26,7 @@ The `c2-run` label-differs-between-runs case must differ every time, not all but
 
 - r1: the last-line check also passes if the case FAILs with the fix; assert the row reads PASS MISSING new (fixed)
 - r2: stem is still named `random` though the label no longer is (wontfix: the plan keeps the stem name)
+- r3: (verifier) the A1 decision's reason does not show that equal labels give FLIP 1 (wontfix: claim holds, the verifier reproduced FLIP 1 with a constant label, row PASS FAIL new; this file is deleted at retire)
 
 ## Blockers
 
