@@ -57,3 +57,6 @@ unread. Rows without the cell read `-`; `retro --audit` sums the rest.
 | 2026-12-09 | orchestrator-retire-wording | FINE | CONCERN | c2 row: "orchestrator-reference.md § RETIRE spells `retire-reported=` goes, it is this session's own.	PASS	PASS	new" — the placement case the Acceptance names does not flip (runner FLIP 1 came from another row) | 1.29 |
 | 2026-12-09 | retire-outcome-trailer-paragraph | FINE | CONCERN | c2 row: "11: an empty Outcome: trailer is not called stray	PASS	PASS	new" — case for review fix r1 reads PASS/PASS (cases 9 and 10 flip, FLIP 2) | 0.99 |
 | 2026-12-21 | lineup-5-6 | FINE | NO EVIDENCE | C2 missing: `c2-run.sh` says `NO TEST`; C1 read from the workstream Goal and Review (`plan: fast`, no plan file) | 4.03 |
+| 2026-12-22 | relayed-answer-release-text | FINE | FINE | - | 2.14 |
+| 2026-12-22 | clerk-verdict-per-issue | FINE | FINE | - | 2.61 |
+| 2026-12-22 | upstream-report-files-issue | FINE | FINE | - | 2.34 |
