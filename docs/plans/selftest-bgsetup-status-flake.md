@@ -25,9 +25,10 @@ branch touching neither. Observed 2026-12-22 by `./joharness.sh ci`; a second
 
 ## Assumptions
 
-- A1: the cause is the status file not yet written under load — evidence: the
-  fixture's `status is running PASS FAIL old` row only; not reproduced —
-  confidence: low
+- A1: the read lands between the truncate and the write when
+  `joharness.sh:cmd_setup_background` rewrites the status file with `>`, and
+  reads empty — evidence: code reading only; not reproduced; the fixture showed
+  `status is running PASS FAIL old` and no value — confidence: low
 
 ## Out of scope
 
@@ -36,11 +37,11 @@ branch touching neither. Observed 2026-12-22 by `./joharness.sh ci`; a second
 ## Acceptance
 
 - `./joharness.sh ci` — `ci: pass`.
-- With the stub's status write delayed by 2s, the case passes; before the
-  change it fails.
-- SHIPS: in a consumer, after sync, the selftest runner carries the bounded wait.
+- With the status file emptied for 1s when the case first reads it, the case
+  passes; before the change it fails.
 
 ## Where to look
 
 - `.agents/harness/selftest.sh` — `expect "status is running"`.
-- `joharness.sh` — where the background setup writes its status.
+- `joharness.sh:launch_background_setup`, `joharness.sh:cmd_setup_background` —
+  the two writes of the status.

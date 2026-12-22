@@ -29,8 +29,13 @@ Graph lint reds node frontmatter carrying conflict markers or a duplicate key.
 - r3: (verifier) only the `<<<<<<<` form ever red in a case; other forms and CR untested (fixed)
 - r4: (verifier) workstream file not updated with the code commit (fixed)
 - r5: (verifier) line-1 message claimed one side is taken when nothing is read (fixed)
+- r11: (verifier) pass over 7e27c4a5..770df64f: 4 findings (no change)
+- r12: (verifier) pass over 770df64f..ae9981be: 3 findings (no change)
 - r6: graph.md dropped the grep advice for bodies (fixed)
 - r7: `c2-run` red once on this branch from the runner's `status is running` case, outside the diff (wontfix: plan selftest-bgsetup-status-flake)
+- r8: (verifier) the "not also a document" case passed without its fix, the fixture was not canonical (fixed)
+- r9: (verifier) flake plan claimed it ships to consumers; the selftest does not (fixed)
+- r10: (verifier) flake plan named the stub as the status writer (fixed)
 
 ## Blockers
 

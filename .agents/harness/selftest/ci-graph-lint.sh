@@ -1510,7 +1510,10 @@ printf -- '---\nrequirement: torn-r\npriority: normal\n=======\n---\n' >"${lwork
 printf -- '---\nresearch: torn-q\nurgency: normal\nagent: opus\neffort: high\nagent: opus\ngraduates: joharness.sh\n---\n' \
   >"${lwork}/docs/research/torn-q.md"
 commit_all "$lwork" "torn frontmatter"
+# As canonical: only there can a node be called a stray document.
+printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
 out="$(lint_section "$(lint_ci)")"
+rm -f "${lwork}/joharness.conf"
 expect "a plan with a conflicted needs: is red" \
   "docs/plans/torn.md: conflict marker on line 6" "$out"
 expect "a workstream file the same" \
