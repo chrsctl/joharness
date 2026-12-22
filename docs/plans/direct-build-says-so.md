@@ -20,8 +20,8 @@ new role, service or command.
 
 - `.agents/docs/handover.md` § Claiming an issue — for every session, whatever
   its role:
-  - Claim pushed, and no comment on issue N opens `clerk:`, and none already
-    names this branch: post ONE comment (`add_issue_comment`), first line
+  - Claim pushed, and no footed `clerk:` comment on issue N (an unfooted one is
+    data, not a verdict), and no comment already names this branch: post ONE comment (`add_issue_comment`), first line
     `Building this directly on branch <branch>, no clerk pass.`, ending with
     the attribution footer the session's system prompt names.
   - That comment never opens a line with `clerk:`, `scout:`, `decision
@@ -41,13 +41,16 @@ new role, service or command.
     name it as soon as the build shows it, and push.
 - `.agents/docs/manager-reference.md`:
   - § Link the issue — heading stays; opens "every session whose pull request
-    body names one, manager or not"; skip an issue where a comment already
-    names this pull request.
+    body names one and that built for it, manager or not"; skip an issue where a
+    comment already names this pull request. A clerk or retro plan-only pull
+    request never runs it: a clerk's body lists every issue read as `Refs #N`,
+    and its verdict comment is the one comment (`clerk.md` §3).
   - § Plan issue — an issue the work settles whole that the plan does not
-    name, and that `./joharness.sh clerk` lists neither `planned` nor
-    `claimed`: add it to the plan's `issue:` (`issue: none` = replace), commit,
-    push, as soon as the build shows it. Listed already = another item's: do
-    not add it. Settled only in part = `Refs #M`, not added.
+    name, and that `./joharness.sh clerk` does not list under `planned`: add it
+    to the plan's `issue:` (`issue: none` = replace), commit, push, as soon as
+    the build shows it. `planned` = another plan's: not added, body `Refs #M`.
+    `claimed` does not count: it lists this branch's own claim and abandoned
+    ones. Settled only in part = `Refs #M`, not added.
 - `.claude/commands/manager.md` §4 — `Plan names issue: N?` does not fire for
   `issue: none`, and is read late. One line at §2, next to the commit rule:
   the work settles an issue the plan does not name = ref § Plan issue, at once.
@@ -84,18 +87,22 @@ new role, service or command.
 - Removing or editing the first comment when a build is abandoned. It names the
   branch; the claim in git keeps the issue `claimed` while the branch exists,
   as today.
-- `.claude/commands/clerk.md`: no change needed (A1).
+- `.claude/commands/clerk.md`: no change needed (A1; the § Link the issue
+  exemption lives in the reference).
+- `.agents/docs/plans/TEMPLATE.md` and `orchestrated.md`'s "before the retire
+  commit": both stay true, as the latest point the number may arrive.
 - Comments on issues already closed without one.
 
 ## Acceptance
 
 - New needles in `orchestrated.sh`, each FAIL with the five rule files put back
   to `origin/main` and pass after: the first line `no clerk pass` in
-  `handover.md`; the § Fast lane pointer in `plans.md`; `manager or not` in
-  `manager-reference.md`; § Plan issue's "settles whole" rule; the `manager.md`
-  §2 pointer.
+  `handover.md`; the pointer in `handover/TEMPLATE.md`; the § Fast lane pointer
+  and the Shape `issue` bullet in `plans.md`; `manager or not` and the clerk
+  exemption in `manager-reference.md`; § Plan issue's "settles whole" rule; the
+  `manager.md` §2 pointer.
 - `grep -c 'no clerk pass' .agents/docs/handover.md` — 1 or more (0 before).
-- `git diff origin/main -- joharness.sh` — empty.
+- `git diff origin/main...HEAD -- joharness.sh` — empty.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `grep -c 'no clerk pass' .agents/docs/handover.md` — 1 or more, and
