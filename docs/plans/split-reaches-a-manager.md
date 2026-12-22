@@ -38,6 +38,8 @@ but who has no question never reads SPLIT, and the search rules are met late.
 
 - `grep -c -i 'too large' .claude/commands/manager.md` — 1 or more.
 - `wc -c < .claude/commands/manager.md` — 10279 or less.
+- Consumer check (SHIPS): in a consumer synced to the merged head,
+  `./joharness.sh ci` — `ci: pass`, and the first command prints 1 or more.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 
 ## Where to look

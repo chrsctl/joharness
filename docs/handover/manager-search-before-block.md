@@ -26,6 +26,7 @@ and split rules before a manager may block.
 - A5: confirmed — throwaway clone, split branch retiring only the workstream file, 2026-12-22: `./joharness.sh ci` `ci: pass`, `finish` `finish: pass` (after `curate --apply` marked the copied scope shared:).
 - Trials of lens `answered` (sonnet, general-purpose reading challenger.md, since the session's agent types predate the edit): plan-file question quoted `.agents/docs/plans.md:210`; German-comment question no finding.
 - Scope widened into joharness.sh (dispatch_retired_edges) and dispatch.sh: the new split shape would otherwise respawn the old plan. Flag for human.
+- Deviation from the plan's Scope: the kept part `needs:` every new part, not only those it reads; A4 holds only that way (review r2).
 - Built without workers: four short doc edits sharing wording; one needle file.
 
 ## Rejected
@@ -42,6 +43,12 @@ and split rules before a manager may block.
 - r6: (verifier) split releases a dependent before split work is built (fixed: same as r2)
 - r7: (verifier) no manager.md pointer reaches SPLIT without a question (wontfix: manager.md at its byte bound, out of scope; plan split-reaches-a-manager)
 - r8: (verifier) SECOND READER trigger unclear (fixed: same as r4)
+- r9: (verifier) mid-build split reads as filing the rest twice (fixed)
+- r10: (verifier) challenger cannot tell which Blockers line is the question (fixed: `question:` line)
+- r11: (verifier) follow-up plan lacks a consumer check (fixed)
+- r12: (verifier) split of a research item is not held by dispatch (fixed: SPLIT is for a plan item)
+- r13: (verifier) r2-r4 wording had no needle (fixed: three needles)
+- r14: (verifier) deviation on needs: not in Decisions (fixed)
 
 ## Blockers
 

@@ -134,7 +134,8 @@ Three rules first, before the block and before the steps below:
   is the failed reproduction).
 - **SECOND READER**, after the search finds nothing and before `status:
   blocked`, for those two reasons only. Add the question under `## Blockers`
-  (other lines stay; no `searched:` line yet, no reasoning), then spawn `.claude/agents/challenger.md` once, lens
+  as its own line `question: <text>` (other lines stay; no `searched:` line
+  yet, no reasoning), then spawn `.claude/agents/challenger.md` once, lens
   `answered`, at the plan's tier and never below sonnet (no plan, as in a
   planning pass: sonnet), prompt = that workstream file's path and the lens.
   Record its findings in `## Review` tagged `(challenger)`. A finding is a
@@ -142,20 +143,20 @@ Three rules first, before the block and before the steps below:
   block, go on as above. It names a route that needs no approval = take it.
   Neither = add `searched:`, block. One spawn per question. The spawn fails =
   say so on the `searched:` line and block.
-- **TOO LARGE** is never a block reason. No build commit on the branch yet =
-  SPLIT: a plan-only pull request from the claim branch. The item's own file
-  stays, narrowed to the LAST part, its `needs:` gaining every new part (so a
-  plan needing it waits for the whole); each other part is a new plan file by
-  `/plan`. Every `## Scope` and `## Acceptance` line of the original lands in
-  exactly one part, none dropped or weakened. `issue:`, `requirement:`,
-  `urgency:`, `## Issue remainder`, a tier and an `effort:` no lower are
-  carried to each part; `serves:` is divided, its union unchanged. Retire the
-  workstream file only (no plan is deleted, so no `Outcome:`), body says
-  `Refs #N`, merge under step 7, exit; dispatch offers the parts. Build
-  commits already there = finish the coherent part and file the rest as plans
-  in the same pull request (`manager.md` §2, follow-up work), under the same
-  carry rules. The item's own file is not deleted: it is narrowed to the
-  rest, `needs:` every new part; body says `Refs #N`.
+- **TOO LARGE** is never a block reason. A plan item, no build commit on the
+  branch yet = SPLIT: a plan-only pull request from the claim branch. The
+  item's own file stays, narrowed to the LAST part, its `needs:` gaining every
+  new part (so a plan needing it waits for the whole); each other part is a
+  new plan file by `/plan`. Every `## Scope` and `## Acceptance` line of the
+  original lands in exactly one part, none dropped or weakened. `issue:`,
+  `requirement:`, `urgency:`, `## Issue remainder`, a tier and an `effort:` no
+  lower are carried to each part; `serves:` is divided, its union unchanged.
+  Retire the workstream file only (no plan is deleted, so no `Outcome:`), body
+  says `Refs #N`, merge under step 7, exit; dispatch offers the parts. Build
+  commits already there = finish the coherent part (`manager.md` §2,
+  follow-up work) and split what is unbuilt in the same pull request, under
+  the same rules: the item's own file is not deleted, it is narrowed to the
+  LAST unbuilt part, `needs:` every new one; body says `Refs #N`.
 
 1. `approved` on the item: remove it (`issue_write` `update`, labels =
    the existing minus it).

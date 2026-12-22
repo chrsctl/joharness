@@ -1170,7 +1170,14 @@ expect "§ Question: search the base before a product: or interface: block" \
 expect "§ Question: a second reader before status: blocked" \
   '**SECOND READER**, after the search finds nothing and before `status: blocked`' "$mgrqfold"
 expect "§ Question: an item too large is split, never blocked" \
-  "**TOO LARGE** is never a block reason. No build commit on the branch yet = SPLIT" "$mgrqfold"
+  "**TOO LARGE** is never a block reason. A plan item, no build commit on the branch yet = SPLIT" "$mgrqfold"
+expect "§ Question: the kept part needs every new part" \
+  "so a plan needing it waits for the whole" "$mgrqfold"
+# shellcheck disable=SC2016
+expect "§ Question: effort is carried to each part" \
+  'a tier and an `effort:` no lower are carried to each part' "$mgrqfold"
+expect "§ Question: the second reader is for product: and interface: only" \
+  "for those two reasons only" "$mgrqfold"
 # shellcheck disable=SC2016
 expect "challenger.md: the answered lens judges only the question" \
   '`answered` — the text is a workstream file; judge only the question' \

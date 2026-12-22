@@ -26,8 +26,8 @@ finding; take none.
   command = a finding.
 - `risk` — core paths (`./joharness.sh protocol-paths`), Part 2 prohibitions,
   and whether the work ships to consumers.
-- `answered` — the text is a workstream file; judge only the question under
-  its `## Blockers`. A finding is either a line already on the base (plan,
+- `answered` — the text is a workstream file; judge only the question on the
+  last `question:` line under its `## Blockers`. A finding is either a line already on the base (plan,
   decision record, rule; `origin/main`) that answers the question's own
   words, or a route that a rule or a command's own output names and that
   needs no approval; each quoted with its path. A line that answers a
