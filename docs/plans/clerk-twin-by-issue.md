@@ -24,7 +24,9 @@ ordered pass must get past the prelude while a claimed pass is in flight.
   twin check, one command. A second claim on one branch is a STOP.
 - `joharness.sh` `role_start_stop` — today any `IN FLIGHT` line stops the
   prelude. Role clerk with `--ordered`: no stop when every in-flight row holds
-  a claim. A row without one, or no `--ordered`, stops as today.
+  a claim. A row without one, or no `--ordered`, stops as today. `clerk.md`
+  §0 and the prose in `.agents/docs/orchestrated.md` that call `--ordered` a
+  no-op for clerk and in-flight an exit: correct both.
 - `joharness.sh` `cmd_clerk` — print `claiming  : #<N> (<branch>)` for each
   in-flight claim.
 - `joharness.sh` `role_twin_run`, clerk arm — a row's claim is the `Issues:`
@@ -34,7 +36,8 @@ ordered pass must get past the prelude while a claimed pass is in flight.
   Also dropped: a number a plan on the freshly fetched base names (a pass
   that merged is no row any more). Print `dropped   : #<N> held by <other>`
   per number, last line `GO <branch>`; nothing left = `STOP: TWIN <other>`,
-  ending the pass (`clerk-twin-ends-itself`). Either side unclaimed: the
+  ending the pass (`clerk-twin-ends-itself`). For a number the base names,
+  `<other>` is `origin/<base>`, and that STOP pushes the end commit too. Either side unclaimed: the
   later stops whole. `clerk_twin_rows`'s one passed-over row stays passed
   over.
 - `joharness.sh` `clerk_walk` — a branch holding an `Issues:` claim is NOT
@@ -43,7 +46,8 @@ ordered pass must get past the prelude while a claimed pass is in flight.
 - `joharness.sh` — `role clerk --end`: the same end commit and push, for a
   claimed pass that finishes with no plan (§4 then pushes the record).
 - `.claude/commands/clerk.md` — §1/§2: claim after picking the batch and
-  before §3 (no verdict comment before the claim); skip a `claiming` number.
+  before §3 (no verdict comment before the claim); skip a number another
+  branch is `claiming`. No claim (empty batch) = no `--twin` re-run.
   `--twin` runs again before the first verdict comment and before the pull
   request (a claim pushed late shows only then), removing any plan for a
   dropped number; re-read an issue's comments before posting on it. Every

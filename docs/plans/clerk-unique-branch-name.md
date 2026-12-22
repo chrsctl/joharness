@@ -26,8 +26,9 @@ pass's name must be its own.
 - `.claude/commands/clerk.md` §1 and §4 — today two passes cut before either
   pushed hold one name, and the second push is refused. Unique names remove
   that guard: the later cut that pushes FIRST reads `GO`, then the earlier
-  cut pushes and reads `GO` too. So: run `--twin` again before the first
-  verdict comment and before the pull request. After merging `origin/main`
+  cut pushes and reads `GO` too. So, once the branch is pushed (never before:
+  `--twin` on an unpushed branch reads `STOP: TWIN no row of yours`): run
+  `--twin` again before the next verdict comment and before the pull request. After merging `origin/main`
   in, drop any plan of yours whose issue a plan there already names.
 - `.agents/harness/selftest/role.sh` — the clerk cases expect the exact name
   `clerk-<date>`: capture the name from the `GO` line instead. New case: two
