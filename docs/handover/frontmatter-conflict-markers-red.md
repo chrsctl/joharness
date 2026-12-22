@@ -39,6 +39,9 @@ Graph lint reds node frontmatter carrying conflict markers or a duplicate key.
 - r13: (verifier) pass over ae9981be..85b5f257: 2 findings (no change)
 - r14: (verifier) every new case ran as canonical, none asserted the red in a consumer (fixed)
 - r15: (verifier) flake plan counted two status writes, there are four (fixed)
+- r16: (verifier) pass over 1306c1f6..291bf179: 2 findings (no change)
+- r17: (verifier) no case told a red from a warning (fixed)
+- r18: (verifier) the canonical refute had no positive case on its output (fixed)
 
 ## Blockers
 

@@ -1513,28 +1513,31 @@ commit_all "$lwork" "torn frontmatter"
 # No conf: what a consumer's ci says.
 out="$(lint_section "$(lint_ci)")"
 expect "a plan with a conflicted needs: is red" \
-  "docs/plans/torn.md: conflict marker on line 6" "$out"
+  "DEAD docs/plans/torn.md: conflict marker on line 6" "$out"
 expect "a workstream file the same" \
-  "docs/handover/torn-ws.md: conflict marker on line 4" "$out"
+  "DEAD docs/handover/torn-ws.md: conflict marker on line 4" "$out"
 expect "a repeated key with no marker is red" \
-  "docs/plans/twice.md: duplicate key 'needs' on line 7" "$out"
+  "DEAD docs/plans/twice.md: duplicate key 'needs' on line 7" "$out"
 expect "a marker on line 1 of a plan is red" \
-  "docs/plans/top.md: conflict marker on line 1" "$out"
+  "DEAD docs/plans/top.md: conflict marker on line 1" "$out"
 expect "and of a research node no plan routes to" \
-  "docs/research/top-q.md: conflict marker on line 1" "$out"
+  "DEAD docs/research/top-q.md: conflict marker on line 1" "$out"
 for fm_i in 1 2 3; do
   expect "a lone marker of form ${fm_i} is red" \
-    "docs/plans/half-${fm_i}.md: conflict marker on line 6" "$out"
+    "DEAD docs/plans/half-${fm_i}.md: conflict marker on line 6" "$out"
 done
 expect "a requirement the same" \
-  "docs/product/torn-r.md: conflict marker on line 4" "$out"
+  "DEAD docs/product/torn-r.md: conflict marker on line 4" "$out"
 expect "a research node's frontmatter below line 1 the same" \
-  "docs/research/torn-q.md: duplicate key 'agent' on line 6" "$out"
+  "DEAD docs/research/torn-q.md: duplicate key 'agent' on line 6" "$out"
 refute "markers quoted in a node's body stay green" "docs/plans/quoter.md:" "$out"
 # As canonical: only there can a node be called a stray document.
 printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
+out="$(lint_section "$(lint_ci)")"
+expect "canonical reds the unread node too" \
+  "DEAD docs/research/top-q.md: conflict marker on line 1" "$out"
 refute "an unread node is not also called a document" \
-  "docs/research/top-q.md: a document" "$(lint_section "$(lint_ci)")"
+  "docs/research/top-q.md: a document" "$out"
 rm -f "${lwork}/joharness.conf"
 fixture_rm "$lwork" "drop them" docs/plans/side-a.md docs/plans/side-b.md docs/plans/torn.md \
   docs/handover/torn-ws.md docs/plans/twice.md docs/plans/top.md docs/research/top-q.md docs/plans/quoter.md \

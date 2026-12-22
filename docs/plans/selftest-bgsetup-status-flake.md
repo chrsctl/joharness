@@ -18,6 +18,9 @@ branch adds to the runner does not flip` read `FLIP 1` and `ci` was red on a
 branch touching neither. Observed 2026-12-22 by `./joharness.sh ci`; a second
 `ci` on the next head passed, and `selftest.sh` on `main` passed.
 
+Seen again the same day, same row, in `c2-run: a new topic and no fix does not
+flip`, by a local `./joharness.sh ci` on a mutated tree.
+
 ## Scope
 
 - `.agents/harness/selftest.sh` — the `setup=background` block: the case waits,
