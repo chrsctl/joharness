@@ -1430,3 +1430,27 @@ else
   fail "the fixture's hooks are restored"
 fi
 
+
+# --- a split's plan-only pull request: the narrowed plan is still in flight ---
+# A manager splitting an oversized item (manager-reference.md § Question)
+# retires its workstream file only, and narrows the plan in place. The plan is
+# still on the base, so the retired reader saw no claim and offered the old,
+# un-narrowed plan to a second manager for the whole pull-request window.
+git -C "$dspwork" checkout -q main
+dspplan asplit 'src/asplit'
+dsppush "a plan about to be split"
+git -C "$dspwork" checkout -qb mgr-split
+mkdir -p "${dspwork}/docs/handover"
+printf -- '---\nworkstream: asplit\nstatus: in-progress\nbranch: mgr-split\nplan: asplit\nagent: sonnet\nupdated: 2026-01-09\n---\n\n## Goal\nFixture.\n' \
+  >"${dspwork}/docs/handover/asplit.md"
+commit_all "$dspwork" "claim asplit"
+printf 'narrowed to the last part\n' >>"${dspwork}/docs/plans/asplit.md"
+commit_all "$dspwork" "split asplit"
+fixture_rm "$dspwork" "retire the claim only" docs/handover/asplit.md
+git -C "$dspwork" push -qu origin mgr-split
+git -C "$dspwork" checkout -q main
+out="$(dsp env JOHARNESS_MAX_MANAGERS=20)"
+expect "a split awaiting merge is in flight, on its own row" \
+  "docs/plans/asplit.md  mgr-split  retired  pushed" "$out"
+refute "and the old plan is not offered to a second manager" \
+  "docs/plans/asplit.md (agent: sonnet)" "$out"

@@ -44,7 +44,8 @@ Fan-out names two mechanisms; plans and managers' prompts mean the second:
   its first worker: `.claude/agents/plan-checker.md`, findings tagged
   `(plan-checker)`.
 - **Challenge.** One reader per lens on a requirement, before any plan is
-  written: `.claude/agents/challenger.md`, findings tagged `(challenger)`.
+  written, or one on a manager's question before it blocks:
+  `.claude/agents/challenger.md`, findings tagged `(challenger)`.
 - **Consumer upkeep**, the Subagent row of [Pick route](consumer-repos.md#pick-route).
   Canonical repo: not applicable, `upgrade` refuses to run here.
 - **Research sweeps** — read many files, return the conclusion only.

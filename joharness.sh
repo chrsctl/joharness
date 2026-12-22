@@ -9283,9 +9283,16 @@ dispatch_retired_edges() {
                 plan="$(printf '%s' "$plan" | tr -cd 'A-Za-z0-9._-')"
                 case "$plan" in '' | none) continue ;; esac
                 # A plan or question of the stem wins, as at every site.
-                git -C "$ROOT" cat-file -e \
+                # A plan the branch CHANGED and kept is a split awaiting its
+                # merge (manager-reference.md § Question): still in flight.
+                if git -C "$ROOT" cat-file -e \
                   "refs/remotes/origin/${base_branch}:docs/plans/${plan}.md" \
-                  2>/dev/null && continue
+                  2>/dev/null; then
+                  git -C "$ROOT" diff --quiet "$base" "$r" \
+                    -- "docs/plans/${plan}.md" 2>/dev/null ||
+                    printf 'docs/plans/%s.md\n' "$plan"
+                  continue
+                fi
                 git -C "$ROOT" cat-file -e \
                   "refs/remotes/origin/${base_branch}:docs/research/${plan}.md" \
                   2>/dev/null && continue

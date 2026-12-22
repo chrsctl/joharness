@@ -120,6 +120,44 @@ you file for a human (§ Defect, "Yes, nothing found"; step 3): that issue
 is the one item, the steps run at filing. A block resting on a refuted
 absence quotes the command that would find it (`plans.md` § Shape).
 
+Three rules first, before the block and before the steps below:
+
+- **SEARCH FIRST**, before any `product:` or `interface:` block. Read the
+  plan whole, then `git grep` the question's own terms on fresh-fetched
+  `origin/main` over `docs/`, `AGENTS.md`, `.agents/docs/` and the folder
+  where the repository keeps its decision records. Answer found = no block:
+  record it in `## Decisions` with its path and quoted line, go on. None
+  found = SECOND READER, then block, and `## Blockers` carries one line
+  `searched: <terms> in <paths>: <nearest hit, why it does not answer>`.
+  The question comment's evidence repeats that line. Exempt from this rule
+  and the next: a § Label at merge block, and § Defect step 0's (its evidence
+  is the failed reproduction).
+- **SECOND READER**, after the search finds nothing and before `status:
+  blocked`, for those two reasons only. Add the question under `## Blockers`
+  as its own line `question: <text>` (other lines stay; no `searched:` line
+  yet, no reasoning), then spawn `.claude/agents/challenger.md` once, lens
+  `answered`, at the plan's tier and never below sonnet (no plan, as in a
+  planning pass: sonnet), prompt = that workstream file's path and the lens.
+  Record its findings in `## Review` tagged `(challenger)`. A finding is a
+  claim: open the quoted line. It answers the question's own words = no
+  block, go on as above. It names a route that needs no approval = take it.
+  Neither = add `searched:`, block. One spawn per question. The spawn fails =
+  say so on the `searched:` line and block.
+- **TOO LARGE** is never a block reason. A plan item, no build commit on the
+  branch yet = SPLIT: a plan-only pull request from the claim branch. The
+  item's own file stays, narrowed to the LAST part, its `needs:` gaining every
+  new part (so a plan needing it waits for the whole); each other part is a
+  new plan file by `/plan`. Every `## Scope` and `## Acceptance` line of the
+  original lands in exactly one part, none dropped or weakened. `issue:`,
+  `requirement:`, `urgency:`, `## Issue remainder`, a tier and an `effort:` no
+  lower are carried to each part; `serves:` is divided, its union unchanged.
+  Retire the workstream file only (no plan is deleted, so no `Outcome:`), body
+  says `Refs #N`, merge under step 7, exit; dispatch offers the parts. Build
+  commits already there = finish the coherent part (`manager.md` §2,
+  follow-up work) and split what is unbuilt in the same pull request, under
+  the same rules: the item's own file is not deleted, it is narrowed to the
+  LAST unbuilt part, `needs:` every new one; body says `Refs #N`.
+
 1. `approved` on the item: remove it (`issue_write` `update`, labels =
    the existing minus it).
 2. ONE comment (`add_issue_comment`), first line `decision needed:
@@ -417,7 +455,7 @@ A planning pass's review is bounded on top of that:
   finding: a leftover (§ Lead).
 - **Tier:** plan-checker and verifier at the pass's tier with fable
   lowered to opus (`./joharness.sh review` prints it; `agent-selection.md`,
-  Review depth). Challengers stay at sonnet.
+  Review depth). The four requirement lenses stay at sonnet.
 
 ## Plan issue
 
