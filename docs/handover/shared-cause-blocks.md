@@ -87,6 +87,12 @@ relay treat N blocks with one external cause as one block?
 - r35: (verifier) two keys on one host match each other (fixed: two different keys never do)
 - r36: (verifier) "a limit supplied" misworded (fixed: gone with hardware:)
 - r37: (verifier) r32 still wraps early (no change: this file is deleted at retire)
+- r38: (verifier) pass over 2f0bb85e..751ae237: 5 findings (no change)
+- r39: (verifier) a host-only row matches when a different key of that host was renewed (wontfix: the row does not say which key, the resumed manager re-runs and blocks again; the host-only row is the case the rule exists for)
+- r40: (verifier) a github: rate limit has no kind clause (fixed: limit lifted, a 429)
+- r41: (verifier) plan's out-of-scope reason does not fit hardware:, no case pins it (fixed: reason and case iv)
+- r42: (verifier) why hardware: is out lives only in this file (fixed: in § Relay's Why)
+- r43: (verifier) plan lines not re-flowed (fixed)
 
 ## Blockers
 

@@ -19,8 +19,7 @@ research `shared-cause-blocks-one-release` settled that § Relay
 (`.agents/docs/orchestrator-reference.md`, "One cause, several blocks") lets
 one typed answer release every matching row. This plan makes the candidates
 visible: under the count, one line per outside-cause reason word
-(`credentials:`, `github:`) that two or more counted blocks
-share.
+(`credentials:`, `github:`) that two or more counted blocks share.
 
 ## Scope
 
@@ -38,7 +37,7 @@ share.
   `credentials:` and two `product:` = one line naming the two `credentials`
   stems, none for `product`; (ii) one `credentials:` and one `github:` block =
   no such line; (iii) a block whose `next:` opens with no reason word joins no
-  line.
+  line; (iv) two `hardware:` blocks = no such line.
 - `.agents/docs/orchestrated.md` — one row in the command table beside the
   `dispatch` wait line row, saying what the line means and that it orders
   nothing.
@@ -59,12 +58,13 @@ share.
   `npm.pkg.github.com`. The reason word is a closed list.
 - Any release, relay or verdict-word change: the line reports only.
 - Every other reason word, STARVED (`conflict:`) and `core path:` included: a
-  choice, or a wait with a line of its own.
+  choice, a wait with a line of its own, or (`hardware:`) a row § Relay
+  leaves out.
 
 ## Acceptance
 
 - `bash .agents/harness/selftest.sh` — last count line reads `0 failed`; the
-  three new cases listed as passing.
+  four new cases listed as passing.
 - Case (i) reds with the `joharness.sh` change reverted.
 - SHIPS, consumer side: in a consumer checkout after its sync,
   `./joharness.sh dispatch` exits 0, and prints the line when two blocked
