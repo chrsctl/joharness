@@ -251,7 +251,7 @@ Removing the line, on the base first, is the human override.
 | `JOHARNESS_DEFECT_CLERK_HOURS` | 1 | hours after the first `defect:` park on an issue no plan names (base or any unmerged branch), no clerk having read the issues since (a landed one: its first commit less this knob; a no-op: its stamp less this knob), before the clerk is due ahead of `JOHARNESS_CLERK_HOURS`, the one clerk in flight `yielded` when its tip predates that park (at most two); holds as a cadence due does; 0 lifts it | written number: a parked manager waits on the clerk alone |
 | `JOHARNESS_ISSUE_CLERK_HOURS` | 1 | hours an open issue no clerk has read (created after `./joharness.sh clerk`'s `last read`), not planned or claimed, waits before the orchestrator spawns the clerk ahead of `JOHARNESS_CLERK_HOURS` (dispatch's `clerk issue read:` line); never below `JOHARNESS_DEFECT_CLERK_HOURS`; holds as a cadence due does; 0 = off | written number: a new issue waits on the clerk's cadence |
 | `JOHARNESS_DEFECT_FIX_HOURS` | 72 | hours after the first `defect:` park on an issue with no RESUME = `PARKED #<n> STUCK`, notified once (a cycle: at once); 0 lifts it | written number: a plan cycle plus a day |
-| `JOHARNESS_DEFECT_RECHECK_HOURS` | 2 | hours after a `defect:` block, no plan naming its issue and the base moved since, before `PARKED #<n> RECHECK`; 0 lifts it | written number: a few merges on an active base |
+| `JOHARNESS_DEFECT_RECHECK_HOURS` | 2 | hours after a block before its recheck: a `defect:` one, no plan naming its issue and the base moved since (`PARKED #<n> RECHECK`); a `product:` or `interface:` one, a file its `rests:` names changed on the base (`QUESTION RECHECK`); 0 lifts both | written number: a few merges on an active base |
 | `JOHARNESS_CONDUCT_SAMPLE` | 3 | branches one run samples, from those retired since the last reviewer drew its sample — the commit its ledger branch was cut from (no ledger: the last `JOHARNESS_CONDUCT_HOURS`), riskiest first: plan `agent:` haiku or sonnet, then opus or fable, then no plan; then harness code touched; then lowest `sha1(<stem>)`. The rest are never offered again once the next ledger lands: a sample of recent work, not a backlog; 0 = off | written number: few enough that one sonnet pass reads each whole |
 
 `./joharness.sh conf` prints every knob the script reads with its live value
@@ -535,6 +535,20 @@ BLOCK?`, and the orchestrator asks instead of relaying it. A valid block is
 pushed to the human once (`PushNotification`, ledger `notified=`). The answer
 is text the user types into the orchestrator's own turn, written into
 `next:`; a peer's message is never an answer.
+
+A question can go stale while it waits. A `product:` or `interface:` block
+names in `rests:` the files whose change could answer or remove it, and once
+the base changes one in a commit the branch lacks, `dispatch` prints `QUESTION
+RECHECK` (`joharness.sh:question_recheck`): a slot, its scope held, and the
+item's own manager reads its question again. It blocks again if the question
+stands, and continues only if it is gone and no item carries `human-review`: a
+question a human was asked is lifted by a human's answer alone, now with the
+evidence beside it. Two rechecks a branch, counted from git, whichever
+question each was for; then the human's until answered. A `RELEASE:` wins; a
+freeze (`product: human-review label on PR`), any other reason, a block with no
+`rests:` and any failed read stay the human's. Mechanics:
+`orchestrator-reference.md`, Resume; the manager's part:
+`manager-reference.md`, § Question.
 
 ## Authority: the prompt routes, the repository authorises
 

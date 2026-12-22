@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: Write the docs (manager-reference § Question, orchestrator row and § Resume, orchestrated.md) and the orchestrated.sh needles
+next: Read the full ci run, then verify, then the verifier pass (Loop step 5), then finish
 ---
 
 ## Goal
