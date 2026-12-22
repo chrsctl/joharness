@@ -1085,7 +1085,10 @@ lint_frontmatter() {
       seen[k] = 1
     }' "${ROOT}/$1")"
   [ -n "$hit" ] || return 0
-  lint_red "$1: ${hit} — frontmatter is read first value wins, so lint and dispatch take one side; resolve it"
+  case "$hit" in
+    *"on line 1") lint_red "$1: ${hit} — no frontmatter is read at all; resolve it" ;;
+    *) lint_red "$1: ${hit} — a key's first value wins, so lint and dispatch take one side; resolve it" ;;
+  esac
   return 1
 }
 
@@ -1730,6 +1733,10 @@ lint_graph() {
         lint_red "${rel}: was a node — this history carried 'research: ${fstem}'" \
           "and the file no longer does. Restore the frontmatter or delete the" \
           "file; dropping the block is not how a node leaves the queue"
+      elif [ "$fm" -eq 1 ]; then
+        # Red already, and its frontmatter is unread: "no research: key"
+        # would be a guess.
+        :
       elif is_canonical; then
         # Silent in a consumer, where the document is the legitimate case.
         lint_warn "${rel}: a document, not a node — no research: key and no" \

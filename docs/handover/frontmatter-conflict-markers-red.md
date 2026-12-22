@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6zaekeZN6bQ9oiJaq
 agent: sonnet
 updated: 2026-12-22
-next: Build the graph lint red and its selftest cases
+next: Run ci and verify on the head, re-pass the fix commit, then retire and open the pull request
 ---
 
 ## Goal
@@ -17,9 +17,20 @@ Graph lint reds node frontmatter carrying conflict markers or a duplicate key.
 
 ## Decisions
 
+- A1: confirmed — `joharness.sh:gr_fields` skips a key already read (`if (i in v) continue`).
+- A2: confirmed — the plan's awk over the four node directories prints nothing (2026-12-22).
+
 ## Rejected
 
 ## Review
+
+- r1: research node with a line-1 marker was also warned as a document with no research: key (fixed)
+- r2: (verifier) requirement walk and below-line-1 research walk had no test (fixed)
+- r3: (verifier) only the `<<<<<<<` form ever red in a case; other forms and CR untested (fixed)
+- r4: (verifier) workstream file not updated with the code commit (fixed)
+- r5: (verifier) line-1 message claimed one side is taken when nothing is read (fixed)
+- r6: graph.md dropped the grep advice for bodies (fixed)
+- r7: `c2-run` red once on this branch from the runner's `status is running` case, outside the diff (wontfix: plan selftest-bgsetup-status-flake)
 
 ## Blockers
 

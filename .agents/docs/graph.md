@@ -53,7 +53,8 @@ discipline fails exactly when someone hurries.
 - Committed conflict markers or a repeated key in a node's frontmatter are red
   (`ci`, graph lint): the reader keeps a key's first value, so one side would be
   the edge. A marker on line 1 is red for a `docs/research/` document too. A
-  node's body is not scanned: it may quote a marker.
+  node's body is not scanned: it may quote a marker. Resolving a merge, search
+  bodies too: `git grep -nE '^(<{7}|[|]{7}|={7}|>{7})([[:space:]]|$)' -- docs`.
 - Single-hop only. Every session question (what next, whose is it, what
   overlaps, why this rule) answers in one hop from hook output. Multi-hop
   need = re-run the value test before adding anything: single-hop lookups
