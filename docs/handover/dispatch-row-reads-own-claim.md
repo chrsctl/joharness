@@ -8,7 +8,7 @@ issue: 917
 session: https://claude.ai/code/session_01J1YMK54oqJGB6Um5c1GEUe
 agent: sonnet
 updated: 2026-12-22
-next: Run ci, verify and the verifier, then finish
+next: Retire, open the pull request, finish, merge
 ---
 
 ## Goal
@@ -36,6 +36,7 @@ file that claims its own item (issue 917).
 - r4: (verifier) pass over dd9aa968..392cc7f1: 2 findings (no change)
 - r5: (verifier) failure output piped into `indent`, which reads $1: rows never printed; all 9 such lines in dispatch-park.sh (fixed)
 - r6: (verifier) A3 named assertions r3 had folded away (fixed)
+- r7: (verifier) pass over c5f3f83d..d9ab3c87: 0 findings (no change)
 
 ## Blockers
 
