@@ -1179,6 +1179,9 @@ expect "§ Question: a product: or interface: block writes rests:" \
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "§ Question: every resume deletes rests:" \
   'Every resume, whatever woke it (Relay, Resume, Recheck), deletes the `rests:` line in its first commit' "$mgrreffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "ref § Resume: a question recheck never pushes the same question twice" \
+  'but keep `notified=` (the human has this question; blocked again on it is no news)' "$reffold"
 # shellcheck disable=SC2016 # literal backticks in the patterns
 qr_ln="$(grep -n '^| any | any | its row line carries `QUESTION RECHECK` |' "$orcmd" | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016 # literal backticks in the patterns

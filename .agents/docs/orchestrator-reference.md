@@ -459,7 +459,9 @@ changed in a commit the branch lacks, the block
 `JOHARNESS_DEFECT_RECHECK_HOURS` old, fewer than 2 such rechecks in the
 branch's history. First read its `decision needed:` question for an answer
 (§ Relay), as every pass a block stands: an answer there or typed this turn is
-relayed instead, and the recheck is not written. None: RESUME mechanics,
+relayed instead, and the recheck is not written. None: RESUME mechanics, but
+keep `notified=` (the human has this question; blocked again on it is no news)
+and drop it once the branch blocks on another question than the one replaced,
 `next:` = `Recheck: base <sha12> changed a file your question rests on; merge
 origin/main, manager-reference.md § Question`, `<sha12>` from the row, commit
 "Orchestrator rechecks a parked question". Dispatch counts the bound by that

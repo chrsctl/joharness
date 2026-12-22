@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: One verifier re-pass over the fixes of r15-r17, then finish (Loop step 7)
+next: One verifier re-pass over the fixes of r18-r20, then finish (Loop step 7)
 ---
 
 ## Goal
@@ -49,6 +49,9 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 - r15: (verifier) re-pass: a shallow clone cut inside the claim's branch hides older rechecks, a third is offered (fixed: a shallow root in the branch walk fails the count, a case)
 - r16: (verifier) re-pass: `core.quotePath=false` and `--first-parent` on the base walk untested (fixed: a non-ASCII name, a file changed and put back inside one merge)
 - r17: (verifier) re-pass: the `rests:` paragraph split "neither item exists" from its list; two comment lines unwrapped (fixed)
+- r18: (verifier) third pass: a recheck pulled in by a merge sits on its second parent and is not counted (fixed: research step, third fix to one counter; per branch, any file name, any parent, never past a shallow cut = every commit the branch adds to the merge base; a case)
+- r19: (verifier) third pass: a standing question is pushed to the human again after each recheck (fixed: `notified=` kept until another question, a needle)
+- r20: (verifier) third pass: quoted or `./` entries in `rests:` match nothing (fixed: § Question says how to write them; it fails to the human's side)
 
 ## Blockers
 

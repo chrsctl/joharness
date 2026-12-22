@@ -137,7 +137,7 @@ still exit. Never apply `approved`.
 A `product:` or `interface:` block also writes a frontmatter line `rests:
 <path>, <path>`: at most 10 repository files whose change could answer or
 remove the question, the plan file included when the question is about its
-text. Paths whole, from the root; a file that does not exist yet may be named,
+text. Paths whole, from the root, no quotes, no `./`; a file that does not exist yet may be named,
 never a directory. None = `rests: none`. A § Label at merge block writes none.
 Once the base changes one of them, dispatch wakes you to look again.
 

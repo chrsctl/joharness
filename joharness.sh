@@ -10695,22 +10695,23 @@ starved_blocks() {
       END { print n + 0 }'
 }
 
-# <branch> <merge base> <shallow roots>: how many commits on the claim's
-# branch (first parent, since the merge base, merges aside) wrote a
-# frontmatter `next:` opening `Recheck: base ` in any workstream file — the
+# <branch> <merge base> <shallow roots>: how many of the commits the
+# claim's branch adds to the merge base, by any parent (a `git pull` puts the
+# orchestrator's commit on a merge's second), wrote a frontmatter `next:`
+# opening `Recheck: base ` in any workstream file — the
 # question rechecks this branch has had, whichever question or file name each
 # was for. The defect's own wording, `Recheck: the base moved`, is not one. A
 # failed read returns 1 and prints nothing; so does a branch cut by a shallow
 # root (<shallow roots>: newline-framed ids), whose older rechecks are unseen.
 question_rechecks() {
   local raw h
-  raw="$(git -C "$ROOT" rev-list --first-parent "${2}..refs/remotes/origin/${1}" \
+  raw="$(git -C "$ROOT" rev-list "${2}..refs/remotes/origin/${1}" \
     </dev/null 2>/dev/null)" || return 1
   while IFS= read -r h; do
     [ -n "$h" ] || continue
     case "$3" in *$'\n'"${h}"$'\n'*) return 1 ;; esac
   done <<<"$raw"
-  raw="$(git -C "$ROOT" log --first-parent --no-merges -p --unified=99999 --format='C %H' \
+  raw="$(git -C "$ROOT" log --full-history -p --unified=99999 --format='C %H' \
     "${2}..refs/remotes/origin/${1}" -- docs/handover </dev/null 2>/dev/null)" || return 1
   awk '
     /^C [0-9a-f]+$/ || /^diff --git / { newdash = 0; inhunk = 0; next }

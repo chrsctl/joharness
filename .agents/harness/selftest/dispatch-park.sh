@@ -1794,7 +1794,7 @@ git -C "$dfwork" rm -q docs/plans/q-one.md docs/plans/q-other.md
 mkdir -p "${dfwork}/dir" "${dfwork}/docs/plans"
 for s in ruled moved same turned dir/in é; do printf 'first\n%s\n' "$s" >"${dfwork}/${s}.md"; done
 qrreasons='money credentials hardware core-path github respawns conflict stalled'
-for s in iface moved has absent none dir dots eleven ten late freeze freezeq third cut accent renamed turned second forge same \
+for s in iface moved has absent none dir dots eleven ten late freeze freezeq third pulled cut accent renamed turned second forge same \
   rel dep $qrreasons; do
   dfplan "q-${s}" none
 done
@@ -1836,6 +1836,24 @@ qrrepeat() {
 qrrepeat second 1
 qrrepeat third 2
 qrrepeat cut 2
+# Two rechecks each pulled into the manager's clone by a merge: on the
+# merge's second parent, where a first-parent walk of plain commits never looks.
+qrask ask-pulled q-pulled 'product: which?' 9 'ruled.md'
+for i in 1 2; do
+  git -C "$dfwork" checkout -qb "remote-${i}" ask-pulled
+  qrwrite q-pulled ask-pulled in-progress 'Recheck: base 0123456789ab changed a file your question rests on; merge origin/main'
+  dfcommit "$((9 - 2 * i + 1))" "Orchestrator rechecks a parked question"
+  git -C "$dfwork" checkout -q ask-pulled
+  printf '%s\n' "$i" >"${dfwork}/local-${i}.txt"
+  dfcommit "$((9 - 2 * i + 1))" "the manager's own commit ${i}"
+  GIT_AUTHOR_DATE="@$((dfnow - (9 - 2 * i) * 3600)) +0000" \
+    GIT_COMMITTER_DATE="@$((dfnow - (9 - 2 * i) * 3600)) +0000" \
+    git -C "$dfwork" merge -q --no-ff -m "Merge remote-tracking branch ${i}" "remote-${i}"
+  qrwrite q-pulled ask-pulled blocked 'product: which?' 'ruled.md'
+  dfcommit "$((9 - 2 * i))" "block q-pulled again"
+done
+git -C "$dfwork" push -q origin ask-pulled
+git -C "$dfwork" checkout -q main
 # The workstream file renamed after its two: still this branch's two.
 qrrepeat renamed 2
 git -C "$dfwork" checkout -q ask-renamed
@@ -1892,6 +1910,7 @@ qrhuman "an unchanged file" q-same
 qrhuman "a human's freeze with an old rests:" q-freeze
 qrhuman "a human's freeze in double quotes" q-freezeq
 qrhuman "a third recheck after two" q-third
+qrhuman "a third recheck after two pulled in by merges" q-pulled
 qrhuman "a third recheck after two, the workstream file renamed" q-renamed
 qrhuman "rests: spelling the row itself" q-forge
 refute "and no rests: text is printed" "two.md" "$out"
