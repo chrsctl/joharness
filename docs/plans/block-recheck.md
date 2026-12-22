@@ -58,7 +58,8 @@ that vanish.
       before the block, unseen by the manager, counts). Walk it without a
       pathspec, `--first-parent --diff-merges=first-parent --name-only <base>
       ^<branch head>`, and match the paths afterwards: with `-- <path>` git
-      drops the first merge after the branch point, silently. With
+      drops the first merge after the branch point, silently, when the branch's
+      tip is the newer. With
       `--no-renames` (else a moved file prints its new name only) and
       `core.quotePath=false`. No merge base with the branch, or a shallow root
       (`shallow_roots_file`: git diffs it against the empty tree) in the walk
@@ -142,7 +143,8 @@ that vanish.
   - a `product:` block whose `rests:` file changed on the base prints `QUESTION
     RECHECK` and takes one slot; with no slot it waits. The base moves by a
     `--no-ff` merge, the FIRST after the claim's base, with a commit on the
-    claim: a plain commit, or an earlier merge, hides a broken walk;
+    claim dated after it: a plain commit, an earlier merge, or an older claim
+    tip hides a broken walk;
   - `BLOCKED: the human's` stays when: another file changed; the branch already
     contains the change; the block is younger than the knob; the knob is 0;
     `rests:` is absent, `none`, a directory, holds `..`, or names 11 files;

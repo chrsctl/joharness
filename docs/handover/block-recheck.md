@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: Read the full ci run, then verify, then the verifier pass (Loop step 5), then finish
+next: One verifier re-pass over the fixes of r12-r14, then finish (Loop step 7)
 ---
 
 ## Goal
@@ -43,6 +43,9 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 - r9: (plan-checker) Acceptance items without command or failure (fixed)
 - r10: (plan-checker) A1 evidence cites one caller (fixed)
 - r11: (plan-checker) no `## Issue remainder` for the deferred resolver role (no change: the part stays on open issue 901 by the requester's order, `Refs` and a `not done:` comment carry it)
+- r12: (verifier) the first case stayed green under a pathspec walk; the drop needs a claim tip newer than the merge (fixed: the case is dated so, comments and plan say when git drops it)
+- r13: (verifier) the bound of 2 was per workstream file name, a rename reset it (fixed: counted over docs/handover on the branch, a case)
+- r14: (verifier) the directory guard was untested (fixed: a case where the base turns the file into a directory)
 
 ## Blockers
 

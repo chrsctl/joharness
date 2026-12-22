@@ -10654,17 +10654,17 @@ starved_blocks() {
       END { print n + 0 }'
 }
 
-# <branch> <workstream path> <merge base>: how many commits on the claim's
-# branch (first parent, since the merge base) wrote a frontmatter `next:`
-# opening `Recheck: base ` — the question rechecks this branch has had,
-# whichever question each was for. The defect's own wording, `Recheck: the
+# <branch> <merge base>: how many commits on the claim's branch (first
+# parent, since the merge base, merges aside) wrote a frontmatter `next:`
+# opening `Recheck: base ` in any workstream file — the question rechecks this
+# branch has had, whichever question or file name each was for. The defect's own wording, `Recheck: the
 # base moved`, is not one. A failed read returns 1 and prints nothing.
 question_rechecks() {
   local raw
-  raw="$(git -C "$ROOT" log --first-parent -m -p --unified=99999 --format='C %H' \
-    "${3}..refs/remotes/origin/${1}" -- "$2" </dev/null 2>/dev/null)" || return 1
+  raw="$(git -C "$ROOT" log --first-parent --no-merges -p --unified=99999 --format='C %H' \
+    "${2}..refs/remotes/origin/${1}" -- docs/handover </dev/null 2>/dev/null)" || return 1
   awk '
-    /^C [0-9a-f]+$/ { newdash = 0; inhunk = 0; next }
+    /^C [0-9a-f]+$/ || /^diff --git / { newdash = 0; inhunk = 0; next }
     /^@@/ { inhunk = 1; next }
     !inhunk { next }
     {
@@ -10677,8 +10677,7 @@ question_rechecks() {
     END { print n + 0 }' <<<"$raw"
 }
 
-# <branch> <workstream path> <merge base> <raw next:> <rests:> <block age,
-# minutes>: true when a `product:` or `interface:` block is due a recheck
+# <branch> <merge base> <raw next:> <rests:> <block age, minutes>: true when a `product:` or `interface:` block is due a recheck
 # (manager-reference.md § Question): the base's first parent carries a commit
 # the branch lacks that changed a file `rests:` names. QR_SHA = the newest such
 # commit, 12 characters. A human was asked, so every failed read is false, and
@@ -10686,7 +10685,7 @@ question_rechecks() {
 # printed.
 QR_SHA=""
 question_recheck() {
-  local ref="refs/remotes/origin/$1" t="${4#[\"\']}" rests="$5" hours n=0 e raw line h="" sf root=$'\n'
+  local ref="refs/remotes/origin/$1" t="${3#[\"\']}" rests="$4" hours n=0 e raw line h="" sf root=$'\n'
   local over="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"
   local -a rfiles=()
   QR_SHA=""
@@ -10705,11 +10704,11 @@ question_recheck() {
   done < <(printf '%s\n' "$rests" | tr ',' '\n')
   { [ "$n" -ge 1 ] && [ "$n" -le 10 ]; } || return 1
   hours="$(num_knob JOHARNESS_DEFECT_RECHECK_HOURS)"
-  case "$6" in '' | *[!0-9]*) return 1 ;; esac
-  { [ "$hours" -gt 0 ] && [ "$6" -ge $((hours * 60)) ]; } || return 1
-  [ -n "$3" ] || return 1
+  case "$5" in '' | *[!0-9]*) return 1 ;; esac
+  { [ "$hours" -gt 0 ] && [ "$5" -ge $((hours * 60)) ]; } || return 1
+  [ -n "$2" ] || return 1
   # The whole walk, no pathspec: with one, git drops the first merge after the
-  # branch point. A moved file is a change of its old path (--no-renames).
+  # branch point whenever the branch's tip is the newer of the two. A moved file is a change of its old path (--no-renames).
   raw="$(git -c core.quotePath=false -C "$ROOT" log --first-parent \
     --diff-merges=first-parent --no-renames --name-only --format='C %H' \
     "$over" "^${ref}" </dev/null 2>/dev/null)" || return 1
@@ -10738,7 +10737,7 @@ question_recheck() {
   done <<<"$raw"
   [ -n "$QR_SHA" ] || return 1
   # Two a branch, whatever it asked: the bound on cost.
-  n="$(question_rechecks "$1" "$2" "$3")" || n=""
+  n="$(question_rechecks "$1" "$2")" || n=""
   case "$n" in 0 | 1) return 0 ;; esac
   QR_SHA=""
   return 1
@@ -11355,7 +11354,7 @@ cmd_dispatch() {
             fx_lines+=("$parked_lines"); parked_lines=""
             fx_n+=("$dn"); fx_plan+=("-"); fx_di+=("$di"); fx_kind+=(MERGED)
           elif [ -z "$redge" ] && [ -z "$selfpark" ] &&
-               question_recheck "$branch" "$ws" "$base" \
+               question_recheck "$branch" "$base" \
                  "$(printf '%s\n' "$doc" | gr_field_raw next)" \
                  "$(printf '%s\n' "$doc" | gr_field rests)" "$bage"; then
             # A question whose ground moved: its manager reads it again. Its

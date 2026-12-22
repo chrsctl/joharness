@@ -1711,7 +1711,8 @@ refute "a STARVED block that asked the human: never offered" "PARKED #901 RESUME
 # --- a product: or interface: question whose files the base changed --------
 # Its own scratch repo: the slots line is asserted, and no other claim may
 # take one. Every change lands by a --no-ff merge, the first after the
-# claims' base: a walk with a pathspec drops exactly that one.
+# claims' base: a walk with a pathspec drops that one, but only when the
+# claim's tip is newer than the merge, as q-one's and q-late's are.
 dfwork="${TMP}/qrwork"; dforigin="${TMP}/qrorigin.git"; dfconf="${dfwork}/joharness.conf"
 if ! dfout="$(dfsetup 2>&1)"; then
   fail "question recheck fixture setup broke; its cases are skipped"
@@ -1757,8 +1758,8 @@ qrask ask-one q-one 'product: which of the two?' 4 'one.md, not-there-yet.md'
 qrask ask-other q-other 'product: which of the two?' 4 'two.md'
 git -C "$dfwork" checkout -qb land-one main
 printf 'second\n' >>"${dfwork}/one.md"
-dfcommit 3 "decide one"
-qrmerge 3 land-one
+dfcommit 5 "decide one"
+qrmerge 5 land-one
 qrsha="$(git -C "$dfwork" rev-parse main)"; qrsha="${qrsha:0:12}"
 out="$(dfx)"
 expect "a product: block whose rests: file the base changed: QUESTION RECHECK" \
@@ -1791,9 +1792,9 @@ done
 git -C "$dfwork" rm -q docs/plans/q-one.md docs/plans/q-other.md
 
 mkdir -p "${dfwork}/dir" "${dfwork}/docs/plans"
-for s in ruled moved same dir/in; do printf 'first\n%s\n' "$s" >"${dfwork}/${s}.md"; done
+for s in ruled moved same turned dir/in; do printf 'first\n%s\n' "$s" >"${dfwork}/${s}.md"; done
 qrreasons='money credentials hardware core-path github respawns conflict stalled'
-for s in iface moved has absent none dir dots eleven ten late freeze freezeq third second forge same \
+for s in iface moved has absent none dir dots eleven ten late freeze freezeq third renamed turned second forge same \
   rel dep $qrreasons; do
   dfplan "q-${s}" none
 done
@@ -1803,6 +1804,7 @@ qrask ask-moved q-moved 'product: which?' 4 'moved.md'
 qrask ask-absent q-absent 'product: which?' 4
 qrask ask-none q-none 'product: which?' 4 none
 qrask ask-dir q-dir 'product: which?' 4 'dir, dir/'
+qrask ask-turned q-turned 'product: which?' 4 'turned.md'
 qrask ask-dots q-dots 'product: which?' 4 'dir/../ruled.md'
 qrask ask-eleven q-eleven 'product: which?' 4 'ruled.md, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11'
 qrask ask-ten q-ten 'product: which?' 4 'ruled.md, 2, 3, 4, 5, 6, 7, 8, 9, 10'
@@ -1832,6 +1834,13 @@ qrrepeat() {
 }
 qrrepeat second 1
 qrrepeat third 2
+# The workstream file renamed after its two: still this branch's two.
+qrrepeat renamed 2
+git -C "$dfwork" checkout -q ask-renamed
+git -C "$dfwork" mv docs/handover/q-renamed.md docs/handover/q-renamed-b.md
+dfcommit 4 "rename the workstream file"
+git -C "$dfwork" push -q origin ask-renamed
+git -C "$dfwork" checkout -q main
 git -C "$dfwork" checkout -qb land-side main
 printf 'side\n' >"${dfwork}/side.md"
 dfcommit 3 "an unrelated change"
@@ -1839,6 +1848,8 @@ git -C "$dfwork" checkout -qb land-two main
 printf 'second\n' >>"${dfwork}/ruled.md"
 printf 'second\n' >>"${dfwork}/dir/in.md"
 git -C "$dfwork" mv moved.md moved-away.md
+git -C "$dfwork" rm -q turned.md; mkdir -p "${dfwork}/turned.md"
+printf 'in\n' >"${dfwork}/turned.md/in"
 sed -i 's/^effort: high$/effort: high\nneeds: q-dep/' "${dfwork}/docs/plans/q-rel.md"
 dfcommit 3 "the ruling"
 qrmerge 3 land-two
@@ -1865,12 +1876,14 @@ qrhuman "the branch already contains the change" q-has
 qrhuman "no rests:" q-absent
 qrhuman "rests: none" q-none
 qrhuman "rests: a directory" q-dir
+qrhuman "rests: a file the base made a directory" q-turned
 qrhuman "rests: a path with .." q-dots
 qrhuman "rests: eleven files" q-eleven
 qrhuman "an unchanged file" q-same
 qrhuman "a human's freeze with an old rests:" q-freeze
 qrhuman "a human's freeze in double quotes" q-freezeq
 qrhuman "a third recheck after two" q-third
+qrhuman "a third recheck after two, the workstream file renamed" q-renamed
 qrhuman "rests: spelling the row itself" q-forge
 refute "and no rests: text is printed" "two.md" "$out"
 for s in $qrreasons; do
