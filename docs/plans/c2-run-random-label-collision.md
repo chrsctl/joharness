@@ -12,18 +12,20 @@ scope: .agents/harness/selftest/c2-run.sh
 ## Goal
 
 The `c2-run` case for a label that differs between two runs makes the label
-differ with `$RANDOM`. The two runs draw separately, so now and then they can
-draw the same number; the label then matches and the row reads `FLIP 1`
-instead of `NO FLIP, 1 unread`. Issue 926 saw this case red once without a
-recorded output. The label must differ between the two runs every time.
+differ with `$RANDOM`. The two runs draw separately, so rarely (about 1 in
+32768) they draw the same number; the label then matches and the row reads
+`FLIP 1` instead of `NO FLIP, 1 unread`. The label must differ between the two
+runs every time. Issue 926 saw this case red once without a recorded output,
+and this may well not be what it saw: a red there after this plan is a new
+report, filed with the case's full output.
 
 ## Scope
 
 - `.agents/harness/selftest/c2-run.sh` — stem `random`: in its case label,
   `$RANDOM` becomes `${ROOT}`, still expanded inside the fixture's run, not when
   the fixture is built (the runs sit in different worktrees). Rename the
-  `c2r_line` label to `c2-run: a label that differs between the runs is unread`
-  and say `${ROOT}` in place of `$RANDOM` there.
+  `c2r_line` label, whole, to
+  `c2-run: a label that differs between the runs is unread`.
 
 ## Assumptions
 
