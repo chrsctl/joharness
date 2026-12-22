@@ -216,8 +216,8 @@ FIRST, ahead of both routes: name each issue counted toward the batch with
 its verdict. One without = decide it now; its plan's size, the curate step
 or the verifier is no reason. Cannot (a read or a tool failed) =
 `UNDECIDED #N: <why>` in the report, and in the pull request body when there
-is one. Both routes then go on: record still pushed, pull request still
-merged; no verdict, so a later pass takes the issue again.
+is one. Both routes then go on as today: record still pushed, pull request
+still merged; no verdict, so a later pass takes the issue again.
 
 No plans written (UPSTREAM-only included) = no pull request: `git fetch
 origin main && git push origin

@@ -1106,6 +1106,8 @@ expect "scout.md: a revision removes approved before it is posted" \
   "$(tr '\n' ' ' <"${ROOT}/.claude/commands/scout.md" | tr -s ' ')"
 expect "the clerk ends no pass with a counted issue unjudged" \
   "One without = decide it now; its plan's size, the curate step or the verifier is no reason." "$clerktext"
+expect "and checks it first, ahead of both routes" \
+  "## 4. Pull request FIRST, ahead of both routes: name each issue counted toward the batch with its verdict." "$clerktext"
 expect "and names one it could not decide" "\`UNDECIDED #N: <why>\`" "$clerktext"
 expect "and the plan carries an Issue remainder section" \
   "the plan carries a" "$clerktext"
