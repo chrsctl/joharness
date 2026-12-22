@@ -1889,6 +1889,284 @@ expect "resume across: and says the base has not moved since the last run" \
 git -C "$kcwork" checkout -q main
 rm -f "$ku_cert" "${ku_gitdir}/joharness-finish-green" "$ku_keep" "$ku_rec" "$ku_flag"
 
+# --- COVERS=BRANCH: a scoped green that ran all the branch feeds roots a chain
+# chrsctl/gx: a local-check that runs only the suites the branch's own paths
+# feed certified nothing, so each base merge repeated them all. The marker
+# holding exactly `covers=branch` and `scope=<suites>` certifies the head on a
+# full-run lap, and finish asks `local-check --scope` before it carries or
+# narrows from that certificate. The fixture's check records each call and
+# what it was handed; two files outside the tree say what it does, and
+# kb-map.txt, in the tree, is the path-to-suite mapping.
+kb_gitdir="$(git -C "$kcwork" rev-parse --absolute-git-dir)"
+kb_cert="${kb_gitdir}/joharness-finish-cert"
+kb_rec="${TMP}/kb-rec"
+kb_body="${TMP}/kb-body"
+kb_scope="${TMP}/kb-scope"
+kb_by=" (branch's suites)"
+kb_later="certified for a later CATCH-UP or RETEST"
+kb_changed="no catch-up: the suites this branch feeds changed since, or could not be read"
+# shellcheck disable=SC2016  # the fixture's check expands these, not this shell
+{
+  kb_cover='printf "covers=branch\nscope=%s\n" "$(cat kb-map.txt)" >"$JOHARNESS_LOCAL_CHECK_SCOPED"'
+  kb_answer='cat kb-map.txt'
+}
+kb_on_main() { # <message> <command>: one commit on origin/main, pushed; back on kcb
+  git -C "$kcwork" checkout -q main
+  git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+  (cd "$kcwork" && eval "$2")
+  commit_all "$kcwork" "main: $1"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -q kcb
+}
+kb_sync() { # merge origin/main into kcb, push
+  git -C "$kcwork" fetch -q origin main 2>/dev/null
+  git -C "$kcwork" merge -q --no-edit origin/main >/dev/null 2>&1
+  git -C "$kcwork" push -q origin HEAD 2>/dev/null
+}
+kb_run() { # <body>: finish with the check doing that, its record cleared first
+  printf '%s\n' "$1" >"$kb_body"
+  rm -f "$kb_rec" "${kb_rec}.paths"
+  JOHARNESS_CHECKS=local kc_finish
+}
+kb_head() { git -C "$kcwork" rev-parse HEAD; }
+kb_calls() { sed -n 's/^call=//p' "$kb_rec" 2>/dev/null | tr '\n' ' '; }
+kb_is() { # <name> <want> <got>: equal, whole
+  if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "want: $2; got: $3"; fi
+}
+kb_rooted() { # <name>: precondition, the certificate covers the branch
+  expect "covers: $1: the certificate it starts from covers the branch" \
+    "covers=branch" "$(cat "$kb_cert" 2>/dev/null)"
+  kb_from="$(sed -n 's/^head=//p' "$kb_cert" 2>/dev/null)"
+  cp "$kb_cert" "${TMP}/kb-cert-before" 2>/dev/null
+}
+kb_full() { # <name> <reason>: out is the full run, named, and the check ran
+  expect "covers: $1 is the full run, named" \
+    "full run     certified ${kb_from:0:9} found, $2" "$out"
+  refute "covers: $1 is no CATCH-UP" "CATCH-UP     HEAD" "$out"
+  refute "covers: $1 is no RETEST" "RETEST       HEAD" "$out"
+  expect "covers: $1 runs the check" "run " "$(kb_calls)"
+}
+kb_nocert() { # <name>
+  if [ -e "$kb_cert" ]; then fail "covers: $1 writes no certificate"; else pass "covers: $1 writes no certificate"; fi
+  refute "covers: $1 says no certificate was written" "$kb_later" "$out"
+}
+
+rm -f "$kb_cert" "${kb_gitdir}/joharness-finish-green" "${kb_gitdir}/joharness-local-check-resume"
+printf '%s\n' "$kb_answer" >"$kb_scope"
+git -C "$kcwork" checkout -q main
+git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+kb_lc_had=0
+[ ! -e "${kcwork}/local-check" ] || { kb_lc_had=1; cp "${kcwork}/local-check" "${TMP}/kb-lc"; }
+cat >"${kcwork}/local-check" <<EOF
+{ printf 'call=%s\n' "\${1:-run}"
+  for v in JOHARNESS_RETEST_PATHS JOHARNESS_RETEST_FROM JOHARNESS_LOCAL_CHECK_UNITS \
+    JOHARNESS_RESUME_GREENS JOHARNESS_RESUME_RETEST_GREENS JOHARNESS_RESUME_RETEST_PATHS \
+    JOHARNESS_LOCAL_CHECK_SCOPED; do printf '%s %s\n' "\$v" "\${!v-unset}"; done; } >>'${kb_rec}'
+if [ "\${1:-}" = --scope ]; then . '${kb_scope}'; exit; fi
+[ -z "\${JOHARNESS_RETEST_PATHS:-}" ] || cp "\$JOHARNESS_RETEST_PATHS" '${kb_rec}.paths'
+. '${kb_body}'
+EOF
+printf 'suite-a\n' >"${kcwork}/kb-map.txt"
+seq 1 10 >"${kcwork}/kb-shared.txt"
+commit_all "$kcwork" "main: the covers fixture"
+git -C "$kcwork" push -q origin main 2>/dev/null
+git -C "$kcwork" checkout -qb kcb main
+sed -i '1s/.*/one/' "${kcwork}/kb-shared.txt"
+commit_all "$kcwork" "kcb: own work"
+git -C "$kcwork" push -qu origin kcb 2>/dev/null
+
+# 1. The marker, green: certified, both lines in, and said.
+out="$(kb_run "$kb_cover")"
+expect "covers: 1. a green over all the branch feeds passes" "finish: pass" "$out"
+expect "covers: 1. and says it covers the branch" "local-check: pass, SCOPED — covers this branch" "$out"
+expect "covers: 1. and that it is certified" "${kb_later}: $(kb_head | cut -c1-9)${kb_by}" "$out"
+kb_is "covers: 1. the certificate is the head, its base and the two lines" \
+  "head=$(kb_head) base=$(git -C "$kcwork" rev-parse origin/main) covers=branch scope=suite-a " \
+  "$(tr '\n' ' ' <"$kb_cert" 2>/dev/null)"
+kb_is "covers: 1. a run with no certificate asks no --scope" "run " "$(kb_calls)"
+
+# 2. The base moves on a disjoint path. The probe behind IN REACH asks
+# nothing; merged in, --scope alone runs, and no variable leaks into it.
+kb_rooted "2."
+kb_on_main "a disjoint file" 'echo x >kb-d1.txt'
+out="$(kb_run "$kb_cover")"
+expect "covers: 2. the outrun is IN REACH, from the branch's suites" \
+  "since certified ${kb_from:0:9}${kb_by}, within" "$out"
+expect "covers: 2. and names the full run it can still end in" \
+  "the full run only when the" "$out"
+kb_is "covers: 2. the probe asks no --scope" "" "$(kb_calls)"
+kb_sync
+out="$(JOHARNESS_RETEST_PATHS=/leak JOHARNESS_RETEST_FROM=leak JOHARNESS_LOCAL_CHECK_UNITS=/leak \
+  JOHARNESS_RESUME_GREENS=/leak JOHARNESS_RESUME_RETEST_GREENS=/leak \
+  JOHARNESS_RESUME_RETEST_PATHS=/leak JOHARNESS_LOCAL_CHECK_SCOPED="${TMP}/kb-leak" kb_run "$kb_cover")"
+expect "covers: 2. a disjoint merge is a CATCH-UP naming the branch's suites" \
+  "CATCH-UP     HEAD = certified ${kb_from:0:9}${kb_by} + 1 commit(s)" "$out"
+expect "covers: 2. and passes" "finish: pass" "$out"
+kb_is "covers: 2. the check is asked --scope and never run" "--scope " "$(kb_calls)"
+kb_is "covers: 2. --scope sees none of the 7 hand-off variables" "7" \
+  "$(grep -c ' unset$' "$kb_rec" 2>/dev/null)"
+if cmp -s "$kb_cert" "${TMP}/kb-cert-before"; then
+  pass "covers: 2. the certificate is unchanged"
+else
+  fail "covers: 2. the certificate is unchanged"
+fi
+refute "covers: 2. a CATCH-UP does not say it certified" "$kb_later" "$out"
+
+# 3. The base changed the mapping, not local-check, and nothing the branch
+# touches: the suites the green ran are not the suites the branch feeds now.
+kb_rooted "3."
+kb_on_main "the mapping" 'echo "suite-a suite-b" >kb-map.txt'
+kb_sync
+out="$(kb_run "$kb_cover")"
+kb_full "3. a changed mapping" "$kb_changed"
+expect "covers: 3. the new certificate holds the new scope" "scope=suite-a suite-b" "$(cat "$kb_cert" 2>/dev/null)"
+
+# 4. The same with a path changed on both sides: never a RETEST, and the
+# check that runs is handed no retest set.
+kb_rooted "4."
+kb_on_main "the mapping and a shared path" 'echo suite-c >kb-map.txt; sed -i "10s/.*/ten/" kb-shared.txt'
+kb_sync
+out="$(kb_run "$kb_cover")"
+kb_full "4. a changed mapping with a shared path" "$kb_changed"
+expect "covers: 4. the check is handed no retest set" "JOHARNESS_RETEST_PATHS unset" \
+  "$(sed -n '/^call=run/,$p' "$kb_rec" 2>/dev/null)"
+expect "covers: 4. the old certificate is gone, the new one names this head" "head=$(kb_head)" "$(cat "$kb_cert" 2>/dev/null)"
+expect "covers: 4. and the new scope" "scope=suite-c" "$(cat "$kb_cert" 2>/dev/null)"
+
+# 5. --scope that cannot be read as that one line. The slow one is last: its
+# full run shares the 1 s bound.
+kb_n=0
+while IFS='|' read -r kb_what kb_do <&3; do
+  kb_n=$((kb_n + 1))
+  [ "$kb_what" != slow ] || kb_mins=0
+  kb_rooted "5. --scope ${kb_what}"
+  kb_on_main "move ${kb_n}" "echo x >kb-m${kb_n}.txt"
+  kb_sync
+  printf '%s\n' "$kb_do" >"$kb_scope"
+  out="$(JOHARNESS_LOCAL_CHECK_MINUTES="${kb_mins:-30}" kb_run "$kb_cover")"
+  kb_full "5. --scope ${kb_what}" "$kb_changed"
+done 3<<EOF
+failing|${kb_answer}; exit 3
+empty|:
+of two lines|${kb_answer}; echo suite-z
+warning on stderr|${kb_answer}; echo warn >&2
+with no final newline|printf '%s' "\$(${kb_answer})"
+slow|${kb_answer}; sleep 30
+EOF
+printf '%s\n' "$kb_answer" >"$kb_scope"
+kb_run "$kb_cover" >/dev/null
+
+# 6. A path changed on both sides, the same suites: RETEST, and its scoped
+# green roots nothing, though the check wrote the two lines again.
+kb_rooted "6."
+kb_on_main "a shared path" 'sed -i "9s/.*/nine/" kb-shared.txt'
+kb_sync
+out="$(kb_run "$kb_cover")"
+expect "covers: 6. a shared path is a RETEST naming the branch's suites" \
+  "RETEST       HEAD = certified ${kb_from:0:9}${kb_by} + 1 commit(s)" "$out"
+kb_is "covers: 6. the check gets that path" "kb-shared.txt" "$(cat "${kb_rec}.paths" 2>/dev/null)"
+expect "covers: 6. its green certifies nothing" "local-check: pass, SCOPED — this green certifies nothing" "$out"
+refute "covers: 6. and does not say it covers the branch" "covers this branch" "$out"
+refute "covers: 6. nor that it certified" "$kb_later" "$out"
+if cmp -s "$kb_cert" "${TMP}/kb-cert-before"; then
+  pass "covers: 6. the certificate is unchanged"
+else
+  fail "covers: 6. the certificate is unchanged"
+fi
+
+# 7. An unscoped green after it is a full one, and nothing asks --scope of it.
+kb_on_main "the shared path again" 'sed -i "8s/.*/eight/" kb-shared.txt'
+kb_sync
+out="$(kb_run :)"
+expect "covers: 7. an unscoped RETEST green certifies its head" "head=$(kb_head)" "$(cat "$kb_cert" 2>/dev/null)"
+refute "covers: 7. without covers=" "covers=" "$(cat "$kb_cert" 2>/dev/null)"
+expect "covers: 7. and says so" "${kb_later}: $(kb_head | cut -c1-9)" "$out"
+refute "covers: 7. not as the branch's suites" "${kb_later}: $(kb_head | cut -c1-9)${kb_by}" "$out"
+kb_h7="$(kb_head)"
+kb_on_main "disjoint after a full green" 'echo x >kb-d7.txt'
+kb_sync
+out="$(kb_run "$kb_cover")"
+expect "covers: 7. a CATCH-UP from it is as before" "CATCH-UP     HEAD = certified ${kb_h7:0:9} + 1 commit(s)" "$out"
+kb_is "covers: 7. and calls the check not at all" "" "$(kb_calls)"
+
+# 8. Every other refusal stands.
+rm -f "$kb_cert"
+kb_run "$kb_cover" >/dev/null
+kb_rooted "8. local-check changed"
+kb_on_main "local-check" 'echo "# moved" >>local-check'
+kb_sync
+out="$(kb_run "$kb_cover")"
+kb_full "8. local-check changed" "no catch-up: origin/main changed local-check itself since"
+kb_rooted "8. the bound passed"
+kb_on_main "one" 'echo x >kb-b1.txt'
+kb_on_main "two" 'echo x >kb-b2.txt'
+kb_sync
+out="$(JOHARNESS_CATCHUP_COMMITS=1 kb_run "$kb_cover")"
+kb_full "8. the bound passed" "no catch-up: 2 commit(s)"
+expect "covers: 8. and roots a new chain" "head=$(kb_head)" "$(cat "$kb_cert" 2>/dev/null)"
+kb_rooted "8. an own new path"
+kb_on_main "three" 'echo x >kb-b3.txt'
+kb_sync
+echo own >"${kcwork}/kb-own.txt"
+commit_all "$kcwork" "kcb: an own new path"
+git -C "$kcwork" push -q origin kcb 2>/dev/null
+out="$(kb_run "$kb_cover")"
+kb_full "8. an own new path" "no catch-up: HEAD changed kb-own.txt, which neither side nor the merge did"
+
+# 9. A marker that is not exactly the two lines means what an empty one does.
+while IFS='|' read -r kb_what kb_fmt <&3; do
+  rm -f "$kb_cert"
+  out="$(kb_run "printf '${kb_fmt}' >\"\$JOHARNESS_LOCAL_CHECK_SCOPED\"")"
+  expect "covers: 9. a marker ${kb_what} is a green" "finish: pass" "$out"
+  expect "covers: 9. a marker ${kb_what} certifies nothing, and says so" \
+    "local-check: pass, SCOPED — this green certifies nothing" "$out"
+  kb_nocert "9. a marker ${kb_what}"
+done 3<<'EOF'
+that is empty|
+with covers=other|covers=other\nscope=a\n
+with no scope=|covers=branch\n
+with an empty scope=|covers=branch\nscope=\n
+with a third line|covers=branch\nscope=a\nmore\n
+with a trailing blank line|covers=branch\nscope=a\n\n
+with no final newline|covers=branch\nscope=a
+with CR|covers=branch\r\nscope=a\r\n
+with NUL|covers=branch\nscope=a\0\n
+with a byte outside ASCII|covers=branch\nscope=\303\244\n
+EOF
+
+# 10. Runs that must not root: handed greens, red, a head committed mid-run,
+# an end fetch that failed.
+rm -f "$kb_cert"
+# shellcheck disable=SC2016  # the fixture's check expands it, not this shell
+JOHARNESS_LOCAL_CHECK_MINUTES=0 \
+  kb_run 'echo "green suite a" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30' >/dev/null
+out="$(kb_run "$kb_cover")"
+expect "covers: 10. a resumed run is handed greens" \
+  "JOHARNESS_RESUME_GREENS ${kb_gitdir}/joharness-resume-greens" "$(cat "$kb_rec" 2>/dev/null)"
+expect "covers: 10. a resumed run certifies nothing, and says so" \
+  "local-check: pass, SCOPED — this green certifies nothing" "$out"
+kb_nocert "10. a resumed run"
+out="$(kb_run "${kb_cover}; exit 1")"
+expect "covers: 10. a red run is red" "local-check: FAILED" "$out"
+kb_nocert "10. a red run"
+out="$(kb_run "${kb_cover}; git remote set-url origin '${TMP}/no-such-origin.git'")"
+git -C "$kcwork" remote set-url origin "$kcorigin"
+expect "covers: 10. a failed end fetch is UNMEASURED" "finish: UNMEASURED" "$out"
+expect "covers: 10. a failed end fetch still ran the check green" "covers this branch" "$out"
+kb_nocert "10. a failed end fetch"
+out="$(kb_run "${kb_cover}; echo x >kb-mid.txt; git add kb-mid.txt; git commit -qm mid")"
+expect "covers: 10. a head committed mid-run still ran the check green" "covers this branch" "$out"
+kb_nocert "10. a head committed mid-run"
+
+git -C "$kcwork" checkout -q main
+git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+if [ "$kb_lc_had" = 1 ]; then cp "${TMP}/kb-lc" "${kcwork}/local-check"; else git -C "$kcwork" rm -qf local-check; fi
+git -C "$kcwork" rm -q 'kb-*.txt'
+commit_all "$kcwork" "main: drop the covers fixture"
+git -C "$kcwork" push -q origin main 2>/dev/null
+rm -f "$kb_cert" "${kb_gitdir}/joharness-finish-green" "${kb_gitdir}/joharness-local-check-resume" \
+  "$kb_rec" "${kb_rec}.paths" "$kb_body" "$kb_scope"
+
 # --- every run_check names a function check_call dispatches -----------------
 # A function with no arm in check_call dies at run time with the
 # registration message; this reds before that run.

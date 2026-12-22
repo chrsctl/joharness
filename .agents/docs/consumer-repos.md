@@ -204,8 +204,9 @@ clone (`local-check text eol=lf` in
 start: no suite runs); a red still exits 1. 75 = rerun `finish`, never merge
 on that run; it certifies nothing.
 
-A full local green certifies its head and base (a file in the git dir,
-never the tree). Behind again, the manager merges `origin/main` in and runs
+A full local green, or one on every suite the branch feeds
+(`covers=branch`, below), certifies its head and base (a file in the git
+dir). Behind again, the manager merges `origin/main` in and runs
 `finish` once more: when HEAD is exactly that certified head merged clean
 with `origin/main` (`git merge-tree`), at most `JOHARNESS_CATCHUP_COMMITS`
 (default 10) base commits on its first-parent line since (one per merged pull
@@ -213,19 +214,22 @@ request), none touching `local-check` itself, and no path changed on both sides,
 prints `CATCH-UP`, re-runs `ci` (and `verify` when needed) and carries
 `local-check`'s verdict. A shared path or a hand-resolved conflict is a
 `RETEST`, not a full run ("The finish loop"); any other shape is the full run,
-naming why. A catch-up never re-certifies: each one measures from a full run.
-Why: chrsctl/gx #1417 (WEAK). The cost, named: `ci`
+naming why. A catch-up never re-certifies: each one measures from a certified
+run. Why: chrsctl/gx #1417 (WEAK). The cost, named: `ci`
 is the harness's own checks, not the consumer's suites, so a semantic clash
 across disjoint files (base renames a function, the branch adds a call in
 another file) passes a catch-up and lands red; the next `finish` cut from
-that base is what sees it. The bound keeps that window bounded.
+that base is what sees it. The bound keeps that window bounded. Under
+`covers=branch` the suites the branch does not feed never ran on its head,
+and past the bound the chain may root in another such green: maybe no full run
+under it, ever.
 `JOHARNESS_CATCHUP_COMMITS=0` turns it off. A BEHIND refusal
 prints `OUTRUN` when a green run covers the head (base merged in at most
 since) and merging the base in would pass the bound or no certificate
 stands; `IN REACH` when `checks_catch_up`, probed on the clean merge, would
-not refuse (next lap: catch-up or retest; base moving again before the merge
-can still push it past); else
-`NOT OUTRUN`. Only `OUTRUN`
+not refuse (next lap: catch-up or retest; the base moving again can push it
+past, and a changed `--scope`, which no probe asks, makes it a full run
+STARVED does not count); else `NOT OUTRUN`. Only `OUTRUN`
 counts toward STARVED (`.claude/commands/manager.md` §4).
 
 Why first-parent commits: one per pull request a merge commit lands, one per
@@ -245,19 +249,19 @@ still runs in full. Cheaper, no rename: reserve the number in the plan's own
 pull request when it merges ahead of the build (plan
 `reserve-numbered-artefact`).
 
-**The finish loop.** One protocol: test a head in full once; after each
+**The finish loop.** One protocol: certify a head once; after each
 merge of the base, retest only what that merge could have changed; merge when
 green and level.
 
-1. **Test.** A head 0 behind runs `finish` in full. Green = certificate
-   `C = (H0, B0)`.
+1. **Test.** A head 0 behind runs `local-check`. Green, in full or
+   `covers=branch` = certificate `C = (H0, B0)`.
 2. **Merge.** Behind at the end: merge `origin/main` in (never rebase),
    resolving conflicts by hand if needed. New head `Hk` = the merge.
 3. **Retest.** `finish` on `Hk` measures from `C`, never from a retest
    (Carried, below, only narrows). `H0` not an ancestor of HEAD = another line of work, no line.
    Refusals: its base not an ancestor of the base, base unmoved (`n = 0`), base changed `local-check`, `f` (its first-parent commits since `C`'s base) over
    `JOHARNESS_CATCHUP_COMMITS`, any other non-zero `merge-tree` exit, a path
-   git quotes: full run, naming why. Else, with `mb = merge-base(H0, base)`:
+   git quotes, `covers=branch` and another `--scope` answer: full run, naming why. Else, with `mb = merge-base(H0, base)`:
    `branch` = paths changed in `mb..H0`; `base` = paths changed in `mb..base`;
    `auto` = tree from `git merge-tree --write-tree --name-only H0 base`
    (exit 1 = conflicts, listed as `conflicted`); `resolved` = `git diff
@@ -284,8 +288,8 @@ green and level.
 4. **Bound.** `JOHARNESS_CATCHUP_COMMITS` bounds both. `R` holds no base-only
    path the merge left as the base wrote it (a hand edit puts it in `R`). A
    semantic clash between a base-only and a branch-only path reaches neither
-   (below, "The cost, named"), so the window stays. Past it: full run; a full
-   green starts a new chain.
+   (below, "The cost, named"), so the window stays. Past it: full run; a
+   certifying green starts a new chain.
 5. **Merge when green and level.** `.agents/harness/AGENTS.md` step 7. STARVED
    counts only green runs the base outran past the bound (`OUTRUN`, never `IN
    REACH`); minutes-long retests make it rare.
@@ -305,13 +309,11 @@ Consumer contract. On RETEST `local-check` gets `JOHARNESS_RETEST_PATHS`
 line) and `JOHARNESS_RETEST_FROM` (the certified head sha). On every other run
 both are UNSET (not empty) and the file is absent. A scoped run must still
 re-run every suite a path in the set could feed, and touch
-`JOHARNESS_LOCAL_CHECK_SCOPED`: its green certifies nothing, `C` stays at the
-certified head. A check that ignores the variables runs in full; that full
+`JOHARNESS_LOCAL_CHECK_SCOPED`: a RETEST's scoped green certifies nothing,
+`C` stays. A check that ignores the variables runs in full; that full
 green certifies `Hk`. A path in the set is a hint to scope, never a licence to
 skip; a path it cannot map re-runs everything it could feed. A path git would
-quote in the set = full run. Why: a retest that removed `C` would leave the
-next retest nothing to measure from; a chain of scoped runs would stand on no
-full run.
+quote in the set = full run. Why: a chain of retests would stand on nothing.
 
 **Resuming a timed-out run.** The check MAY append `green <unit>` or `red
 <unit>` lines to `JOHARNESS_LOCAL_CHECK_UNITS` (a git-dir file). A timeout
@@ -326,33 +328,29 @@ on both sides. Else it gets `JOHARNESS_RESUME_RETEST_GREENS` and
 path feeds; a timeout keeps only units reported `green`. Anything else
 discards them.
 
-A scoped green certifies nothing. A consumer's `local-check` may run only
-part of its suites (chrsctl/gx #1499: the suites the paths changed on both
-sides feed, measured from its own last full green). That green is real for
-this head, but certified it would be what the next `CATCH-UP` carries from,
-and scoped runs would chain with no full run under them. So `finish` hands
-the check a path in the git dir, `JOHARNESS_LOCAL_CHECK_SCOPED`, removed
-before each run: a check that touches it and exits 0 is green and prints
-`local-check: pass, SCOPED`, but writes no certificate, and the full run
-already removed the old one, so the next behind head runs `local-check` again
-(`joharness.sh:checks_local_check`, `checks_gate`). It still counts as a green
-for `OUTRUN`: a scoped green the base outran is a green, never a red to fix,
-so a scoping consumer still reaches STARVED. Why not a reserved exit code: a
-real failure that happens to exit with it would pass. The variable is a
-consumer interface a human may veto (research `scoped-local-check-certificate`).
+**Scoped greens.** A `local-check` may run only part of its suites
+(chrsctl/gx #1499). `finish` hands it a path in the git dir,
+`JOHARNESS_LOCAL_CHECK_SCOPED`, removed before each run; a check that writes it
+and exits 0 is green, `local-check: pass, SCOPED` (`joharness.sh:checks_local_check`,
+`checks_gate`). What it holds decides:
 
-What STARVED costs (research `scoped-local-check-certificate`, settled here),
-open as a plan:
+- Exactly `covers=branch` and `scope=<text>`, each line ended by one newline =
+  every suite fed by the paths changed since the merge base ran. `<text>` names
+  those suites, all, in a fixed order, printable ASCII, nothing else (no path,
+  count or sha). Certifies, except on a RETEST or a resumed run.
+- Anything else, empty included: certifies nothing; the next behind head runs
+  `local-check` again. Still a green for `OUTRUN`.
 
-- **STARVED asks a human a question with one answer.** It blocks `conflict:
-  base outran finish`, and every block but `defect:` posts `decision needed:`
-  and labels `human-review` (manager.md §3, manager-reference.md §
-  Question); dispatch counts it blocked, never respawns. The pull request is
-  already green and drafted, and the draft alone stops the merge nobody meant.
-  So dispatch resumes such a claim itself once the base has moved, bounded by
-  `JOHARNESS_STARVED_RESUMES` counted from the branch's git history, and
-  only an exhausted bound asks the human the choice that is really theirs
-  (manager-reference.md § Starved; a `PARKED #<n> RESUME — STARVED` row).
+Write `covers=branch` only once `bash local-check --scope` works: it prints
+that `<text>` for HEAD, one line, nothing on stderr, exits 0, runs no suite,
+inside 60 s. `finish` asks it before a CATCH-UP or RETEST from such a
+certificate: the base can change which suites a path feeds without touching
+`local-check`. Any other answer = full run. Both are consumer interfaces a
+human may veto (research `scoped-local-check-certificate`).
+
+A STARVED claim is green and drafted: dispatch resumes it once the base
+moves, and only a spent `JOHARNESS_STARVED_RESUMES` asks the human
+(manager-reference.md § Starved).
 
 The head's copy runs so a pull request repairing a check broken on base can
 pass; a branch can therefore weaken it. A branch changing `local-check`

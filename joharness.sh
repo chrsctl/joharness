@@ -122,7 +122,7 @@ JOHARNESS_ENV_MD|lazy|conf|lazy = inject a pointer to the layer rules; eager = t
 JOHARNESS_REVIEW|off|conf|off = review reports only (and any owed verifier re-pass); on = ci gates the record at the edge and an owed re-pass.
 JOHARNESS_CHECKS|github|session|Environment only. github = step 7 waits for GitHub checks; local = finish runs ci, verify and local-check here, red in a consumer with none; a conf line is ignored.
 JOHARNESS_LOCAL_CHECK_MINUTES|30|session|Bound on a declared local-check under JOHARNESS_CHECKS=local; over it = red, never a skip; 0 = one second.
-JOHARNESS_CATCHUP_COMMITS|10|session|Under JOHARNESS_CHECKS=local, first-parent base commits (one per merged pull request) a head certified by a full finish may merge in and re-certify on ci alone (CATCH-UP, nothing to retest) or re-run local-check on the paths the merge could have changed (RETEST); an outrun inside it prints IN REACH, not OUTRUN; 0 = always the full run.
+JOHARNESS_CATCHUP_COMMITS|10|session|Under JOHARNESS_CHECKS=local, first-parent base commits (one per merged pull request) a head certified by a finish (local-check run in full, or on every suite the branch feeds) may merge in and re-certify on ci alone (CATCH-UP, nothing to retest) or re-run local-check on the paths the merge could have changed (RETEST); an outrun inside it prints IN REACH, not OUTRUN; 0 = always the full run.
 JOHARNESS_MAX_MANAGERS|4|dispatch|Managers in flight at once; 0 pauses spawning.
 JOHARNESS_STALL_MINUTES|45|dispatch|No push this long = cross-check, nudge.
 JOHARNESS_EDGE_SLOT_HOURS|4|dispatch|A retired edge branch with no claim file and no push this long holds no slot; its items stay withheld; 0 = it holds one until merge.
@@ -161,7 +161,7 @@ JOHARNESS_VERBOSE|0|session|1 = ci and finish print passing checks too.
 JOHARNESS_SELFTEST||session|always = run the selftest even on a docs-only diff.
 JOHARNESS_SELFTEST_GIT_PER_CASE|28|session|Git execs per passing selftest case before the ci stage reds; canonical-only.
 JOHARNESS_SELFTEST_JOBS|computed|session|Parallel selftest workers; default the CPU count, at most 4; 1 = one topic after another; canonical-only.
-JOHARNESS_LOCAL_CHECK_SCOPED|computed|session|Set by finish for local-check only: a path in the git dir; local-check touching it = green, do not certify.
+JOHARNESS_LOCAL_CHECK_SCOPED|computed|session|Set by finish for local-check only: a path in the git dir; local-check touching it = green, do not certify; writing exactly covers=branch and scope=<suites> = every suite this branch feeds ran, certify it as that (needs local-check --scope).
 JOHARNESS_RETEST_PATHS|computed|session|Set by finish for local-check only, on a RETEST: a file in the git dir listing the paths to retest, one per line; unset on every other run.
 JOHARNESS_RETEST_FROM|computed|session|Set by finish for local-check only, on a RETEST: the certified head the retest set is measured from; unset on every other run.
 JOHARNESS_LOCAL_CHECK_UNITS|computed|session|Set by finish for local-check only: a file in the git dir, removed before each run; the check appends green <unit> or red <unit>, one per line.
@@ -7408,8 +7408,57 @@ checks_bounded() {
 CHECKS_NOTE_FD=0
 
 # Set by checks_local_check: 1 when the last run was green and SCOPED (the
-# check touched the marker), so checks_gate writes no certificate.
+# check touched the marker), so checks_gate writes no certificate — unless
+# CHECKS_COVERS holds the suites that run named: it ran every suite this
+# branch feeds, on a full-run lap, and roots a chain as a full green does.
 CHECKS_SCOPED=0
+CHECKS_COVERS=""
+
+# Every variable finish hands local-check, as `env` arguments: unset before
+# each call, so none leaks in from the caller's environment.
+CHECKS_HANDOFF_UNSET=(-u JOHARNESS_RETEST_PATHS -u JOHARNESS_RETEST_FROM
+  -u JOHARNESS_LOCAL_CHECK_UNITS -u JOHARNESS_RESUME_GREENS
+  -u JOHARNESS_RESUME_RETEST_GREENS -u JOHARNESS_RESUME_RETEST_PATHS
+  -u JOHARNESS_LOCAL_CHECK_SCOPED)
+
+# checks_marker_covers <marker>: prints <text> when the marker is exactly the
+# two lines `covers=branch` and `scope=<text>`, printable ASCII. Rebuilt and
+# compared as bytes: $(…) drops NUL and trailing newlines. Anything else is
+# non-zero, and the marker means what an empty one does.
+checks_marker_covers() {
+  local LC_ALL=C text
+  { text="$(sed -n '2s/^scope=//p' "$1")"; } 2>/dev/null
+  [ -n "$text" ] || return 1
+  case "$text" in *[!\ -~]*) return 1 ;; esac
+  printf 'covers=branch\nscope=%s\n' "$text" | cmp -s - "$1" || return 1
+  printf '%s' "$text"
+}
+
+# checks_scope_holds <certificate>: true when the suites this branch feeds are
+# still those the certificate names, as `local-check --scope` on HEAD answers.
+# A certificate without covers= is a full green: true, nothing asked. Why ask:
+# the base can change the path-to-suite mapping without touching local-check
+# (chrsctl/gx merge 2333488e: one path set went from 1 suite to 9), and a
+# CATCH-UP never starts the check. Its output is data, compared as bytes,
+# stderr included. Bound: 60 s, or local-check's own when shorter.
+checks_scope_holds() {
+  local want secs log rc
+  grep -q '^covers=' "$1" 2>/dev/null || return 0
+  [ "$(sed -n 's/^covers=//p' "$1")" = branch ] || return 1
+  want="$(sed -n 's/^scope=//p' "$1")"
+  [ -n "$want" ] || return 1
+  secs=$(($(num_knob JOHARNESS_LOCAL_CHECK_MINUTES) * 60))
+  [ "$secs" -gt 0 ] || secs=1
+  [ "$secs" -le 60 ] || secs=60
+  log="$(mktemp)" || return 1
+  checks_bounded "$secs" "$log" env "${CHECKS_HANDOFF_UNSET[@]}" \
+    bash "$CHECKS_LOCAL_FILE" --scope; rc=$?
+  if [ "$rc" -eq 0 ]; then
+    printf '%s\n' "$want" | cmp -s - "$log"; rc=$?
+  fi
+  rm -f "$log"
+  [ "$rc" -eq 0 ]
+}
 
 # checks_local_check <base> [<ref> <tip>]: runs the head's declared check, if
 # any. <ref> and its pinned <tip> let a timed-out run's greens cross a merge
@@ -7419,6 +7468,7 @@ checks_local_check() {
   local uf="" kf="" gf="" qf="" pf="" head kept="" union="" kb="" kt="" kh shape n to=0
   local -a ev
   CHECKS_SCOPED=0
+  CHECKS_COVERS=""
   # Review is the guard, not immutability: a branch repairing a check broken
   # on the base branch must be able to pass, so the head's copy runs. A
   # deletion is the strongest weakening, so this comes before the absence.
@@ -7442,7 +7492,8 @@ checks_local_check() {
   secs=$((mins * 60))
   [ "$secs" -gt 0 ] || secs=1
   log="$(mktemp)" || return 1
-  # The check's way to say "green, do not certify": it touches this path
+  # The check's way to say "green, do not certify", or "green, and every
+  # suite this branch feeds ran" (checks_marker_covers): it writes this path
   # (.agents/docs/consumer-repos.md § Local checks). The git dir, never the
   # tree, so the marker cannot change the head it describes. Removed first,
   # so a stale one from a killed run says nothing about this one.
@@ -7558,11 +7609,8 @@ checks_local_check() {
     uf=""
   fi
   t0=$SECONDS
-  # Every variable unset first, so none leaks in from the caller's
-  # environment; set again only for the run it describes.
-  ev=(env -u JOHARNESS_RETEST_PATHS -u JOHARNESS_RETEST_FROM
-    -u JOHARNESS_LOCAL_CHECK_UNITS -u JOHARNESS_RESUME_GREENS
-    -u JOHARNESS_RESUME_RETEST_GREENS -u JOHARNESS_RESUME_RETEST_PATHS
+  # Every variable unset first; set again only for the run it describes.
+  ev=(env "${CHECKS_HANDOFF_UNSET[@]}"
     "JOHARNESS_LOCAL_CHECK_SCOPED=${sf}")
   [ -z "$rf" ] || ev+=("JOHARNESS_RETEST_PATHS=${rf}" "JOHARNESS_RETEST_FROM=${CHECKS_RETEST_FROM}")
   [ -z "$uf" ] || ev+=("JOHARNESS_LOCAL_CHECK_UNITS=${uf}")
@@ -7582,6 +7630,12 @@ checks_local_check() {
     printf '  last 20 lines:\n'
     tail -n 20 "$log" | sed 's/^/    /'
     printf '  %s: FAILED (exit %s) — not mergeable\n' "$f" "$rc"
+  elif [ -n "$sf" ] && [ -f "$sf" ] && [ -z "$gf$qf" ] &&
+       [ -z "$CHECKS_RETEST_FROM" ] && CHECKS_COVERS="$(checks_marker_covers "$sf")"; then
+    # Never on a RETEST or handed greens: a chain of partial runs would root
+    # in a run that skipped suites this branch feeds.
+    printf '  %s: pass, SCOPED — covers this branch: every suite its paths feed ran\n' "$f"
+    CHECKS_SCOPED=1
   elif [ -n "$sf" ] && [ -f "$sf" ]; then
     printf '  %s: pass, SCOPED — this green certifies nothing (.agents/docs/consumer-repos.md § Local checks)\n' "$f"
     CHECKS_SCOPED=1
@@ -7681,7 +7735,8 @@ checks_keep_greens() {
   fi
 }
 
-# Where a full local green is remembered: the git dir, never the tree, so the
+# Where a full local green, or one covering every suite the branch feeds (two
+# more lines, covers=branch and scope=<suites>), is remembered: the git dir, never the tree, so the
 # record cannot change the head it certifies. One per worktree.
 checks_cert_file() {
   local d
@@ -7703,13 +7758,16 @@ checks_green_file() {
 # checks_in_reach <ref>: true when merging <ref> in now, clean, makes the
 # next finish a CATCH-UP or RETEST: checks_catch_up's own classification,
 # probed against the merge not yet made (every refusal it has, the bound
-# included). Sets CHECKS_REACH_STEPS and CHECKS_REACH_FROM (sha9). Why:
+# included, but not checks_scope_holds: `local-check --scope` answers for a
+# merge that is made). Sets CHECKS_REACH_STEPS, CHECKS_REACH_FROM (sha9) and
+# CHECKS_REACH_COVERS (1 = the certificate covers the branch's suites). Why:
 # chrsctl/gx #1696 blocked STARVED on an outrun inside the bound, where the
 # next lap was a retest; a check of the bound alone let a base that changes
 # local-check on every move loop full runs uncounted (verifier r1). Reads only.
 CHECKS_REACH_STEPS=""
 CHECKS_REACH_FROM=""
 CHECKS_REACH_WHY=""
+CHECKS_REACH_COVERS=0
 checks_in_reach() {
   local rs="$CHECKS_RETEST_SET" rf="$CHECKS_RETEST_FROM" rc=1
   CHECKS_REACH_WHY="catch-up is off (JOHARNESS_CATCHUP_COMMITS=0)"
@@ -7740,7 +7798,12 @@ checks_outrun() {
         "${gh:0:9}" "$ref" "$CHECKS_REACH_STEPS"
       printf '               since certified %s, within JOHARNESS_CATCHUP_COMMITS=%s: merge it\n' \
         "$CHECKS_REACH_FROM" "$(num_knob JOHARNESS_CATCHUP_COMMITS)"
-      printf '               in, finish again (CATCH-UP or RETEST, not the full run);\n'
+      if [ "$CHECKS_REACH_COVERS" = 1 ]; then
+        printf '               in, finish again (CATCH-UP or RETEST; the full run only when the\n'
+        printf '               suites this branch feeds changed);\n'
+      else
+        printf '               in, finish again (CATCH-UP or RETEST, not the full run);\n'
+      fi
       printf '               not a finish behind\n'
     else
       printf '  OUTRUN       a green run at %s was outrun by %s: merge it in, finish again\n' \
@@ -7890,11 +7953,12 @@ CHECKS_RESUME_SET=""
 # CHECKS_RESUME_SET (checks_local_check).
 checks_catch_up() {
   local ref="$1" probe="${2:-}" cf ch cb n m f max mt mrc auto reason="" mb tgt
-  local branch="" base="" conflicted="" resolved="" known stray rset="" k renum carried="" cf
+  local branch="" base="" conflicted="" resolved="" known stray rset="" k renum carried="" by=""
   CHECKS_RETEST_SET=""
   CHECKS_RETEST_FROM=""
   CHECKS_REACH_STEPS=""
   CHECKS_REACH_FROM=""
+  CHECKS_REACH_COVERS=0
   CHECKS_RESUME_SET=""
   if [ "$probe" = resume ]; then
     # A timed-out run's kept head and pinned tip stand in for the
@@ -7906,7 +7970,7 @@ checks_catch_up() {
     CHECKS_REACH_WHY="the kept head is not in this head's history"
     git -C "$ROOT" merge-base --is-ancestor "$ch" HEAD 2>/dev/null || return 1
   else
-    CHECKS_REACH_WHY="no certificate: only a full green finish writes one, never a local-check run alone"
+    CHECKS_REACH_WHY="no certificate: only a green finish whose local-check ran in full, or on every suite this branch feeds, writes one, never a local-check run alone"
     cf="$(checks_cert_file)" && [ -r "$cf" ] || return 1
     ch="$(sed -n 's/^head=//p' "$cf" | head -n 1)"
     cb="$(sed -n 's/^base=//p' "$cf" | head -n 1)"
@@ -7916,6 +7980,10 @@ checks_catch_up() {
     # Another line of work's certificate: not this head's business, no line.
     CHECKS_REACH_WHY="the certificate is not in this head's history"
     git -C "$ROOT" merge-base --is-ancestor "$ch" HEAD 2>/dev/null || return 1
+    if grep -q '^covers=' "$cf" 2>/dev/null; then
+      by=" (branch's suites)"
+      CHECKS_REACH_COVERS=1
+    fi
   fi
   CHECKS_REACH_WHY=""
   max="$(num_knob JOHARNESS_CATCHUP_COMMITS)"
@@ -7978,12 +8046,17 @@ checks_catch_up() {
   if [ -n "$probe" ]; then
     [ -z "$reason" ] || { CHECKS_REACH_WHY="$reason"; return 1; }
     CHECKS_REACH_STEPS="$f"
-    CHECKS_REACH_FROM="${ch:0:9}"
+    CHECKS_REACH_FROM="${ch:0:9}${by}"
     [ "$probe" = resume ] || return 0
     # No carry from a green retest: that chain roots in the certificate.
     CHECKS_RESUME_SET="$rset"
     [ -z "$rset" ] || return 2
     return 0
+  fi
+  # Asked last, and before any retest state is set: a refusal here must leave
+  # checks_local_check a full run.
+  if [ -z "$reason" ] && ! checks_scope_holds "$cf"; then
+    reason="the suites this branch feeds changed since, or could not be read"
   fi
   if [ -n "$reason" ]; then
     printf '  full run     certified %s found, no catch-up: %s\n' "${ch:0:9}" "$reason"
@@ -8006,8 +8079,8 @@ checks_catch_up() {
     k="$(printf '%s\n' "$rset" | wc -l | tr -d ' ')"
     CHECKS_RETEST_SET="$rset"
     CHECKS_RETEST_FROM="$ch"
-    printf '  RETEST       HEAD = certified %s + %s commit(s) (%s first-parent merge(s)) of %s, %s path(s) to retest%s, first %s\n' \
-      "${ch:0:9}" "$n" "$m" "$ref" "$k" "$carried" "${rset%%$'\n'*}"
+    printf '  RETEST       HEAD = certified %s%s + %s commit(s) (%s first-parent merge(s)) of %s, %s path(s) to retest%s, first %s\n' \
+      "${ch:0:9}" "$by" "$n" "$m" "$ref" "$k" "$carried" "${rset%%$'\n'*}"
     printf '               ci re-runs, %s runs with JOHARNESS_RETEST_PATHS and may scope\n' \
       "$CHECKS_LOCAL_FILE"
     printf '               to them; the certificate stays at %s (.agents/docs/consumer-repos.md\n' \
@@ -8015,8 +8088,8 @@ checks_catch_up() {
     printf '               § Local checks, "The finish loop")\n'
     return 2
   fi
-  printf '  CATCH-UP     HEAD = certified %s + %s commit(s) (%s first-parent merge(s)) of %s, merged clean,\n' \
-    "${ch:0:9}" "$n" "$m" "$ref"
+  printf '  CATCH-UP     HEAD = certified %s%s + %s commit(s) (%s first-parent merge(s)) of %s, merged clean,\n' \
+    "${ch:0:9}" "$by" "$n" "$m" "$ref"
   [ -z "$carried" ] ||
     printf '               every shared path%s\n' "$carried"
   printf '               no path changed on both sides: ci re-runs, %s carries\n' \
@@ -8062,7 +8135,7 @@ checks_level_end() {
 checks_gate() {
   local ref="$1" branch="$2" is_local="$3" ready="$4"
   local rc=0 extra n=0 f pushed behind base behind_said fresh catchup=0 cu cf tip="" pin=""
-  local unmeasured=0 le
+  local unmeasured=0 le cert=""
   local -a wrote=()
   if [ "$is_local" = 1 ] && [ "$ready" != 1 ]; then
     printf '\nchecks: local (JOHARNESS_CHECKS=local) — NOT run. This merge is red\n'
@@ -8222,6 +8295,7 @@ checks_gate() {
   fi
 
   CHECKS_SCOPED=0
+  CHECKS_COVERS=""
   if [ "$catchup" = 1 ]; then
     printf '\n  %s: carried by CATCH-UP above, NOT run on this head\n' "$CHECKS_LOCAL_FILE"
   elif [ "$rc" -ne 0 ]; then
@@ -8249,16 +8323,27 @@ checks_gate() {
   fi
 
   # A full green is what a later catch-up carries from; a catch-up green
-  # never re-certifies, so every catch-up measures from one full run.
+  # never re-certifies, so every catch-up measures from one run of all of
+  # local-check, or of every suite this branch feeds (CHECKS_COVERS, `cu` 1:
+  # never a RETEST).
   # Both ends pinned before the suites: a commit landing on this branch
-  # mid-run is a head no check saw, so it gets no certificate. A SCOPED
-  # green is no full run either: still a green (the file below), never the
-  # certificate, or scoped runs chain with no full run under them.
-  if [ "$rc" -eq 0 ] && [ "$catchup" = 0 ] && [ "$CHECKS_SCOPED" = 0 ] &&
+  # mid-run is a head no check saw, so it gets no certificate. Any other
+  # SCOPED green is still a green (the file below), never the certificate, or
+  # partial runs chain with no root under them. Written aside and moved in: a
+  # torn write must not lose covers= and read as a full green.
+  if [ "$rc" -eq 0 ] && [ "$catchup" = 0 ] &&
+     { [ "$CHECKS_SCOPED" = 0 ] || { [ "$cu" -eq 1 ] && [ -n "$CHECKS_COVERS" ]; }; } &&
      [ -n "$tip" ] && [ -n "$pin" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
      cf="$(checks_cert_file)"; then
-    printf 'head=%s\nbase=%s\n' "$pin" "$tip" >"$cf" 2>/dev/null && wrote+=("$cf")
+    if { printf 'head=%s\nbase=%s\n' "$pin" "$tip"
+         [ -z "$CHECKS_COVERS" ] || printf 'covers=branch\nscope=%s\n' "$CHECKS_COVERS"; } \
+         >"${cf}.new" 2>/dev/null && mv -f "${cf}.new" "$cf" 2>/dev/null; then
+      wrote+=("$cf")
+      cert="$cf"
+    else
+      rm -f "${cf}.new"
+    fi
   fi
   if [ "$rc" -eq 0 ] && [ -n "$pin" ] &&
      [ "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
@@ -8286,6 +8371,10 @@ checks_gate() {
     elif [ "$le" -ne 0 ]; then
       rc=1
     fi
+  fi
+  if [ -n "$cert" ] && [ -e "$cert" ]; then
+    if [ -n "$CHECKS_COVERS" ]; then f=" (branch's suites)"; else f=""; fi
+    printf '\n  certified for a later CATCH-UP or RETEST: %s%s\n' "${pin:0:9}" "$f"
   fi
 
   # What a green above does NOT cover.

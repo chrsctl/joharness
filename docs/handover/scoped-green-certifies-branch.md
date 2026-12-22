@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5wcXeYPV3ZctBWbBm
 agent: opus
 updated: 2026-12-22
-next: Build joharness.sh per the plan, then the checks.sh cases, then the docs
+next: Run the mutation checks, ci, verify and the verifier on the built change
 ---
 
 ## Goal
