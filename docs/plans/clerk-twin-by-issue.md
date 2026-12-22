@@ -37,7 +37,9 @@ ordered pass must get past the prelude while a claimed pass is in flight.
   that merged is no row any more). Print `dropped   : #<N> held by <other>`
   per number, last line `GO <branch>`; nothing left = `STOP: TWIN <other>`,
   ending the pass (`clerk-twin-ends-itself`). For a number the base names,
-  `<other>` is `origin/<base>`, and that STOP pushes the end commit too. Either side unclaimed: the
+  `<other>` is
+  `origin/<base>`, and that STOP pushes the end commit too. Losses of both
+  kinds: the STOP names the other clerk branch. Either side unclaimed: the
   later stops whole. `clerk_twin_rows`'s one passed-over row stays passed
   over.
 - `joharness.sh` `clerk_walk` — a branch holding an `Issues:` claim is NOT
@@ -59,7 +61,8 @@ ordered pass must get past the prelude while a claimed pass is in flight.
 - `.agents/docs/orchestrated.md` — the clerk rows' text to match.
 - Selftests in `role.sh` and `clerk.sh`: an ordered prelude
   beside one claimed pass = `GO`; a number a plan on the base names is
-  dropped; different issues = both `GO`; one
+  dropped; every claimed number named by the base = `STOP: TWIN
+  origin/<base>` and a pushed `Clerk-End:` tip; different issues = both `GO`; one
   shared = only the later drops it, and only it; all shared = the later
   ends; no claim = today's cases unchanged; a claim-only branch plus a newer
   record = in-flight.
@@ -101,6 +104,9 @@ merge), so no new lock on it is planned.
 - `clerk-sweep.md`: two passes may post one `STILL RED` twice, as two passes
   in a row already do.
 - Changing the `yielded` rule (A4).
+- `.agents/docs/orchestrator-reference.md`: an orchestrator still spawns no
+  ordered clerk while dispatch shows one in flight. Only a pass started by
+  other means gets past the prelude.
 - A lock on the merge.
 - Sizing an ordered pass's batch (issue 892).
 - Changing what dates `last read`.
