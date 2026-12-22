@@ -138,15 +138,38 @@ Resumed on an answer (Relay writes it into `next:`): act on it, then
 release, on each item still carrying your open question (the clerk may
 have released a `defect:` issue first): post one comment, `answered:
 option <N>` or `answered: maintainer comment`, plus the footer, THEN
-remove `human-review`. Only those items: a freeze stays.
+remove `human-review`. Only those items: a freeze stays. A relayed answer
+with no comment behind it: post `answered: relayed: <who>: <the answer, one
+line>`, `<who>` = `human`, `orchestrator on the human's delegation` or
+`control session <id>`, as the relay says; never a secret's value.
+
+A relayed answer = a commit on your branch, subject opening `Orchestrator
+relays the human's answer` or `Orchestrator relays the control session's
+answer`, whose parent's `next:` holds your question, with no later commit
+blocking on that question again: each ask is a block commit, so a relay
+before the newest one answered an earlier ask. Comments and their times decide
+nothing here (a block may have posted none). A nudge says one came, never what
+it is: fetched and no such commit = no answer, stay blocked, exit.
 
 ## Label at merge
 
-The pull request carries `human-review` at merge. Read its comments first:
-an open question of yours on it (`.agents/docs/orchestrated.md`, A human's
-answer) with an answer = act on it, release (§ Question), merge under Loop
-step 7; unanswered = block on it again below, `next:` = its reason and
-question. No open question = a FREEZE, a human's: block as below.
+The pull request carries `human-review` at merge. Read its comments first. No
+open question of yours on it (`.agents/docs/orchestrated.md`, A human's
+answer) = a FREEZE, a human's: block as below, whatever was relayed. A relayed
+"yes" to a freeze releases nothing: only the human's own hand takes that label
+off, so say so in `next:`.
+
+An open question of yours with an answer, there or relayed (§ Question), = act
+on it, release (§ Question), merge under Loop step 7. No answer among the
+comments? Look for the relay before you call it unanswered; the retire commit
+deleted the `next:` that carried it, the history did not:
+
+    git log --format='%h %s' --grep='^Orchestrator relays the ' origin/main..HEAD
+    git show <h>^:docs/handover/<file>    # its next: = the question answered
+    git show <h>                          # the answer: next:, and any section it names
+    git log -p <h>..HEAD -- docs/handover/<file> | grep '^+next:'    # that question again = spent
+
+Neither = unanswered: block on it again below.
 
 The retire commit already
 deleted your workstream file, and a branch past it holds a slot until it
@@ -155,13 +178,29 @@ merges. Restore the file from before that commit:
     c="$(git log -1 --format=%H --diff-filter=D -- docs/handover/<file>)"
     git checkout "$c^" -- docs/handover/<file>
 
-Set `status: blocked`, `next:` = `product: human-review label on PR #<n>:
-remove it so this merges?`, draft the pull request (§ Block on an open
-pull request), commit, push, exit. Blocked holds no slot and is
-never respawned until the human answers. The answer reaches the branch as
-any block's does (orchestrator-reference.md, Relay); resumed with the
-label gone, delete the file again in one commit, push, merge under Loop
-step 7.
+Set `status: blocked`. `next:` for your own open question = its `<reason>:
+<question>`, word for word as its comment has it, so a relay is matched to
+it; for a freeze = `product: human-review label on PR #<n>: remove it so this
+merges?`. Then draft the pull request (§ Block on an open pull request),
+commit, push, exit. Blocked holds no slot and is never respawned until the
+human answers. The answer reaches the branch as any block's does
+(orchestrator-reference.md, Relay); resumed on an answer to your own question,
+release it first (§ Question). Label gone: delete the file again in one
+commit, push, merge under Loop step 7.
+
+Why the relay counts here: a `credentials:` block takes the human's typing in
+the orchestrator's turn or on GitHub (orchestrator-reference.md, Relay), and
+typing in the turn leaves
+no comment and no `approved` label on GitHub, only the relay commit. Read from
+the comments alone, an answered question looks open and the manager blocks on
+it again. chrsctl/gx reported one pull request
+(#2672) that kept the label for hours after such an answer while five siblings
+merged; that this reading caused it is WEAK (no transcript was read). Nothing
+enforces the order "write `next:`, push, then nudge": `guard record` checks the
+head before the push, never that a push followed, and the nudge is a
+control-plane message no script here sees. A nudge without the commit is no
+answer, so the wrong order releases nothing; it still costs a delay until the
+next nudge.
 
 ## Block on an open pull request
 
