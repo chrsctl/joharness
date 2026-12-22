@@ -19,15 +19,26 @@ run `success` for ever.
 ## Scope
 
 - `.claude/commands/keeper.md` step `1b` and `## Tools`:
-  - read the newest run with `actions_list`; no such tool found = read it
-    with `gh api 'repos/<owner>/<repo>/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1'`
-    (`<owner>/<repo>` from `git remote get-url origin`). Only when both fail
-    is the run "Unread", handled as today.
+  - read the newest run with `actions_list`. No such tool, or the call
+    refused or erroring = in the same wake read it once with `gh api
+    'repos/<owner>/<repo>/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1'
+    --jq '.workflow_runs[0]|"\(.id) \(.conclusion) \(.created_at)"'`
+    (`<owner>/<repo>` from `git remote get-url origin`; keep the `--jq`, the
+    full object is about 12 kB). Only when both fail is the run "Unread",
+    handled as today. The `gh api` read is not a retry of the refused call.
   - newest completed run has conclusion `success` and its `created_at` is
     more than 35 days before now (`date -u`) = note the run id and
     `PushNotification` `harness update stale: update.yml last ran <created_at>;
-    check its schedule`, once per outage, same once rule as the failure push.
-    35 days = longer than a monthly cron; a consumer may edit the cron.
+    check its schedule`, once per run id: no second push while the newest run
+    id is the one already pushed. A stale run is a `success`, so it does NOT
+    use the failure push's "until a successful newest run" rule. 35 days is
+    longer than a monthly cron; a consumer may edit the cron.
+  - say in step `1b` itself that the `gh api` read is the one exception to
+    "sessions use the GitHub MCP server" (`.agents/harness/AGENTS.md` step 7),
+    so a keeper reading both rules still takes it.
+- `.claude/commands/keeper.md` step `1` — add a line count to what never
+  stands in for the read: `never a checksum, a line count or a diff`; update
+  the pinned needle in `selftest/orchestrated.sh` that quotes that sentence.
 - `.agents/docs/orchestrated.md`, the paragraph **The keeper also reads the
   update workflow** — say both; replace the sentence `Not seen: a schedule
   GitHub disabled ...`. Fix the keeper row of the reads table if it needs it.
@@ -35,18 +46,20 @@ run `success` for ever.
   the `issue 885` needles.
 - `.agents/harness/selftest/reading-budget.sh` — move `keeper.md`'s bound only
   if `ci` reds on it, with a dated reason in the comment above.
-- Pull request body: one line flagging that step `1b` now allows `gh api`
-  where `.agents/harness/AGENTS.md` step 7 says sessions use the GitHub MCP
-  server, for the human to veto.
+- Pull request body: one line saying step `1b` now allows `gh api` where
+  `.agents/harness/AGENTS.md` step 7 says sessions use the GitHub MCP server,
+  for the human to veto. No edit to `AGENTS.md`.
 
 ## Assumptions
 
 - A1: a cloud session can lack `actions_list` — evidence:
   `ToolSearch("+actions_list github")` returned no match in the clerk session
   of 2026-12-22, and issue 915 reports the same from a manager — confidence: high
-- A2: a keeper session lacks it too — evidence: none; the gx keeper's wakes
-  of 2026-12-22 (15:48 to 18:48 UTC) made no `actions_list` or `ToolSearch`
-  call at all — confidence: low. The fallback is right either way.
+- A2: a keeper session lacks it too — evidence: none — confidence: low. The
+  fallback is right either way.
+- A5: a keeper can stand a line count in for reading `keeper.md` — evidence:
+  the gx keeper's wakes of 2026-12-22 ran `git show
+  origin/main:.claude/commands/keeper.md | wc -l` and no read — confidence: medium
 - A3: `gh api` reads this endpoint from a cloud session — evidence: the call
   above on `chrsctl/joharness` printed run `50822792504 success
   2026-12-21T14:30:32Z` — confidence: high
@@ -59,8 +72,7 @@ run `success` for ever.
 - Reading the workflow's `state` or its cron line. The age of the last run
   covers it.
 - A remedy in the push text: the workflow also fails on purpose.
-- A keeper that skips step `1b` or does not read `keeper.md` whole: a
-  different fault, not this issue.
+- Any other change to how the keeper reads `keeper.md`.
 - Any other role's GitHub access.
 
 ## Acceptance
@@ -68,8 +80,8 @@ run `success` for ever.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - `.agents/harness/selftest.sh` — exit 0, `0 failed`; each new needle is red
   with the `keeper.md` change reverted.
-- `gh api 'repos/chrsctl/joharness/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1' --jq '.workflow_runs[0].created_at'`
-  — prints one timestamp.
+- `grep -c 'once per run id' .claude/commands/keeper.md` — `1`, and the
+  selftest pins that clause (the stale push must not repeat hourly).
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `./joharness.sh ci` — `ci: pass`, and `.claude/commands/keeper.md` holds
   `harness update stale`.

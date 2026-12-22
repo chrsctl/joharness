@@ -25,17 +25,23 @@ The result goes in the pull request body.
    `cursor`: find wakes whose prompt holds `cover=yes` and whose name ends
    `chrsctl/joharness`. Known one: `trig_01T5suxqRJPFpZuJGz9mALW9`, session
    `session_01J1YMK3irG1hMri9ukjJr2E`, `run_once_at` 2026-12-22T19:58:00Z.
-2. For that session, `get_session` (its `created_at`) and `list_events`
-   (kinds `user`, `assistant`, `result`): (a) was the `send_later` with
-   `cover=yes` in its first turn; (b) after the wake fired, did that turn end
-   with no dispatch, no spawn and no new wake while another pass wake was
-   pending or had fired (`.claude/commands/orchestrator.md`, Pass entry,
-   Cover).
-3. Pull request body: (a) and (b), each with the call and the lines read.
-   Both as written = `Closes #918`. Either differs = open a `defect:` issue
-   (`.agents/docs/manager-reference.md` § Defect), name it on that line,
-   `Closes #918`. No cover wake has fired, or the events cannot be read =
-   say which, `Refs #918`, and comment the same on issue 918.
+2. For each such session, `get_session` and `list_events` (kinds `user`,
+   `assistant`, `result`). Start with the known one; one session whose events
+   read is enough, and any further one read must be judged the same way.
+   (a) was the `send_later` with `cover=yes` made in the session's FIRST turn
+   (turn order, not clock time: a first turn can start late);
+   (b) when the wake fired, did the turn do what
+   `.claude/commands/orchestrator.md`, Pass entry, **Cover.** says for what it
+   found. All of these are correct: another pass wake pending or fired = end,
+   no dispatch, spawn or wake; none and the heartbeat paused or unread = report
+   and stop; none because the first turn died = run as a first start; a read
+   errored = report `cover unread`, stop.
+3. Pull request body: two lines, `cover (a): ...` and `cover (b): ...`, each
+   with the call and what was read. Both as written = `Closes #918`. Either
+   differs = open a `defect:` issue (`.agents/docs/manager-reference.md`
+   § Defect), name it on that line, `Closes #918`. No cover wake has fired, or
+   no session's events can be read = say which on both lines, `Refs #918`, and
+   comment the same on issue 918.
 
 ## Assumptions
 
@@ -54,8 +60,8 @@ The result goes in the pull request body.
 
 ## Acceptance
 
-- The pull request body holds one line for (a) and one for (b), each naming
-  the tool call it was read from, or the one line saying why it could not be.
+- `gh api repos/chrsctl/joharness/pulls/<this PR> --jq .body | grep -cE
+  '^cover \((a|b)\):'` — `2`.
 - `./joharness.sh ci` — `ci: pass`.
 
 ## Where to look
