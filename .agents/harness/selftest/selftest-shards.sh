@@ -156,6 +156,21 @@ if [ -z "$st_bad" ]; then
 else
   fail "first topics of units, chain or alone, are no problem"
 fi
+# A list larger than a pipe buffer (200 names of 1000 characters, ~200 KB): a
+# pipe into grep -q fails every time there, so the check must not pipe. Few
+# long names, not many short ones: selftest_units is quadratic in their count.
+st_pad="$(printf '%1000s' '' | tr ' ' x)"
+st_big=(a b)
+for ((st_i = 0; st_i < 200; st_i++)); do
+  st_big+=("${st_pad}${st_i}")
+done
+st_bad="$(SELFTEST_TOPICS=("${st_big[@]}") SELFTEST_CHAINS=("a b") SELFTEST_FIRST=(b); selftest_first_problems)"
+st_want="first name not the first topic of its unit: b"
+if [ "$st_bad" = "$st_want" ]; then
+  pass "a long topic list is checked whole, and b is named once"
+else
+  fail "a long topic list is checked whole, and b is named once (output not the one line expected; not printed, it is large)"
+fi
 
 # A unit started twice runs once (#863): the second start finds the shard
 # directory taken and touches none of the unit's files. Both starts are made
