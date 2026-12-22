@@ -8,7 +8,7 @@ issue: 907
 session: https://claude.ai/code/session_01J1YMK7MmN6fU5WcUet7CzH
 agent: sonnet
 updated: 2026-12-22
-next: open the pull request and finish (manager.md §4)
+next: ci and verify on the merged head, then retire commit, open the pull request, finish (manager.md §4)
 ---
 
 ## Goal
