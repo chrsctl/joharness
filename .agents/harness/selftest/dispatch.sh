@@ -524,6 +524,66 @@ blkcase g 'Stalled; the orchestrator could not stop the session that holds this.
 expect "the old unprefixed orchestrator text is flagged" "INVALID BLOCK?" "$out"
 fixture_rm "$dspwork" "drop the reason-case plan" docs/plans/blk.md
 git -C "$dspwork" push -q origin main
+
+# --- blocks sharing an outside-cause word are named under the count ---------
+# One plan per branch, so the printed stems tell the rows apart.
+causeplans="cza czb czc czd"
+for t in $causeplans; do dspplan "$t"; done
+dsppush "plans for the shared-cause cases"
+causeblk() { # <stem> <next text>
+  git -C "$dspwork" checkout -qb "mgr-${1}" main
+  mkdir -p "${dspwork}/docs/handover"
+  printf -- '---\nworkstream: %s\nstatus: blocked\nbranch: mgr-%s\nplan: %s\nsession: https://example.invalid/session_%s\nagent: sonnet\nupdated: 2026-01-02\nnext: %s\n---\n\n## Goal\nFixture.\n' \
+    "$1" "$1" "$1" "$1" "$2" >"${dspwork}/docs/handover/${1}.md"
+  commit_all "$dspwork" "block ${1}"
+  git -C "$dspwork" push -qu origin "mgr-${1}"
+  git -C "$dspwork" checkout -q main
+}
+causedrop() {
+  local t
+  for t in $causeplans; do
+    git -C "$dspwork" push -q origin --delete "mgr-${t}"
+    git -C "$dspwork" branch -qD "mgr-${t}"
+  done
+}
+causeblk cza 'credentials: the registry token was rejected'
+causeblk czb '"credentials: same registry, 401"'
+causeblk czc 'product: which of two designs'
+causeblk czd 'product: which of two names'
+out="$(dsp)"
+expect "two credentials blocks are named on one line" \
+  "2 of them on credentials: cza, czb — one cause? read their next: together (ref § Relay)" "$out"
+refute "and two product blocks get no line" "of them on product" "$out"
+causedrop
+causeblk cza 'credentials: the token expired'
+causeblk czb 'github: GitHub MCP lost before PR: 403'
+causeblk czc 'Human: the credentials: expired'
+causeblk czd 'the token expired'
+out="$(dsp)"
+expect "the blocks are counted, so the refutes read a live case" \
+  "manager(s) blocked: report to the human" "$out"
+refute "one credentials and one github block share no line" "of them on" "$out"
+causedrop
+causeblk cza 'credentials: the token expired'
+causeblk czb 'credentials: the token expired'
+causeblk czc 'Human: the credentials: expired'
+causeblk czd 'the token expired'
+out="$(dsp)"
+expect "a block with no reason word joins no line" \
+  "2 of them on credentials: cza, czb —" "$out"
+causedrop
+causeblk cza 'hardware: needs a gpu'
+causeblk czb 'hardware: needs a gpu'
+causeblk czc 'money: spent'
+causeblk czd 'money: spent'
+out="$(dsp)"
+expect "the hardware blocks are counted" "manager(s) blocked: report to the human" "$out"
+refute "two hardware blocks get no line" "of them on" "$out"
+causedrop
+for t in $causeplans; do
+  fixture_rm "$dspwork" "drop plan ${t}" "docs/plans/${t}.md"
+done
+git -C "$dspwork" push -q origin main
 # A blocked row carries NO hold count, because its holds are RELEASED
 # (hold_live): a plan behind it counts FREE with a reconcile expected. Count
 # it and the row would advertise a cost nobody is paying, which is the

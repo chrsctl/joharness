@@ -10732,7 +10732,7 @@ cmd_dispatch() {
   local bprows
   local DISPATCH_WITHHELD=
   local printed_deferred=
-  local inflight="" free="" questions="" corefree="" row mergewait=""
+  local inflight="" free="" questions="" corefree="" row mergewait="" causewait=""
   local n_parked=0 n_fixed=0 n_resume=0 n_recheck=0 parked_lines="" dst dn dplan dage di ri rtext dresume=0 bkind selfpark n_ownpark=0
   local sk spr sunasked smax=""
   local dpark="" dhold="" dhold_n="" dhn dfix dfix_held="" wave_moot dwv dfix_minw n_dhold=0
@@ -11291,6 +11291,12 @@ cmd_dispatch() {
                 flag="  INVALID BLOCK? defect: #${selfpark} is this plan's own issue (manager.md §3): not the human's, never a park — ask it to do the plan's goal or name a real reason, order nothing"
               else
                 flag="  BLOCKED: the human's, holds no slot"
+                # The two outside causes one typed answer can release
+                # together (§ Relay). The word only: next: is branch text.
+                case "$bkind" in
+                  credentials:* | github:*)
+                    causewait="${causewait}${bkind%%:*}"$'\t'"$(lint_stem "$path")"$'\n' ;;
+                esac
                 # The resume form asks no one: past the bound, or no
                 # drafted: number, it is the human's with no question posted.
                 [ -z "$sunasked" ] ||
@@ -11943,6 +11949,11 @@ cmd_dispatch() {
     printf '            %s manager(s) past the ceiling with no pr: in the claim file: report, never kill on this alone\n' "$n_ceiling"
   [ $((n_blocked - n_parked - n_release - n_ownpark)) -eq 0 ] ||
     printf '            %s manager(s) blocked: report to the human, never respawn\n' "$((n_blocked - n_parked - n_release - n_ownpark))"
+  # One line per reason word two or more of those rows share. It reports only.
+  [ -z "$causewait" ] || printf '%s' "$causewait" | awk -F'\t' '
+    NF == 2 { if (!($1 in c)) o[++n] = $1; c[$1]++; s[$1] = s[$1] (c[$1] > 1 ? ", " : "") $2 }
+    END { for (i = 1; i <= n; i++) if (c[o[i]] > 1)
+      printf "            %d of them on %s: %s — one cause? read their next: together (ref § Relay)\n", c[o[i]], o[i], s[o[i]] }'
   [ "$n_ownpark" -eq 0 ] ||
     printf '            %s manager(s) parked defect: on their own plan'"'"'s issue: INVALID BLOCK?, ask each to do the work, never respawn\n' "$n_ownpark"
   [ -z "$release_due" ] ||
