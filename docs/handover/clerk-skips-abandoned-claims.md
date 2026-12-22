@@ -31,4 +31,5 @@ from the clerk? `./joharness.sh clerk` lists a workstream file's `issue:` as
 - r1: (verifier) a body `status: abandoned` with no frontmatter status released the claim (fixed: status read inside the frontmatter only; selftest case #18)
 - r2: (verifier) `status: Abandoned` does not release (no change: the vocabulary is lowercase, and it fails safe)
 - r3: (verifier) plan wording read as if no dead claim is ever released (fixed: "died without releasing")
-
+- r4: (verifier) re-pass: a `---` below line 1 opened a frontmatter, so a file without one released its claim (fixed: line numbers, `---` on line 1 only; selftest case #19)
+- r5: (verifier) re-pass: `--- ` with a trailing space closed the frontmatter, gr_fields says no (fixed: exact `---`)

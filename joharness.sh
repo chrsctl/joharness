@@ -5111,7 +5111,7 @@ clerk_issue_nums() {
   # --heading names each file on a line of its own: a claim's status and its
   # issue have to be read as one file's.
   case "$dir" in
-    */handover | handover) show=(-H --heading) pat='^(issue|status):|^---[[:space:]]*$' ;;
+    */handover | handover) show=(-H -n --heading) pat='^(issue|status):|^---$' ;;
   esac
   id="$(git -C "$ROOT" rev-parse --verify -q \
     "refs/remotes/origin/${base_branch}^{commit}" </dev/null 2>/dev/null)"
@@ -5138,20 +5138,21 @@ clerk_issue_nums() {
     printf '?\n'
     return 0
   fi
-  # A claim's lines, abandoned files dropped, headings and fences with
-  # them. Only a `status:` before the second `---` counts, as gr_fields reads
-  # it. An error line passes through.
+  # A claim's lines, `<n>:` cut, abandoned files dropped, headings and fences
+  # with them. `status:` counts where gr_fields reads it: under a `---` on
+  # line 1, before the next one. An error line passes through.
   if [ "${show[0]}" = -H ]; then
     out="$(printf '%s\n' "$out" | awk '
-      function flush() { if (st != "abandoned") printf "%s", buf; buf = st = ""; seen = fence = 0 }
-      /^[0-9a-f]+:/ && length($0) > 40 && index($0, ":") > 40 { flush(); next }
-      /^---[[:space:]]*$/ { fence++; next }
+      function flush() { if (st != "abandoned") printf "%s", buf; buf = st = ""; seen = in_fm = 0 }
+      /^[0-9a-f]+:/ && index($0, ":") > 40 { flush(); next }
+      !/^[0-9]+:/ { print; next }
+      { n = $0; sub(/:.*/, "", n); sub(/^[0-9]+:/, "") }
+      /^---/ { if ($0 == "---") in_fm = (n == 1); next }
       /^status:/ {
-        if (fence != 1 || seen++) next
+        if (!in_fm || seen++) next
         st = $0; sub(/^status:[[:space:]]*/, "", st)
         sub(/[[:space:]]+#.*$/, "", st); sub(/[[:space:]]+$/, "", st); next }
-      /^issue:/ { buf = buf $0 "\n"; next }
-      { print }
+      { buf = buf $0 "\n" }
       END { flush() }')"
   fi
   # A blob git cannot read is an error line at rc 1, never a match: every
