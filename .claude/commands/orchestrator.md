@@ -127,8 +127,8 @@ confirm each `spawn` item on the control plane first.
 
 For every manager in flight AND every ledger stem dispatch does not list
 (never `bp:`):
-`get_session` on its `session:` URL, none or ARCHIVED = by title `🔨 manager: <stem>`
-(several: newest not `ARCHIVED`; none = gone). That `get_session` is the
+`get_session` on its `session:` URL, none or not RUNNING = by title `🔨 manager: <stem>`
+(several: newest not `ARCHIVED`; none = the URL's; neither = gone). That `get_session` is the
 per-manager read; `list_sessions` is §0's, §1's and § Relay's. Before any message, interrupt or archive,
 confirm the title is `🔨 manager: <stem>` (glossary, role title) and the
 branch is the one dispatch printed; mismatch = report, touch nothing.
@@ -151,7 +151,7 @@ Act on the FIRST row that matches:
 | any | `LOOP?`, or head moved and `next:` unchanged with `same=2` already | any | LOOP, below. No nudge |
 | IDLE | any | `retired, no claim file`, last turn asks a human to merge or grant merge permission (`status_detail` / needs-action) | HELD BY HUMAN → ref § Held by human |
 | any | any | edge row reading `a human/ branch` | a human merges it: confirm its pull request is open, none = report to the human. Never nudge, NEVER respawn |
-| IDLE/PENDING, bucket FAILED, usage/rate-limit `status_detail` | any | row not `blocked` | throttled, never CRASHED: NUDGE every pass → ref § Throttled |
+| IDLE/PENDING, bucket FAILED, usage/rate-limit `status_detail` | any | row not `blocked` | throttled, never CRASHED: NUDGE → ref § Throttled |
 | IDLE; bucket not consulted | `STALL?`, head unchanged | workstream `status: in-progress`, last turn ended asking for input (`status_detail`), no `unratified=` | UNRATIFIED BLOCK → ref § Unratified block |
 | IDLE | any | `unratified=` recorded and head still equals it — a reply or new `status_detail` does not count | stopped: `respawns` at limit = report only. Else `archive_session`, RESPAWN, even under a "don't respawn active managers" directive; counted |
 | any | any | a nudge, `seen=`, `held=` or `unratified=` recorded, and head, `status_detail` or `updated_at` moved since (or no longer BLOCKED / FAILED) | working: drop that record |

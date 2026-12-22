@@ -358,21 +358,26 @@ rate-limit `status_detail`, its row not `blocked`. The limit ended its turn;
 nothing else wakes it once the limit lifts. UNCLAIMED = § Unclaimed spawn rows.
 ARCHIVED, COMPLETED or not found = the table's gone rows.
 
-- Every pass it reads so: NUDGE "Orchestrator health pass: a usage limit ended
-  your last turn. Continue from where it stopped, pushing at every milestone."
-  No `throttled=` for this head yet = ledger `throttled=<head>`, and drop
-  `nudged`, `seen=` and `unratified=` (the limit cut the answer they wait
-  for). Never CRASHED, `archive_session` or RESPAWN for that detail while the
-  nudge delivers, however many passes.
-- `throttled=<head>` from an earlier pass, head unmoved, no `+told`:
-  `PushNotification` once `throttled: <stem> still limited after a nudge:
-  <status_detail>`, ledger `throttled=<head>+told`; still nudge. Only a head
-  move counts: a nudge that fails on the limit moves `updated_at`. Never
-  `notified=`, which would swallow a later block's push.
-- It no longer reads THROTTLED = drop `throttled=`.
-- No transport, or the send refused: nothing else can wake it, so the table's
-  CRASHED and dead rows decide it this pass; report `throttled <stem>: not
-  nudged: <error>`.
+Whether the nudge is delivered decides, each pass:
+
+- Delivered: NUDGE "Orchestrator health pass: a usage limit ended your last
+  turn. Continue from where it stopped, pushing at every milestone.", every
+  pass it reads so. Never CRASHED, `archive_session` or RESPAWN for that detail
+  while the nudge delivers, however many passes. No `throttled=` for this head
+  = ledger `throttled=<head>`, and drop `nudged`, `seen=` and `unratified=`
+  (the limit cut the answer they wait for). `throttled=<head>` from an earlier
+  pass, no `+told` = `PushNotification` once `throttled: <stem> limited, no
+  push since an earlier nudge: <status_detail>`, ledger `throttled=<head>+told`.
+- Not delivered (no transport, or the send refused): nothing else can wake it,
+  so it takes the CRASHED and dead rows' steps here, bucket read or not: no
+  `seen=` = ledger `seen=<updated_at>` and head; `seen=` with `updated_at` and
+  head unchanged = `archive_session`, RESPAWN; moved = `seen=` anew. No push of
+  its own; report `throttled <stem>: not nudged: <error>`.
+
+`throttled=` is judged against the head alone and only a head move ends it: a
+nudge that fails on the limit moves `updated_at`, and a pass that samples
+RUNNING proves nothing, so one head pushes once. A key naming another head =
+none. Never `notified=`, which would swallow a later block's push.
 
 ## Unratified block
 
@@ -924,11 +929,13 @@ arms nothing.
   by `cursor`, `cover=yes` ones not): `pass=` is one above the highest;
   `retire=yes` as it carries; the ledger is its stored ledger, `respawns=` and
   `notified=` kept, plus this turn's spawns. The cut pass's spawns are on no
-  wake: a ledger stem whose newest `🔨 manager: <stem>` session has a
-  `created_at` after that wake's `run_once_at` was respawned by it = its entry
+  wake: a ledger stem whose newest `🔨 manager: <stem>` session shows
+  `parent_session_id` = your id and a `created_at` after that wake's
+  `run_once_at` and before this turn was respawned by it = its entry
   becomes `<stem>@new`, `respawns`+1, no `seen=`, `held=`, `unratified=`,
   `throttled=`, `prompted=`, `killing=` or nudge; the rest by "## 0. Start" step 3's `@new`
-  rebuild. Its `harness=` differs from the recomputed one = Pass entry's
+  rebuild. A role session (§ Role sessions, the title column) of yours in that
+  same window = the ledger key its row writes. Its `harness=` differs from the recomputed one = Pass entry's
   Harness step first. `delay_minutes` = `JOHARNESS_HEALTH_MINUTES`.
   No such wake exists = cut in its first start, which must run again whole: a
   `cover=yes` wake pending = arm nothing, it does that; else arm "## 0.

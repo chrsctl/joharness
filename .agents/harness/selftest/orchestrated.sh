@@ -1287,7 +1287,7 @@ expect "orchestrator.md: the ledger defines retire-reported" \
 # as crashed. Its row must win over the unratified row (which archives) and
 # the record-drop row (a nudge failing on the limit moves `updated_at`).
 # shellcheck disable=SC2016 # literal backticks in the pattern
-thr_ln="$(grep -n '^| IDLE/PENDING, bucket FAILED, usage/rate-limit `status_detail` | any | row not `blocked` | throttled, never CRASHED: NUDGE every pass → ref § Throttled |$' "$orcmd" | head -1 | cut -d: -f1)"
+thr_ln="$(grep -n '^| IDLE/PENDING, bucket FAILED, usage/rate-limit `status_detail` | any | row not `blocked` | throttled, never CRASHED: NUDGE → ref § Throttled |$' "$orcmd" | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016 # literal backticks in the pattern
 unr_ln="$(grep -n '^| IDLE | any | `unratified=` recorded' "$orcmd" | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016 # literal backticks in the pattern
@@ -1302,10 +1302,10 @@ fi
 expect "GONE never counts a throttled manager" \
   '**GONE, never a THROTTLED one, is ARCHIVED' "$orcfold"
 expect "the ledger defines throttled=" '[throttled=<head>[+told]]' "$orcfold"
-# A respawn's branch names the archived session until its first push.
+# A respawn's branch names the old session until its first push.
 # shellcheck disable=SC2016 # literal backticks in the needle
-expect "an archived session: line falls back to the title" \
-  '`get_session` on its `session:` URL, none or ARCHIVED = by title' "$orcfold"
+expect "a session: line not RUNNING falls back to the title" \
+  '`get_session` on its `session:` URL, none or not RUNNING = by title' "$orcfold"
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "a throttle is read without status_bucket too" \
   'a usage/rate-limit `status_detail` = § Throttled, bucket unread' "$reffold"
@@ -1313,9 +1313,9 @@ ref_sec() { awk -v h="## $1" '$0==h{on=1;next} on&&/^## /{on=0} on' "$refmd" | t
 thrfold="$(ref_sec Throttled)"
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'Never CRASHED, `archive_session` or RESPAWN for that detail while the nudge delivers, however many passes.' \
-  '`throttled=<head>` from an earlier pass, head unmoved, no `+told`: `PushNotification` once' \
-  'nothing else can wake it, so the table'"'"'s CRASHED and dead rows decide it this pass' \
-  'Only a head move counts' \
+  '`throttled=<head>` from an earlier pass, no `+told` = `PushNotification` once' \
+  '`seen=` with `updated_at` and head unchanged = `archive_session`, RESPAWN' \
+  'is judged against the head alone and only a head move ends it' \
   'Never `notified=`, which would swallow a later block'"'"'s push.'; do
   expect "ref § Throttled spells ${needle}" "$needle" "$thrfold"
 done
@@ -1337,7 +1337,7 @@ for needle in 'a turn in which a human TYPED text that is not a stop' \
   'arm ONLY when this session'"'"'s title is exactly `🎼 orchestrator: <owner/repo>` (a MATCH) and no other session is LIVE' \
   'the ledger is its stored ledger, `respawns=` and `notified=` kept' \
   '`paused`, or the read errored = arm nothing' \
-  '`created_at` after that wake'"'"'s `run_once_at` was respawned by it = its entry becomes `<stem>@new`, `respawns`+1' \
+  '`parent_session_id` = your id and a `created_at` after that wake'"'"'s `run_once_at` and before this turn was respawned by it = its entry becomes `<stem>@new`, `respawns`+1' \
   'cut in its first start, which must run again whole: a `cover=yes` wake pending = arm nothing' \
   '- The run ended and nothing was spawned: arm nothing.'; do
   expect "ref § Out-of-band arm spells ${needle}" "$needle" "$armfold"

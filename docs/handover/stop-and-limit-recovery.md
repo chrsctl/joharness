@@ -26,6 +26,14 @@ title, an interrupted orchestrator re-arms.
   RUNNING, PENDING or a pending pass wake; nothing retitles an idle one.
 - Rule bodies live in the reference, `orchestrator.md` gets a row and a
   pointer: the file sits at its byte bound, and the bound stays.
+- Research step (r17 undid r9, r19 undid r6). What § Throttled must satisfy:
+  (1) never dead while it can be woken; (2) always reaches an exit; (3) one
+  push per stuck head; (4) no push that states a falsehood; (5) state read only
+  where a row opens the section; (6) a later block's push survives. Conflicts:
+  (1) vs (2) = delivery decides, both branches spelled in the section; (3) vs
+  (4) = the key ends on a head move alone, the text claims only what a second
+  limit on that head makes true too. Re-arm: "a wake is armed" vs "a first
+  start runs whole" = a cover wake, the form Pass entry already restarts from.
 - Unmoved = head only: a nudge that fails on the limit moves `updated_at`.
 
 ## Rejected
@@ -57,6 +65,14 @@ title, an interrupted orchestrator re-arms.
 - r21: (verifier) GONE exempts only the FAILED clause (fixed)
 - r22: (verifier) refused retitle: two instructions (fixed)
 - r23: (verifier) byte headroom stale in this file (fixed)
+- r24: (verifier) double respawn still open for a COMPLETED or idle old session (fixed: any `session:` not RUNNING is read by title)
+- r25: (verifier) the `throttled=` drop is read by no row (fixed: no drop, the head ends it)
+- r26: (verifier) that drop would push twice per head (fixed: same rule)
+- r27: (verifier) undelivered nudge still pushes "after a nudge" (fixed)
+- r28: (verifier) no bucket and no transport = no exit (fixed: steps spelled in § Throttled)
+- r29: (verifier) respawn inference catches foreign and this turn's spawns (fixed: parent and window)
+- r30: (verifier) the cut pass's role spawns are lost (fixed)
+- r31: (verifier) fixes undid fixes with no research step (fixed: Decisions, Churn-research trailers)
 
 ## Blockers
 
