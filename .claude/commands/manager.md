@@ -98,21 +98,23 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 - A nudge (a message): `/handover`, commit, push, reply in one line, continue.
 - Command refused, or an approval prompt: ref § Refused command.
 - An interrupt mid-turn = you are being killed: push the handover NOW.
+- Item too large for one session, or a `product:`/`interface:` block ahead:
+  first ref § Question.
 - Stuck on a decision only a human takes? Name the reason: `money:`
   `credentials:` `product:` (direction) `interface:` `core path:`
-  (`./joharness.sh protocol-paths`) `conflict:` (does not resolve clean, or a base outruns `finish`). A
+  `conflict:` (does not resolve clean, or a base outruns `finish`). A
   BLOCKING defect outside your item blocks `defect: #<n>: <one line>`, the
   one reason that is not a human's (ref § Defect.). Never on your plan's own
   `issue:`: dispatch reads that `INVALID BLOCK?`. None
   applies = the work is yours, do it. Block form and `human-review` labelling: Loop, Decide
-  alone (`next:` = `<reason>: <question>`). Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Human PR wait =
+  alone. Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Human PR wait =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
   digits; any text may follow it): respawned once #<N> merges.
   Not `defect:`: post the `decision needed:` question and label: ref § Question. A block or park with a pull request
   open on the head drafts it first, writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without): ref § Block on an
   open pull request.
-  After a block, "answer relayed" is a pointer: fetch, act on `next:`.
+  After a block, "answer relayed": fetch, act on `next:`.
 - "Cannot run X here" is a hypothesis: read `.agents/env/<name>/` docs and
   the repo's setup notes first. Impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment
@@ -152,7 +154,7 @@ GitHub lost at step 7:
 
 **A DEFECT outside your item**, blocking or not: ref § Defect.
 
-**A LEAD, when you have one.** Learned something about an item you do NOT
+**A LEAD.** Learned something about an item you do NOT
 own, or about an issue, a merged item or the harness itself? ref § Lead.
 A lead is never a finding's only record: an outside, pre-existing or open review finding is filed or planned, ref § Lead. Its verdict cites
 `#<n>` or `plan <stem>`; `PR body` alone reds (`ci` stage `finding routes`).
