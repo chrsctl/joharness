@@ -29,6 +29,7 @@ next: Retire and open the pull request
 - r3: comments said the parsed `next` stops at ` #` (fixed)
 - r4: (verifier) a literal `session: -` now prints no `session:` line (no change: `-` names no session)
 - r5: (verifier) text after ` #`, control bytes included, now reaches the `next:` line (no change: the plan prints it as written; it stays on that line, and text before ` #` could already carry the same)
+- r6: selftest once red on `c2-run: a new case reaching skip is unread`, its no-change leg failing `status is running` (wontfix: outside this item, plan selftest-bgsetup-status-flake)
 
 ## Blockers
 
