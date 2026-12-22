@@ -391,6 +391,53 @@ git -C "$clerk_work" push -q origin --delete clerk-2026-02-06 clerk-2026-02-06-b
   "clerk-noop-${clerk_s1}" "clerk-noop-${clerk_s0}"
 git -C "$clerk_work" fetch -q --prune origin
 
+# (j) A `Clerk-End:` tip with an empty diff has ENDED with no record at all; a
+# trailer on a net change proves nothing. No record = the clock and the last
+# read stay as they were.
+out="$(clerk_run)"
+clerk_cad="$(printf '%s\n' "$out" | grep '^cadence   :')"
+clerk_read="$(printf '%s\n' "$out" | grep '^last read :')"
+git -C "$clerk_work" checkout -qb clerk-2026-02-07 main
+git -C "$clerk_work" commit -q --allow-empty -m "clerk: end the pass" -m "Clerk-End: twin"
+git -C "$clerk_work" push -qu origin clerk-2026-02-07
+git -C "$clerk_work" checkout -q main
+out="$(clerk_run)"
+expect "(j) a trailer and an empty diff read ended" "clerk-2026-02-07  tip-0h  ended" "$out"
+refute "(j) and hold nothing" "IN FLIGHT" "$out"
+expect "(j) the cadence is what it was" "$clerk_cad" "$out"
+expect "(j) and so is the last read" "$clerk_read" "$out"
+git -C "$clerk_work" checkout -qb clerk-2026-02-07-b main
+clerk_plan trailered '32'
+git -C "$clerk_work" add -A
+git -C "$clerk_work" commit -qm "clerk writes a plan" -m "Clerk-End: twin"
+git -C "$clerk_work" push -qu origin clerk-2026-02-07-b
+git -C "$clerk_work" checkout -q main
+out="$(clerk_run)"
+expect "(j) a trailer on a net change still holds" "clerk-2026-02-07-b  tip-0h  in-flight" "$out"
+# Signature text on a signed tip (`log.showSignature`) is no trailer. A stub
+# stands for gpg: it signs anything and prints one line on verify.
+cat >"${TMP}/clerk-gpg" <<'GPG'
+#!/bin/sh
+case " $* " in
+  *" --verify "*) echo 'gpg: stub signature' >&2; echo '[GNUPG:] GOODSIG 0 stub' ;;
+  *) cat >/dev/null; echo '[GNUPG:] SIG_CREATED ' >&2
+     printf -- '-----BEGIN PGP SIGNATURE-----\nstub\n-----END PGP SIGNATURE-----\n' ;;
+esac
+GPG
+chmod +x "${TMP}/clerk-gpg"
+git -C "$clerk_work" config gpg.program "${TMP}/clerk-gpg"
+git -C "$clerk_work" checkout -qb clerk-2026-02-07-c main
+git -C "$clerk_work" -c gpg.format=openpgp commit -q -S --allow-empty -m "clerk drops its plan"
+git -C "$clerk_work" push -qu origin clerk-2026-02-07-c
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" config log.showSignature true
+out="$(clerk_run)"
+expect "(j) signature text is no trailer" "clerk-2026-02-07-c  tip-0h  in-flight" "$out"
+git -C "$clerk_work" config --unset log.showSignature
+git -C "$clerk_work" config --unset gpg.program
+git -C "$clerk_work" push -q origin --delete clerk-2026-02-07 clerk-2026-02-07-b clerk-2026-02-07-c
+git -C "$clerk_work" fetch -q --prune origin
+
 # The dispatch side, in a fixture of its own: the scout gate needs a DRAINED
 # queue with nothing in flight, which the one above no longer is.
 clerk_work="${TMP}/clerkdwork"
