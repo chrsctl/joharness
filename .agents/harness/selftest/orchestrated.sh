@@ -744,6 +744,21 @@ for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and 
   'Lineup, read in each wake that creates a session.'; do
   expect "keeper.md spells ${needle}" "$needle" "$keepfold"
 done
+# The update workflow check (issue 885): a consumer's update.yml failed for
+# weeks and nothing told anyone. Once per outage, and it never ends the turn.
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'GitHub MCP: `actions_list`.' \
+  '1b. Update workflow, hourly and doorbell wakes.' \
+  '`git show origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`, or `origin/main` has no `.github/workflows/update.yml`.' \
+  'the newest run of `update.yml`, branch `main`, status `completed` only, one result; none = nothing.' \
+  'Conclusion `failure`, `startup_failure` or `timed_out`:' \
+  '`PushNotification` `harness update failing: update.yml run <id> <conclusion>; read the run'"'"'s log`, once per outage: no push if an earlier wake sent it and no wake since has read a successful newest run.' \
+  'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a wake reads a run list.' \
+  'Each note ends whatever line this wake reports, step 2'"'"'s or 3'"'"'s.' \
+  'This step never ends the turn: go on to step 2.' \
+  'run steps 1 to 3 (1b included) as on an hourly wake.'; do
+  expect "keeper.md spells ${needle}" "$needle" "$keepfold"
+done
 refute "keeper.md no longer follows origin/main only when it differs" \
   'differs from the one you hold' "$keepfold"
 # shellcheck disable=SC2016 # literal backticks in the pattern
@@ -863,6 +878,13 @@ expect "the manager spawn block opens with the Run prefix create_session accepts
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "and no longer opens its first line with a slash" \
   '`prompt`: ``` /manager <path>' "$orcfold"
+# The plan's acceptance greps the unfolded file: a wrap inside the push
+# string passed every folded needle and failed it (issue 885).
+if grep -q 'harness update failing: update.yml run' "$keepmd"; then
+  pass "keeper.md holds the update-failing push on one line"
+else
+  fail "keeper.md holds the update-failing push on one line"
+fi
 # The keeper swaps nothing any more: its cross-session retitle and spawn are
 # refused in a cloud consumer (#866); the orchestrator swaps itself.
 # shellcheck disable=SC2016 # literal backticks in the needles
@@ -1104,6 +1126,15 @@ expect "orchestrator-reference.md: an answered question fires a clerk" \
 expect "scout.md: a revision removes approved before it is posted" \
   "FIRST remove \`approved\` from the issue if present" \
   "$(tr '\n' ' ' <"${ROOT}/.claude/commands/scout.md" | tr -s ' ')"
+expect "the clerk ends no pass with a counted issue unjudged" \
+  "One without = decide it now; its plan's size, the curate step or the verifier is no reason." "$clerktext"
+expect "and checks it first, ahead of both routes" \
+  "## 4. Pull request FIRST, ahead of both routes: name each issue counted toward the batch with its verdict." "$clerktext"
+expect "and only a failed read or tool leaves one undecided" \
+  "Cannot (a read or a tool failed) =" "$clerktext"
+expect "and an undecided issue lifts no gate" \
+  "Both routes then go on, gates below unchanged:" "$clerktext"
+expect "and names one it could not decide" "\`UNDECIDED #N: <why>\`" "$clerktext"
 expect "and the plan carries an Issue remainder section" \
   "the plan carries a" "$clerktext"
 expect "and an Issue remainder plan says Refs, never Closes" \
