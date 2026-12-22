@@ -57,7 +57,8 @@ visible: under the count, one line per outside-cause reason word
   writes, and `crm-all.sh` or `manager.md` is as host-shaped as
   `npm.pkg.github.com`. The reason word is a closed list.
 - Any release, relay or verdict-word change: the line reports only.
-- Every other reason word: § Relay lets one answer cover only these two.
+- Any reason word but `credentials:` and `github:`: § Relay lets one answer
+  cover only those two.
 
 ## Acceptance
 

@@ -99,6 +99,9 @@ relay treat N blocks with one external cause as one block?
 - r46: (verifier) hardware: sentence splits the WEAK tag from its claim (fixed: moved after it)
 - r47: (verifier) opening list lacks "a limit lifted" (fixed)
 - r48: (verifier) plan's out-of-scope reason still misfits stalled:, respawns: (fixed: one reason for all)
+- r49: (verifier) pass over e26a991b..c4eb9f16: 2 findings (no change)
+- r50: (verifier) "often name only a missing tool" has no evidence, both recorded rows name Docker Hub (fixed: claim deleted, the exclusion stays a choice)
+- r51: (verifier) plan says "these two" without naming them (fixed: named)
 
 ## Blockers
 

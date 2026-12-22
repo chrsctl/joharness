@@ -340,8 +340,7 @@ Why: an outside cause leaves no trace in git, unlike a retired fix or a merged
 pull request, so nothing but the human's word can release its victims, and
 asking for that word once per victim buys nothing. (WEAK, a consumer's
 reading, not re-taken here: gx, one rejected registry token, six of eight
-blocks, six relays.) `hardware:` stays out by choice: its rows often name only
-a missing tool, which the place test cannot match, so each is answered on its
+blocks, six relays.) `hardware:` stays out by choice: each is answered on its
 own. A manager never cites a sibling's question in place of its own: it reads
 no other branch, and its own item would then carry nothing to answer or
 release.
