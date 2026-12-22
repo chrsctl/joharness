@@ -242,6 +242,27 @@ expect "a done rescope on a superset key settles the shrunk key" \
   "a rescope for this key is done or blocked" "$out"
 refute "so no surveyor is spawned onto the subset" "spawn ONE surveyor" "$out"
 
+# A rescope row's next: prints whole: a ` #<n>` is no comment.
+git -C "$rbwork" checkout -q claude/rescope-keeper
+sed -i 's/^next: .*$/next: Mark the registries of #12 and #13/' \
+  "${rbwork}/docs/handover/rescope-keeper.md"
+commit_all "$rbwork" "a next: naming two numbers"
+git -C "$rbwork" push -q origin claude/rescope-keeper
+git -C "$rbwork" checkout -q main
+out="$(rb)"
+expect "a rescope row prints its next: whole, past ' #'" \
+  "      next: Mark the registries of #12 and #13" "$out"
+# No session:, so next: stays on its own line: tab is IFS whitespace.
+git -C "$rbwork" checkout -q claude/rescope-keeper
+sed -i '/^session: /d' "${rbwork}/docs/handover/rescope-keeper.md"
+commit_all "$rbwork" "no session"
+git -C "$rbwork" push -q origin claude/rescope-keeper
+git -C "$rbwork" checkout -q main
+out="$(rb)"
+expect "a rescope row with no session: still prints next:" \
+  "      next: Mark the registries of #12 and #13" "$out"
+refute "and never as a session" "session: Mark the registries" "$out"
+
 # 0 slots (cap = 1, keeper fills it): the fleet is working, not stalled, so
 # the held plans stay DRAINED-in-flight and no rescope is offered.
 out="$(rb env JOHARNESS_MAX_MANAGERS=1)"

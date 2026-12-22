@@ -2210,6 +2210,354 @@ git -C "$kcwork" push -q origin main 2>/dev/null
 rm -f "$kb_cert" "${kb_gitdir}/joharness-finish-green" "${kb_gitdir}/joharness-local-check-resume" \
   "$kb_rec" "${kb_rec}.paths" "$kb_body" "$kb_scope"
 
+# --- SHADOW: a RETEST records what a reader would need, and acts on nothing --
+# Issue 898: a shared path re-runs every suite it feeds, though another
+# branch's registry entry usually touches one or none. JOHARNESS_RETEST_SHADOW=1
+# writes what a reader needs to say which; the danger is a shadow path that
+# turns a verdict or a certificate, so every knob-1 run is held against the
+# same run with the knob off. The check lives on main: a branch that changes
+# it is `forced:`.
+kw_gitdir="$(git -C "$kcwork" rev-parse --absolute-git-dir)"
+kw_cert="${kw_gitdir}/joharness-finish-cert"
+kw_stem="${kw_gitdir}/joharness-shadow"
+kw_body="${TMP}/kw-body"
+kw_paths="${TMP}/kw-paths"
+kw_ans="${TMP}/kw-answers"
+kw_lc_had=0
+kw_run() { # <knob> <body>: finish with the check doing that; sets kw_out, kw_rc
+  printf '%s\n' "$2" >"$kw_body"
+  rm -f "$kw_paths"
+  kw_out="$(JOHARNESS_RETEST_SHADOW="$1" JOHARNESS_CHECKS=local kc_finish)"
+  kw_rc=$?
+}
+kw_verdict() { printf '%s\n' "$kw_out" | grep '^finish: ' | grep -v 'progress: tail'; }
+kw_join() { # <head> <answers file>: sets kw_out, kw_rc
+  kw_out="$(cd "$kcwork" && CLAUDE_PROJECT_DIR="$kcwork" "${kcwork}/joharness.sh" retest-shadow "$1" "$2" 2>&1)"
+  kw_rc=$?
+}
+kw_is() { # <name> <want> <got>: equal, whole
+  if [ "$2" = "$3" ]; then pass "$1"; else fail "$1 (want: $2; got: $3)"; fi
+}
+kw_files() { find "$kw_gitdir" -maxdepth 1 -name 'joharness-shadow*' | wc -l | tr -d ' '; }
+kw_on_main() { # <sed script> <file>: one commit on origin/main, merged into <branch $3>, pushed
+  git -C "$kcwork" checkout -q main
+  git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+  sed -i "$1" "${kcwork}/$2"
+  commit_all "$kcwork" "main: $2"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -q "$3"
+}
+kw_sync() { # merge origin/main in, push; non-zero on a conflict left open
+  git -C "$kcwork" merge -q --no-edit origin/main >/dev/null 2>&1 || return 1
+  git -C "$kcwork" push -q origin HEAD 2>/dev/null
+}
+kw_state() { # <save|load>: the git-dir state a retest reads and leaves
+  local f
+  for f in joharness-finish-cert joharness-finish-green joharness-retest-green joharness-retest-paths; do
+    if [ "$1" = save ]; then
+      rm -f "${TMP}/kw-$f"
+      [ ! -e "${kw_gitdir}/$f" ] || cp "${kw_gitdir}/$f" "${TMP}/kw-$f"
+    else
+      rm -f "${kw_gitdir:?}/$f"
+      [ ! -e "${TMP}/kw-$f" ] || cp "${TMP}/kw-$f" "${kw_gitdir}/$f"
+    fi
+  done
+}
+# shellcheck disable=SC2016  # the fixture's check expands these, not this shell
+kw_four='printf "green suite %s\n" a b c d >>"$JOHARNESS_LOCAL_CHECK_UNITS"'
+# shellcheck disable=SC2016
+kw_scoped='touch "$JOHARNESS_LOCAL_CHECK_SCOPED"; printf "green suite %s\n" a b >>"$JOHARNESS_LOCAL_CHECK_UNITS"'
+# shellcheck disable=SC2016
+kw_red='printf "green suite a\nred suite b\n" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; exit 1'
+
+rm -f "$kw_cert" "${kw_gitdir}/joharness-finish-green" "${kw_gitdir}/joharness-retest-green"
+rm -rf "$kw_stem"*
+git -C "$kcwork" checkout -q main
+git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+if [ -e "${kcwork}/local-check" ]; then
+  kw_lc_had=1
+  cp "${kcwork}/local-check" "${TMP}/kw-lc"
+fi
+cat >"${kcwork}/local-check" <<EOF
+[ -z "\${JOHARNESS_RETEST_PATHS:-}" ] || cp "\$JOHARNESS_RETEST_PATHS" '${kw_paths}'
+. '${kw_body}'
+exit 0
+EOF
+seq 1 20 >"${kcwork}/kw-reg.txt"
+seq 1 20 >"${kcwork}/kw-note.md"
+commit_all "$kcwork" "main: a check that reports its units, and a registry"
+git -C "$kcwork" push -q origin main 2>/dev/null
+git -C "$kcwork" checkout -qb kcw main
+sed -i '1s/.*/branch-row/' "${kcwork}/kw-reg.txt"
+sed -i '1s/.*/branch-note/' "${kcwork}/kw-note.md"
+commit_all "$kcwork" "kcw: a registry row and a note"
+git -C "$kcwork" push -qu origin kcw 2>/dev/null
+
+# 1. Knob off, through a certificate and a RETEST: nothing written, nothing said.
+kw_run 0 "$kw_four"
+expect "shadow: 1. knob off, the first run is green" "finish: pass" "$kw_out"
+kw_is "shadow: 1. knob off, a certificate keeps no unit names" 0 "$(kw_files)"
+kw_h0="$(git -C "$kcwork" rev-parse HEAD)"
+kw_run 1 "$kw_four"
+kw_is "shadow: 2. knob on, the certificate's unit names are kept under its head" \
+  "head=${kw_h0} suite a suite b suite c suite d " "$(tr '\n' ' ' <"${kw_stem}-units" 2>/dev/null)"
+refute "shadow: 2. a full run prints no SHADOW" "SHADOW" "$kw_out"
+kw_on_main '20s/.*/base-row/' kw-reg.txt kcw
+kw_sync
+kw_h1="$(git -C "$kcwork" rev-parse HEAD)"
+kw_rec="${kw_stem}-${kw_h1}-reconcile"
+kw_state save
+kw_run 0 "$kw_scoped"
+kw_out0="$kw_out"; kw_rc0="$kw_rc"; kw_v0="$(kw_verdict)"
+kw_p0="$(cat "$kw_paths" 2>/dev/null)"; kw_c0="$(cat "$kw_cert")"
+expect "shadow: 3. knob off, a RETEST" "RETEST       HEAD = certified ${kw_h0:0:9}" "$kw_out"
+refute "shadow: 3. knob off, no SHADOW line" "SHADOW" "$kw_out"
+kw_is "shadow: 3. knob off, no shadow file but the names already there" 1 "$(kw_files)"
+
+# 4. The same RETEST with the knob on: every gate output as it was.
+kw_state load
+kw_run 1 "$kw_scoped"
+expect "shadow: 4. knob on, the SHADOW line names the reconcile file" \
+  "SHADOW       for the retest reader: ${kw_rec}" "$kw_out"
+expect "shadow: 4. and the page to follow" ".agents/docs/retest-shadow.md" "$kw_out"
+refute "shadow: 4. never the results file" "-results" "$kw_out"
+kw_is "shadow: 4. the exit code is the knob-off run's" "$kw_rc0" "$kw_rc"
+kw_is "shadow: 4. so is the verdict line" "$kw_v0" "$(kw_verdict)"
+expect "shadow: 4. and that verdict is a retest pass" "(RETEST)" "$kw_v0"
+kw_is "shadow: 4. so is JOHARNESS_RETEST_PATHS" "$kw_p0" "$(cat "$kw_paths" 2>/dev/null)"
+kw_is "shadow: 4. the set is the shared path" "kw-reg.txt" "$kw_p0"
+kw_is "shadow: 4. so is the certificate" "$kw_c0" "$(cat "$kw_cert")"
+kw_is "shadow: 4. every other line of the gate is the same" \
+  "$(printf '%s\n' "$kw_out0" | grep -v -e elapsed -e 'progress: tail')" \
+  "$(printf '%s\n' "$kw_out" | grep -v -e elapsed -e 'progress: tail' -e SHADOW -e 'retest-shadow.md')"
+kw_text="$(cat "$kw_rec" 2>/dev/null)"
+expect "shadow: 4. the reconcile file holds the branch's hunk" "+branch-row" "$kw_text"
+expect "shadow: 4. and the base's" "+base-row" "$kw_text"
+kw_is "shadow: 4. its header is the heads and the certificate's units" \
+  "head ${kw_h1}|certified ${kw_h0}|unit suite a|unit suite b|unit suite c|unit suite d|" \
+  "$(sed '/^$/,$d' "$kw_rec" 2>/dev/null | tr '\n' '|')"
+kw_is "shadow: 4. the results file holds the run's units and its end" \
+  "green suite a|green suite b|run green|" "$(tr '\n' '|' <"${kw_stem}-${kw_h1}-results" 2>/dev/null)"
+
+# 5. A second run on the head, red: appended, and a unit red in any run is red.
+kw_state load
+kw_run 1 "$kw_red"
+kw_is "shadow: 5. a red retest is still red" 1 "$kw_rc"
+expect "shadow: 5. and prints SHADOW" "SHADOW       for the retest reader" "$kw_out"
+kw_state load
+kw_run 1 "$kw_scoped"
+kw_is "shadow: 5. three runs, all kept" 3 "$(grep -c '^run ' "${kw_stem}-${kw_h1}-results" 2>/dev/null)"
+printf 'CARRY\tsuite a\tkw-reg.txt @@ -17\nCARRY\tsuite b\tkw-reg.txt @@ -17\nCARRY\tsuite c\tkw-reg.txt\nADD\tsuite new\tkw-reg.txt\nCARRY suite d kw-reg.txt\nCARRY\tsuite z\tkw-reg.txt\n' >"$kw_ans"
+kw_join "${kw_h1:0:9}" "$kw_ans"
+kw_is "shadow: 6. wrong, not-run, unreadable and unanswered, each counted apart" \
+  "retest-shadow: ${kw_h1:0:9} suite a CARRY green
+retest-shadow: ${kw_h1:0:9} suite b CARRY red
+retest-shadow: ${kw_h1:0:9} suite c CARRY not-run
+retest-shadow: ${kw_h1:0:9} suite d RERUN not-run
+retest-shadow: ${kw_h1:0:9} suite new ADD not-run
+retest-shadow: ${kw_h1:0:9} total carry=3 judged=2 not-run=1 wrong=1 unreadable=1 red-unnamed=0" "$kw_out"
+kw_is "shadow: 6. a wrong carry gates nothing: exit 0" 0 "$kw_rc"
+# Unsure is RERUN: two answers that differ, no hunk cited, a word not known.
+printf 'CARRY\tsuite a\tx\nRERUN\tsuite a\tx\nCARRY\tsuite b\t\nMAYBE\tsuite c\tx\n' >"$kw_ans"
+kw_join "$kw_h1" "$kw_ans"
+expect "shadow: 7. two answers that differ are RERUN" "suite a RERUN green" "$kw_out"
+expect "shadow: 7. a carry citing nothing is RERUN" "suite b RERUN red" "$kw_out"
+expect "shadow: 7. and neither counts as a carry" \
+  "total carry=0 judged=0 not-run=0 wrong=0 unreadable=2 red-unnamed=0" "$kw_out"
+: >"$kw_ans"
+kw_join "$kw_h1" "$kw_ans"
+expect "shadow: 7. no answer at all is RERUN" "suite b RERUN red" "$kw_out"
+printf 'CARRY\tsuite a\tx\nADD\tsuite a\tx\n' >"$kw_ans"
+kw_join "$kw_h1" "$kw_ans"
+expect "shadow: 7. ADD on a certified unit asks for its rerun" "suite a RERUN green" "$kw_out"
+refute "shadow: 7. and prints no second line for it" "suite a ADD" "$kw_out"
+printf 'ADD\tx\033[31my\tz\n' >"$kw_ans"
+kw_join "$kw_h1" "$kw_ans"
+expect "shadow: 7. a control character never reaches the terminal" "x?[31my ADD" "$kw_out"
+# shellcheck disable=SC2016
+printf '```\nCARRY\tsuite a\tx\n```\n\nnothing\n' >"$kw_ans"
+kw_join "$kw_h1" "$kw_ans"
+expect "shadow: 7. a fence and the word nothing are no unreadable answer" \
+  "total carry=1 judged=1 not-run=0 wrong=0 unreadable=0" "$kw_out"
+# The short prefix is the real head's: only the form check refuses it.
+for kw_bad in '../../x' 'HEAD' "${kw_h1:0:4}" '*'; do
+  kw_join "$kw_bad" "$kw_ans"
+  kw_is "shadow: 8. head '${kw_bad}' is refused" 1 "$kw_rc"
+  expect "shadow: 8. head '${kw_bad}' is refused for its form" "usage: retest-shadow" "$kw_out"
+done
+kw_join 0000000 "$kw_ans"
+expect "shadow: 8. a head with no reconcile file is refused" "no reconcile file for 0000000" "$kw_out"
+for kw_which in results reconcile; do
+  mv "${kw_stem}-${kw_h1}-${kw_which}" "${TMP}/kw-kept"
+  : >"${kw_stem}-${kw_h1}-${kw_which}"
+  kw_join "$kw_h1" "$kw_ans"
+  kw_is "shadow: 8. an empty ${kw_which} file is refused" 1 "$kw_rc"
+  refute "shadow: 8. an empty ${kw_which} file prints no total" "total" "$kw_out"
+  mv "${TMP}/kw-kept" "${kw_stem}-${kw_h1}-${kw_which}"
+done
+kw_join "$kw_h1" "${TMP}/kw-none"
+kw_is "shadow: 8. a missing answers file is refused" 1 "$kw_rc"
+
+# 9. A base that moves again: the BEHIND refusal probes the merge not yet made,
+# and what the gate captured stays.
+kw_sum="$(cksum <"$kw_rec")"
+kw_n="$(kw_files)"
+kw_on_main '19s/.*/base-row-2/' kw-reg.txt kcw
+kw_run 1 "$kw_scoped"
+expect "shadow: 9. the probe ran" "IN REACH" "$kw_out"
+kw_is "shadow: 9. a probe rewrites nothing" "$kw_sum" "$(cksum <"$kw_rec")"
+kw_is "shadow: 9. and writes no file" "$kw_n" "$(kw_files)"
+
+# 10. A shadow path that cannot be written, a directory at it (root ignores
+# modes): said, and exit code, verdict and certificate are the knob-off run's.
+kw_sync
+kw_h2="$(git -C "$kcwork" rev-parse HEAD)"
+kw_state save
+kw_run 0 "$kw_scoped"
+kw_rc0="$kw_rc"; kw_v0="$(kw_verdict)"; kw_c0="$(cat "$kw_cert")"
+for kw_which in reconcile results; do
+  mkdir "${kw_stem}-${kw_h2}-${kw_which}"
+  kw_state load
+  kw_run 1 "$kw_scoped"
+  expect "shadow: 10. ${kw_which} not writable is said" "SHADOW unavailable" "$kw_out"
+  refute "shadow: 10. ${kw_which}: and no reader is asked for" "for the retest reader" "$kw_out"
+  refute "shadow: 10. ${kw_which}: no shell error leaks" "s a directory" "$kw_out"
+  kw_is "shadow: 10. ${kw_which}: exit code and verdict as with the knob off" \
+    "${kw_rc0} ${kw_v0}" "${kw_rc} $(kw_verdict)"
+  kw_is "shadow: 10. ${kw_which}: certificate as with the knob off" "$kw_c0" "$(cat "$kw_cert")"
+  rm -rf "${kw_stem:?}-${kw_h2}-${kw_which}"
+done
+
+# 11. A run that times out names no red unit: counted apart, or wrong=0 reads
+# as proof.
+kw_state load
+printf 'CARRY\tsuite b\tx\n' >"$kw_ans"
+# shellcheck disable=SC2016
+JOHARNESS_LOCAL_CHECK_MINUTES=0 kw_run 1 'printf "green suite a\n" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30'
+expect "shadow: 11. the run timed out" "FAILED — timeout after 1s" "$kw_out"
+kw_join "$kw_h2" "$kw_ans"
+expect "shadow: 11. a red run naming no unit is red-unnamed" \
+  "total carry=1 judged=0 not-run=1 wrong=0 unreadable=0 red-unnamed=1" "$kw_out"
+rm -f "${kw_gitdir}/joharness-local-check-resume"
+
+kw_state load
+# shellcheck disable=SC2016
+kw_run 1 'printf "red suite new\n" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; exit 1'
+kw_join "$kw_h2" "$kw_ans"
+expect "shadow: 11. a red unit nobody named still prints" "suite new NONE red" "$kw_out"
+
+# 12. A hand-resolved path that is not *.md: every unit is RERUN.
+kw_on_main '1s/.*/base-top/' kw-reg.txt kcw
+if kw_sync; then
+  fail "shadow: 12. the fixture merge conflicts"
+else
+  pass "shadow: 12. the fixture merge conflicts"
+fi
+{ printf 'base-top\nbranch-row\n'; seq 2 18; printf 'base-row-2\nbase-row\n'; } >"${kcwork}/kw-reg.txt"
+git -C "$kcwork" add kw-reg.txt
+git -C "$kcwork" commit -qm "kcw: merge origin/main by hand" --no-edit
+git -C "$kcwork" push -q origin HEAD 2>/dev/null
+kw_h3="$(git -C "$kcwork" rev-parse HEAD)"
+kw_run 1 "$kw_scoped"
+expect "shadow: 12. a hand-resolved registry is forced" "forced: all RERUN" \
+  "$(sed '/^$/,$d' "${kw_stem}-${kw_h3}-reconcile" 2>/dev/null)"
+printf 'CARRY\tsuite a\tx\nCARRY\tsuite b\tx\n' >"$kw_ans"
+kw_join "$kw_h3" "$kw_ans"
+expect "shadow: 12. a forced carry is RERUN" "suite a RERUN green" "$kw_out"
+expect "shadow: 12. and no carry" "total carry=0 judged=0" "$kw_out"
+
+# 13. A RETEST whose check ignores the paths certifies its own head: the names
+# follow the certificate, and with the knob off the old ones go with it.
+kw_state save
+rm -f "${kw_gitdir}/joharness-retest-green"
+# shellcheck disable=SC2016
+kw_run 1 'printf "green suite new\n" >>"$JOHARNESS_LOCAL_CHECK_UNITS"'
+kw_is "shadow: 13. an unscoped RETEST certifies its head" "head=${kw_h3}" "$(sed -n 1p "$kw_cert")"
+kw_is "shadow: 13. and the names are that run's" "head=${kw_h3} suite new " \
+  "$(tr '\n' ' ' <"${kw_stem}-units" 2>/dev/null)"
+if [ -e "${kw_stem}-${kw_h3}-results" ]; then
+  pass "shadow: 13. its own shadow files stay for the reader"
+else
+  fail "shadow: 13. its own shadow files stay for the reader"
+fi
+kw_state load
+rm -f "${kw_gitdir}/joharness-retest-green"
+kw_run 0 "$kw_four"
+kw_is "shadow: 13. knob off, it certifies" "head=${kw_h3}" "$(sed -n 1p "$kw_cert")"
+if [ -e "${kw_stem}-units" ]; then
+  fail "shadow: 13. knob off, no certificate inherits another's names"
+else
+  pass "shadow: 13. knob off, no certificate inherits another's names"
+fi
+
+# 14. The knob on only after the certificate: no names, said in the file. A
+# hand-resolved *.md is not forced.
+kw_on_main '1s/.*/base-note/' kw-note.md kcw
+if kw_sync; then
+  fail "shadow: 14. the fixture merge conflicts"
+else
+  pass "shadow: 14. the fixture merge conflicts"
+fi
+{ printf 'base-note\nbranch-note\n'; seq 2 20; } >"${kcwork}/kw-note.md"
+git -C "$kcwork" add kw-note.md
+git -C "$kcwork" commit -qm "kcw: merge the note by hand" --no-edit
+git -C "$kcwork" push -q origin HEAD 2>/dev/null
+kw_h4="$(git -C "$kcwork" rev-parse HEAD)"
+printf 'head=%s\nsuite stale\n' "$kw_h0" >"${kw_stem}-units"
+kw_run 1 "$kw_scoped"
+kw_is "shadow: 14. names of another head are none, and a *.md by hand is not forced" \
+  "head ${kw_h4}|certified ${kw_h3}|units: none kept|" \
+  "$(sed '/^$/,$d' "${kw_stem}-${kw_h4}-reconcile" 2>/dev/null | tr '\n' '|')"
+expect "shadow: 14. the hand resolution is in the file" "+branch-note" \
+  "$(sed -n '/^-- resolved by hand/,$p' "${kw_stem}-${kw_h4}-reconcile" 2>/dev/null)"
+
+# 15. A full run, knob off, ends the chain and every file of it; a green that
+# covers the branch is a certificate too, so it keeps names.
+# shellcheck disable=SC2016
+kw_covers='printf "covers=branch\nscope=a\n" >"$JOHARNESS_LOCAL_CHECK_SCOPED"; printf "green suite a\n" >>"$JOHARNESS_LOCAL_CHECK_UNITS"'
+JOHARNESS_CATCHUP_COMMITS=0 kw_run 0 "$kw_four"
+kw_is "shadow: 15. a full run removes every shadow file" 0 "$(kw_files)"
+JOHARNESS_CATCHUP_COMMITS=0 kw_run 1 "$kw_covers"
+expect "shadow: 15. a covers=branch green certifies" "covers=branch" "$(cat "$kw_cert")"
+kw_is "shadow: 15. and keeps its names" "head=${kw_h4} suite a " \
+  "$(tr '\n' ' ' <"${kw_stem}-units" 2>/dev/null)"
+kw_run 1 "${kw_four}; git remote set-url origin '${TMP}/no-such-origin.git'"
+git -C "$kcwork" remote set-url origin "$kcorigin"
+expect "shadow: 15. a failed end fetch is UNMEASURED" "finish: UNMEASURED" "$kw_out"
+kw_is "shadow: 15. and drops the names with the certificate" 0 "$(kw_files)"
+
+# 16. checks_shadow_open alone: a branch that changed local-check is forced, a
+# list too long for one pipe buffer still is, and a diff stops at 200 lines.
+sed '$d' "${ROOT}/joharness.sh" >"${TMP}/kw-nomain.sh"
+kw_open() { # <resolved> <branch paths> <retest path>: the reconcile file
+  rm -rf "$kw_stem"*
+  # shellcheck disable=SC2016  # the inner shell expands it
+  CLAUDE_PROJECT_DIR="$kcwork" JOHARNESS_RETEST_SHADOW=1 bash -c '. "$1" 2>/dev/null
+    checks_shadow_open "$2" "$3" HEAD HEAD "$4" "$5" "" "$6"; cat "$CHECKS_SHADOW"' \
+    _ "${TMP}/kw-nomain.sh" "$kw_h4" "$(git -C "$kcwork" hash-object -t tree /dev/null)" "$1" "$2" "$3" 2>&1
+}
+expect "shadow: 16. a branch that changed local-check is forced" "forced: all RERUN" \
+  "$(kw_open "" $'a.md\nlocal-check' kw-reg.txt | sed '/^$/,$d')"
+refute "shadow: 16. one that did not is not" "forced:" \
+  "$(kw_open "" $'a.md\nx/local-check' kw-reg.txt | sed '/^$/,$d')"
+expect "shadow: 16. a long list of resolved paths is forced" "forced: all RERUN" \
+  "$(kw_open "$(seq -f 'some/long/path/to/a/file-%g.txt' 1 2800)" "" kw-reg.txt | sed '/^$/,$d')"
+git -C "$kcwork" checkout -q main
+git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
+seq 1 300 >"${kcwork}/kw-long.txt"
+commit_all "$kcwork" "main: a long file"
+kw_h4="$(git -C "$kcwork" rev-parse HEAD)"
+kw_text="$(kw_open "" "" kw-long.txt)"
+expect "shadow: 16. a diff past 200 lines says TRUNCATED" "TRUNCATED at 200 lines" "$kw_text"
+refute "shadow: 16. and stops" "+250" "$kw_text"
+
+if [ "$kw_lc_had" = 1 ]; then cp "${TMP}/kw-lc" "${kcwork}/local-check"; else git -C "$kcwork" rm -qf local-check; fi
+git -C "$kcwork" rm -q kw-reg.txt kw-note.md kw-long.txt
+commit_all "$kcwork" "main: drop the shadow fixture"
+git -C "$kcwork" push -q origin main 2>/dev/null
+rm -rf "$kw_stem"* "$kw_cert" "${kw_gitdir}/joharness-finish-green" "${kw_gitdir}/joharness-retest-green" \
+  "$kw_body" "$kw_paths" "$kw_ans"
+
 # --- every run_check names a function check_call dispatches -----------------
 # A function with no arm in check_call dies at run time with the
 # registration message; this reds before that run.

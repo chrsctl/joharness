@@ -63,6 +63,9 @@
 #   analysis [<branch> [<claim>]]
 #                   why a manager is parked: its mark, and whether the conf
 #                   moved under the cause it stated. Report-only
+#   retest-shadow <head> <answers file>
+#                   compares a retest reader's recorded answers with what the
+#                   retest reported (.agents/docs/retest-shadow.md). Report-only
 #   tree-state      one line fingerprinting this checkout (HEAD, tracked changes,
 #                   untracked files); a verifier pass prints it first and last
 #   authority       whether this checkout's rules match origin/<base>
@@ -123,6 +126,7 @@ JOHARNESS_REVIEW|off|conf|off = review reports only (and any owed verifier re-pa
 JOHARNESS_CHECKS|github|session|Environment only. github = step 7 waits for GitHub checks; local = finish runs ci, verify and local-check here, red in a consumer with none; a conf line is ignored.
 JOHARNESS_LOCAL_CHECK_MINUTES|30|session|Bound on a declared local-check under JOHARNESS_CHECKS=local; over it = red, never a skip; 0 = one second.
 JOHARNESS_CATCHUP_COMMITS|10|session|Under JOHARNESS_CHECKS=local, first-parent base commits (one per merged pull request) a head certified by a finish (local-check run in full, or on every suite the branch feeds) may merge in and re-certify on ci alone (CATCH-UP, nothing to retest) or re-run local-check on the paths the merge could have changed (RETEST); an outrun inside it prints IN REACH, not OUTRUN; 0 = always the full run.
+JOHARNESS_RETEST_SHADOW|0|session|1 = a RETEST under JOHARNESS_CHECKS=local also writes what a reader needs to answer which suites it could have skipped; the answer is recorded, never acted on (.agents/docs/retest-shadow.md); 0 = off.
 JOHARNESS_MAX_MANAGERS|4|dispatch|Managers in flight at once; 0 pauses spawning.
 JOHARNESS_STALL_MINUTES|45|dispatch|No push this long = cross-check, nudge.
 JOHARNESS_EDGE_SLOT_HOURS|4|dispatch|A retired edge branch with no claim file and no push this long holds no slot; its items stay withheld; 0 = it holds one until merge.
@@ -3554,8 +3558,9 @@ analysis_one() {
     return 0
   fi
 
-  { read -r status; read -r next; } \
-    <<<"$(printf '%s\n' "$doc" | gr_fields status next)"
+  status="$(printf '%s\n' "$doc" | gr_field status)"
+  # Raw, so it prints whole: a question's ` #<n>` is no comment.
+  next="$(printf '%s\n' "$doc" | gr_field_raw next)"
   case "$status" in
     in-progress | blocked | review | done | abandoned | '') ;;
     *) status="unreadable" ;;
@@ -7473,6 +7478,133 @@ checks_scope_holds() {
   [ "$rc" -eq 0 ]
 }
 
+# --- RETEST shadow (JOHARNESS_RETEST_SHADOW=1): records what a reader needs
+# to say which suites a retest could have skipped, and what the retest found.
+# Nothing here reaches a verdict: every function returns 0, and no caller
+# reads more than a printed line. .agents/docs/retest-shadow.md.
+
+# The reconcile file of this run's RETEST, set by checks_shadow_open; empty =
+# nothing to append to. And the unit names of the last local-check, for the
+# certificate a green of it may write.
+CHECKS_SHADOW=""
+CHECKS_SHADOW_UNITS=""
+
+checks_shadow_on() { [ "$(num_knob JOHARNESS_RETEST_SHADOW)" = 1 ]; }
+
+# <git-dir>/joharness-shadow, the stem of every shadow file: the git dir,
+# never the tree.
+checks_shadow_stem() {
+  local d
+  d="$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null)" && [ -n "$d" ] ||
+    return 1
+  printf '%s/joharness-shadow' "$d"
+}
+
+checks_shadow_unavailable() {
+  printf '  SHADOW unavailable: could not write %s; this run is not measured, nothing else changes\n' "$1"
+}
+
+# A full run ends the chain every shadow file belongs to.
+checks_shadow_drop() {
+  local stem
+  ! stem="$(checks_shadow_stem)" || rm -rf "${stem}-"* 2>/dev/null
+  return 0
+}
+
+# checks_shadow_diff <a> <b> <path>: one path's diff, its first 200 lines.
+checks_shadow_diff() {
+  git -C "$ROOT" --literal-pathspecs -c core.quotePath=false diff --no-color \
+    --no-ext-diff --no-textconv --no-renames "$1" "$2" -- "$3" 2>/dev/null |
+    awk 'NR <= 200 { print } NR == 201 { print "TRUNCATED at 200 lines" }'
+}
+
+# checks_shadow_open <certified head> <merge base> <ref> <auto tree>
+# <resolved> <branch paths> <base paths> <retest set>: writes the reconcile
+# file for HEAD. The header ends at the first empty line, and cmd_retest_shadow
+# reads nothing past it: what follows is branch-written text.
+checks_shadow_open() {
+  local ch="$1" mb="$2" ref="$3" auto="$4" resolved="$5" branch="$6" base="$7" rset="$8"
+  local stem head units="" p
+  CHECKS_SHADOW=""
+  checks_shadow_on || return 0
+  if ! stem="$(checks_shadow_stem)" || ! head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"; then
+    checks_shadow_unavailable "the git dir"
+    return 0
+  fi
+  if [ -f "${stem}-units" ] && [ "$(sed -n '1s/^head=//p' "${stem}-units" 2>/dev/null)" = "$ch" ]; then
+    units="$(sed '1d' "${stem}-units" 2>/dev/null)"
+  fi
+  if {
+    printf 'head %s\ncertified %s\n' "$head" "$ch"
+    # Whole input read, never grep -q: it closes the pipe early, and pipefail
+    # then reads a long list's match as none.
+    if printf '%s\n' "$resolved" | awk '$0 != "" && !/\.md$/ { f = 1 } END { exit !f }' ||
+       printf '%s\n' "$branch" | awk -v lc="$CHECKS_LOCAL_FILE" '$0 == lc { f = 1 } END { exit !f }'; then
+      printf 'forced: all RERUN\n'
+    fi
+    if [ -n "$units" ]; then
+      printf '%s\n' "$units" | sed 's/^/unit /'
+    else
+      printf 'units: none kept\n'
+    fi
+    printf '\n== paths the branch changed\n%s\n' "$branch"
+    printf '\n== paths the base changed\n%s\n' "$base"
+    while IFS= read -r p; do
+      printf '\n== retest path: %s\n' "$p"
+      printf -- '-- the branch\n'
+      checks_shadow_diff "$mb" "$ch" "$p"
+      printf -- '-- the base\n'
+      checks_shadow_diff "$mb" "$ref" "$p"
+      printf -- '-- resolved by hand (none = merged as git would)\n'
+      checks_shadow_diff "$auto" HEAD "$p"
+    done <<<"$rset"
+    printf '\n== end\n'
+  } 2>/dev/null >"${stem}-${head}-reconcile"; then
+    CHECKS_SHADOW="${stem}-${head}-reconcile"
+  else
+    checks_shadow_unavailable "${stem}-${head}-reconcile"
+  fi
+  return 0
+}
+
+# checks_shadow_close <units file> <green|red>: after a RETEST's local-check,
+# appends what it reported to the head's results. Never names that file: the
+# session's reader must answer without it.
+checks_shadow_close() {
+  local out
+  [ -n "$CHECKS_SHADOW" ] || return 0
+  out="${CHECKS_SHADOW%-reconcile}-results"
+  if {
+    [ -z "$1" ] || [ ! -f "$1" ] || grep -E '^(green|red) .' "$1"
+    printf 'run %s\n' "$2"
+  } 2>/dev/null >>"$out"; then
+    printf '  SHADOW       for the retest reader: %s\n' "$CHECKS_SHADOW"
+    printf '               (.agents/docs/retest-shadow.md; no answer changes this run)\n'
+  else
+    checks_shadow_unavailable "the results of this run"
+  fi
+  return 0
+}
+
+# checks_shadow_names <head>: a certificate for <head> was just written. Its
+# unit names replace the last one's; knob off or none reported, they go.
+# CHECKS_SHADOW_NAMES = the file when it holds names, for checks_gate to drop
+# with the certificate.
+CHECKS_SHADOW_NAMES=""
+checks_shadow_names() {
+  local stem
+  CHECKS_SHADOW_NAMES=""
+  stem="$(checks_shadow_stem)" || return 0
+  rm -f "${stem}-units" 2>/dev/null
+  checks_shadow_on && [ -n "$CHECKS_SHADOW_UNITS" ] || return 0
+  if printf 'head=%s\n%s\n' "$1" "$CHECKS_SHADOW_UNITS" 2>/dev/null >"${stem}-units"; then
+    CHECKS_SHADOW_NAMES="${stem}-units"
+  else
+    checks_shadow_unavailable "${stem}-units"
+  fi
+  return 0
+}
+
 # checks_local_check <base> [<ref> <tip>]: runs the head's declared check, if
 # any. <ref> and its pinned <tip> let a timed-out run's greens cross a merge
 # of the base (checks_resume_shape). Prints its verdict; non-zero = red.
@@ -7482,6 +7614,7 @@ checks_local_check() {
   local -a ev
   CHECKS_SCOPED=0
   CHECKS_COVERS=""
+  CHECKS_SHADOW_UNITS=""
   # Review is the guard, not immutability: a branch repairing a check broken
   # on the base branch must be able to pass, so the head's copy runs. A
   # deletion is the strongest weakening, so this comes before the absence.
@@ -7663,6 +7796,10 @@ checks_local_check() {
   # A run that ended, green or red, consumes what a timed-out one kept.
   [ "$to" = 1 ] || [ -z "$kf" ] || rm -f "$kf"
   [ -z "$sf" ] || rm -rf "$sf"
+  if [ -n "$uf" ] && [ -f "$uf" ] && checks_shadow_on; then
+    CHECKS_SHADOW_UNITS="$(sed -n -E 's/^(green|red) (.+)$/\2/p' "$uf" 2>/dev/null | LC_ALL=C sort -u)"
+  fi
+  if [ "$rc" -eq 0 ]; then checks_shadow_close "$uf" green; else checks_shadow_close "$uf" red; fi
   [ -z "$uf" ] || rm -f "$uf"
   [ -z "$gf" ] || rm -f "$gf"
   [ -z "$qf" ] || rm -f "$qf" "$pf"
@@ -8102,6 +8239,7 @@ checks_catch_up() {
     printf '               to them; the certificate stays at %s (.agents/docs/consumer-repos.md\n' \
       "${ch:0:9}"
     printf '               § Local checks, "The finish loop")\n'
+    checks_shadow_open "$ch" "$mb" "$ref" "$auto" "$resolved" "$branch" "$base" "$rset"
     return 2
   fi
   printf '  CATCH-UP     HEAD = certified %s%s + %s commit(s) (%s first-parent merge(s)) of %s, merged clean,\n' \
@@ -8268,6 +8406,7 @@ checks_gate() {
   # A retest set belongs to the run that wrote it: only a RETEST writes one.
   if cf="$(checks_retest_file)"; then rm -f "$cf"; fi
   catchup=0
+  CHECKS_SHADOW=""
   checks_catch_up "$ref"; cu=$?
   if [ "$cu" -eq 0 ]; then
     catchup=1
@@ -8281,6 +8420,7 @@ checks_gate() {
     rm -f "$cf"
     # And every retest green of the chain that certificate rooted.
     if cf="$(checks_retest_green_file)"; then rm -f "$cf"; fi
+    checks_shadow_drop
   fi
   printf '\n  == %s ci\n' "$0"
   if "${ROOT}/joharness.sh" ci; then
@@ -8357,6 +8497,8 @@ checks_gate() {
          >"${cf}.new" 2>/dev/null && mv -f "${cf}.new" "$cf" 2>/dev/null; then
       wrote+=("$cf")
       cert="$cf"
+      checks_shadow_names "$pin"
+      [ -z "$CHECKS_SHADOW_NAMES" ] || wrote+=("$CHECKS_SHADOW_NAMES")
     else
       rm -f "${cf}.new"
     fi
@@ -9134,8 +9276,7 @@ dispatch_defect_state() {
   local line rh rt p kind b st unk pst="${7:-}" cyc="" acyc=0 preq=""
   DS_NAMED="?"; DS_CYCLE=""
   ref="refs/remotes/origin/${branch}"
-  # The caller's next: went through gr_fields, which cut ` #<n>…` as a comment:
-  # the raw line, from the claim file the caller read ($6) or from git.
+  # Never $4: the raw line, from the claim file the caller read ($6) or from git.
   if [ "$#" -ge 6 ]; then
     next="$6"
   else
@@ -10448,7 +10589,8 @@ lint_fast_lane() {
 # `plan: none`, one row each: <branch> <key> <status> <pr> <session> <next>.
 # Tab is IFS whitespace, so `read` collapses an empty field: <pr> rides before
 # the optional ones and is never empty (`none` for none of `''`, `none`,
-# `NONE`, the hook's pr_num).
+# `NONE`, the hook's pr_num). No <session> is `-`, so <next> never shifts
+# into it.
 dispatch_rescope_branches() {
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" pre="rescope-"
   local refs r name base wf files doc rws rkey rstat rsess rnext rpr
@@ -10466,9 +10608,10 @@ dispatch_rescope_branches() {
     while IFS= read -r wf; do
       [ -n "$wf" ] || continue
       doc="$(git -C "$ROOT" show "${r}:${wf}" </dev/null 2>/dev/null)"
-      { read -r rws; read -r rkey; read -r rstat; read -r rsess; read -r rnext
-        read -r rpr; } \
-        <<<"$(printf '%s\n' "$doc" | gr_fields workstream plan status session next pr)"
+      { read -r rws; read -r rkey; read -r rstat; read -r rsess; read -r rpr; } \
+        <<<"$(printf '%s\n' "$doc" | gr_fields workstream plan status session pr)"
+      # Raw, so it prints whole: a ` #<n>` is no comment.
+      rnext="$(printf '%s\n' "$doc" | gr_field_raw next)"
       case "$rws" in "$pre"*) ;; *) continue ;; esac
       # `plan: none` is the identity: a rescope branch claims no plan.
       [ "$rkey" = none ] || continue
@@ -10481,7 +10624,7 @@ dispatch_rescope_branches() {
       rws="${rws//$'\t'/ }"; rstat="${rstat//$'\t'/ }"; rpr="${rpr//$'\t'/ }"
       rsess="${rsess//$'\t'/ }"; rnext="${rnext//$'\t'/ }"
       printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
-        "$name" "${rws:-?}" "${rstat:-?}" "$rpr" "${rsess:-}" "${rnext:-}"
+        "$name" "${rws:-?}" "${rstat:-?}" "$rpr" "${rsess:--}" "${rnext:-}"
     done <<<"$files"
   done <<<"$refs"
 }
@@ -11361,8 +11504,10 @@ cmd_dispatch() {
     status=""; session=""; next=""; doc=""; pr=""
     if [ -n "$ws" ]; then
       doc="$(git -C "$ROOT" show "refs/remotes/origin/${branch}:${ws}" 2>/dev/null)"
-      { read -r status; read -r session; read -r next; read -r pr; } \
-        <<<"$(printf '%s\n' "$doc" | gr_fields status session next pr)"
+      { read -r status; read -r session; read -r pr; } \
+        <<<"$(printf '%s\n' "$doc" | gr_fields status session pr)"
+      # Raw, so it prints whole: a question's ` #<n>` is no comment.
+      next="$(printf '%s\n' "$doc" | gr_field_raw next)"
     fi
     # Branch-controlled text, tested below: the charset release_report keeps.
     pr="$(printf '%s' "$pr" | tr -cd 'A-Za-z0-9._#-')"
@@ -11499,7 +11644,6 @@ cmd_dispatch() {
           bts="$(dispatch_block_ts "$branch" "$ws" "$base")"
           bage=""
           [ -z "$bts" ] || bage="$(( ($(date +%s) - bts) / 60 ))"
-          # The raw line: the parsed one stops at ` #`, a YAML comment.
           dn="$(awaited_pr "$(printf '%s\n' "$doc" | gr_field_raw next)")"
           # A STARVED block under JOHARNESS_STARVED_RESUMES (manager.md §4)
           # is no human's: green and drafted, the base only moved faster than
@@ -11523,7 +11667,6 @@ cmd_dispatch() {
           if [ -z "$sk" ] && release_reason_ok "$next"; then
             case "$pr:$path" in
               :docs/plans/* | none:docs/plans/*)
-                # Raw: the parsed next: stops at ` #`.
                 redge="$(release_edge "$path" "$label" "$bts" \
                   "$(printf '%s\n' "$doc" | gr_field_raw next)")" ;;
             esac
@@ -12054,7 +12197,7 @@ cmd_dispatch() {
       [ "$rstat" != "done" ] || [ "$rpr" != none ] || [ "$rk" = "?" ] ||
         rfin="  done: finished rescope, holds no slot — never nudge"
       rescope_inflight="${rescope_inflight}    ${rb}  rescope-${rk}  ${rstat}  pushed ${rage}${rfin}"$'\n'
-      [ -z "$rsess" ] || rescope_inflight="${rescope_inflight}      session: ${rsess}"$'\n'
+      [ "$rsess" = - ] || rescope_inflight="${rescope_inflight}      session: ${rsess}"$'\n'
       [ -z "$rnext" ] || rescope_inflight="${rescope_inflight}      next: ${rnext}"$'\n'
       case "$rstat" in
         done | blocked)
@@ -12531,6 +12674,83 @@ cmd_session_start() {
 # The comment header above is the help text; print it rather than repeating it.
 usage() { awk 'NR > 1 && /^#/ { sub(/^#[[:space:]]?/, ""); print; next } NR > 1 { exit }' "$0"; }
 
+# retest-shadow <head> <answers file>: the reader's answers beside what the
+# retest reported. Exit 0 whenever it could compare, wrong answers included:
+# it measures and gates nothing. Files are data: only a reconcile file's
+# header (up to its first empty line) is read, and names print sanitised.
+cmd_retest_shadow() {
+  local want="${1:-}" ans="${2:-}" stem f rec="" n=0 res
+  { [ "$#" -eq 2 ] && [[ "$want" =~ ^[0-9a-f]{7,40}$ ]]; } ||
+    die "usage: retest-shadow <head, 7 to 40 hex digits> <answers file>"
+  stem="$(checks_shadow_stem)" || die "retest-shadow: not inside a git checkout"
+  for f in "${stem}-${want}"*-reconcile; do
+    [ -f "$f" ] || continue
+    rec="$f"
+    n=$((n + 1))
+  done
+  [ "$n" -gt 0 ] || die "retest-shadow: no reconcile file for ${want}: no RETEST ran on it with JOHARNESS_RETEST_SHADOW=1, or a full run removed it"
+  [ "$n" -eq 1 ] || die "retest-shadow: ${want} matches ${n} heads; give more digits"
+  res="${rec%-reconcile}-results"
+  # -s on both: an empty one (its write failed) would shift every awk part
+  # below.
+  { [ -s "$rec" ] && [ -r "$rec" ]; } || die "retest-shadow: ${rec} is empty or unreadable"
+  { [ -s "$res" ] && [ -f "$res" ] && [ -r "$res" ]; } || die "retest-shadow: no local-check ended on ${want}, so nothing to compare"
+  { [ -f "$ans" ] && [ -r "$ans" ]; } || die "retest-shadow: cannot read the answers file ${ans}"
+  # A bare `a=b` is an assignment to awk, not a file.
+  case "$ans" in /*) ;; *) ans="./${ans}" ;; esac
+  LC_ALL=C awk '
+    function show(s) { gsub(/[[:cntrl:]]/, "?", s); return s }
+    function line(u, a) { printf "retest-shadow: %s %s %s %s\n", h, show(u), a, (u in ran) ? ran[u] : "not-run" }
+    FNR == 1 { part++ }
+    part == 1 {
+      if (past) next
+      if ($0 == "") { past = 1; next }
+      if (sub(/^head /, "")) h = substr($0, 1, 9)
+      else if ($0 == "forced: all RERUN") forced = 1
+      else if (sub(/^unit /, "") && !($0 in cert)) { cert[$0] = 1; order[++nu] = $0 }
+      next
+    }
+    part == 2 {
+      if ($0 == "run green" || $0 == "run red") { if ($0 == "run red" && !named) unnamed++; named = 0 }
+      else if (sub(/^red /, "")) { if (ran[$0] != "red") reds[++nr] = $0; ran[$0] = "red"; named = 1 }
+      else if (sub(/^green /, "") && !($0 in ran)) ran[$0] = "green"
+      next
+    }
+    # What the reader may send around its lines: a fence, or "nothing".
+    $0 == "" || $0 == "nothing" || /^```/ { next }
+    {
+      k = split($0, w, "\t")
+      if (k != 3 || w[1] !~ /^(CARRY|RERUN|ADD)$/ || w[2] == "" || w[3] == "") {
+        bad++
+        if (k > 1) said[w[2]] = "RERUN"
+      } else if (w[1] == "ADD" && !(w[2] in cert)) {
+        if (!(w[2] in add)) { add[w[2]] = 1; adds[++na] = w[2] }
+      } else {
+        # ADD of a unit already in the certificate asks for its rerun.
+        a = (w[1] == "CARRY") ? "CARRY" : "RERUN"
+        # Decided before the store: mawk makes said[u] first, and `in` then
+        # finds it.
+        if ((w[2] in said) && said[w[2]] != a) a = "RERUN"
+        said[w[2]] = a
+      }
+    }
+    END {
+      for (i = 1; i <= nu; i++) {
+        u = order[i]
+        a = (!forced && (u in said)) ? said[u] : "RERUN"
+        line(u, a)
+        if (a != "CARRY") continue
+        carry++
+        if (!(u in ran)) notrun++
+        else { judged++; if (ran[u] == "red") wrong++ }
+      }
+      for (i = 1; i <= na; i++) line(adds[i], "ADD")
+      # A red suite neither certified nor added: said, or it leaves no trace.
+      for (i = 1; i <= nr; i++) if (!(reds[i] in cert) && !(reds[i] in add)) line(reds[i], "NONE")
+      printf "retest-shadow: %s total carry=%d judged=%d not-run=%d wrong=%d unreadable=%d red-unnamed=%d\n", h, carry, judged, notrun, wrong, bad, unnamed
+    }' "$rec" "$res" "$ans"
+}
+
 # One line naming the checkout's content: a tree built in a temporary index
 # (tracked changes and untracked, non-ignored files in), and HEAD. The real
 # index and the working tree are never written.
@@ -12584,6 +12804,7 @@ main() {
     # Read by .agents/harness/handover-guard.sh, which cannot source this file.
     protocol-paths) protocol_paths ;;
     tree-state)     cmd_tree_state ;;
+    retest-shadow)  cmd_retest_shadow "$@" ;;
     authority)      cmd_authority ;;
     conf)           cmd_conf "$@" ;;
     -h|--help|help) usage ;;
