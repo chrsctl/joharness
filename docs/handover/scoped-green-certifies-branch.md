@@ -56,6 +56,10 @@ approved by the human on pull request 928.
 - r23: (verifier) pass over e0a57172..e7d446fd: 3 findings (no change)
 - r24: (verifier) r19's test passes without its fix (fixed: case 8, a damaged certificate through `finish`; red on e0a57172's joharness.sh)
 - r25: (verifier) `checks_bounded` can report 124 for a command that exited 0; older than this branch, fails closed (wontfix: outside this item, #929)
+- r26: (verifier) a RETEST whose marker holds the two valid lines prints no hint why it certifies nothing (no change: the plan's text)
+- r27: (verifier) pass over e7d446fd..8846d0eb: 2 findings (no change)
+- r28: (verifier) r23 counts 3 findings, 2 listed (fixed: r26 added)
+- r29: (verifier) a certificate turning unreadable between two reads of one lap reads as a full one in `checks_scope_holds` (no change: only another process editing this worktree's git dir gets there, and it could as well write a full certificate)
 
 ## Blockers
 
