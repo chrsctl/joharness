@@ -186,6 +186,15 @@ fi
 expect "and the real RESUME rows still print" "PARKED #21 RESUME — the fix retired (fix21)" "$out"
 git -C "$dfwork" push -q origin --delete park-b
 git -C "$dfwork" branch -qD park-b
+# A question's ` #<n>` is no comment: both readers print next: whole.
+dfnext='"money: #3050 merged; read run #12 and retire"'
+dfpark park-n own-b "$dfnext" 2
+out="$(dfx)"
+expect "dispatch prints a blocked next: whole, past ' #'" "    next: ${dfnext}" "$out"
+out="$( cd "$dfwork" && JOHARNESS_CONF="$dfconf" ANALYSIS_FETCH=0 ./joharness.sh analysis park-n 2>&1 )"
+expect "analysis prints it whole too" "next      : ${dfnext}" "$out"
+git -C "$dfwork" push -q origin --delete park-n
+git -C "$dfwork" branch -qD park-n
 # Two fixed items, one slot: one RESUME, the other waits.
 out="$(dfx env JOHARNESS_MAX_MANAGERS=1)"
 if [ "$(printf '%s\n' "$out" | grep -c 'PARKED #21 RESUME —')" = 1 ]; then

@@ -8,7 +8,7 @@ issue: 899
 session: https://claude.ai/code/session_01J1YMK7SpiN9hHpJeaH7uJQ
 agent: sonnet
 updated: 2026-12-22
-next: Print next: with gr_field_raw at the three reads, add cases, verify
+next: Run ci, verify, verifier; then retire and open the pull request
 ---
 
 ## Goal
@@ -16,6 +16,9 @@ next: Print next: with gr_field_raw at the three reads, add cases, verify
 `dispatch` and `analysis` print a workstream file's `next:` whole, not cut at ` #` (issue 899).
 
 ## Decisions
+
+- A1: confirmed — the new cases go red with `joharness.sh` reverted (`.agents/harness/selftest.sh`, 2026-12-22).
+- A2: confirmed — `block_reason_ok`, `release_reason_ok`, `long_run_min` and the `defect:` cases read the opening only; `dispatch_defect_state` re-reads raw.
 
 ## Review
 

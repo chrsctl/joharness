@@ -3554,8 +3554,9 @@ analysis_one() {
     return 0
   fi
 
-  { read -r status; read -r next; } \
-    <<<"$(printf '%s\n' "$doc" | gr_fields status next)"
+  status="$(printf '%s\n' "$doc" | gr_field status)"
+  # Raw, so it prints whole: a question's ` #<n>` is no comment.
+  next="$(printf '%s\n' "$doc" | gr_field_raw next)"
   case "$status" in
     in-progress | blocked | review | done | abandoned | '') ;;
     *) status="unreadable" ;;
@@ -10432,9 +10433,10 @@ dispatch_rescope_branches() {
     while IFS= read -r wf; do
       [ -n "$wf" ] || continue
       doc="$(git -C "$ROOT" show "${r}:${wf}" </dev/null 2>/dev/null)"
-      { read -r rws; read -r rkey; read -r rstat; read -r rsess; read -r rnext
-        read -r rpr; } \
-        <<<"$(printf '%s\n' "$doc" | gr_fields workstream plan status session next pr)"
+      { read -r rws; read -r rkey; read -r rstat; read -r rsess; read -r rpr; } \
+        <<<"$(printf '%s\n' "$doc" | gr_fields workstream plan status session pr)"
+      # Raw, so it prints whole: a ` #<n>` is no comment.
+      rnext="$(printf '%s\n' "$doc" | gr_field_raw next)"
       case "$rws" in "$pre"*) ;; *) continue ;; esac
       # `plan: none` is the identity: a rescope branch claims no plan.
       [ "$rkey" = none ] || continue
@@ -11327,8 +11329,10 @@ cmd_dispatch() {
     status=""; session=""; next=""; doc=""; pr=""
     if [ -n "$ws" ]; then
       doc="$(git -C "$ROOT" show "refs/remotes/origin/${branch}:${ws}" 2>/dev/null)"
-      { read -r status; read -r session; read -r next; read -r pr; } \
-        <<<"$(printf '%s\n' "$doc" | gr_fields status session next pr)"
+      { read -r status; read -r session; read -r pr; } \
+        <<<"$(printf '%s\n' "$doc" | gr_fields status session pr)"
+      # Raw, so it prints whole: a question's ` #<n>` is no comment.
+      next="$(printf '%s\n' "$doc" | gr_field_raw next)"
     fi
     # Branch-controlled text, tested below: the charset release_report keeps.
     pr="$(printf '%s' "$pr" | tr -cd 'A-Za-z0-9._#-')"
