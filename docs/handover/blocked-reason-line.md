@@ -1,6 +1,6 @@
 ---
 workstream: blocked-reason-line
-status: in-progress
+status: review
 branch: claude/blocked-reason-line
 pr: none
 plan: blocked-reason-line
@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK4JYoxdSr8tVmqeXVX
 agent: sonnet
 updated: 2026-12-22
-next: ci, verify, verifier pass, then retire and PR
+next: retire, open PR, merge
 ---
 
 ## Goal
@@ -37,6 +37,8 @@ None.
 - r5: (verifier) re-pass: the Decisions count named no commit (fixed: names 9bcfa919)
 - r7: (verifier) pass over 92f827a5..70ea230f: 1 finding (no change)
 - r8: (verifier) no case expected a `github:` line, so dropping that word stayed green (fixed: a case with two of each word; the `credentials:*`-only mutant now reds)
+- r9: (verifier) pass over 70ea230f..9c80dcfd: 1 finding (no change)
+- r10: (verifier) r8's line landed one commit after its fix e4091aa9 (no change: history is not rewritten on a pushed branch)
 
 ## Blockers
 
