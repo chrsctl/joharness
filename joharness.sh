@@ -9101,8 +9101,7 @@ dispatch_defect_state() {
   local line rh rt p kind b st unk pst="${7:-}" cyc="" acyc=0 preq=""
   DS_NAMED="?"; DS_CYCLE=""
   ref="refs/remotes/origin/${branch}"
-  # The caller's next: went through gr_fields, which cut ` #<n>…` as a comment:
-  # the raw line, from the claim file the caller read ($6) or from git.
+  # Never $4: the raw line, from the claim file the caller read ($6) or from git.
   if [ "$#" -ge 6 ]; then
     next="$6"
   else
@@ -10415,7 +10414,8 @@ lint_fast_lane() {
 # `plan: none`, one row each: <branch> <key> <status> <pr> <session> <next>.
 # Tab is IFS whitespace, so `read` collapses an empty field: <pr> rides before
 # the optional ones and is never empty (`none` for none of `''`, `none`,
-# `NONE`, the hook's pr_num).
+# `NONE`, the hook's pr_num). No <session> is `-`, so <next> never shifts
+# into it.
 dispatch_rescope_branches() {
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" pre="rescope-"
   local refs r name base wf files doc rws rkey rstat rsess rnext rpr
@@ -10449,7 +10449,7 @@ dispatch_rescope_branches() {
       rws="${rws//$'\t'/ }"; rstat="${rstat//$'\t'/ }"; rpr="${rpr//$'\t'/ }"
       rsess="${rsess//$'\t'/ }"; rnext="${rnext//$'\t'/ }"
       printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
-        "$name" "${rws:-?}" "${rstat:-?}" "$rpr" "${rsess:-}" "${rnext:-}"
+        "$name" "${rws:-?}" "${rstat:-?}" "$rpr" "${rsess:--}" "${rnext:-}"
     done <<<"$files"
   done <<<"$refs"
 }
@@ -11469,7 +11469,6 @@ cmd_dispatch() {
           bts="$(dispatch_block_ts "$branch" "$ws" "$base")"
           bage=""
           [ -z "$bts" ] || bage="$(( ($(date +%s) - bts) / 60 ))"
-          # The raw line: the parsed one stops at ` #`, a YAML comment.
           dn="$(awaited_pr "$(printf '%s\n' "$doc" | gr_field_raw next)")"
           # A STARVED block under JOHARNESS_STARVED_RESUMES (manager.md §4)
           # is no human's: green and drafted, the base only moved faster than
@@ -11493,7 +11492,6 @@ cmd_dispatch() {
           if [ -z "$sk" ] && release_reason_ok "$next"; then
             case "$pr:$path" in
               :docs/plans/* | none:docs/plans/*)
-                # Raw: the parsed next: stops at ` #`.
                 redge="$(release_edge "$path" "$label" "$bts" \
                   "$(printf '%s\n' "$doc" | gr_field_raw next)")" ;;
             esac
@@ -12022,7 +12020,7 @@ cmd_dispatch() {
       [ "$rstat" != "done" ] || [ "$rpr" != none ] || [ "$rk" = "?" ] ||
         rfin="  done: finished rescope, holds no slot — never nudge"
       rescope_inflight="${rescope_inflight}    ${rb}  rescope-${rk}  ${rstat}  pushed ${rage}${rfin}"$'\n'
-      [ -z "$rsess" ] || rescope_inflight="${rescope_inflight}      session: ${rsess}"$'\n'
+      [ "$rsess" = - ] || rescope_inflight="${rescope_inflight}      session: ${rsess}"$'\n'
       [ -z "$rnext" ] || rescope_inflight="${rescope_inflight}      next: ${rnext}"$'\n'
       case "$rstat" in
         done | blocked)

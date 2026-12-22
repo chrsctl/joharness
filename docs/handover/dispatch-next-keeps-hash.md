@@ -22,6 +22,10 @@ next: Run ci, verify, verifier; then retire and open the pull request
 
 ## Review
 
+- r1: rescope row with no `session:` printed `next:` under `session:` (fixed: `-` placeholder, a case)
+- r2: SessionStart hook still cuts `next:` at ` #` (no change: the plan's Out of scope, that session reads its file whole)
+- r3: comments said the parsed `next` stops at ` #` (fixed)
+
 ## Blockers
 
 None.
