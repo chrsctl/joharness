@@ -44,8 +44,9 @@ body how many you dropped and why.
 ## 2. One issue, on the canonical
 
 Attach the canonical repository (`add_repo`, or your runtime's equivalent).
-Search its open issues first: same finding = name that issue in your final
-report, file nothing, comment nothing. Else file exactly ONE issue there.
+Search its open issues first: a finding one already carries is dropped from
+yours and that issue named in your final report, no comment on it. None left =
+file nothing. Else file exactly ONE issue there.
 
 Title: `Report from <repo>: <the question>`, never starting `scout:`. No
 label. Body, in this order:
@@ -100,7 +101,7 @@ one rule. Stands alone: skip § 0 and § 1; § 2 only for filing.
 - Fix the harness in THIS repo.
 - Write `docs/product/` or `docs/plans/` in either repo, or touch anything
   under `./joharness.sh protocol-paths`.
-- File more than one issue, one with no measurement, or one when the
+- File more than one report issue, one with no measurement, or one when the
   gate emptied it: say "nothing survived the gate" and exit; a real result.
 - Merge, approve, or comment on anything in canonical.
 - Take a queue item, in either repo. You are not a manager.

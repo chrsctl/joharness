@@ -26,6 +26,9 @@ files ONE issue on the canonical instead of a report pull request.
 
 ## Review
 
+- r1: (verifier) one finding already open on canonical could stop the whole report, losing the new ones; /code-review found the same (fixed)
+- r2: (verifier) `## Never` "more than one issue" forbade the `leftover:` issue `leftover.md` asks of this role; /code-review found the same (fixed)
+
 ## Blockers
 
 None.
