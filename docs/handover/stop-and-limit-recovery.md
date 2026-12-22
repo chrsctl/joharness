@@ -8,7 +8,7 @@ issue: 897
 session: https://claude.ai/code/session_01J1YMK75iDr5vvbqGBZop2x
 agent: opus
 updated: 2026-12-22
-next: Run ci and verify, then the verifier
+next: Verifier re-pass over the fix commit, then finish
 ---
 
 ## Goal
@@ -25,7 +25,7 @@ title, an interrupted orchestrator re-arms.
 - A2: confirmed — `orchestrator-reference.md` § 0. Start step 3: LIVE needs
   RUNNING, PENDING or a pending pass wake; nothing retitles an idle one.
 - Rule bodies live in the reference, `orchestrator.md` gets a row and a
-  pointer: 1 byte of headroom, and the bound stays.
+  pointer: the file sits at its byte bound, and the bound stays.
 - Unmoved = head only: a nudge that fails on the limit moves `updated_at`.
 
 ## Rejected
@@ -48,6 +48,15 @@ title, an interrupted orchestrator re-arms.
 - r12: (plan-checker) successor-cover-wake trap stale (fixed)
 - r13: (plan-checker) other queued plans on shared files unnamed (no change: all paths are `shared:`, the cost is a reconcile)
 - r14: (plan-checker) the retitle may be refused on another session, #866 (fixed: the plan and rule say so)
+- r15: (verifier) re-arm ledger misses a respawn the cut pass made: double spawn, uncounted (fixed: created_at against the wake; §2 reads by title when `session:` is ARCHIVED)
+- r16: (verifier) re-arm ignores a paused heartbeat (fixed)
+- r17: (verifier) throttled with no transport is stuck for good (fixed: CRASHED rows decide)
+- r18: (verifier) an older stall nudge fires a false throttled push (fixed: own ledger state, `+told`)
+- r19: (verifier) a cut first start re-arms without § 0. Start (fixed: a cover wake)
+- r20: (verifier) no `status_bucket` still respawns a throttle (fixed)
+- r21: (verifier) GONE exempts only the FAILED clause (fixed)
+- r22: (verifier) refused retitle: two instructions (fixed)
+- r23: (verifier) byte headroom stale in this file (fixed)
 
 ## Blockers
 

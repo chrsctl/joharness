@@ -25,8 +25,8 @@ live orchestrator title, and an interrupted orchestrator re-arms.
   every pass it still reads so, never CRASHED, archived or respawned for that
   detail. Unmoved = the head alone. Nudged on an earlier pass and head unmoved
   = one `PushNotification`, ledger `throttled=<head>` (never `notified=`: that
-  would swallow a later block's push). Not delivered to a session still
-  listed = send nothing, still ledger. ARCHIVED, COMPLETED or not found = the
+  would swallow a later block's push). Not delivered = the CRASHED rows
+  decide: nothing else can wake it. ARCHIVED, COMPLETED or not found = the
   existing gone rows. An UNCLAIMED one stays § Unclaimed spawn rows'.
 - `.agents/docs/orchestrator-reference.md` § 0. Start step 3 — after the
   title, the cover wake and the `@new` rebuild, `set_session_title` every
@@ -43,7 +43,8 @@ live orchestrator title, and an interrupted orchestrator re-arms.
   the run did not end (RUN END or a human's stop, its retitle refused).
   `pass=` = one above the highest among this session's wakes, fired ones
   included; ledger = that wake's stored ledger plus this turn's spawns; none
-  exists = `pass=1` and the prompt's ledger. `retire=yes` carries over. The
+  exists = a `cover=yes` wake, which runs the first start again whole. A
+  paused or unread heartbeat arms nothing. `retire=yes` carries over. The
   ended run keeps today's bullet (a ledger holding only the spawn). A bare
   Stop with nothing typed arms nothing: that is the open question below.
 - `.agents/docs/orchestrated.md` — record the three rules.

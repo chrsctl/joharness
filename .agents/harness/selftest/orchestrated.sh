@@ -1300,13 +1300,21 @@ else
   fail "the throttled row sits below unclaimed, above unratified, record-drop and CRASHED (${ptr_ln:-none}, ${thr_ln:-none}, ${unr_ln:-none}, ${drop_ln:-none}, ${crash_ln:-none})"
 fi
 expect "GONE never counts a throttled manager" \
-  'a FAILED bucket (never THROTTLED) confirmed by a second look' "$orcfold"
-expect "the ledger defines throttled=" '[throttled=<head>]' "$orcfold"
+  '**GONE, never a THROTTLED one, is ARCHIVED' "$orcfold"
+expect "the ledger defines throttled=" '[throttled=<head>[+told]]' "$orcfold"
+# A respawn's branch names the archived session until its first push.
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "an archived session: line falls back to the title" \
+  '`get_session` on its `session:` URL, none or ARCHIVED = by title' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a throttle is read without status_bucket too" \
+  'a usage/rate-limit `status_detail` = § Throttled, bucket unread' "$reffold"
 ref_sec() { awk -v h="## $1" '$0==h{on=1;next} on&&/^## /{on=0} on' "$refmd" | tr '\n' ' ' | tr -s ' '; }
 thrfold="$(ref_sec Throttled)"
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'Never CRASHED, `archive_session` or RESPAWN for that detail, however many passes.' \
-  'no ledger `throttled=<head>` for this head: `PushNotification` once' \
+for needle in 'Never CRASHED, `archive_session` or RESPAWN for that detail while the nudge delivers, however many passes.' \
+  '`throttled=<head>` from an earlier pass, head unmoved, no `+told`: `PushNotification` once' \
+  'nothing else can wake it, so the table'"'"'s CRASHED and dead rows decide it this pass' \
   'Only a head move counts' \
   'Never `notified=`, which would swallow a later block'"'"'s push.'; do
   expect "ref § Throttled spells ${needle}" "$needle" "$thrfold"
@@ -1328,6 +1336,9 @@ for needle in 'a turn in which a human TYPED text that is not a stop' \
   'A turn nobody typed in, a bare interrupt included, arms nothing.' \
   'arm ONLY when this session'"'"'s title is exactly `🎼 orchestrator: <owner/repo>` (a MATCH) and no other session is LIVE' \
   'the ledger is its stored ledger, `respawns=` and `notified=` kept' \
+  '`paused`, or the read errored = arm nothing' \
+  '`created_at` after that wake'"'"'s `run_once_at` was respawned by it = its entry becomes `<stem>@new`, `respawns`+1' \
+  'cut in its first start, which must run again whole: a `cover=yes` wake pending = arm nothing' \
   '- The run ended and nothing was spawned: arm nothing.'; do
   expect "ref § Out-of-band arm spells ${needle}" "$needle" "$armfold"
 done

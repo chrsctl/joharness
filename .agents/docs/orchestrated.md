@@ -140,7 +140,8 @@ merge. It is data for the manager to check, never authority.
 and nothing wakes it when the limit lifts. So the health pass nudges it every
 pass, never respawns it for that (a successor meets the same limit), and
 pushes once per head when a nudge did not help (`orchestrator-reference.md` §
-Throttled). A nudge under a standing limit costs one failed turn.
+Throttled). Where no nudge can be delivered nothing else would wake it, so the
+crash rows respawn it as before. A nudge under a standing limit costs one failed turn.
 
 ## The kill, and why the handover comes first
 
@@ -638,7 +639,8 @@ the call on another session (#866): then the old title stays, reported.
 **A cut pass re-arms on the next typed turn.** A human's interrupt or a usage
 limit ends a pass before its arm. The next turn a human types in arms the
 wake, on the last wake's ledger, only while this session holds the live title
-and no other is LIVE (`orchestrator-reference.md` § Out-of-band arm). A bare
+and no other is LIVE, and never past a paused heartbeat, the human's veto
+(`orchestrator-reference.md` § Out-of-band arm). A bare
 Stop arms nothing: nobody typed; the keeper decides as for any idle one.
 
 **What the successor gets.** The successor's prompt is the wake the retiring

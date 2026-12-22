@@ -11,7 +11,7 @@ lines say when to read each; its terms hold here.
 | any transport that delivers | no nudge: still two passes, the first sends nothing; the KILL's interrupt does the asking. The row's `STALL?` window becomes a kill threshold (a retired row's adds `JOHARNESS_LOCAL_CHECK_MINUTES`) — say so. |
 | `interrupt_session` | cannot stop, so must not replace: write the handover from the branch, `status: blocked`, `next:` = "stalled: Stalled; the orchestrator could not stop the session that holds this.", report, no respawn. A session already gone (ARCHIVED, COMPLETED, not found, FAILED twice) is respawned anyway. An UNCLAIMED session a row would interrupt (BLOCKED BEFORE CLAIM, RUNNING nudged): FAILED SPAWN AT LIMIT at once, spawn nothing (§ Unclaimed spawn rows). |
 | `archive_session` | the stopped session is left in place; report, respawn as written. An UNCLAIMED session a row would archive, not ARCHIVED, COMPLETED or not found: FAILED SPAWN AT LIMIT at once, spawn nothing (§ Unclaimed spawn rows). |
-| `status_bucket` | crash and BLOCKED BEFORE CLAIM rows unreachable: take the IDLE path (nudge, confirm, respawn; the unratified-block row still applies); never respawn on one observation; name the managers judged this way. |
+| `status_bucket` | crash and BLOCKED BEFORE CLAIM rows unreachable: take the IDLE path (nudge, confirm, respawn; the unratified-block row still applies); a usage/rate-limit `status_detail` = § Throttled, bucket unread; never respawn on one observation; name the managers judged this way. |
 | `set_session_title` | the one-orchestrator check cannot work: report it every pass as a cost in the human's money; do not stop. |
 | `create_trigger` | no REGISTER: report `heartbeat not registered: no create_trigger`. |
 | `delete_trigger` | no replace: a session-made stale heartbeat is reported and pushed like any other stale line. |
@@ -184,7 +184,8 @@ queue cannot see").
    `get_session` anew right before each: a typed turn may have armed it or set
    it running since. Never one `RUNNING` or `PENDING`: the fence above owns
    those, interrupt first. Refused or erroring = report `old title kept <id>:
-   <error>`, go on. Not on the duplicate exit.
+   <error>`, go on (§ Optional tools' row does not apply). Not on the duplicate
+   exit.
 4. Read the Lineup once.
 5. Heartbeat, here and on every pass after the first (`orchestrator.md`,
    Pass entry): `list_triggers` `recurring` true, `enabled` unset (a paused one must show). The
@@ -334,16 +335,19 @@ ARCHIVED, COMPLETED or not found = the table's gone rows.
 
 - Every pass it reads so: NUDGE "Orchestrator health pass: a usage limit ended
   your last turn. Continue from where it stopped, pushing at every milestone."
-  Ledger `nudged`; drop `seen=` and `unratified=` (the limit cut the answer
-  they wait for). Never CRASHED, `archive_session` or RESPAWN for that detail,
-  however many passes.
-- `nudged` by an earlier pass and head unmoved, no ledger `throttled=<head>`
-  for this head: `PushNotification` once `throttled: <stem> still limited after
-  a nudge: <status_detail>`, ledger `throttled=<head>`; still nudge. Only a
-  head move counts: a nudge that fails on the limit moves `updated_at`. Never
+  No `throttled=` for this head yet = ledger `throttled=<head>`, and drop
+  `nudged`, `seen=` and `unratified=` (the limit cut the answer they wait
+  for). Never CRASHED, `archive_session` or RESPAWN for that detail while the
+  nudge delivers, however many passes.
+- `throttled=<head>` from an earlier pass, head unmoved, no `+told`:
+  `PushNotification` once `throttled: <stem> still limited after a nudge:
+  <status_detail>`, ledger `throttled=<head>+told`; still nudge. Only a head
+  move counts: a nudge that fails on the limit moves `updated_at`. Never
   `notified=`, which would swallow a later block's push.
-- No transport, or the send refused: send nothing, still ledger, report
-  `throttled <stem>: not nudged: <error>`.
+- It no longer reads THROTTLED = drop `throttled=`.
+- No transport, or the send refused: nothing else can wake it, so the table's
+  CRASHED and dead rows decide it this pass; report `throttled <stem>: not
+  nudged: <error>`.
 
 ## Unratified block
 
@@ -886,15 +890,23 @@ arms nothing.
 - No wake is pending and the run did NOT end (no RUN END or human's stop is
   this session's last pass): arm ONLY when this session's title is exactly `🎼
   orchestrator: <owner/repo>` (a MATCH) and no other session is LIVE ("## 0.
-  Start" step 3); else arm nothing, name the LIVE one. Find this session's
+  Start" step 3); else arm nothing, name the LIVE one. Read the heartbeat too
+  ("## 0. Start" step 5's read): `paused`, or the read errored = arm nothing,
+  report `not re-armed: heartbeat paused or unread` (the human's veto). Find this session's
   newest wake, fired ones included (`enabled` unset, `include_completed` true,
   by `cursor`, `cover=yes` ones not): `pass=` is one above the highest;
   `retire=yes` as it carries; the ledger is its stored ledger, `respawns=` and
-  `notified=` kept, plus this turn's spawns, then "## 0. Start" step 3's `@new`
-  rebuild (the cut pass's spawns are on no wake). Its `harness=` differs from
-  the recomputed one = Pass entry's Harness step first. None exists (cut in
-  its first start): `pass=1`, the ledger of your prompt, else empty, and the
-  rebuild. `delay_minutes` = `JOHARNESS_HEALTH_MINUTES`.
+  `notified=` kept, plus this turn's spawns. The cut pass's spawns are on no
+  wake: a ledger stem whose newest `🔨 manager: <stem>` session has a
+  `created_at` after that wake's `run_once_at` was respawned by it = its entry
+  becomes `<stem>@new`, `respawns`+1, no `seen=`, `held=`, `unratified=`,
+  `throttled=`, `killing=` or nudge; the rest by "## 0. Start" step 3's `@new`
+  rebuild. Its `harness=` differs from the recomputed one = Pass entry's
+  Harness step first. `delay_minutes` = `JOHARNESS_HEALTH_MINUTES`.
+  No such wake exists = cut in its first start, which must run again whole: a
+  `cover=yes` wake pending = arm nothing, it does that; else arm "## 0.
+  Start" step 3's COVER WAKE text (your prompt's ledger, else empty) with
+  that same delay.
 - The run ended and nothing was spawned: arm nothing.
 - No `list_triggers`, or it errors: say so to the human and arm nothing. Dispatch reads the
   spawn from git once it pushes.
