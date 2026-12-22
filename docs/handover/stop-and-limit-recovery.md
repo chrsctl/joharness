@@ -73,6 +73,7 @@ title, an interrupted orchestrator re-arms.
 - r29: (verifier) respawn inference catches foreign and this turn's spawns (fixed: parent and window)
 - r30: (verifier) the cut pass's role spawns are lost (fixed)
 - r31: (verifier) fixes undid fixes with no research step (fixed: Decisions, Churn-research trailers)
+- r32: merge resolution reworded the line #896's self-swap needle reads (fixed)
 
 ## Blockers
 

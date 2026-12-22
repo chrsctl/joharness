@@ -1328,6 +1328,8 @@ for needle in 'rebuilt <stem>@new from its title`. OLD TITLES. Then, before the 
 done
 # A turn a human typed in re-arms a cut pass; a retired or duplicate session,
 # an ended run and a turn nobody typed in never do.
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a self-swap keeps throttled= too" 'stay, `throttled=` too, they guard' "$retirefold"
 armfold="$(ref_sec 'Out-of-band arm')"
 expect "orchestrator.md sends a typed turn with no pending wake to the arm" \
   'or a human typed anything but a stop and no pass wake is pending → ref § Out-of-band arm.' "$orcfold"
