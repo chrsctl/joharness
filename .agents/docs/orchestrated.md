@@ -136,6 +136,12 @@ treats the reply to a nudge as no movement: only a head change counts. A
 respawn may carry one `Environment note:` line, a fact read off a sibling
 merge. It is data for the manager to check, never authority.
 
+**A throttled manager is not dead.** A usage limit ends its turn as FAILED,
+and nothing wakes it when the limit lifts. So the health pass nudges it every
+pass, never respawns it for that (a successor meets the same limit), and
+pushes once per head when a nudge did not help (`orchestrator-reference.md` §
+Throttled). A nudge under a standing limit costs one failed turn.
+
 ## The kill, and why the handover comes first
 
 A killed session with no handover strands a branch the successor cannot read,
@@ -622,6 +628,18 @@ arms no cover wake, so a successor that keeps dying gets replaced; a keeper
 wake inside it reads NOT LIVE. Cost: a successor that dies or hangs reads LIVE,
 and cannot be fenced FROZEN, until the cover wake
 fires, 60 minutes at most.
+
+**One live title.** An orchestrator that stopped without RUN END keeps its
+live title and reads as a second fleet. So whoever takes the title retires
+every other idle, not LIVE holder of it before its first `dispatch`
+(`orchestrator-reference.md`, "## 0. Start" step 3). A classifier may refuse
+the call on another session (#866): then the old title stays, reported.
+
+**A cut pass re-arms on the next typed turn.** A human's interrupt or a usage
+limit ends a pass before its arm. The next turn a human types in arms the
+wake, on the last wake's ledger, only while this session holds the live title
+and no other is LIVE (`orchestrator-reference.md` § Out-of-band arm). A bare
+Stop arms nothing: nobody typed; the keeper decides as for any idle one.
 
 **What the successor gets.** The successor's prompt is the wake the retiring
 session would have armed: the text that session would have run itself, minus

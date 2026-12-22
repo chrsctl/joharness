@@ -17,28 +17,35 @@ live orchestrator title, and an interrupted orchestrator re-arms.
 
 ## Scope
 
-- `.claude/commands/orchestrator.md` §2 and
-  `.agents/docs/orchestrator-reference.md` § Control plane fields — a
-  not-RUNNING manager whose `status_bucket` is FAILED with a usage or
-  rate-limit `status_detail`: a row ahead of CRASHED. NUDGE ("continue") on
-  every pass it still reads so, never CRASHED or archived for that detail
-  alone. Ledger `nudged`; a second unmoved pass = one `PushNotification`,
-  ledger `notified=<stem>`. A nudge the platform cannot deliver (session
-  ARCHIVED or not found) = the existing gone rows.
-- `.agents/docs/orchestrator-reference.md` § 0. Start step 3 — after taking
-  the title, `set_session_title` every OTHER session titled `🎼 orchestrator:
-  <owner/repo>` that is not LIVE and is `IDLE` or `COMPLETED` to the retired
-  title, before the first `dispatch`. Never one `RUNNING` or `PENDING` (the
-  FROZEN fence owns those, interrupt first). Refused = report it, go on.
-- `.claude/commands/orchestrator.md` — a turn in which a human TYPED text
-  that is not a stop (§ Human stop), and that leaves no pending
-  `/orchestrator pass` wake for this session, arms one, ONLY when this
-  session's title is exactly the live one and no other session is LIVE (§ 0.
-  Start step 3). A retired or duplicate title arms nothing (§ Retired
-  session woken). `pass=` = one above the highest among this session's
-  wakes, completed ones included; ledger = that highest wake's stored
-  ledger, `respawns=` and `notified=` kept. A bare Stop with nothing typed
-  arms nothing: that is the open question below.
+- `.claude/commands/orchestrator.md` §2, a THROTTLED row pointing to a new
+  `.agents/docs/orchestrator-reference.md` § Throttled — a CLAIMED manager,
+  IDLE or PENDING, bucket FAILED, a usage or rate-limit `status_detail`, its
+  row not `blocked`. The row sits above the unratified and record-drop rows (a
+  failed nudge moves `updated_at`, which would drop the record). NUDGE on
+  every pass it still reads so, never CRASHED, archived or respawned for that
+  detail. Unmoved = the head alone. Nudged on an earlier pass and head unmoved
+  = one `PushNotification`, ledger `throttled=<head>` (never `notified=`: that
+  would swallow a later block's push). Not delivered to a session still
+  listed = send nothing, still ledger. ARCHIVED, COMPLETED or not found = the
+  existing gone rows. An UNCLAIMED one stays § Unclaimed spawn rows'.
+- `.agents/docs/orchestrator-reference.md` § 0. Start step 3 — after the
+  title, the cover wake and the `@new` rebuild, `set_session_title` every
+  OTHER session titled `🎼 orchestrator: <owner/repo>` that is not LIVE and is
+  `IDLE` or `COMPLETED` to the retired title, before the first `dispatch`.
+  Never one `RUNNING` or `PENDING` (the FROZEN fence owns those, interrupt
+  first). Refused = report it, go on: where a classifier refuses calls on
+  another session (#866) the old title stays, reported.
+- `.agents/docs/orchestrator-reference.md` § Out-of-band arm, pointed to from
+  `orchestrator.md` §4 — a turn in which a human TYPED text that is not a
+  stop, that ran no pass to its end, and that leaves no pending `/orchestrator
+  pass` wake for this session (`cover=yes` never counted), arms one, ONLY when
+  this session's title is exactly the live one, no other session is LIVE and
+  the run did not end (RUN END or a human's stop, its retitle refused).
+  `pass=` = one above the highest among this session's wakes, fired ones
+  included; ledger = that wake's stored ledger plus this turn's spawns; none
+  exists = `pass=1` and the prompt's ledger. `retire=yes` carries over. The
+  ended run keeps today's bullet (a ledger holding only the spawn). A bare
+  Stop with nothing typed arms nothing: that is the open question below.
 - `.agents/docs/orchestrated.md` — record the three rules.
 - `.agents/harness/selftest/orchestrated.sh` — a needle per rule.
 
@@ -69,9 +76,12 @@ live orchestrator title, and an interrupted orchestrator re-arms.
 
 ## Acceptance
 
-- The three new selftest needles fail on the unchanged files and pass after
-  the edit.
-- `grep -c 'throttled' .claude/commands/orchestrator.md` — 1 or more.
+- `./joharness.sh verify` after the edit — 0 failed; with the three edited
+  documents put back to `origin/main` and the selftest kept, every new check
+  (throttled row, title retire, typed-turn arm) prints `FAIL`. A new check
+  that passes there tests nothing.
+- `grep -c 'throttled' .claude/commands/orchestrator.md` — 1 or more (0 before
+  the edit).
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `./joharness.sh ci` — `ci: pass`, and `grep -c 'throttled'
   .claude/commands/orchestrator.md` — 1 or more.
@@ -86,8 +96,9 @@ live orchestrator title, and an interrupted orchestrator re-arms.
 ## Traps
 
 - Byte bounds (`.agents/harness/selftest/reading-budget.sh`): `wc -c` on
-  2026-12-21, `orchestrator.md` 22644 of a passing 23628. Trim first; raise a
+  2026-12-22, `orchestrator.md` 23627 of a passing 23628. Trim first; raise a
   bound only with the reason in its comment.
-- `successor-cover-wake` edits § 0. Start and Pass entry;
+- The cover wake (`cover=yes`) is landed in § 0. Start and Pass entry: every
+  rule reading this session's wakes skips it;
   `answered-block-wakes` and `blocked-question-has-an-item` edit the health
   table and orchestrator docs.

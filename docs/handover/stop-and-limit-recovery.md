@@ -8,7 +8,7 @@ issue: 897
 session: https://claude.ai/code/session_01J1YMK75iDr5vvbqGBZop2x
 agent: opus
 updated: 2026-12-22
-next: Confirm A1 and A2 against the code, run the plan-checker, then edit
+next: Run ci and verify, then the verifier
 ---
 
 ## Goal
@@ -19,7 +19,14 @@ title, an interrupted orchestrator re-arms.
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — `grep throttled .claude/commands/orchestrator.md` prints
+  nothing on the base; no health row reads the detail, so the first FAILED row
+  (CRASHED) matches.
+- A2: confirmed — `orchestrator-reference.md` § 0. Start step 3: LIVE needs
+  RUNNING, PENDING or a pending pass wake; nothing retitles an idle one.
+- Rule bodies live in the reference, `orchestrator.md` gets a row and a
+  pointer: 1 byte of headroom, and the bound stays.
+- Unmoved = head only: a nudge that fails on the limit moves `updated_at`.
 
 ## Rejected
 
@@ -27,7 +34,20 @@ title, an interrupted orchestrator re-arms.
 
 ## Review
 
-- None yet.
+- r1: (plan-checker) byte headroom stale, 1 byte left (fixed)
+- r2: (plan-checker) the record-drop row shadows a throttled nudge; "unmoved" undefined (fixed)
+- r3: (plan-checker) `notified=` reused, swallows a later block's push (fixed)
+- r4: (plan-checker) re-arm ledger contradicts § Out-of-band arm (fixed)
+- r5: (plan-checker) re-arm ignores `cover=yes` wakes (fixed)
+- r6: (plan-checker) re-arm with no earlier wake, delay, harness=, retire= undefined (fixed)
+- r7: (plan-checker) throttled against GONE and § Unclaimed, COMPLETED ambiguous (fixed)
+- r8: (plan-checker) retitle order inside step 3 unstated (fixed)
+- r9: (plan-checker) undeliverable nudge undefined (fixed)
+- r10: (plan-checker) needle acceptance not runnable (fixed)
+- r11: (plan-checker) no acceptance says what failure looks like (fixed)
+- r12: (plan-checker) successor-cover-wake trap stale (fixed)
+- r13: (plan-checker) other queued plans on shared files unnamed (no change: all paths are `shared:`, the cost is a reconcile)
+- r14: (plan-checker) the retitle may be refused on another session, #866 (fixed: the plan and rule say so)
 
 ## Blockers
 
