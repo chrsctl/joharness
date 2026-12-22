@@ -515,7 +515,7 @@ refute "§ RETIRE no longer leaves the first turn without a wake" \
 for needle in 'Run Retired first, then Cover, the superseded check' \
   '`include_completed` true, by `cursor` until a page holds your own `cover=yes` wake' \
   'One found = the chain armed: do nothing, arm nothing.' \
-  'None, own wake reached, heartbeat `paused` (ref § 0. Start step 5) = the human'"'"'s veto: report it, do nothing.' \
+  'None, own wake reached, heartbeat `paused` (ref § 0. Start step 5): start nothing, report and `PushNotification` `not restarted: heartbeat paused`.' \
   'Not paused = your first turn died: run as a first start on this wake'"'"'s ledger' \
   'Read errored, own wake never reached, or no `list_triggers` = do nothing.'; do
   expect "orchestrator.md Pass entry, Cover spells ${needle}" "$needle" "$orcfold"

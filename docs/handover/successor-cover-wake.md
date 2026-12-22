@@ -54,6 +54,9 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - r11: (verifier) the restarted start holds no wake and no shipped doc says so (fixed: orchestrated.md, The cover wake)
 - r12: (verifier) FROZEN fence can race a queued cover wake (no change: Cover reads the triggers first, then § 0. Start step 3 re-reads the own title and stops on a retired one; the retitle is the fence's next call)
 - r13: (verifier) arm printed after the rebuild it must precede; ungrammatical sentence (fixed: moved, order check added; reworded)
+- r14: (verifier) re-pass over r10 to r13: a heartbeat the platform stopped reads `paused` too, so Cover stays silent on a dead fleet (fixed: it pushes `not restarted: heartbeat paused`, needle changed)
+- r15: (verifier) re-pass prompt named the fix commit and the merge beyond the allowed fields (no change: no rationale leaked, the verifier judged the diff without them)
+- r16: (verifier) unwrapped lines in the edit (fixed: rewrapped)
 
 ## Blockers
 
