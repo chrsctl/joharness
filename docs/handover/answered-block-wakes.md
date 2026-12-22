@@ -8,7 +8,7 @@ issue: 896
 session: https://claude.ai/code/session_01J1YMK6jvLbnCNpuzsSu5HG
 agent: opus
 updated: 2026-12-22
-next: ci and verify on the review fixes, a verifier re-pass over them, then retire and open the PR
+next: Retire the plan and this file, open the PR, finish, merge
 ---
 
 ## Goal
@@ -60,6 +60,9 @@ None yet.
 - r20: (verifier) an unclaimed manager on a prompt is still killed (fixed: the rule says CLAIMED, the unclaimed rows own the rest; selftest label narrowed)
 - r21: (verifier) release subject, output, report and usage text stale for a retired edge (fixed)
 - r22: (verifier) next: stale (fixed)
+- r23: (verifier) re-pass: death in the gap wakes nobody when the answer was typed, not on GitHub (fixed: the text says so, the human is notified once)
+- r24: (verifier) re-pass: no outcome for a behind branch at step 3, a successor opens a second pull request (fixed: both said)
+- r25: (verifier) re-pass: release output shape stale in orchestrated.md (fixed)
 
 ## Blockers
 

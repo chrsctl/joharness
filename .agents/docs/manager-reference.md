@@ -216,9 +216,12 @@ where dispatch reads it, in this order:
 
 1. Release the question as above.
 2. Your own plan-only pull request with the wider `needs:`, on its own branch,
-   Loop step 7 up to the merge: green, 0 behind. The claim stays `status:
+   Loop step 7 up to the merge: green, 0 behind. One already open from a
+   predecessor (`list_pull_requests`, a diff of this plan's `needs:` line
+   only) = take that one. The claim stays `status:
    in-progress` until then, so no pass reads it as a human's.
-3. Fetch the base once more, then push the workstream file: `status: blocked`,
+3. Fetch the base once more. That branch is behind = step 2 again, no block
+   yet. Else push the workstream file: `status: blocked`,
    `next:` = the original reason word, then each awaited plan or requirement
    stem, whole (`product: waits on plans <stem>, <stem>`), `pr:` empty or
    `none` (never that pull request's number), `rests: none`. This block asks
@@ -230,8 +233,9 @@ The order is the mechanism: dispatch releases a claim only on a `needs:` edge
 NEWER than the block, whose stem `next:` names, on a claim with no `pr:`
 (`RELEASE:`). The plan then waits in the queue. Between steps 3 and 4 the row
 reads as a human's block, and a pass in that gap relays the old answer or
-notifies: keep it to minutes. You die there = that relay wakes a successor,
-which starts at step 2.
+notifies: keep it to minutes. You die there = an answer on GitHub is relayed
+again and wakes a successor, which starts at step 2; an answer typed to the
+orchestrator is not, and the human, notified once, gives it again.
 Awaited items all gone from the base already = no block, continue. The base's
 `needs:` already names every awaited item still open = no newer edge can
 come: no block and no pull request, `status: abandoned`, `next:` = `released:
