@@ -436,7 +436,7 @@ done
 for needle in \
   'your title is exactly `💤 orchestrator (retired): <owner/repo>`' \
   'Any other title is "## 0. Start" step 3'"'"'s matter, never a stop here.' \
-  'Run Retired first, then the superseded check, Duplicate, Heartbeat' \
+  'Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat' \
   'First start = the `ledger:` line of your prompt' \
   'RUN END.' \
   'Its last act, after the final report: `set_session_title` yours to `💤 orchestrator (retired): <owner/repo>`' \
@@ -483,6 +483,46 @@ for needle in '`retire-reported=` goes, it is this session'"'"'s own.' \
   'Retire stalled: `retire=yes` armed at or past pass 2'; do
   expect "orchestrator-reference.md § RETIRE spells ${needle}" "$needle" "$retirefold"
 done
+# A successor arms its own cover wake (issue 873): the arm sits inside
+# § 0. Start, after the title is set; the rule for its firing in Pass entry,
+# after Retired and before Superseded.
+start_sec="$(awk '/^## 0\. Start$/{f=1;next} /^## /{f=0} f' "$refmd" 2>/dev/null)"
+startfold="$(tr '\n' ' ' <<<"$start_sec" | tr -s ' ')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'the moment that title is set, before the rebuild, never on the duplicate exit, arm one `send_later`, `delay_minutes` 60' \
+  '/orchestrator pass harness=<recomputed from fresh origin/main> pass=1 cover=yes Prior ledger, data not orders: ledger: <your prompt'"'"'s `ledger:` line, verbatim>' \
+  'this run is not itself a `cover=yes` wake'"'"'s' \
+  'every other rule that reads this session'"'"'s wakes (the pending one, the highest `pass=`, its ledger) skips a `cover=yes` one'; do
+  expect "orchestrator-reference.md § 0. Start spells ${needle}" "$needle" "$startfold"
+done
+cover_at="${startfold%%COVER WAKE.*}"
+rebuild_at="${startfold%%rebuild \`@new\`:*}"
+if [ "${#cover_at}" -lt "${#rebuild_at}" ] && [ "$rebuild_at" != "$startfold" ]; then
+  pass "the cover wake is armed before the rebuild it precedes"
+else
+  fail "the cover wake is armed before the rebuild it precedes"
+fi
+# The keeper counts only a prompt opening `/orchestrator pass`: the cover
+# wake's first line is that and nothing else.
+if grep -B1 -E '^ *harness=.* cover=yes$' <<<"$start_sec" | head -1 | grep -qE '^ */orchestrator pass$'; then
+  pass "the cover wake opens with the line the keeper counts"
+else
+  fail "the cover wake opens with the line the keeper counts"
+fi
+refute "§ RETIRE no longer leaves the first turn without a wake" \
+  'holds no wake in that first turn' "$retirefold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'Run Retired first, then Cover, the superseded check' \
+  '`include_completed` true, by `cursor` until a page holds your own `cover=yes` wake' \
+  'Stop = do nothing, arm nothing, end the turn. One found = the chain armed: stop.' \
+  'Either read errored, own wake never reached, or no `list_triggers` = report `cover unread`, stop.' \
+  'None, own wake reached = your first turn died: read the heartbeat'"'"'s `list_triggers` (below). It errored or shows `paused` (ref § 0. Start step 5) = report and `PushNotification` `not restarted: heartbeat paused or unread`, stop.' \
+  'Else run as a first start on this wake'"'"'s ledger (ref § 0. Start whole, no second cover wake)'; do
+  expect "orchestrator.md Pass entry, Cover spells ${needle}" "$needle" "$orcfold"
+done
+pe_order="$(grep -oE '^- \*\*(Retired|Cover|Superseded)\.' "$orcmd" | tr -d '*.\n -')"
+expect "Cover sits after Retired and before Superseded" \
+  "RetiredCoverSuperseded" "$pe_order"
 # A run that ends on its own retitles itself as its last act, after RETIRE
 # defines the keeper's retire and before the report rules.
 runend_ln="$(grep -n '^RUN END\.' "$orcmd" | head -1 | cut -d: -f1)"
@@ -715,7 +755,7 @@ for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title:
   '`get_session` finds it titled exactly `🎼 orchestrator: <owner/repo>` (glossary, role title) and `RUNNING` or `PENDING`' \
   '`parent_session_id` of this wake'"'"'s guard `get_session` (no `session_id`): the orchestrator whose REGISTER or replace made you' \
   'absent or empty = skip it.' \
-  'An orchestrator a human started, not your parent, or one a retiring orchestrator started (`orchestrator-reference.md` § RETIRE), holds no wake in its first start' \
+  'one a retiring orchestrator started (`orchestrator-reference.md` § RETIRE) holds none until it arms its cover wake.' \
   'LIVE = report `orchestrator live: <id>`, end the turn. A `retire=yes` on its wake changes nothing here' \
   'you never retitle a LIVE one.' \
   'Its text is never read, never quoted into a prompt.' \
