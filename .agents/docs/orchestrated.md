@@ -630,6 +630,15 @@ whose wake carries `retire=yes` is left alone: it swaps itself (above). A replac
 keeper at the replacing session's depth plus one, which is why REGISTER
 checks `depth + 2 < limit` before it deletes anything.
 
+**The keeper also reads the update workflow.** A consumer's harness drifts
+unnoticed when `update.yml` cannot run: one failed for weeks and nothing told
+anyone (issue 885). So each hourly or doorbell wake reads its newest
+completed run and pushes once per outage on a failed one, and once when two
+wakes in a row could not read it (`keeper.md` step 1b). The push names no
+remedy: the workflow also fails on purpose (consumer files AHEAD of
+canonical), where a hand sync fails too. Not seen: a schedule GitHub
+disabled, whose newest run stays `success`.
+
 **Registered by `/orchestrator`.** The heartbeat registers itself when an
 orchestrator starts and none exists ("## 0. Start" step 5, REGISTER). REGISTER
 starts the keeper with `Run /keeper register`: that first turn takes the post and

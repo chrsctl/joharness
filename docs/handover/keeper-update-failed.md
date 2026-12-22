@@ -8,7 +8,7 @@ issue: 885
 session: https://claude.ai/code/session_01J1YMK2xxJyJeqc5xCwZG8t
 agent: sonnet
 updated: 2026-12-22
-next: Add check 1b to keeper.md, then the selftest needles and the orchestrated.md paragraph
+next: Record the edge review, then retire and open the pull request
 ---
 
 ## Goal
@@ -17,6 +17,12 @@ The keeper notifies the human once when a consumer's update workflow's last
 run failed (issue 885, option 2).
 
 ## Decisions
+
+- A1: confirmed — `grep -rn 'actions_list\|list_workflow' .claude/commands` printed nothing but the new keeper.md lines (2026-12-22).
+- A2: unverified — issue 885's run messages are another repository's; `startup_failure` and `timed_out` are listed too.
+- A3: unconfirmed, evidence against — this cloud manager session has no `actions_list` (`ToolSearch("+actions_list github")`: no match, 2026-12-22). A keeper's tool list is not visible from here. Built as planned: absent = the `unchecked` push; the pull request says so. No `gh api` fallback: not in the plan, flag for human.
+- A4: confirmed by proxy — one REST run object is 12517 bytes (`gh api 'repos/chrsctl/joharness/actions/runs?status=completed&per_page=1' | wc -c`, 2026-12-22), about 1.8x keeper.md, read hourly into a compacting context. MCP result size not measured (no tool).
+- No worker fan-out: four small prose/needle edits, each needle tied to the exact wording.
 
 ## Rejected
 

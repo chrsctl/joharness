@@ -744,6 +744,20 @@ for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and 
   'Lineup, read in each wake that creates a session.'; do
   expect "keeper.md spells ${needle}" "$needle" "$keepfold"
 done
+# The update workflow check (issue 885): a consumer's update.yml failed for
+# weeks and nothing told anyone. Once per outage, and it never ends the turn.
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'GitHub MCP: `actions_list`.' \
+  '1b. Update workflow, hourly and doorbell wakes.' \
+  '`git show origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`, or `origin/main` has no `.github/workflows/update.yml`.' \
+  'the newest run of `update.yml`, status `completed` only, one result; none = nothing.' \
+  'Conclusion `failure`, `startup_failure` or `timed_out`:' \
+  '`PushNotification` `harness update failing: update.yml run <id> <conclusion>; read the run'"'"'s log`, once per outage: no push if an earlier wake sent it and no wake since has read a successful newest run.' \
+  'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a wake reads a run list.' \
+  'This step never ends the turn: go on to step 2.' \
+  'run steps 1 to 3 (1b included) as on an hourly wake.'; do
+  expect "keeper.md spells ${needle}" "$needle" "$keepfold"
+done
 refute "keeper.md no longer follows origin/main only when it differs" \
   'differs from the one you hold' "$keepfold"
 # shellcheck disable=SC2016 # literal backticks in the pattern
