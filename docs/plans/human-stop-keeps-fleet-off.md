@@ -49,7 +49,8 @@ One remote branch, `fleet-stop`, holds the state. Each record is a commit,
 pushed fast-forward only, never forced or deleted, keeping its parent's tree
 (the first: `origin/main`'s), so the net diff is empty. The subject is the
 record: `fleet: held <session id> <UTC>`, `released …`, `stopped …` or
-`notified …`. Commit order decides, never a time from another machine. The
+`notified …`. Commit order decides, never a time from another machine. `<UTC>` carries
+sub-second digits (`date -u +%FT%T.%NZ`). The
 state is the newest record that is not `notified`: `stopped` = stopped (notified
 if a `notified` is newer), anything else and no branch = running.
 
@@ -89,21 +90,26 @@ if a `notified` is newer), anything else and no branch = running.
   - EVERY turn no human typed in (pass wake, cover wake, manager message,
     finished background command): first `fleet state`; stopped naming this
     session = report it, do nothing else.
-  - A turn a human typed that asks to go on or orders fleet work: `fleet hold`
-    first, whatever `fleet state` reads, then § Out-of-band arm. It fails =
-    tell the human `not resumed: <why>`, arm nothing. A question, or a stop,
-    leaves the record.
+  - A turn a human typed that asks to go on or orders fleet work, in a
+    session titled exactly the live orchestrator title OR named by the current
+    stop record: `fleet hold` first, whatever else it reads, then § Out-of-band
+    arm. It fails = tell the human `not resumed: <why>`, arm nothing. A
+    retired or duplicate session never holds. A question, or a stop, leaves
+    the record.
   - § 0. Start: stopped, and `get_session` on itself shows a
     `parent_session_id` (a keeper or a self-swap made it) = report `fleet
     stopped`, retitle retired, arm nothing. Only an orchestrator with no
-    parent, one a human started, passes a stopped record. A session a stop
-    record names is not LIVE to it. After the title is taken and older titles
-    retired, as step 3's last act: `fleet hold`.
-  - The FROZEN fence: a `stopped` record naming a session this run just
-    interrupted is its own doing, not a human's: it does not stop this start.
-  - Every pass that goes on past the duplicate checks: newest record not
-    `held` by this session = `fleet hold` (a run older than this change, a
-    rolled-back RETIRE).
+    parent, one a human started, passes a stopped record. Right after the
+    title is taken (never later: a first turn that dies must not leave the
+    stop standing): `fleet hold`. A session the stop record named, read before
+    that hold, stays not LIVE for the rest of this start, so it is retitled.
+  - The FROZEN fence: `fleet hold` BEFORE `interrupt_session`, so the fenced
+    session no longer holds the record and its hook writes nothing.
+  - Any OTHER `hold` (every pass past the duplicate checks whose newest record
+    is not `held` by this session: a run older than this change, a rolled-back
+    RETIRE) and every `hold` of a session with a parent first re-reads the
+    record: newest `stopped`, whoever it names = write nothing, report `fleet
+    stopped`, arm nothing.
   - RUN END and the duplicate exit: `fleet release`, only where this session
     holds the newest `held`. RETIRE: nothing; the successor's `hold` follows.
 - `.agents/docs/orchestrated.md` — record the rule, the table above and the two
@@ -131,7 +137,7 @@ if a `notified` is newer), anything else and no branch = running.
   evidence: the page's table; not observed — confidence: medium. The one call
   on an orchestrator (FROZEN fence) is covered in Scope either way.
 - A7: a session a human started has no `parent_session_id`, one a session
-  made has one — evidence: `list_sessions` rows on 2026-12-22 — confidence:
+  made has one; read it off a human-started orchestrator before building — evidence: `list_sessions` rows on 2026-12-22 — confidence:
   medium
 
 ## Out of scope
@@ -139,7 +145,8 @@ if a `notified` is newer), anything else and no branch = running.
 - Reading session events to detect a Stop. They name no sender.
 - Any change to what `Human says stop` does (§ Human stop): it still pauses the
   heartbeat.
-- A Stop of a manager, keeper or role session. No marker there, no record.
+- A Stop of a manager, keeper or role session. Such a session never holds the
+  record, so nothing is written.
 - Re-arming a cut pass on a typed turn: `stop-and-limit-recovery` builds it;
   this plan only withholds it from a stopped session until it resumes.
 
@@ -155,6 +162,8 @@ if a `notified` is newer), anything else and no branch = running.
   notified`; `hold` = `running`, all inside one second as well. No `git push`
   carries `--force` or `--delete`.
 - Same: a `hold` recorded after the hook's start time leaves `running`.
+- Needles, too: the typed-resume title condition, the hold before the fence,
+  and the no-hold-over-a-stop rule.
 - Selftest needles, one each: the keeper's git read and its stopped exit; the
   every-turn check; the typed resume; the Start exit for a session with a
   parent.
