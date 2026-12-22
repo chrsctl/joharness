@@ -8,7 +8,7 @@ issue: 915
 session: https://claude.ai/code/session_01J1YMK7WCcVrHrdQ7A7EssX
 agent: sonnet
 updated: 2026-12-22
-next: Re-pass the verifier over the fix commit, then retire, PR, finish
+next: Retire, open the PR, finish, merge
 ---
 
 ## Goal
@@ -34,6 +34,7 @@ Keeper tells the human when a consumer's update workflow stops working: no
 - r3: (verifier) conclusion rules read as the gh api branch's only (fixed)
 - r4: (verifier) unchecked push reset said "run list", the second read gives one line (fixed)
 - r5: (verifier) `gh api` under Tools invites a ToolSearch (fixed)
+- r6: (verifier) re-pass: a read with no run did not reset the unchecked push (fixed)
 
 ## Blockers
 

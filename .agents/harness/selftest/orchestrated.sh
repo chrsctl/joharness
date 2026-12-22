@@ -793,7 +793,7 @@ for needle in 'GitHub MCP: `actions_list`.' \
   'the newest run of `update.yml`, branch `main`, status `completed` only, one result; none = nothing.' \
   'From either read: conclusion `failure`, `startup_failure` or `timed_out`:' \
   '`PushNotification` `harness update failing: update.yml run <id> <conclusion>; read the run'"'"'s log`, once per outage: no push if an earlier wake sent it and no wake since has read a successful newest run.' \
-  'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a wake reads a run.' \
+  'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a read succeeds.' \
   'Each note ends whatever line this wake reports, step 2'"'"'s or 3'"'"'s.' \
   'This step never ends the turn: go on to step 2.' \
   'run steps 1 to 3 (1b included) as on an hourly wake.' \

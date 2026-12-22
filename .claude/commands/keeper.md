@@ -67,7 +67,7 @@ first hourly wake runs the check.
    once per run id: no second push while the newest run id is the one already
    pushed. Unread (both reads fail):
    note it; the second wake in a row, `PushNotification`
-   `harness update unchecked: <why>`, once until a wake reads a run.
+   `harness update unchecked: <why>`, once until a read succeeds.
    Each note ends whatever line this wake reports, step 2's or 3's. This step
    never ends the turn: go on to step 2.
 2. `list_triggers`, `enabled` true, `recurring` false, `limit` 100 (fired
