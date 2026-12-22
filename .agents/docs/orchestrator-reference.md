@@ -323,8 +323,9 @@ names; so it is never "another question's answer". It covers a row whose
   different keys never are; a `github:` row names GitHub.
 - Same kind of failure: a renewed key clears a rejected or missing login (a
   401 there); a host or service back clears an outage, a timeout or lost
-  tools. Neither clears a refusal by rule (a permission, a protected branch):
-  "GitHub is back" leaves that row blocked.
+  tools; a limit lifted clears that limit (a 429). None clears a refusal by
+  rule (a permission, a protected branch): "GitHub is back" leaves that row
+  blocked.
 
 Either unclear from the row's own words = not covered: name the row in the
 report. Read each candidate's `next:` whole from its branch's workstream file
@@ -337,7 +338,8 @@ wrong match costs a wake, a slot while it runs, and a new question and label.
 
 Why: an outside cause leaves no trace in git, unlike a retired fix or a merged
 pull request, so nothing but the human's word can release its victims, and
-asking for that word once per victim buys nothing. (WEAK, a consumer's
+asking for that word once per victim buys nothing. `hardware:` stays out: such
+a row names only the tool it lacks, so no place can match. (WEAK, a consumer's
 reading, not re-taken here: gx, one rejected registry token, six of eight
 blocks, six relays.) A manager never cites a sibling's question in place of
 its own: it reads no other branch, and its own item would then carry nothing
