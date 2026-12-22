@@ -7,7 +7,7 @@ plan: clerk-verdict-per-issue
 issue: 892
 session: https://claude.ai/code/session_01J1YMK5Eu4oox7iiHWyoij9
 agent: sonnet
-updated: 2026-12-21
+updated: 2026-12-22
 next: Run ci, verify and the verifier, then finish
 ---
 
@@ -21,7 +21,7 @@ counted issue before either route ends.
 
 - A1: confirmed — `.claude/commands/clerk.md` §4 on the merge base goes straight to "No plans written = no pull request"; no verdict check.
 - A2: confirmed — `joharness.sh:cmd_clerk` prints "reads no GitHub: git only".
-- Bound raised 14415 -> 16206 (`wc -c`, 2026-12-21): the rule must be in the file the clerk reads.
+- Bound raised 14415 -> 16210 (`wc -c`, 2026-12-22): the rule must be in the file the clerk reads.
 
 ## Rejected
 
@@ -29,6 +29,10 @@ counted issue before either route ends.
 
 - r1: (verifier) "Both routes then go on" dropped the plan's "as today", reading as merge past a red gate (fixed)
 - r2: (verifier) needles did not pin the check's position or the first sentence (fixed)
+- r3: (verifier) pass over 6b752148..6dbd7118: 3 findings (no change)
+- r4: (verifier) "as today" names nothing in a status-quo doc and leaves "still merged" beside "leave it open" (fixed)
+- r5: (verifier) no needle fails when the gate clause or the failed-read limit goes (fixed)
+- r6: (verifier) byte count dated a day early (fixed)
 
 ## Blockers
 
