@@ -8,7 +8,7 @@ issue: 898
 session: https://claude.ai/code/session_01J1YMK7XJLtivS58mf1mLVv
 agent: opus
 updated: 2026-12-22
-next: Second plan-checker pass, then build joharness.sh per the plan
+next: ci, verify and the scratch-consumer check, then the verifier pass
 ---
 
 ## Goal
@@ -41,6 +41,11 @@ None yet.
 - r9: (plan-checker) answers file has no name or removal rule (fixed)
 - r10: (plan-checker) byte count of consumer-repos.md stale (fixed)
 - r11: (plan-checker) the issue's cheaper parts have no remainder line (fixed)
+- r12: (plan-checker) how an unparsed line names a unit is unstated (fixed: TAB field 2)
+- r13: (plan-checker) ADD on a certified unit is undefined (fixed: a RERUN)
+- r14: (plan-checker) a red unit neither certified nor added leaves no trace (fixed: a NONE line)
+- r15: (plan-checker) the revert check and the selftest item name no command or failure (fixed)
+- r16: (plan-checker) knob values other than 0 and 1 (fixed: off)
 
 ## Blockers
 

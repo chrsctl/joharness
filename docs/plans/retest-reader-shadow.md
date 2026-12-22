@@ -31,7 +31,8 @@ plan.
 ## Scope
 
 - `joharness.sh`
-  - A knob `JOHARNESS_RETEST_SHADOW`, `0` (default, off) or `1`, declared in
+  - A knob `JOHARNESS_RETEST_SHADOW`, `0` (default, off) or `1` (any other
+    number = off), declared in
     `KNOBS` with scope `session`, as `JOHARNESS_CATCHUP_COMMITS`. Off = no
     shadow file written (unit names included), no line printed.
   - Files, all in the git dir: `joharness-shadow-units`, and per head sha (40
@@ -68,14 +69,16 @@ plan.
     `<CARRY|RERUN|ADD><TAB><unit><TAB><hunk relied on>` lines (three fields, none
     empty; a unit name may hold spaces) with the results and prints one
     `retest-shadow: <head9> <unit> <answer> <green|red|not-run>` line per
-    certified unit and per `ADD`, then `retest-shadow: <head9> total carry=<n>
+    certified unit and per `ADD`, `... <unit> NONE red` per other unit that went
+    red, then `retest-shadow: <head9> total carry=<n>
     judged=<n> not-run=<n> wrong=<n> unreadable=<n> red-unnamed=<n>`.
     - `judged` = carries whose unit ran, `not-run` = the rest, `wrong` = a `CARRY`
       whose unit went red, `unreadable` = answer lines that did not parse,
       `red-unnamed` = runs on the head that ended red with no `red` line of
       their own: the unit at fault is unknown, so `wrong` may be too low.
     - `RERUN`, never counted in `carry`: a certified unit with no answer, two
-      answers that differ, a line naming it that did not parse, and every unit
+      answers that differ (an `ADD` on a certified unit = `RERUN`), a line that
+      did not parse whose TAB field 2 is its name, and every unit
       under `forced:`. A `CARRY` or `RERUN` on a unit the certificate does not
       name can carry nothing: no line, no count.
     - Exit 0 whenever the total prints, `wrong` above 0 included: it measures,
@@ -136,7 +139,8 @@ plan.
 
 ## Acceptance
 
-- `.agents/harness/selftest.sh` — exit 0, `0 failed` on its count line, with
+- `.agents/harness/selftest.sh` — exit 0, `0 failed` on its count line (any
+  `FAIL` line = failed), with
   new cases in `checks.sh` on a fixture consumer whose `local-check` writes
   units:
   - knob unset: no shadow file, no `SHADOW` line;
@@ -156,8 +160,9 @@ plan.
   - a shadow path that cannot be written (a DIRECTORY at it: root ignores
     modes) prints `SHADOW unavailable` and changes neither
     exit code nor verdict.
-- Each case above that expects a `SHADOW` line or a shadow file is red with the
-  `joharness.sh` change reverted.
+- Each case above that expects a `SHADOW` line or a shadow file is red with
+  `git show origin/main:joharness.sh` in place of the branch's (scratch
+  worktree, `.agents/harness/selftest.sh`: failures named `shadow:`).
 - `./joharness.sh conf` — lists `JOHARNESS_RETEST_SHADOW` with `0`; no such line =
   failed.
 - Consumer check (SHIPS), before the merge: a scratch consumer synced from this
