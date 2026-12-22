@@ -35,6 +35,11 @@ run failed (issue 885, option 2).
 - r5: orchestrated.md role tables omit the keeper's new reads (fixed)
 - r6: orchestrated.md paragraph told the incident, against caveman.md Status quo (fixed)
 
+- r7: a keeper's `actions_list` is unconfirmed (wontfix: not visible from here, plan names the MCP tool only; #915)
+- r8: a disabled schedule is not seen (wontfix: out of the plan's scope; #915)
+- r9: (verifier) pass over 95d11d13..9039093c: 1 finding (no change)
+- r10: (verifier) A4 measured through `gh api`, not the MCP server (no change: this session has no GitHub MCP, the environment names `gh api`)
+
 ## Blockers
 
 None.
