@@ -50,14 +50,11 @@ discipline fails exactly when someone hurries.
 
 - A `needs:` cycle is red (`ci`, graph lint): plans, requirements and
   questions can wait on each other in a ring, and nothing in it is offered.
-- Lint green is no proof an edge is single-valued. Committed conflict markers
-  inside frontmatter pass `ci` when the first value of each key is itself valid:
-  the reader keeps that one, skips the marker lines and every later repeat, so
-  lint states it as the edge and `dispatch` schedules on it. Nothing warns.
-  Resolving a merge, before the commit: `git grep -nE
-  '^(<{7}|[|]{7}|={7}|>{7})([[:space:]]|$)' -- docs`. All four forms: a
-  half-removed conflict leaves `=======` alone. A hit in a node's body can be a
-  quoted example.
+- Committed conflict markers or a repeated key in a node's frontmatter are red
+  (`ci`, graph lint): the reader keeps a key's first value, so one side would be
+  the edge. A marker on line 1 is red for a `docs/research/` document too. A
+  node's body is not scanned: it may quote a marker. Resolving a merge, search
+  bodies too: `git grep -nE '^(<{7}|[|]{7}|={7}|>{7})([[:space:]]|$)' -- docs`.
 - Single-hop only. Every session question (what next, whose is it, what
   overlaps, why this rule) answers in one hop from hook output. Multi-hop
   need = re-run the value test before adding anything: single-hop lookups
