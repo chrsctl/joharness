@@ -34,8 +34,8 @@ Push (`git push -u origin <branch>`) once the first plan is committed.
 yours is the one clerk in flight, or sorts FIRST by name among those in
 flight. The ONE other clerk whose tip predates the early
 clerk's park (`yielded`, above) is no twin, though your plan names the issue. `STOP: TWIN <other>` = report `TWIN: deferred`, exit, push nothing more, no pull
-request. A `pushed    :` line above it = the command ended your pass; none, or `end FAILED` = your
-branch still holds: say so. Any other `STOP:` = report it, exit.
+request. A `pushed    :` line above it = the command ended your pass; none, or `end FAILED` = this
+run ended nothing: say so. Any other `STOP:` = report it, exit.
 
 ## 2. Read
 

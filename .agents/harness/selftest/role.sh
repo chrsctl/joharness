@@ -467,15 +467,18 @@ fi
 out="$(role_run ./joharness.sh clerk)"
 refute "the next clerk report lists it in flight no more" "clerk-${role_today}  tip-0h  in-flight" "$out"
 expect "and names it ended" "clerk-${role_today}  tip-0h  ended" "$out"
-# No row of yours left: the check stops and ends nothing.
-role_ended="$(git -C "$role_origin" rev-parse "clerk-${role_today}")"
-out="$(role_run ./joharness.sh role clerk --twin)"
-expect "a missing own row stops" "STOP: TWIN no row of yours: clerk-${role_today}" "$(role_last "$out")"
-if [ "$(git -C "$role_origin" rev-parse "clerk-${role_today}")" = "$role_ended" ]; then
-  pass "and pushes nothing"
-else
+# No row of yours: the check stops and ends nothing. An unpushed branch, so a
+# push that should not happen would succeed and show.
+git -C "$role_work" checkout -q -b "clerk-${role_today}-q"
+expect "a missing own row stops" "STOP: TWIN no row of yours: clerk-${role_today}-q" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
+if role_on_origin "refs/heads/clerk-${role_today}-q"; then
   fail "and pushes nothing"
+else
+  pass "and pushes nothing"
 fi
+git -C "$role_work" checkout -q "clerk-${role_today}"
+git -C "$role_work" branch -q -D "clerk-${role_today}-q"
 rm -f "${role_work}/docs/plans/role-draft.md"
 
 # --- role_line under pipefail -----------------------------------------------

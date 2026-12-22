@@ -414,7 +414,28 @@ git -C "$clerk_work" push -qu origin clerk-2026-02-07-b
 git -C "$clerk_work" checkout -q main
 out="$(clerk_run)"
 expect "(j) a trailer on a net change still holds" "clerk-2026-02-07-b  tip-0h  in-flight" "$out"
-git -C "$clerk_work" push -q origin --delete clerk-2026-02-07 clerk-2026-02-07-b
+# Signature text on a signed tip (`log.showSignature`) is no trailer. A stub
+# stands for gpg: it signs anything and prints one line on verify.
+cat >"${TMP}/clerk-gpg" <<'GPG'
+#!/bin/sh
+case " $* " in
+  *" --verify "*) echo 'gpg: stub signature' >&2; echo '[GNUPG:] GOODSIG 0 stub' ;;
+  *) cat >/dev/null; echo '[GNUPG:] SIG_CREATED ' >&2
+     printf -- '-----BEGIN PGP SIGNATURE-----\nstub\n-----END PGP SIGNATURE-----\n' ;;
+esac
+GPG
+chmod +x "${TMP}/clerk-gpg"
+git -C "$clerk_work" config gpg.program "${TMP}/clerk-gpg"
+git -C "$clerk_work" checkout -qb clerk-2026-02-07-c main
+git -C "$clerk_work" -c gpg.format=openpgp commit -q -S --allow-empty -m "clerk drops its plan"
+git -C "$clerk_work" push -qu origin clerk-2026-02-07-c
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" config log.showSignature true
+out="$(clerk_run)"
+expect "(j) signature text is no trailer" "clerk-2026-02-07-c  tip-0h  in-flight" "$out"
+git -C "$clerk_work" config --unset log.showSignature
+git -C "$clerk_work" config --unset gpg.program
+git -C "$clerk_work" push -q origin --delete clerk-2026-02-07 clerk-2026-02-07-b clerk-2026-02-07-c
 git -C "$clerk_work" fetch -q --prune origin
 
 # The dispatch side, in a fixture of its own: the scout gate needs a DRAINED
