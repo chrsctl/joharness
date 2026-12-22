@@ -12654,7 +12654,8 @@ cmd_retest_shadow() {
   [ "$n" -eq 1 ] || die "retest-shadow: ${want} matches ${n} heads; give more digits"
   res="${rec%-reconcile}-results"
   [ -r "$rec" ] || die "retest-shadow: cannot read ${rec}"
-  { [ -f "$res" ] && [ -r "$res" ]; } || die "retest-shadow: no local-check ended on ${want}, so nothing to compare"
+  # -s: an empty one (its write failed) would shift every awk part below.
+  { [ -s "$res" ] && [ -f "$res" ] && [ -r "$res" ]; } || die "retest-shadow: no local-check ended on ${want}, so nothing to compare"
   { [ -f "$ans" ] && [ -r "$ans" ]; } || die "retest-shadow: cannot read the answers file ${ans}"
   # A bare `a=b` is an assignment to awk, not a file.
   case "$ans" in /*) ;; *) ans="./${ans}" ;; esac
@@ -12676,7 +12677,8 @@ cmd_retest_shadow() {
       else if (sub(/^green /, "") && !($0 in ran)) ran[$0] = "green"
       next
     }
-    $0 == "" { next }
+    # What the reader may send around its lines: a fence, or "nothing".
+    $0 == "" || $0 == "nothing" || /^```/ { next }
     {
       k = split($0, w, "\t")
       if (k != 3 || w[1] !~ /^(CARRY|RERUN|ADD)$/ || w[2] == "" || w[3] == "") {

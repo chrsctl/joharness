@@ -2374,11 +2374,25 @@ refute "shadow: 7. and prints no second line for it" "suite a ADD" "$kw_out"
 printf 'ADD\tx\033[31my\tz\n' >"$kw_ans"
 kw_join "$kw_h1" "$kw_ans"
 expect "shadow: 7. a control character never reaches the terminal" "x?[31my ADD" "$kw_out"
-for kw_bad in '../../x' 'HEAD' 'abc' '*' '0000000'; do
+# shellcheck disable=SC2016
+printf '```\nCARRY\tsuite a\tx\n```\n\nnothing\n' >"$kw_ans"
+kw_join "$kw_h1" "$kw_ans"
+expect "shadow: 7. a fence and the word nothing are no unreadable answer" \
+  "total carry=1 judged=1 not-run=0 wrong=0 unreadable=0" "$kw_out"
+# The short prefix is the real head's: only the form check refuses it.
+for kw_bad in '../../x' 'HEAD' "${kw_h1:0:4}" '*'; do
   kw_join "$kw_bad" "$kw_ans"
   kw_is "shadow: 8. head '${kw_bad}' is refused" 1 "$kw_rc"
-  refute "shadow: 8. head '${kw_bad}' prints no total" "total" "$kw_out"
+  expect "shadow: 8. head '${kw_bad}' is refused for its form" "usage: retest-shadow" "$kw_out"
 done
+kw_join 0000000 "$kw_ans"
+expect "shadow: 8. a head with no reconcile file is refused" "no reconcile file for 0000000" "$kw_out"
+mv "${kw_stem}-${kw_h1}-results" "${TMP}/kw-results"
+: >"${kw_stem}-${kw_h1}-results"
+kw_join "$kw_h1" "$kw_ans"
+kw_is "shadow: 8. an empty results file is refused" 1 "$kw_rc"
+refute "shadow: 8. an empty results file prints no total" "total" "$kw_out"
+mv "${TMP}/kw-results" "${kw_stem}-${kw_h1}-results"
 kw_join "$kw_h1" "${TMP}/kw-none"
 kw_is "shadow: 8. a missing answers file is refused" 1 "$kw_rc"
 

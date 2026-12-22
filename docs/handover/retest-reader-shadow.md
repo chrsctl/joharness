@@ -8,7 +8,7 @@ issue: 898
 session: https://claude.ai/code/session_01J1YMK7XJLtivS58mf1mLVv
 agent: opus
 updated: 2026-12-22
-next: Verifier pass at opus, fix its findings, then finish (retire, PR, merge)
+next: Verifier re-pass over the fix commit, then finish (retire, PR, merge)
 ---
 
 ## Goal
@@ -46,6 +46,9 @@ None yet.
 - r14: (plan-checker) a red unit neither certified nor added leaves no trace (fixed: a NONE line)
 - r15: (plan-checker) the revert check and the selftest item name no command or failure (fixed)
 - r16: (plan-checker) knob values other than 0 and 1 (fixed: off)
+- r17: (verifier) the head-refusal cases pass without the form check (fixed: a short prefix of the real head, and the usage text)
+- r18: (verifier) an empty results file gives an all-zero total, exit 0 (fixed: refused)
+- r19: (verifier) a fenced answer, or the word nothing the reader is told to send, counts as unreadable (fixed: both skipped)
 
 ## Blockers
 
