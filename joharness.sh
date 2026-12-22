@@ -4846,10 +4846,12 @@ clerk_stale_s() {
 # leaves its branch, and branches are never deleted. Never tied to
 # JOHARNESS_CLERK_HOURS: a live clerk may wait longer than the cadence on checks.
 # A fresh tip is `ended`, holding nothing either, only on proof the pass is
-# over: no net change against its merge base AND a merged no-op record
-# (clerk_noop) stamped at or after the tip, and not ahead of now. A pass that drops its plan and may
-# write another has an empty diff too: the later record is the proof. Any
-# git error is no proof: in-flight.
+# over: no net change against its merge base AND one of two proofs — the tip
+# itself carries a `Clerk-End:` trailer (clerk_twin_end: a twin's pass), or a
+# merged no-op record (clerk_noop) is stamped at or after the tip, and not
+# ahead of now. A pass that drops its plan and may write another has an empty
+# diff too: trailer or later record is the proof. Any git error is no proof:
+# in-flight.
 clerk_walk() {
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" base_id stale now ct oid r age st refs rc
   local noop_ts="" mb
@@ -4882,7 +4884,9 @@ clerk_walk() {
         noop_ts="$(clerk_noop)"; noop_ts="${noop_ts%%$'\t'*}"; noop_ts="${noop_ts:-0}"
       fi
       # A stamp ahead of now is a broken clock: it proves nothing.
-      if [ "$noop_ts" -gt 0 ] && [ "$noop_ts" -ge "$ct" ] && [ "$noop_ts" -le "$now" ]; then
+      if { [ "$noop_ts" -gt 0 ] && [ "$noop_ts" -ge "$ct" ] && [ "$noop_ts" -le "$now" ]; } ||
+         git -C "$ROOT" log -1 --format='%(trailers:key=Clerk-End)' "$oid" \
+           </dev/null 2>/dev/null | grep '^Clerk-End:' >/dev/null; then
         mb="$(git -C "$ROOT" merge-base "$base_id" "$oid" </dev/null 2>/dev/null)"
         if [ -n "$mb" ] &&
            git -C "$ROOT" diff-tree --quiet -r "$mb" "$oid" </dev/null >/dev/null 2>&1; then
@@ -5294,13 +5298,13 @@ cmd_clerk() {
       printf 'cadence   : not due — %s\n' "$why"
     fi
   fi
-  # Named, never counted: no net change and a no-op record after its tip.
+  # Named, never counted: no net change and a proof the pass is over.
   n_ended=0
   while IFS=$'\t' read -r b w st; do
     [ "$st" = ended ] || continue
     n_ended=$((n_ended + 1))
     [ "$n_ended" -gt 1 ] || \
-      printf 'ended     : holds nothing — no net change, and a no-op record landed at or after its tip\n'
+      printf 'ended     : holds nothing — no net change, and a Clerk-End: tip or a no-op record at or after it\n'
     printf '            %s  %s  %s\n' "$b" "$w" "$st"
   done <<<"$rows"
   clerk_yield_lines "$rows"
@@ -6463,9 +6467,24 @@ role_retire_run() {
   while IFS= read -r f; do printf 'retired   : %s on %s\n' "$f" "$cur"; done <<<"$files"
 }
 
+# <cur> — end a stopped clerk's own pass: one commit on HEAD whose tree is the
+# merge base's, so the net diff is empty, pushed to <cur>. Never a force; the
+# working tree and the local ref stay, so drafts survive. No no-op record: this
+# pass read nothing to a verdict, and a record would mark issues as read.
+clerk_twin_end() {
+  local cur="$1" base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" mb sha
+  mb="$(git -C "$ROOT" merge-base HEAD "$base" </dev/null 2>/dev/null)" || return 1
+  [ -n "$mb" ] || return 1
+  sha="$(git -C "$ROOT" commit-tree "${mb}^{tree}" -p HEAD \
+    -m "clerk: end the pass on ${cur}: twin" -m "Clerk-End: twin" </dev/null)" || return 1
+  role_push "${sha}:refs/heads/${cur}" >/dev/null || return 1
+  printf 'pushed    : %s ends this pass on %s\n' "$sha" "$cur"
+}
+
 # The twin check, after the role's first push. Scout: exactly one row in
 # flight and it is yours. Clerk: yours sorts first by name among those in
-# flight. Retro, either mode: the one row is yours and its Clock still
+# flight; one that does not, its own row in flight, is ended here
+# (clerk_twin_end). Retro, either mode: the one row is yours and its Clock still
 # reads due, or (--ordered) its ledger on the base is the one it was cut from.
 role_twin_run() {
   local role="$1" ordered="${2:-}" cur rows other line clock
@@ -6506,8 +6525,16 @@ role_twin_run() {
          [ "$(printf '%s\n' "$rows" | LC_ALL=C sort | head -1)" = "$cur" ]; then
         printf 'GO %s\n' "$cur"; return 0
       fi
-      if printf '%s\n' "$rows" | grep -qxF -- "$cur"; then :
-      else other="${line:-no row of yours: ${cur}}"; fi
+      # Only a sibling ahead of a row of yours ends the pass: an unreadable
+      # cadence or a missing own row ends nothing.
+      if ! printf '%s\n' "$rows" | grep -qxF -- "$cur"; then
+        other="${line:-no row of yours: ${cur}}"
+      elif [ -n "$line" ]; then
+        other="${other:-$line}"
+      elif ! clerk_twin_end "$cur"; then
+        printf 'STOP: TWIN %s, and the end FAILED: %s still reads in flight on origin\n' "$other" "$cur"
+        return 1
+      fi
       ;;
     audit|retro)
       if [ "$role" = audit ]; then
