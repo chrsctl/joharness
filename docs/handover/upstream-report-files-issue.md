@@ -8,7 +8,7 @@ issue: 900
 session: https://claude.ai/code/session_01J1YMK4cPMProkxVBW1UQmK
 agent: sonnet
 updated: 2026-12-22
-next: Check assumptions A1-A3, then edit the plan's scoped files
+next: Verify, review, verifier pass, then finish
 ---
 
 ## Goal
@@ -17,6 +17,10 @@ Plan `docs/plans/upstream-report-files-issue.md` (issue 900): upstream-report
 files ONE issue on the canonical instead of a report pull request.
 
 ## Decisions
+
+- A1: confirmed — `.claude/commands/clerk.md` skips "a pull request (the issues API lists them too)".
+- A2: confirmed — clerk.md AUTHOR GATE takes only write/maintain/admin authors; § 2 says so.
+- A3: confirmed — `gh api .../pulls/{889,890,891,893} --jq .merged` printed true, 2026-12-22.
 
 ## Rejected
 

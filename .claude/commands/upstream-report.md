@@ -1,5 +1,5 @@
 ---
-description: Manual procedure — file what one merged edge found about the harness, or one consumer practice, as a report pull request on the canonical
+description: Manual procedure — file what one merged edge found about the harness, or one consumer practice, as a report issue on the canonical
 ---
 
 Reporter procedure, run by hand: a human or a session invokes
@@ -38,32 +38,35 @@ it is not a report.
 
 Then gate each finding and carry its measurement per `feedback.md` § *When
 the consumer is the detector* steps 1 and 2. No measurement (command and
-output, cost here, when), or fails the gate = dropped. Say in the pull
-request body how many you dropped and why.
+output, cost here, when), or fails the gate = dropped. Say in the issue
+body how many you dropped and why.
 
-## 2. One pull request, one file, on the canonical
+## 2. One issue, on the canonical
 
-Attach the canonical repository (`add_repo`, or your runtime's equivalent),
-branch from its default branch, add exactly ONE file:
+Attach the canonical repository (`add_repo`, or your runtime's equivalent).
+Search its open issues first: same finding = name that issue in your final
+report, file nothing, comment nothing. Else file exactly ONE issue there.
 
-`docs/research/<short-kebab-question>.md`, shaped by
-`.agents/docs/research/TEMPLATE.md`, frontmatter `research:` = the stem,
-`urgency: normal`, `agent:` and `effort:` your honest read of the work,
-`graduates:` = the harness file the answer lands in.
+Title: `Report from <repo>: <the question>`, never starting `scout:`. No
+label. Body, in this order:
 
-A research node, no other kind of file: a requirement is canonical's goal to
-set; a plan asserts canonical's fix from a child.
+- `## Question` — one answerable sentence: *does <guard> state a fact it does
+  not measure*, not *should the harness be better*.
+- `## Findings` — what you kept, each with its measurement.
+- `## Consequence` — which harness file changes, in what way, or none.
+- the edge, the count dropped and why, and the sentence that this is a report
+  from a consumer — canonical decides.
 
-`## Question` is one answerable sentence: *does <guard> state a fact it does
-not measure*, not *should the harness be better*. `## Findings` = what you
-kept, each with its measurement. `## Consequence for the queue` = which
-harness file changes, in what way, or none.
+Nothing private in it. An issue, no other thing: a requirement is canonical's
+goal to set; a plan asserts canonical's fix from a child. Canonical's clerk
+takes an issue only from an author with write access there; else it asks a
+maintainer to re-file it.
 
-Pull request title: `Report from <repo>: <the question>`. Body: the edge,
-findings kept, count dropped and why, and the sentence that this is a report
-from a consumer — canonical decides.
+Canonical outside this session's GitHub scope and not addable = hand the
+human the issue text.
 
-Then **exit**. Do not merge it, follow it, or fix anything.
+Then **exit**. No branch, no file, no pull request. Do not follow it or fix
+anything.
 
 ## 3. Practice mode
 
@@ -87,18 +90,17 @@ one rule. Stands alone: skip § 0 and § 1; § 2 only for filing.
      terms over ITS checkout's `AGENTS.md`, `.agents/`, `.claude/` — never
      this repo's copy, whose `AGENTS.md` Part 2 may hold the rule; quote command
      and output, cite a hit's file and section.
-4. File as § 2 does: ONE pull request, ONE research node. Its `##
-   Findings` cites the rule's path and measurement; `graduates:` = the
-   canonical file the rule would land in. The body names the path and
-   heading where § 2 names the edge, and the three checks passed where § 2
-   names the dropped count. Then **exit**.
+4. File as § 2 does: ONE issue. Its `## Findings` cites the rule's path and
+   measurement; `## Consequence` names the canonical file the rule would land
+   in. The body names the path and heading where § 2 names the edge, and the
+   three checks passed where § 2 names the dropped count. Then **exit**.
 
 ## Never
 
 - Fix the harness in THIS repo.
 - Write `docs/product/` or `docs/plans/` in either repo, or touch anything
   under `./joharness.sh protocol-paths`.
-- File more than one pull request, one with no measurement, or one when the
+- File more than one issue, one with no measurement, or one when the
   gate emptied it: say "nothing survived the gate" and exit; a real result.
 - Merge, approve, or comment on anything in canonical.
 - Take a queue item, in either repo. You are not a manager.
