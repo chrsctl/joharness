@@ -59,7 +59,7 @@ RETIRE), else empty.
 `git fetch origin main`, then read two fields off the wake message, like the
 ledger — never from memory: `harness=` and `pass=`. Missing = `harness`
 mismatch (report `<old>` as `none`), `pass=1`.
-First start = `pass=1`. Run Retired first, then the superseded check, Duplicate, Heartbeat: a
+First start = `pass=1`. Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat: a
 retired, superseded or duplicate pass does nothing.
 
 - **Retired.** `get_session` (no `session_id`): your title is exactly
@@ -68,7 +68,18 @@ retired, superseded or duplicate pass does nothing.
   spellings match too) = report
   `retired: <title>`, do nothing, schedule nothing. Any other title is
   "## 0. Start" step 3's matter, never a stop here.
-
+- **Cover.** Only a wake carrying `cover=yes`: look for this session's other
+  `/orchestrator pass` wakes, none `cover=yes`. Pending: `list_triggers` as
+  Superseded reads. None = the fired: `enabled` unset, `include_completed`
+  true, by `cursor` until a page holds your own `cover=yes` wake (newest
+  first). Stop = do nothing, arm nothing, end the turn. One found = the chain
+  armed: stop. Either read errored, own wake never reached, or no
+  `list_triggers` = report `cover unread`, stop. None, own wake reached = your
+  first turn died: read the heartbeat's `list_triggers` (below). It errored or
+  shows `paused` (ref § 0. Start step 5) = report and `PushNotification`
+  `not restarted: heartbeat paused or unread`, stop. Else run as a first start
+  on this wake's ledger (ref § 0. Start whole, no second cover wake), arm as
+  §4.
 - **Harness.** `harness=` vs the first 12 characters of `git show
   origin/main:.claude/commands/orchestrator.md | git hash-object --stdin`.
   Fresh-fetched `origin/main`, not the checkout: it fast-forwards only at
@@ -340,6 +351,8 @@ origin/main:.claude/commands/keeper.md`.
   scout or retro pass. That role gets its own session (§3), or none. The
   human typing `/clerk` (any role command) here = ref § Role sessions, the
   human's order: spawn it, its row's whole prompt (`--ordered` + role lines).
+  A human ordering a small fix (a typo) here = a fast-lane fix: ref § Role
+  sessions, spawn it.
 - Read a queue with free items and open slots and leave it untouched.
 - Message a child session asking it to do more work. `send_message` to a child
   carries only nudge or WAKE text (ref § KILL and LOOP). Exception,
