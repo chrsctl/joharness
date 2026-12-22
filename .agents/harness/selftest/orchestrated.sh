@@ -1152,6 +1152,9 @@ expect "and a NARROWER part needing a human asks the same question" \
   "HUMAN reasons): a question, as a HUMAN comment's (below)." "$clerktext"
 expect "manager.md: a block posts the decision needed: question" \
   "post the \`decision needed:\` question and label:" "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
+expect "manager.md: an oversized item or a product:/interface: block reads ref § Question" \
+  "Item too large for one session, or a \`product:\`/\`interface:\` block ahead: first ref § Question." \
+  "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
 expect "manager-reference.md: a manager question opens its first line" \
   "first line \`decision needed:" "$mgrreftext"
 # A relayed answer releases the label only on the rules below; folded, so a

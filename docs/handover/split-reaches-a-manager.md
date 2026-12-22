@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK6zaeHcScWkZbspbLY
 agent: sonnet
 updated: 2026-12-22
-next: Add the § Question pointer to manager.md §3 and its selftest needle
+next: ci, verify, review, finish
 ---
 
 ## Goal
@@ -18,7 +18,8 @@ in manager-reference.md § Question; search rules are met late.
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — `grep -n -i "split\|too large"` on the base manager.md hits only line 53 (sub-tasks).
+- Built without workers: two small edits, one file pair.
 
 ## Rejected
 
