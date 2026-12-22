@@ -1838,8 +1838,11 @@ qrrepeat third 2
 qrrepeat cut 2
 # Two rechecks each pulled into the manager's clone by a merge: on the
 # merge's second parent, where a first-parent walk of plain commits never looks.
+# The first merge keeps the manager's own workstream file, so git's default
+# history would drop the recheck's side of it.
 qrask ask-pulled q-pulled 'product: which?' 9 'ruled.md'
 for i in 1 2; do
+  if [ "$i" = 1 ]; then qrway=ours; else qrway=ort; fi
   git -C "$dfwork" checkout -qb "remote-${i}" ask-pulled
   qrwrite q-pulled ask-pulled in-progress 'Recheck: base 0123456789ab changed a file your question rests on; merge origin/main'
   dfcommit "$((9 - 2 * i + 1))" "Orchestrator rechecks a parked question"
@@ -1848,7 +1851,7 @@ for i in 1 2; do
   dfcommit "$((9 - 2 * i + 1))" "the manager's own commit ${i}"
   GIT_AUTHOR_DATE="@$((dfnow - (9 - 2 * i) * 3600)) +0000" \
     GIT_COMMITTER_DATE="@$((dfnow - (9 - 2 * i) * 3600)) +0000" \
-    git -C "$dfwork" merge -q --no-ff -m "Merge remote-tracking branch ${i}" "remote-${i}"
+    git -C "$dfwork" merge -q --no-ff -s "$qrway" -m "Merge remote-tracking branch ${i}" "remote-${i}"
   qrwrite q-pulled ask-pulled blocked 'product: which?' 'ruled.md'
   dfcommit "$((9 - 2 * i))" "block q-pulled again"
 done

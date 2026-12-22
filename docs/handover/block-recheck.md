@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: One verifier re-pass over the fixes of r18-r20, then finish (Loop step 7)
+next: One verifier re-pass over the fixes of r21-r25, then finish (Loop step 7)
 ---
 
 ## Goal
@@ -24,7 +24,7 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 - A2: confirmed — `manager-reference.md` § Label at merge.
 - A3: confirmed — `dispatch_block_ts` is read for every non-defect block.
 - A4: confirmed — the plan-checker reproduced 43 of 43 missed with a pathspec.
-- A5: confirmed — `ci` passed on a scratch `rests:` line (below, r5).
+- A5: confirmed — `ci` passed on a scratch `rests:` line in this file, 2026-12-22, line removed after.
 - A shallow root anywhere in the walk = no recheck: past it "not contained" is
   unproven, and git diffs the root against the empty tree.
 - `rests:` entry that is absolute or holds `..` matches nothing git prints; no
@@ -52,6 +52,16 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 - r18: (verifier) third pass: a recheck pulled in by a merge sits on its second parent and is not counted (fixed: research step, third fix to one counter; per branch, any file name, any parent, never past a shallow cut = every commit the branch adds to the merge base; a case)
 - r19: (verifier) third pass: a standing question is pushed to the human again after each recheck (fixed: `notified=` kept until another question, a needle)
 - r20: (verifier) third pass: quoted or `./` entries in `rests:` match nothing (fixed: § Question says how to write them; it fails to the human's side)
+- r21: (verifier) fourth pass: "that commit's parent" read as the base commit in § Question (fixed: names the commit on the manager's branch)
+- r22: (verifier) fourth pass: `--full-history` untested, a merge that kept its own workstream file (fixed: the first pulled merge is one, the comment says why)
+- r23: (verifier) fourth pass: orchestrated.md said a blocked question is never respawned (fixed)
+- r24: (verifier) fourth pass: `selfpark` test before `question_recheck` is dead (fixed: removed)
+- r25: (verifier) fourth pass: A5 cited r5 (fixed)
+- r26: (verifier) fourth pass: no case for the 40-64 hex match and the frontmatter-only count (no change: each only guards a file named `C <hex>` or a body line opening `next: Recheck: base`, and both fail to the human's side)
+- r27: (verifier) pass over 19b1cde3..e35ffb24: 3 findings (no change)
+- r28: (verifier) pass over 19b1cde3..cacaafbb: 5 findings (no change)
+- r29: (verifier) pass over 20aee704..c1c0cf01: 3 findings (no change)
+- r30: (verifier) pass over 20aee704..82f2d451: 6 findings (no change)
 
 ## Blockers
 

@@ -429,7 +429,7 @@ nothing else left the queue is DRAINED and a wait for a human (Bounds).
 A human decision is a PUSH, never a wait. A manager that asks inside the
 session writes nothing: its slot stays held and the question reaches nobody.
 `status: blocked` with `next:` = the question frees the slot, prints the
-question in the report, and is never respawned.
+question in the report, and is respawned only by what this section names.
 
 One block is not a human's: `defect: #<n>: …`, a manager parked on a defect
 outside its item. On its own plan's `issue:` it is no park — only that branch's

@@ -10713,6 +10713,8 @@ question_rechecks() {
   done <<<"$raw"
   raw="$(git -C "$ROOT" log --full-history -p --unified=99999 --format='C %H' \
     "${2}..refs/remotes/origin/${1}" -- docs/handover </dev/null 2>/dev/null)" || return 1
+  # --full-history: a merge that kept the branch's own workstream file equals
+  # that parent, and git would prune the other, the recheck on it.
   awk '
     /^C [0-9a-f]+$/ || /^diff --git / { newdash = 0; inhunk = 0; next }
     /^@@/ { inhunk = 1; next }
@@ -11403,7 +11405,7 @@ cmd_dispatch() {
             di="$(lint_stem "$path") (${branch})"
             fx_lines+=("$parked_lines"); parked_lines=""
             fx_n+=("$dn"); fx_plan+=("-"); fx_di+=("$di"); fx_kind+=(MERGED)
-          elif [ -z "$redge" ] && [ -z "$selfpark" ] &&
+          elif [ -z "$redge" ] &&
                question_recheck "$branch" "$base" \
                  "$(printf '%s\n' "$doc" | gr_field_raw next)" \
                  "$(printf '%s\n' "$doc" | gr_field rests)" "$bage"; then

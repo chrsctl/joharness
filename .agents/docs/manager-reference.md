@@ -145,9 +145,10 @@ Every resume, whatever woke it (Relay, Resume, Recheck), deletes the `rests:`
 line in its first commit; a new block writes its own.
 
 Resumed by `Recheck: base <sha12> …`: no human answered. Your question is the
-`next:` of that commit's parent (`git show <commit>^:docs/handover/<file>`).
-Merge `origin/main`, read what the merge changed in the files that parent's
-`rests:` names (all the branch lacked, whatever its date), and decide whether
+`next:` before the commit on YOUR branch that wrote that line, not base
+`<sha12>` (`git show <that commit>^:docs/handover/<file>`).
+Merge `origin/main`, read what the merge changed in the files the `rests:`
+there names (all the branch lacked, whatever its date), and decide whether
 the question still stands. The first that fits:
 
 - An item is under a freeze, or carries another's question: no comment, block
