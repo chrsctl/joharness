@@ -514,10 +514,10 @@ refute "§ RETIRE no longer leaves the first turn without a wake" \
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'Run Retired first, then Cover, the superseded check' \
   '`include_completed` true, by `cursor` until a page holds your own `cover=yes` wake' \
-  'One found = the chain armed: do nothing, arm nothing.' \
-  'None, own wake reached, heartbeat `paused` (ref § 0. Start step 5): start nothing, report and `PushNotification` `not restarted: heartbeat paused`.' \
-  'Not paused = your first turn died: run as a first start on this wake'"'"'s ledger' \
-  'Read errored, own wake never reached, or no `list_triggers` = do nothing.'; do
+  'Stop = do nothing, arm nothing, end the turn. One found = the chain armed: stop.' \
+  'Read errored, own wake never reached, or no `list_triggers` = report `cover unread`, stop.' \
+  'None, own wake reached: heartbeat `paused` (ref § 0. Start step 5) = report and `PushNotification` `not restarted: heartbeat paused`, stop;' \
+  'else your first turn died: run as a first start on this wake'"'"'s ledger (ref § 0. Start whole, no second cover wake)'; do
   expect "orchestrator.md Pass entry, Cover spells ${needle}" "$needle" "$orcfold"
 done
 pe_order="$(grep -oE '^- \*\*(Retired|Cover|Superseded)\.' "$orcmd" | tr -d '*.\n -')"

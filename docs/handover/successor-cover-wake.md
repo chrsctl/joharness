@@ -33,6 +33,10 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - The cover wake carries the prompt's `ledger:` line, against the plan's "No
   ledger": a restart takes its ledger from its wake, and an empty one would
   push notices again and lose `respawns=`.
+- Cover's four outcomes, one rule each (review churn, r10, r14, r17): chain
+  armed = stop; unreadable = report, stop; died with a paused heartbeat =
+  push, stop; died = restart. No pair conflicts; "stop" is defined once, so a
+  wording change to one outcome cannot drop it.
 
 ## Rejected
 
@@ -56,7 +60,14 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - r13: (verifier) arm printed after the rebuild it must precede; ungrammatical sentence (fixed: moved, order check added; reworded)
 - r14: (verifier) re-pass over r10 to r13: a heartbeat the platform stopped reads `paused` too, so Cover stays silent on a dead fleet (fixed: it pushes `not restarted: heartbeat paused`, needle changed)
 - r15: (verifier) re-pass prompt named the fix commit and the merge beyond the allowed fields (no change: no rationale leaked, the verifier judged the diff without them)
-- r16: (verifier) unwrapped lines in the edit (fixed: rewrapped)
+- r16: (verifier) unwrapped lines in the edit (fixed: rewrapped, whole bullet rewritten under r17)
+- r17: (verifier) r14's fix dropped "do nothing" from the paused outcome, so the pass could run on (fixed: bullet rewritten from its requirements, Decisions; needles cover each outcome)
+- r18: (verifier) orchestrated.md says no field tells a platform stop from a veto (fixed: reworded)
+- r19: (verifier) an unreadable read stops silently (fixed: reports `cover unread`; no push, since a chain may be alive and the keeper still wakes)
+- r20: (verifier) r16 claimed a rewrap that left a 123-character line; plan clause does not parse (fixed: both rewritten)
+- r21: (verifier) pass over c71cde06..01a0931d: 4 findings (no change)
+- r22: (verifier) pass over 01a0931d..fad4a0dd: 3 findings (no change)
+- r23: (verifier) pass over fad4a0dd..930228a9: 5 findings (no change)
 
 ## Blockers
 

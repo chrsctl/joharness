@@ -44,11 +44,12 @@ keeper checks.
   none found, the fired ones too (`enabled` unset, `include_completed` true,
   which alone lists fired one-shots; newest first, so page by `cursor` until
   a page holds this session's own `cover=yes` wake: a chain wake is created
-  after it). One found = the chain armed: do nothing, arm nothing. None, with
-  the own cover wake reached = the first turn died before its arm (heartbeat `paused` =
-  start nothing, push): run it as a first start (§ 0. Start whole,
-  on the cover wake's own ledger, no second cover wake), arm as §4. A read cut short, erroring,
-  ending without the own cover wake, or no `list_triggers` = do nothing.
+  after it). Stop = do nothing, arm
+  nothing, end the turn. One found = the chain armed: stop. A read cut short,
+  erroring, ending without the own cover wake, or no `list_triggers` = report,
+  stop. None, own cover wake reached: heartbeat `paused` = report, push, stop;
+  else the first turn died before its arm: run it as a first start (§ 0. Start
+  whole, on the cover wake's own ledger, no second cover wake), arm as §4.
 - `.claude/commands/keeper.md` — the closing paragraph only: a retiring
   orchestrator's successor holds no wake only until it arms its cover wake.
   No step changes.
