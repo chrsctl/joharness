@@ -437,8 +437,37 @@ mkdir -p "${role_twin}/docs/plans"
 printf -- '---\nplan: role-sibling\n---\n' >"${role_twin}/docs/plans/role-sibling.md"
 commit_all "$role_twin" "sibling plan"
 git -C "$role_twin" push -q origin clerk-1999-01-01
+# The end push refused first: the pass is still in flight, and says FAILED.
+printf '#!/bin/sh\nexit 1\n' >"${role_origin}/hooks/pre-receive"
+chmod +x "${role_origin}/hooks/pre-receive"
+out="$(role_run ./joharness.sh role clerk --twin)"
+expect "a refused end push says FAILED" \
+  "STOP: TWIN clerk-1999-01-01, and the end FAILED: clerk-${role_today} still reads in flight on origin" \
+  "$(role_last "$out")"
+rm -f "${role_origin}/hooks/pre-receive"
+role_local="$(git -C "$role_work" rev-parse HEAD)"
+printf 'draft\n' >"${role_work}/docs/plans/role-draft.md"
+out="$(role_run ./joharness.sh role clerk --twin)"
 expect "a same-cycle sibling sorting first stops the clerk" "STOP: TWIN clerk-1999-01-01" \
-  "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
+  "$(role_last "$out")"
+expect "and names the commit it pushed" \
+  "pushed    : $(git -C "$role_origin" rev-parse "clerk-${role_today}") ends this pass on clerk-${role_today}" "$out"
+expect "the pushed tip carries the trailer" "Clerk-End: twin" \
+  "$(git -C "$role_origin" log -1 --format='%(trailers:key=Clerk-End)' "clerk-${role_today}")"
+if git -C "$role_origin" diff --quiet "main...clerk-${role_today}"; then
+  pass "and its net diff is empty"
+else
+  fail "and its net diff is empty"
+fi
+if [ "$(git -C "$role_work" rev-parse HEAD)" = "$role_local" ] && [ -f "${role_work}/docs/plans/role-draft.md" ]; then
+  pass "the local branch and its drafts are untouched"
+else
+  fail "the local branch and its drafts are untouched"
+fi
+out="$(role_run ./joharness.sh clerk)"
+refute "the next clerk report lists it in flight no more" "clerk-${role_today}  tip-0h  in-flight" "$out"
+expect "and names it ended" "clerk-${role_today}  tip-0h  ended" "$out"
+rm -f "${role_work}/docs/plans/role-draft.md"
 
 # --- role_line under pipefail -----------------------------------------------
 out="$(sed -n '/^role_line() /p' "${ROOT}/joharness.sh" >"${TMP}/pe_rl.sh"
