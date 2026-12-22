@@ -583,6 +583,15 @@ expect "the first hardware row is read" "mgr-cza  blocked" "$out"
 expect "and the second" "mgr-czb  blocked" "$out"
 refute "two hardware blocks get no line" "of them on" "$out"
 causedrop
+causeblk cza 'credentials: the token expired'
+causeblk czb 'credentials: the token expired'
+causeblk czc 'github: GitHub MCP lost before PR: 403'
+causeblk czd 'github: GitHub MCP lost before PR: 403'
+out="$(dsp)"
+expect "with both words shared, credentials has its line" \
+  "2 of them on credentials: cza, czb —" "$out"
+expect "and github its own" "2 of them on github: czc, czd —" "$out"
+causedrop
 for t in $causeplans; do
   fixture_rm "$dspwork" "drop plan ${t}" "docs/plans/${t}.md"
 done
