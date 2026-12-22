@@ -7453,13 +7453,13 @@ checks_scope_holds() {
   secs=$(($(num_knob JOHARNESS_LOCAL_CHECK_MINUTES) * 60))
   [ "$secs" -gt 0 ] || secs=1
   [ "$secs" -le 60 ] || secs=60
-  CHECKS_SCOPE_SAID="no temporary file for its output"
+  CHECKS_SCOPE_SAID="no temporary file for the answer of ${CHECKS_LOCAL_FILE} --scope, not asked"
   log="$(mktemp)" || return 1
   checks_bounded "$secs" "$log" env "${CHECKS_HANDOFF_UNSET[@]}" \
     bash "$CHECKS_LOCAL_FILE" --scope; rc=$?
-  CHECKS_SCOPE_SAID="exit ${rc} (124 = past its ${secs} s bound)"
+  CHECKS_SCOPE_SAID="${CHECKS_LOCAL_FILE} --scope: exit ${rc} (124 = past its ${secs} s bound)"
   if [ "$rc" -eq 0 ]; then
-    CHECKS_SCOPE_SAID="exit 0, output not the certificate's scope= line"
+    CHECKS_SCOPE_SAID="${CHECKS_LOCAL_FILE} --scope: exit 0, output not the certificate's scope= line"
     printf '%s\n' "$want" | cmp -s - "$log"; rc=$?
   fi
   rm -f "$log"
@@ -8068,7 +8068,7 @@ checks_catch_up() {
   if [ -n "$reason" ]; then
     printf '  full run     certified %s found, no catch-up: %s\n' "${ch:0:9}" "$reason"
     [ -z "$CHECKS_SCOPE_SAID" ] ||
-      printf '               %s --scope: %s\n' "$CHECKS_LOCAL_FILE" "$CHECKS_SCOPE_SAID"
+      printf '               why: %s\n' "$CHECKS_SCOPE_SAID"
     return 1
   fi
   carried=""

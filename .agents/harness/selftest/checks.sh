@@ -2187,11 +2187,12 @@ kb_holds() { # <covers value>: holds or refused, then the bound asked for
   # shellcheck disable=SC2016  # the inner shell expands it
   JOHARNESS_LOCAL_CHECK_MINUTES=30 bash -c '. "$1" 2>/dev/null
     checks_bounded() { bound="$1"; echo a >"$2"; }
-    if checks_scope_holds "$2"; then printf "holds %s" "$bound"; else printf refused; fi' \
+    if checks_scope_holds "$2"; then printf "holds %s" "$bound"; else printf "refused: %s" "$CHECKS_SCOPE_SAID"; fi' \
     _ "${TMP}/kb-nomain.sh" "${TMP}/kb-c" 2>&1
 }
 kb_is "covers: 11. --scope is bounded at 60 s under a 30 min local-check" "holds 60" "$(kb_holds branch)"
-kb_is "covers: 11. a covers= other than branch is refused" "refused" "$(kb_holds other)"
+kb_is "covers: 11. a covers= other than branch is refused, the certificate named" \
+  "refused: the certificate's covers= or scope= is unreadable" "$(kb_holds other)"
 
 git -C "$kcwork" checkout -q main
 git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null

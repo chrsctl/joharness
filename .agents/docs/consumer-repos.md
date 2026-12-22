@@ -343,7 +343,7 @@ and exits 0 is green, `local-check: pass, SCOPED` (`joharness.sh:checks_local_ch
 
 Write `covers=branch` only once `bash local-check --scope` works: it prints
 that `<text>` for HEAD, one line, nothing on stderr, exits 0, runs no suite,
-inside 60 s, with every variable above UNSET (the marker's too: mind `set -u`).
+inside 60 s (or `JOHARNESS_LOCAL_CHECK_MINUTES`, if shorter), with every variable above UNSET (the marker's too: mind `set -u`).
 `finish` asks it before a CATCH-UP or RETEST from such a
 certificate: the base can change which suites a path feeds without touching
 `local-check`. Any other answer = full run. Both are consumer interfaces a

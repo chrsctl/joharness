@@ -49,6 +49,10 @@ approved by the human on pull request 928.
 - r16: (verifier) `--scope` contract omits its unset environment, and a broken answer reads as a changed one (fixed: doc, and a `local-check --scope:` line naming which)
 - r17: (verifier) chrsctl/gx merge claim in a comment carries no WEAK tag (fixed)
 - r18: (verifier) the STARVED passage of consumer-repos.md condensed beyond the plan's list (no change: byte bound; the content stands in manager-reference.md § Starved)
+- r19: (verifier) the refusal's reason blames `--scope` for an unreadable certificate (fixed: `why:` line, `--scope` named only when asked)
+- r20: (verifier) the doc's 60 s omits the shorter local-check bound (fixed)
+- r21: (verifier) re-pass over r12-r18's fixes: no merge-blocking defect; its prompt named the re-pass range (no change: the range is the re-pass)
+- r22: `c2-run: with every worktree remove failing, the verdict stands` red once in `ci` at load 15 (`FLIP 2`), green alone on this head and on origin/main 5bec3c35, 2026-12-22 (no change: plan selftest-bgsetup-status-flake)
 
 ## Blockers
 
