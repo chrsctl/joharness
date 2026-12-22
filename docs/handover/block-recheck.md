@@ -62,6 +62,8 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 - r28: (verifier) pass over 19b1cde3..cacaafbb: 5 findings (no change)
 - r29: (verifier) pass over 20aee704..c1c0cf01: 3 findings (no change)
 - r30: (verifier) pass over 20aee704..82f2d451: 6 findings (no change)
+- r31: (verifier) pass over 82f2d451..3dd64bac: 1 findings (no change)
+- r32: (verifier) fifth pass: "only by what this section names" leaves out the core path: and STARVED resumes (fixed: points to the reference's Relay and Resume)
 
 ## Blockers
 
