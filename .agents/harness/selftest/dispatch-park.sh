@@ -181,7 +181,7 @@ if printf '%s\n' "$out" | grep '^  docs/plans/own-b.md' | grep -q 'BLOCKED: the 
    ! printf '%s\n' "$out" | grep '^  docs/plans/own-b.md' | grep -q 'PARKED'; then
   pass "a branch's own text cannot forge a RESUME row"
 else
-  fail "a branch's own text cannot forge a RESUME row"; printf '%s\n' "$out" | indent
+  fail "a branch's own text cannot forge a RESUME row"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
 expect "and the real RESUME rows still print" "PARKED #21 RESUME — the fix retired (fix21)" "$out"
 git -C "$dfwork" push -q origin --delete park-b
@@ -200,7 +200,7 @@ out="$(dfx env JOHARNESS_MAX_MANAGERS=1)"
 if [ "$(printf '%s\n' "$out" | grep -c 'PARKED #21 RESUME —')" = 1 ]; then
   pass "RESUME rows are capped by the slots"
 else
-  fail "RESUME rows are capped by the slots"; printf '%s\n' "$out" | indent
+  fail "RESUME rows are capped by the slots"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
 expect "the other waits for a slot" "resume waits for a slot" "$out"
 expect "and the slot is spent" "slots     : 0 of 1 free after 1 RESUME row(s)" "$out"
@@ -208,7 +208,7 @@ out="$(dfx env JOHARNESS_MAX_MANAGERS=4 JOHARNESS_PENDING_SPAWNS=3)"
 if [ "$(printf '%s\n' "$out" | grep -c 'PARKED #21 RESUME —')" = 1 ]; then
   pass "a slot a pending spawn holds is no RESUME's"
 else
-  fail "a slot a pending spawn holds is no RESUME's"; printf '%s\n' "$out" | indent
+  fail "a slot a pending spawn holds is no RESUME's"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
 ( cd "$dfwork" && JOHARNESS_CONF="$dfconf" ANALYSIS_FETCH=0 ./joharness.sh analysis park-a 2>&1 ) >"${TMP}/dfx-analysis.out"
 expect "analysis reads the parked row with its issue" "condition : PARKED #21" "$(cat "${TMP}/dfx-analysis.out")"
@@ -601,7 +601,7 @@ out="$(dfx)"
 if printf '%s\n' "$out" | grep '^  docs/plans/own-w.md' | grep -q 'BLOCKED: the human'"'"'s'; then
   pass "awaited PR open: the core path: block stays the human's"
 else
-  fail "awaited PR open: the core path: block stays the human's"; printf '%s\n' "$out" | indent
+  fail "awaited PR open: the core path: block stays the human's"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
 refute "awaited PR open: no RESUME" "PARKED #77 RESUME" "$out"
 expect "awaited PRs open: the wait line names each, with the claim it holds" \
@@ -625,12 +625,12 @@ if printf '%s\n' "$out" | grep '^  docs/plans/own-v.md' | grep -q 'BLOCKED: the 
    ! printf '%s\n' "$out" | grep -q 'PARKED #7 '; then
   pass "awaited PR #7 is not #77: still the human's"
 else
-  fail "awaited PR #7 is not #77: still the human's"; printf '%s\n' "$out" | indent
+  fail "awaited PR #7 is not #77: still the human's"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
 if printf '%s\n' "$out" | grep '^  docs/plans/own-u.md' | grep -q 'BLOCKED: the human'"'"'s'; then
   pass "awaited PR on another reason: never resumes"
 else
-  fail "awaited PR on another reason: never resumes"; printf '%s\n' "$out" | indent
+  fail "awaited PR on another reason: never resumes"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
 # Resumed, it comes back: its scope is held again.
 dfplan over-w none src/own-w
@@ -788,7 +788,7 @@ if [ -n "$dfblk_before" ] &&
   pass "a release leaves the human's blocked count unchanged"
 else
   fail "a release leaves the human's blocked count unchanged (before: ${dfblk_before:-none})"
-  printf '%s\n' "$out" | grep 'manager(s) blocked' | indent
+  indent "$(printf '%s\n' "$out" | grep 'manager(s) blocked')"; printf '\n'
 fi
 out_q="$( cd "$dfwork" && CLAUDE_PROJECT_DIR="$dfwork" HANDOVER_FETCH=0 \
   QUEUE_MAX_ENTRIES=10000 ./.agents/harness/queue-context.sh 2>/dev/null )"
@@ -1751,7 +1751,7 @@ if printf '%s\n' "$out" | grep '^  docs/plans/own-q.md' | grep -q 'BLOCKED: the 
    ! printf '%s\n' "$out" | grep -q 'PARKED #903'; then
   pass "STARVED past the bound (3 blocks, next: says 1/2): the human's, git counts"
 else
-  fail "STARVED past the bound (3 blocks, next: says 1/2): the human's, git counts"; printf '%s\n' "$out" | indent
+  fail "STARVED past the bound (3 blocks, next: says 1/2): the human's, git counts"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
 expect "and flagged: no question was posted" \
   "STARVED UNASKED: resume form past JOHARNESS_STARVED_RESUMES" \
@@ -2019,3 +2019,48 @@ printf '%s\n' "$qrcut" >"${TMP}/qrcut/.git/shallow"
 out="$( cd "${TMP}/qrcut" && JOHARNESS_CONF="${TMP}/qrcut/joharness.conf" DRAIN_FETCH=0 \
   DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
 qrhuman "two rechecks past a shallow clone's cut" q-cut
+
+# --- one branch, two claims: each row reads the file claiming ITS item ------
+# The hook lists the live file first, whatever its name (rank_of), so the
+# blocked claim's row used to read the live one and reach nobody (#917).
+git -C "$dfwork" checkout -q main
+dfplan two-a none; dfplan two-b none
+dfpush 3 "two-a, two-b"
+# <stem> <status> <next:>
+dftwo() {
+  printf -- '---\nworkstream: %s\nstatus: %s\nbranch: mgr-two\nplan: %s\nsession: https://example.invalid/session_%s\nagent: sonnet\nupdated: 2026-01-02\nnext: %s\n---\n\n## Goal\nFixture.\n' \
+    "$1" "$2" "$1" "$1" "$3" >"${dfwork}/docs/handover/${1}.md"
+}
+dfblk() { printf '%s\n' "$out" | sed -n 's/^ *\([0-9][0-9]*\) manager(s) blocked: report to the human.*/\1/p'; }
+out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
+dftwo_n="$(dfblk)"; dftwo_n="${dftwo_n:-0}"
+# <blocked stem> <live stem>
+dftwocase() {
+  local got
+  git -C "$dfwork" checkout -q mgr-two
+  dftwo "$1" blocked 'product: which of two?'
+  dftwo "$2" in-progress 'Build it'
+  dfcommit 1 "$1 blocked, $2 live"
+  git -C "$dfwork" push -q origin mgr-two
+  git -C "$dfwork" checkout -q main
+  out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
+  # One assertion for both rows: the live one alone reads right without the
+  # fix too.
+  case "$(dfrow "$1")|$(dfrow "$2")" in
+    *"docs/plans/${1}.md  mgr-two  blocked"*"|"*"docs/plans/${2}.md  mgr-two  in-progress"*)
+      pass "two claims, $1 blocked: each row reads its own file" ;;
+    *) fail "two claims, $1 blocked: each row reads its own file"
+       indent "$(printf '%s\n%s\n' "$(dfrow "$1")" "$(dfrow "$2")")"; printf '\n' ;;
+  esac
+  got="$(dfblk)"
+  if [ "${got:-0}" = "$((dftwo_n + 1))" ]; then
+    pass "two claims, $1 blocked: counted for the human once"
+  else
+    fail "two claims, $1 blocked: counted for the human once (before ${dftwo_n}, now ${got:-0})"
+  fi
+}
+git -C "$dfwork" checkout -qb mgr-two origin/main
+mkdir -p "${dfwork}/docs/handover"
+git -C "$dfwork" checkout -q main
+dftwocase two-a two-b
+dftwocase two-b two-a
