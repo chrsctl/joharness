@@ -2115,6 +2115,13 @@ commit_all "$kcwork" "kcb: an own new path"
 git -C "$kcwork" push -q origin kcb 2>/dev/null
 out="$(kb_run "$kb_cover")"
 kb_full "8. an own new path" "no catch-up: HEAD changed kb-own.txt, which neither side nor the merge did"
+kb_rooted "8. a damaged certificate"
+sed -i 's/^covers=branch$/covers=other/' "$kb_cert"
+kb_on_main "four" 'echo x >kb-b4.txt'
+kb_sync
+out="$(kb_run "$kb_cover")"
+kb_full "8. a damaged certificate" "$kb_changed"
+expect "covers: 8. a damaged certificate is blamed, not --scope" "why: the certificate's covers=" "$out"
 
 # 9. A marker that is not exactly the two lines means what an empty one does.
 while IFS='|' read -r kb_what kb_fmt <&3; do

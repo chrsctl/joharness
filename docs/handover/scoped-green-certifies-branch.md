@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK5wcXeYPV3ZctBWbBm
 agent: opus
 updated: 2026-12-22
-next: Read the mutation runs for the new guard cases, re-verify the fix commit, then ci, retire and finish
+next: Verifier pass over the r24 fix, then retire, open the pull request, finish
 ---
 
 ## Goal
@@ -53,6 +53,9 @@ approved by the human on pull request 928.
 - r20: (verifier) the doc's 60 s omits the shorter local-check bound (fixed)
 - r21: (verifier) re-pass over r12-r18's fixes: no merge-blocking defect; its prompt named the re-pass range (no change: the range is the re-pass)
 - r22: `c2-run: with every worktree remove failing, the verdict stands` red once in `ci` at load 15 (`FLIP 2`), green alone on this head and on origin/main 5bec3c35, 2026-12-22 (no change: plan selftest-bgsetup-status-flake)
+- r23: (verifier) pass over e0a57172..e7d446fd: 3 findings (no change)
+- r24: (verifier) r19's test passes without its fix (fixed: case 8, a damaged certificate through `finish`; red on e0a57172's joharness.sh)
+- r25: (verifier) `checks_bounded` can report 124 for a command that exited 0; older than this branch, fails closed (wontfix: outside this item, #929)
 
 ## Blockers
 
