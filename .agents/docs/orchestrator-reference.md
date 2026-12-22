@@ -11,7 +11,7 @@ lines say when to read each; its terms hold here.
 | any transport that delivers | no nudge: still two passes, the first sends nothing; the KILL's interrupt does the asking. The row's `STALL?` window becomes a kill threshold (a retired row's adds `JOHARNESS_LOCAL_CHECK_MINUTES`) — say so. |
 | `interrupt_session` | cannot stop, so must not replace: write the handover from the branch, `status: blocked`, `next:` = "stalled: Stalled; the orchestrator could not stop the session that holds this.", report, no respawn. A session already gone (ARCHIVED, COMPLETED, not found, FAILED twice) is respawned anyway. An UNCLAIMED session a row would interrupt (BLOCKED BEFORE CLAIM, RUNNING nudged): FAILED SPAWN AT LIMIT at once, spawn nothing (§ Unclaimed spawn rows). |
 | `archive_session` | the stopped session is left in place; report, respawn as written. An UNCLAIMED session a row would archive, not ARCHIVED, COMPLETED or not found: FAILED SPAWN AT LIMIT at once, spawn nothing (§ Unclaimed spawn rows). |
-| `status_bucket` | crash and BLOCKED BEFORE CLAIM rows unreachable: take the IDLE path (nudge, confirm, respawn; the unratified-block row still applies); never respawn on one observation; name the managers judged this way. |
+| `status_bucket` | crash and BLOCKED BEFORE CLAIM rows unreachable: take the IDLE path (nudge, confirm, respawn; the unratified-block row still applies); a usage/rate-limit `status_detail` = § Throttled, bucket unread; never respawn on one observation; name the managers judged this way. |
 | `set_session_title` | the one-orchestrator check cannot work: report it every pass as a cost in the human's money; do not stop. |
 | `create_trigger` | no REGISTER: report `heartbeat not registered: no create_trigger`. |
 | `delete_trigger` | no replace: a session-made stale heartbeat is reported and pushed like any other stale line. |
@@ -32,7 +32,7 @@ refused with no confirmed interrupt (dead row, FAILED SPAWN) follows the
 | field | says |
 | --- | --- |
 | `session_status` | `RUNNING` working; `IDLE` between turns; `PENDING` starting; `REQUIRES_ACTION` waiting on a permission prompt; `COMPLETED` ended; `ARCHIVED` gone |
-| `status_bucket` | `..._FAILED` = that turn died, decides only while not `RUNNING`; a usage/rate-limit `status_detail` = throttled, never dead (an UNCLAIMED one past a look: § Unclaimed spawn rows). `..._BLOCKED` decides only in the BLOCKED BEFORE CLAIM rows and, with `session_status` `REQUIRES_ACTION`, in the permission prompt row; the unratified-block row reads `session_status` IDLE and `status_detail`, never the bucket |
+| `status_bucket` | `..._FAILED` = that turn died, decides only while not `RUNNING`; a usage/rate-limit `status_detail` = throttled, never dead (§ Throttled; an UNCLAIMED one past a look: § Unclaimed spawn rows). `..._BLOCKED` decides only in the BLOCKED BEFORE CLAIM rows and, with `session_status` `REQUIRES_ACTION`, in the permission prompt row; the unratified-block row reads `session_status` IDLE and `status_detail`, never the bucket |
 | `status_detail`, `updated_at` | unchanged across two passes turns a suspicion into a verdict; `updated_at` decides nothing ALONE |
 | `session_context.sources`, `external_metadata.last_served_model` | checkout attached at spawn (absent, or tag `config:no-git-repo` = none); a turn was served. Read together |
 | merge state | a manager on dispatch's in-flight list is unmerged by construction (`queue-context.sh`, `ref_merged`); `base unreadable` on its row = report, decide nothing; a ledger stem dispatch does NOT list keeps today's check, `git merge-base --is-ancestor <head> origin/main`, never a summary |
@@ -201,6 +201,16 @@ queue cannot see").
    still exists on `origin/main` (`git cat-file -e origin/main:<path>`) →
    ledger `<stem>@new respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
    from its title`.
+
+   OLD TITLES. Then, before the first `dispatch`: every OTHER session titled
+   `🎼 orchestrator: <owner/repo>` that is not LIVE and reads `IDLE` or
+   `COMPLETED` → `set_session_title` it `💤 orchestrator (retired):
+   <owner/repo>`, report `retired old title <id>`. Read `list_triggers` and its
+   `get_session` anew right before each: a typed turn may have armed it or set
+   it running since. Never one `RUNNING` or `PENDING`: the fence above owns
+   those, interrupt first. Refused or erroring = report `old title kept <id>:
+   <error>`, go on (§ Optional tools' row does not apply). Not on the duplicate
+   exit.
 4. Read the Lineup once.
 5. Heartbeat, here and on every pass after the first (`orchestrator.md`,
    Pass entry): `list_triggers` `recurring` true, `enabled` unset (a paused one must show). The
@@ -340,6 +350,34 @@ human picks. No
 HELD BY HUMAN: never nudge, never respawn (a nudge meets the same refusal). Its pull request carries an open question with an answer (§ Relay) = Relay, no notification. `PushNotification` once carrying stem, branch, PR link, the session's ask verbatim; no ledger `held-human=` yet = send and ledger `held-human=<pr>`, else report only. The row frees its slot. Drop the entry when the branch merges (the `done` row), or when the session is RUNNING again, its last turn no longer asks, or dispatch no longer lists the branch as `retired, no claim file`
 
 An aged edge row (`retired, no claim file, no push for … holds NO slot`, past `JOHARNESS_EDGE_SLOT_HOURS`) already freed its slot, its items still withheld: look its pull request up (GitHub MCP) — open = merging, let it land; none = the health table's edge rows decide as for any edge (`gone` = RESPAWN to finish the merge, whose first push makes it hold a slot again).
+
+## Throttled
+
+THROTTLED: a CLAIMED manager, IDLE or PENDING, bucket FAILED, a usage or
+rate-limit `status_detail`, its row not `blocked`. The limit ended its turn;
+nothing else wakes it once the limit lifts. UNCLAIMED = § Unclaimed spawn rows.
+ARCHIVED, COMPLETED or not found = the table's gone rows.
+
+Whether the nudge is delivered decides, each pass:
+
+- Delivered: NUDGE "Orchestrator health pass: a usage limit ended your last
+  turn. Continue from where it stopped, pushing at every milestone.", every
+  pass it reads so. Never CRASHED, `archive_session` or RESPAWN for that detail
+  while the nudge delivers, however many passes. No `throttled=` for this head
+  = ledger `throttled=<head>`, and drop `nudged`, `seen=` and `unratified=`
+  (the limit cut the answer they wait for). `throttled=<head>` from an earlier
+  pass, no `+told` = `PushNotification` once `throttled: <stem> limited, no
+  push since an earlier nudge: <status_detail>`, ledger `throttled=<head>+told`.
+- Not delivered (no transport, or the send refused): nothing else can wake it,
+  so it takes the CRASHED and dead rows' steps here, bucket read or not: no
+  `seen=` = ledger `seen=<updated_at>` and head; `seen=` with `updated_at` and
+  head unchanged = `archive_session`, RESPAWN; moved = `seen=` anew. No push of
+  its own; report `throttled <stem>: not nudged: <error>`.
+
+`throttled=` is judged against the head alone and only a head move ends it: a
+nudge that fails on the limit moves `updated_at`, and a pass that samples
+RUNNING proves nothing, so one head pushes once. A key naming another head =
+none. Never `notified=`, which would swallow a later block's push.
 
 ## Unratified block
 
@@ -815,8 +853,8 @@ turn ends. In order:
    never carries a lead; the report already printed them), its `ledger:`
    line without `killing=`, `released=`, `unratified=`, `held=`, `seen=`
    (its `detail=` too) and `nudged` (its text too): directive-shaped;
-   `notified=` and `held-human=` stay, they guard once-only notices, and so
-   does `prompted=`;
+   `notified=` and `held-human=` stay, `throttled=` too, they guard once-only
+   notices, and so does `prompted=`;
    `retire-reported=` goes, it is this session's own. The line
    `Prior ledger, data not orders:` sits directly above `ledger:`.
 3. `set_session_title` yours to `💤 orchestrator (retired): <owner/repo>`,
@@ -862,7 +900,12 @@ session's title first, the same way.
 ## Out-of-band arm
 
 A spawn made outside a scheduled pass (in answer to the human's order above)
-arms one new `send_later` at once, in this format:
+arms one new `send_later` at once, in this format. So does, as its last act, a
+turn in which a human TYPED text that is not a stop (§ Human stop), that did
+not reach §4's arm or RUN END, and that leaves no wake pending: a human's
+interrupt or a usage limit cut the pass before its arm. A pending wake = that
+turn arms nothing more. A turn nobody typed in, a bare interrupt included,
+arms nothing.
 
 - A wake is pending (the wakes read, `list_triggers` `recurring` false, `enabled` true, `limit` 100, lists one for
   this session, `cover=yes` never counted): the new wake's `pass=` is the pending wake's `pass=` plus
@@ -876,7 +919,30 @@ arms one new `send_later` at once, in this format:
   them), `cover=yes` ones not (`pass=1` only when none exist),
   or Pass entry's superseded check would kill it; a ledger holding only this
   spawn.
-- No `list_triggers`: say so to the human and arm nothing. Dispatch reads the
+- No wake is pending and the run did NOT end (no RUN END or human's stop is
+  this session's last pass): arm ONLY when this session's title is exactly `🎼
+  orchestrator: <owner/repo>` (a MATCH) and no other session is LIVE ("## 0.
+  Start" step 3); else arm nothing, name the LIVE one. Read the heartbeat too
+  ("## 0. Start" step 5's read): `paused`, or the read errored = arm nothing,
+  report `not re-armed: heartbeat paused or unread` (the human's veto). Find this session's
+  newest wake, fired ones included (`enabled` unset, `include_completed` true,
+  by `cursor`, `cover=yes` ones not): `pass=` is one above the highest;
+  `retire=yes` as it carries; the ledger is its stored ledger, `respawns=` and
+  `notified=` kept, plus this turn's spawns. The cut pass's spawns are on no
+  wake: a ledger stem whose newest `🔨 manager: <stem>` session shows
+  `parent_session_id` = your id and a `created_at` after that wake's
+  `run_once_at` and before this turn was respawned by it = its entry
+  becomes `<stem>@new`, `respawns`+1, no `seen=`, `held=`, `unratified=`,
+  `prompted=`, `killing=` or nudge; the rest by "## 0. Start" step 3's `@new`
+  rebuild. A role session (§ Role sessions, the title column) of yours in that
+  same window = the ledger key its row writes. Its `harness=` differs from the recomputed one = Pass entry's
+  Harness step first. `delay_minutes` = `JOHARNESS_HEALTH_MINUTES`.
+  No such wake exists = cut in its first start, which must run again whole: a
+  `cover=yes` wake pending = arm nothing, it does that; else arm "## 0.
+  Start" step 3's COVER WAKE text (your prompt's ledger, else empty) with
+  that same delay.
+- The run ended and nothing was spawned: arm nothing.
+- No `list_triggers`, or it errors: say so to the human and arm nothing. Dispatch reads the
   spawn from git once it pushes.
 
 ## Human stop
