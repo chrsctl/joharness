@@ -52,6 +52,8 @@ None yet.
 - r20: (verifier) an empty reconcile file gives the same all-zero total as r18 (fixed: refused)
 - r21: (verifier) `Nothing.` still counts as unreadable, and the skip is undocumented (fixed: documented; the count of a misspelt word is right)
 - r22: (verifier) pass over 5b6cdab1..bc32b1f3: 2 findings (no change)
+- r23: (verifier) pass over bc32b1f3..33f73e1e: 1 findings (no change)
+- r24: (verifier) a hand-written reconcile file with no head line gives an all-zero total (wontfix: costs more than it catches, nothing writes such a file and the count gates nothing)
 
 ## Blockers
 
