@@ -8,7 +8,7 @@ issue: 926
 session: https://claude.ai/code/session_01J1YMK43ds5pJWsiJBUoAbv
 agent: sonnet
 updated: 2026-12-22
-next: Edit c2-run.sh stem random ($RANDOM to ${ROOT}, new label), verify, finish
+next: Verify (ci, verify), review, verifier, retire, PR, merge
 ---
 
 ## Goal
