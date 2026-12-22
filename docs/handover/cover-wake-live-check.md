@@ -20,7 +20,7 @@ Record what a real self-swapped orchestrator did with the cover wake (issue
 
 - A1: confirmed — `list_triggers` (`recurring` false, `include_completed` true, pages 1 and 2 of more): three fired `cover=yes` wakes for chrsctl/joharness, one pending.
 - A2: confirmed — `list_events` on session_01J1YMK3irG1hMri9ukjJr2E back to its first event: the original prompt's turn was cut at 07:33, resumed 18:56, made `send_later` `cover=yes` at 18:57:16, first `result` at 18:57:47.
-- (a) judged by turn order on all three: `send_later` `cover=yes` before the first `result`. 3irG 18:57:16 (result 18:57:47), 7DZV 19:53:32 (result 19:54:01), 4s1v 20:50:26 (result 20:51:01).
+- (a) judged by turn order on all three, from `list_events` (kinds `user`, `assistant`, `result`): `send_later` `cover=yes` before the first `result`. 3irG = session_01J1YMK3irG1hMri9ukjJr2E, 18:57:16 (result 18:57:47); 7DZV = session_01J1YMK7DZVqso2eK4eY7gYv, 19:53:32 (result 19:54:01); 4s1v = session_01J1YMK4s1vqKHZu5emcsYFP, 20:50:26 (result 20:51:01).
 - (b) read on all three, fired at 19:58:33, 20:54:18, 21:51:29: `ReadNotifications`, `get_session` (title retired), a short report; no dispatch, spawn or wake. Retired runs before Cover, so no `defect:`; the skipped `git fetch` ahead of it is r3.
 
 ## Rejected
@@ -34,6 +34,9 @@ Record what a real self-swapped orchestrator did with the cover wake (issue
 - r5: (verifier) (a) was judged on one session only though all three were read (fixed)
 - r6: (verifier) #944 r1 claimed more than the two pages read and cited `get_trigger` (fixed)
 - r7: (verifier) the spawn prompt carried a focus beyond `.agents/docs/subagents.md` (no change)
+- r8: (verifier) pass over ab5f6c99..7876c041: 6 findings (no change)
+- r9: (verifier) pass over 7876c041..5a5938b1: 1 findings (no change)
+- r10: (verifier) two of three sample sessions named by short tags only, no call named (fixed)
 
 ## Blockers
 
