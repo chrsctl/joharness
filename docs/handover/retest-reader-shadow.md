@@ -8,7 +8,7 @@ issue: 898
 session: https://claude.ai/code/session_01J1YMK7XJLtivS58mf1mLVv
 agent: opus
 updated: 2026-12-22
-next: ci, verify and the scratch-consumer check, then the verifier pass
+next: Verifier pass at opus, fix its findings, then finish (retire, PR, merge)
 ---
 
 ## Goal
