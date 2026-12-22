@@ -49,8 +49,8 @@ new role, service or command.
     name, and that `./joharness.sh clerk` does not list under `planned`: add it
     to the plan's `issue:` (`issue: none` = replace), commit, push, as soon as
     the build shows it. `planned` = another plan's: not added, body `Refs #M`.
-    `claimed` does not count: it lists this branch's own claim and dead
-    sessions' ones. Settled only in part = `Refs #M`, not added.
+    `claimed` does not count: it lists this branch's own claim and those
+    of sessions that died without releasing. Settled only in part = `Refs #M`, not added.
 - `.claude/commands/manager.md` §4 — `Plan names issue: N?` does not fire for
   `issue: none`, and is read late. One line at §2, next to the commit rule:
   the work settles an issue the plan does not name = ref § Plan issue, at once.

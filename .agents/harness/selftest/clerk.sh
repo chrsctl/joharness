@@ -184,17 +184,22 @@ clerk_ws gave-up gave-up in-progress mgr-gave-up 16
 clerk_ws gave-up-twin gave-up-twin 'abandoned   # overlap' mgr-gave-up 13
 clerk_ws parked parked blocked mgr-gave-up 17
 printf 'status: abandoned\n' >>"${clerk_work}/docs/handover/parked.md"
+# No status in the frontmatter, one in the body: still a claim.
+clerk_ws no-status no-status DROP mgr-gave-up 18
+sed '/^status: DROP$/d' "${clerk_work}/docs/handover/no-status.md" >"${TMP}/clerk-no-status"
+cp "${TMP}/clerk-no-status" "${clerk_work}/docs/handover/no-status.md"
+printf 'status: abandoned\n' >>"${clerk_work}/docs/handover/no-status.md"
 clerk_commit "claims" '2026-01-01T04:10:00Z'
 git -C "$clerk_work" push -qu origin mgr-gave-up
 out="$(clerk_run)"
 expect "an in-progress and a blocked claim both list; a body line is no status" \
-  "claimed   : #13 #16 #17" "$out"
+  "claimed   : #13 #16 #17 #18" "$out"
 clerk_ws gave-up gave-up abandoned mgr-gave-up 16
 clerk_commit "gives up" '2026-01-01T04:20:00Z'
 git -C "$clerk_work" push -q origin mgr-gave-up
 out="$(clerk_run)"
 expect "status: abandoned releases #16, and #13's live claim on another branch stands" \
-  "claimed   : #13 #17" "$out"
+  "claimed   : #13 #17 #18" "$out"
 refute "the abandoned claim is gone" "#16" "$out"
 git -C "$clerk_work" checkout -q main
 git -C "$clerk_work" push -q origin --delete mgr-gave-up

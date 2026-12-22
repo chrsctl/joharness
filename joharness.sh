@@ -5111,7 +5111,7 @@ clerk_issue_nums() {
   # --heading names each file on a line of its own: a claim's status and its
   # issue have to be read as one file's.
   case "$dir" in
-    */handover | handover) show=(-H --heading) pat='^(issue|status):' ;;
+    */handover | handover) show=(-H --heading) pat='^(issue|status):|^---[[:space:]]*$' ;;
   esac
   id="$(git -C "$ROOT" rev-parse --verify -q \
     "refs/remotes/origin/${base_branch}^{commit}" </dev/null 2>/dev/null)"
@@ -5138,14 +5138,16 @@ clerk_issue_nums() {
     printf '?\n'
     return 0
   fi
-  # A claim's lines, abandoned files dropped, headings with them. The first
-  # `status:` of a file is its frontmatter's. An error line passes through.
+  # A claim's lines, abandoned files dropped, headings and fences with
+  # them. Only a `status:` before the second `---` counts, as gr_fields reads
+  # it. An error line passes through.
   if [ "${show[0]}" = -H ]; then
     out="$(printf '%s\n' "$out" | awk '
-      function flush() { if (st != "abandoned") printf "%s", buf; buf = st = ""; seen = 0 }
+      function flush() { if (st != "abandoned") printf "%s", buf; buf = st = ""; seen = fence = 0 }
       /^[0-9a-f]+:/ && length($0) > 40 && index($0, ":") > 40 { flush(); next }
+      /^---[[:space:]]*$/ { fence++; next }
       /^status:/ {
-        if (seen++) next
+        if (fence != 1 || seen++) next
         st = $0; sub(/^status:[[:space:]]*/, "", st)
         sub(/[[:space:]]+#.*$/, "", st); sub(/[[:space:]]+$/, "", st); next }
       /^issue:/ { buf = buf $0 "\n"; next }

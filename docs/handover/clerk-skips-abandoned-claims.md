@@ -28,3 +28,7 @@ from the clerk? `./joharness.sh clerk` lists a workstream file's `issue:` as
 
 ## Review
 
+- r1: (verifier) a body `status: abandoned` with no frontmatter status released the claim (fixed: status read inside the frontmatter only; selftest case #18)
+- r2: (verifier) `status: Abandoned` does not release (no change: the vocabulary is lowercase, and it fails safe)
+- r3: (verifier) plan wording read as if no dead claim is ever released (fixed: "died without releasing")
+
