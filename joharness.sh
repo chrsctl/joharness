@@ -7438,11 +7438,14 @@ checks_marker_covers() {
 # still those the certificate names, as `local-check --scope` on HEAD answers.
 # A certificate without covers= is a full green: true, nothing asked. Why ask:
 # the base can change the path-to-suite mapping without touching local-check
-# (chrsctl/gx merge 2333488e: one path set went from 1 suite to 9), and a
-# CATCH-UP never starts the check. Its output is data, compared as bytes,
+# (chrsctl/gx merge 2333488e: one path set went from 1 suite to 9; WEAK: the
+# plan's reading), and a CATCH-UP never starts the check. Its output is data, compared as bytes,
 # stderr included. Bound: 60 s, or local-check's own when shorter.
+# Sets CHECKS_SCOPE_SAID on a no: changed and broken read alike otherwise.
+CHECKS_SCOPE_SAID=""
 checks_scope_holds() {
   local want secs log rc
+  CHECKS_SCOPE_SAID="the certificate's covers= or scope= is unreadable"
   grep -q '^covers=' "$1" 2>/dev/null || return 0
   [ "$(sed -n 's/^covers=//p' "$1")" = branch ] || return 1
   want="$(sed -n 's/^scope=//p' "$1")"
@@ -7450,10 +7453,13 @@ checks_scope_holds() {
   secs=$(($(num_knob JOHARNESS_LOCAL_CHECK_MINUTES) * 60))
   [ "$secs" -gt 0 ] || secs=1
   [ "$secs" -le 60 ] || secs=60
+  CHECKS_SCOPE_SAID="no temporary file for its output"
   log="$(mktemp)" || return 1
   checks_bounded "$secs" "$log" env "${CHECKS_HANDOFF_UNSET[@]}" \
     bash "$CHECKS_LOCAL_FILE" --scope; rc=$?
+  CHECKS_SCOPE_SAID="exit ${rc} (124 = past its ${secs} s bound)"
   if [ "$rc" -eq 0 ]; then
+    CHECKS_SCOPE_SAID="exit 0, output not the certificate's scope= line"
     printf '%s\n' "$want" | cmp -s - "$log"; rc=$?
   fi
   rm -f "$log"
@@ -8055,11 +8061,14 @@ checks_catch_up() {
   fi
   # Asked last, and before any retest state is set: a refusal here must leave
   # checks_local_check a full run.
+  CHECKS_SCOPE_SAID=""
   if [ -z "$reason" ] && ! checks_scope_holds "$cf"; then
     reason="the suites this branch feeds changed since, or could not be read"
   fi
   if [ -n "$reason" ]; then
     printf '  full run     certified %s found, no catch-up: %s\n' "${ch:0:9}" "$reason"
+    [ -z "$CHECKS_SCOPE_SAID" ] ||
+      printf '               %s --scope: %s\n' "$CHECKS_LOCAL_FILE" "$CHECKS_SCOPE_SAID"
     return 1
   fi
   carried=""

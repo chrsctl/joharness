@@ -2019,6 +2019,7 @@ kb_on_main "the mapping" 'echo "suite-a suite-b" >kb-map.txt'
 kb_sync
 out="$(kb_run "$kb_cover")"
 kb_full "3. a changed mapping" "$kb_changed"
+expect "covers: 3. and says --scope answered otherwise" "local-check --scope: exit 0, output not" "$out"
 expect "covers: 3. the new certificate holds the new scope" "scope=suite-a suite-b" "$(cat "$kb_cert" 2>/dev/null)"
 
 # 4. The same with a path changed on both sides: never a RETEST, and the
@@ -2045,6 +2046,8 @@ while IFS='|' read -r kb_what kb_do <&3; do
   printf '%s\n' "$kb_do" >"$kb_scope"
   out="$(JOHARNESS_LOCAL_CHECK_MINUTES="${kb_mins:-30}" kb_run "$kb_cover")"
   kb_full "5. --scope ${kb_what}" "$kb_changed"
+  [ "$kb_what" != failing ] ||
+    expect "covers: 5. a failing --scope is told from a changed one" "local-check --scope: exit 3" "$out"
 done 3<<EOF
 failing|${kb_answer}; exit 3
 empty|:
@@ -2146,6 +2149,23 @@ expect "covers: 10. a resumed run is handed greens" \
 expect "covers: 10. a resumed run certifies nothing, and says so" \
   "local-check: pass, SCOPED — this green certifies nothing" "$out"
 kb_nocert "10. a resumed run"
+# The other resumed shape: the base merged in over a shared path, so the
+# greens come as JOHARNESS_RESUME_RETEST_GREENS.
+# shellcheck disable=SC2016  # the fixture's check expands it, not this shell
+JOHARNESS_LOCAL_CHECK_MINUTES=0 \
+  kb_run 'echo "green suite a" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30' >/dev/null
+kb_on_main "the shared path under a kept run" 'sed -i "7s/.*/seven/" kb-shared.txt'
+kb_sync
+out="$(kb_run "$kb_cover")"
+expect "covers: 10. a retest-shape resumed run is handed greens" \
+  "JOHARNESS_RESUME_RETEST_GREENS ${kb_gitdir}/joharness-resume-retest-greens" "$(cat "$kb_rec" 2>/dev/null)"
+kb_nocert "10. a retest-shape resumed run"
+# A marker a killed run left says nothing about this one.
+printf 'covers=branch\nscope=stale\n' >"${kb_gitdir}/joharness-local-check-scoped"
+kb_run : >/dev/null
+expect "covers: 10. a stale marker leaves a full certificate" "head=$(kb_head)" "$(cat "$kb_cert" 2>/dev/null)"
+refute "covers: 10. and no covers=" "covers=" "$(cat "$kb_cert" 2>/dev/null)"
+rm -f "$kb_cert"
 out="$(kb_run "${kb_cover}; exit 1")"
 expect "covers: 10. a red run is red" "local-check: FAILED" "$out"
 kb_nocert "10. a red run"
@@ -2157,6 +2177,21 @@ kb_nocert "10. a failed end fetch"
 out="$(kb_run "${kb_cover}; echo x >kb-mid.txt; git add kb-mid.txt; git commit -qm mid")"
 expect "covers: 10. a head committed mid-run still ran the check green" "covers this branch" "$out"
 kb_nocert "10. a head committed mid-run"
+
+# 11. checks_scope_holds alone, its runner stubbed to answer `a` and record
+# the bound: 60 s caps a longer local-check bound, and a covers= other than
+# branch is refused though --scope agrees.
+sed '$d' "${ROOT}/joharness.sh" >"${TMP}/kb-nomain.sh"
+kb_holds() { # <covers value>: holds or refused, then the bound asked for
+  printf 'head=x\nbase=y\ncovers=%s\nscope=a\n' "$1" >"${TMP}/kb-c"
+  # shellcheck disable=SC2016  # the inner shell expands it
+  JOHARNESS_LOCAL_CHECK_MINUTES=30 bash -c '. "$1" 2>/dev/null
+    checks_bounded() { bound="$1"; echo a >"$2"; }
+    if checks_scope_holds "$2"; then printf "holds %s" "$bound"; else printf refused; fi' \
+    _ "${TMP}/kb-nomain.sh" "${TMP}/kb-c" 2>&1
+}
+kb_is "covers: 11. --scope is bounded at 60 s under a 30 min local-check" "holds 60" "$(kb_holds branch)"
+kb_is "covers: 11. a covers= other than branch is refused" "refused" "$(kb_holds other)"
 
 git -C "$kcwork" checkout -q main
 git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
