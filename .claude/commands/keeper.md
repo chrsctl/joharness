@@ -14,7 +14,8 @@ get_session`, end the turn.
 
 Find each with `ToolSearch("+<name>")` (names carry an unstable prefix).
 Claude Code Remote MCP: `list_triggers`, `get_session`, `create_session`,
-`set_session_title`. GitHub MCP: `actions_list`. `gh api`: step 1b's second read only.
+`set_session_title`. GitHub MCP: `actions_list`. `gh api` is a Bash command, no
+`ToolSearch`: step 1b's second read only.
 `PushNotification` absent = the push lines are
 reported only; say so once. Model IDs: `.agents/docs/agent-selection.md`
 Lineup, read in each wake that creates a session. A call REFUSED or
@@ -52,10 +53,10 @@ first hourly wake runs the check.
    in the same wake read it once with `gh api
    'repos/<owner>/<repo>/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1'
    --jq '.workflow_runs[0]|"\(.id) \(.conclusion) \(.created_at)"'`
-   (`<owner>/<repo>` from `git remote get-url origin`; keep the `--jq`, the
-   full object is large). That read is not a retry of the refused call, and
+   (`<owner>/<repo>` from `git remote get-url origin`, without `.git`; keep the
+   `--jq`, the full object is large; `null null null` = none). That read is not a retry of the refused call, and
    is the one exception to "sessions use the GitHub MCP server"
-   (`.agents/harness/AGENTS.md` step 7). Conclusion `failure`, `startup_failure` or
+   (`.agents/harness/AGENTS.md` step 7). From either read: conclusion `failure`, `startup_failure` or
    `timed_out`: note the run id, and `PushNotification`
    `harness update failing: update.yml run <id> <conclusion>; read the run's log`,
    once per outage: no push if an earlier wake sent it and no wake since has
@@ -66,7 +67,7 @@ first hourly wake runs the check.
    once per run id: no second push while the newest run id is the one already
    pushed. Unread (both reads fail):
    note it; the second wake in a row, `PushNotification`
-   `harness update unchecked: <why>`, once until a wake reads a run list.
+   `harness update unchecked: <why>`, once until a wake reads a run.
    Each note ends whatever line this wake reports, step 2's or 3's. This step
    never ends the turn: go on to step 2.
 2. `list_triggers`, `enabled` true, `recurring` false, `limit` 100 (fired

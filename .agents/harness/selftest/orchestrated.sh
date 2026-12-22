@@ -791,9 +791,9 @@ for needle in 'GitHub MCP: `actions_list`.' \
   '1b. Update workflow, hourly and doorbell wakes.' \
   '`git show origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`, or `origin/main` has no `.github/workflows/update.yml`.' \
   'the newest run of `update.yml`, branch `main`, status `completed` only, one result; none = nothing.' \
-  'Conclusion `failure`, `startup_failure` or `timed_out`:' \
+  'From either read: conclusion `failure`, `startup_failure` or `timed_out`:' \
   '`PushNotification` `harness update failing: update.yml run <id> <conclusion>; read the run'"'"'s log`, once per outage: no push if an earlier wake sent it and no wake since has read a successful newest run.' \
-  'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a wake reads a run list.' \
+  'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a wake reads a run.' \
   'Each note ends whatever line this wake reports, step 2'"'"'s or 3'"'"'s.' \
   'This step never ends the turn: go on to step 2.' \
   'run steps 1 to 3 (1b included) as on an hourly wake.' \
@@ -801,7 +801,9 @@ for needle in 'GitHub MCP: `actions_list`.' \
   'That read is not a retry of the refused call, and is the one exception to "sessions use the GitHub MCP server" (`.agents/harness/AGENTS.md` step 7).' \
   'Conclusion `success` with `created_at` more than 35 days before now (`date -u`): note the run id, and `PushNotification` `harness update stale: update.yml last ran <created_at>; check its schedule`,' \
   'once per run id: no second push while the newest run id is the one already pushed.' \
-  'Unread (both reads fail):'; do
+  'Unread (both reads fail):' \
+  '(`<owner>/<repo>` from `git remote get-url origin`, without `.git`;' \
+  '`null null null` = none'; do
   expect "keeper.md spells ${needle}" "$needle" "$keepfold"
 done
 refute "keeper.md no longer follows origin/main only when it differs" \
