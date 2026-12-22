@@ -46,6 +46,9 @@ Fan-out names two mechanisms; plans and managers' prompts mean the second:
 - **Challenge.** One reader per lens on a requirement, before any plan is
   written, or one on a manager's question before it blocks:
   `.claude/agents/challenger.md`, findings tagged `(challenger)`.
+- **Retest reader.** One reader of what a merge of the base changed, after
+  `finish` printed `SHADOW`: `.claude/agents/retest-reader.md`. Recorded only
+  ([retest-shadow.md](retest-shadow.md)).
 - **Consumer upkeep**, the Subagent row of [Pick route](consumer-repos.md#pick-route).
   Canonical repo: not applicable, `upgrade` refuses to run here.
 - **Research sweeps** — read many files, return the conclusion only.
@@ -61,6 +64,8 @@ Fan-out names two mechanisms; plans and managers' prompts mean the second:
 - **Plan-checker**: the plan file path. Nothing else.
 - **Challenger**: the path of the text under challenge and one lens name.
   Nothing else; `.claude/agents/challenger.md` reports more as a finding.
+- **Retest reader**: the reconcile file path. Nothing else, above all not how
+  the retest ended.
 - **Never**: why the code is shaped as it is, earlier findings or `## Review`
   lines, a summary of the session, what to focus on.
 - An explanation is the thing that stops a reader seeing the defect.
