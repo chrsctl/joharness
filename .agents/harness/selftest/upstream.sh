@@ -92,7 +92,10 @@ expect "with its disposition" "[fixed]" "$out"
 expect "and the harness path its fix landed on" ".agents/harness/thing.sh" "$out"
 expect "the verdict is a report" "verdict   : REPORT — 1 harness finding(s) on PR7" "$out"
 expect "and names the manual step that files it" "File it by hand: /upstream-report PR7" "$out"
-expect "and where it goes" "as ONE research node" "$out"
+expect "and where it goes" "as ONE issue" "$out"
+cmd_text="$(tr '\n' ' ' <"${ROOT}/.claude/commands/upstream-report.md" | tr -s ' ')"
+expect "the command files an issue" "file exactly ONE issue there" "$cmd_text"
+expect "and opens no pull request" "No branch, no file, no pull request." "$cmd_text"
 expect "on the canonical" "on someone/joharness" "$out"
 
 

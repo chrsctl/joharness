@@ -3473,7 +3473,7 @@ cmd_upstream() {
   printf 'verdict   : REPORT — %d harness finding(s)%s on %s\n' \
     "$n_keep" \
     "$([ "$n_noid" -eq 0 ] || printf ' (+%d unplaceable)' "$n_noid")" "$label"
-  printf '            File it by hand: /upstream-report %s, as ONE research node\n' "$label"
+  printf '            File it by hand: /upstream-report %s, as ONE issue\n' "$label"
   printf '            on %s (.agents/docs/feedback.md).\n' "${repo:-the canonical}"
   return 0
 }
