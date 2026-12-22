@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6zaekeZN6bQ9oiJaq
 agent: sonnet
 updated: 2026-12-22
-next: Run ci and verify on the head, re-pass the fix commit, then retire and open the pull request
+next: Retire, open the pull request, merge
 ---
 
 ## Goal
@@ -42,6 +42,7 @@ Graph lint reds node frontmatter carrying conflict markers or a duplicate key.
 - r16: (verifier) pass over 1306c1f6..291bf179: 2 findings (no change)
 - r17: (verifier) no case told a red from a warning (fixed)
 - r18: (verifier) the canonical refute had no positive case on its output (fixed)
+- r19: (verifier) pass over 291bf179..fde533f4: 0 findings (no change)
 
 ## Blockers
 
