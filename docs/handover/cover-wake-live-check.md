@@ -40,6 +40,7 @@ Record what a real self-swapped orchestrator did with the cover wake (issue
 - r11: (verifier) first pass line counted 6 findings against 5 tagged lines; r6 holds two (fixed)
 - r12: (verifier) (b) did not record what each report said (fixed)
 - r13: (verifier) pass over 5a5938b1..5b0e0f12: 2 findings (no change)
+- r14: (verifier) r9 and r13 pass lines were committed beside the findings they count (no change: the next pass line follows in its own commit)
 
 ## Blockers
 
