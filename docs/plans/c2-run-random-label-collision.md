@@ -46,7 +46,7 @@ recorded output. The label must differ between the two runs every time.
 
 ## Acceptance
 
-- `grep -cF 'run $RANDOM' .agents/harness/selftest/c2-run.sh` — prints `0`
+- `grep -cF 'run \$RANDOM' .agents/harness/selftest/c2-run.sh` — prints `0`
   (`1` on `origin/main`).
 - `./joharness.sh ci` — `ci: pass`, its log holding
   `PASS c2-run: a label that differs between the runs is unread`.
