@@ -19,14 +19,14 @@ research `shared-cause-blocks-one-release` settled that § Relay
 (`.agents/docs/orchestrator-reference.md`, "One cause, several blocks") lets
 one typed answer release every matching row. This plan makes the candidates
 visible: under the count, one line per outside-cause reason word
-(`credentials:`, `github:`, `hardware:`) that two or more counted blocks
+(`credentials:`, `github:`) that two or more counted blocks
 share.
 
 ## Scope
 
 - `joharness.sh` — `cmd_dispatch`: where a row gets the flag `BLOCKED: the
   human's, holds no slot`, and only when its `next:` opens with
-  `credentials:`, `github:` or `hardware:` (the words § Relay lets one answer
+  `credentials:` or `github:` (the words § Relay lets one answer
   cover), append `<reason>` TAB `<plan stem>` to a new accumulator, as
   `mergewait` does. `<reason>` is the text before the first `:`, a leading
   quote stripped. Directly after the existing
@@ -68,7 +68,7 @@ share.
 - Case (i) reds with the `joharness.sh` change reverted.
 - SHIPS, consumer side: in a consumer checkout after its sync,
   `./joharness.sh dispatch` exits 0, and prints the line when two blocked
-  claims there share one of the three words.
+  claims there share one of the two words.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
 

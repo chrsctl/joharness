@@ -34,6 +34,9 @@ relay treat N blocks with one external cause as one block?
   place test, (3) a strict one. Resolved with two tests, one rule per case:
   place (loose) AND kind of failure (strict); unclear = report, no relay.
 
+- `hardware:` is out of the rule and the plan: no evidence asks for it, and a
+  row naming only a missing tool has no place to match.
+
 ## Rejected
 
 - Manager cites a sibling's open question instead of posting its own: it reads
@@ -79,6 +82,11 @@ relay treat N blocks with one external cause as one block?
 - r30: (verifier) a row naming only the key is undecided (fixed: key and host are one place, either side)
 - r31: (verifier) research step records no raised tier or effort (no change: opus session, tier not switchable in place; the step listed all four requirements first)
 - r32: (verifier) one Rejected line not re-flowed (fixed)
+- r33: (verifier) pass over 7068cb0a..fad3c26a: 4 findings (no change)
+- r34: (verifier) a hardware: row naming only the tool passes no place test (fixed: hardware: dropped, Decisions)
+- r35: (verifier) two keys on one host match each other (fixed: two different keys never do)
+- r36: (verifier) "a limit supplied" misworded (fixed: gone with hardware:)
+- r37: (verifier) r32 still wraps early (no change: this file is deleted at retire)
 
 ## Blockers
 
