@@ -34,8 +34,9 @@ relay treat N blocks with one external cause as one block?
   place test, (3) a strict one. Resolved with two tests, one rule per case:
   place (loose) AND kind of failure (strict); unclear = report, no relay.
 
-- `hardware:` is out of the rule and the plan: no evidence asks for it, and a
-  row naming only a missing tool has no place to match.
+- `hardware:` is out of the rule and the plan: a choice. Its rows
+  often name only a missing tool, which the place test cannot match (some do
+  name a service: 047dbf06, Docker Hub 429).
 
 ## Rejected
 
@@ -93,6 +94,11 @@ relay treat N blocks with one external cause as one block?
 - r41: (verifier) plan's out-of-scope reason does not fit hardware:, no case pins it (fixed: reason and case iv)
 - r42: (verifier) why hardware: is out lives only in this file (fixed: in § Relay's Why)
 - r43: (verifier) plan lines not re-flowed (fixed)
+- r44: (verifier) pass over 95f8ff18..e26a991b: 4 findings (no change)
+- r45: (verifier) "no place can match" for hardware: is false, 047dbf06 names Docker Hub 429 (fixed: stated as a choice, "often")
+- r46: (verifier) hardware: sentence splits the WEAK tag from its claim (fixed: moved after it)
+- r47: (verifier) opening list lacks "a limit lifted" (fixed)
+- r48: (verifier) plan's out-of-scope reason still misfits stalled:, respawns: (fixed: one reason for all)
 
 ## Blockers
 

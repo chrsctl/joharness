@@ -57,9 +57,7 @@ visible: under the count, one line per outside-cause reason word
   writes, and `crm-all.sh` or `manager.md` is as host-shaped as
   `npm.pkg.github.com`. The reason word is a closed list.
 - Any release, relay or verdict-word change: the line reports only.
-- Every other reason word, STARVED (`conflict:`) and `core path:` included: a
-  choice, a wait with a line of its own, or (`hardware:`) a row § Relay
-  leaves out.
+- Every other reason word: § Relay lets one answer cover only these two.
 
 ## Acceptance
 
