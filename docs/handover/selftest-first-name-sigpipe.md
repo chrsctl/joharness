@@ -30,6 +30,10 @@ Plan selftest-first-name-sigpipe (issue 903): `ci` goes red under load with
 - r2: (verifier) the new case is certain to fail on the old loops only where the pipe buffer is under its ~200 KB (fixed: the case's comment states the 4 KB-page bound)
 - r3: (verifier) measured figures had no re-runnable command (fixed: commands in Decisions)
 - r4: /code-review high: `joharness.sh:release_done_only` has the same pipe under `!`, so a branch with code can read as handover-only; 13 wrong in about 37,700 runs on origin/main `3396088c` (2026-12-22: 8 parallel 40 s loops of `set -o pipefail; ! printf '%s\n' $'src/a\ndocs/handover/x.md' | grep -qv '^docs/handover/'`, counting each true) (wontfix: pre-existing, outside this plan; #939)
+- r5: (verifier) pass over 3396088c..240b8bca: 3 findings (no change)
+- r6: (verifier) pass over 240b8bca..35931e12: r4's measured figure had no command beside it (no change)
+- r7: (verifier) r4 and A2 figures now carry their commands (fixed)
+- r8: (verifier) pass over 35931e12..4b72134e: 0 findings (no change)
 
 ## Blockers
 
