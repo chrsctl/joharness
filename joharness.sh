@@ -27,7 +27,7 @@
 #                   order, verdict. Report-only
 #   release [<branch>...]
 #                   no branch: every releasable claim (stale, session gone?;
-#                   done, no pull request; queue holds it by needs:) and the
+#                   done, no pull request; queue holds|held it by needs:) and the
 #                   plans no claim will land. With branches: release each one
 #                   the report lists, through guard and the lease. git only
 #   release --human <branch>...
@@ -4199,7 +4199,7 @@ release_push() {
 # the caller proves each session ARCHIVED or not found first. git only.
 release_write() {
   local want tip rc=0 stale needs="" noclaim="" noclaim_read=0 need_dsp=0 out today why
-  local idx tree n wrote=0 b path reason f blob newblob plan st rpr rstem rheld rwhy rnext subj stems
+  local idx tree n wrote=0 b path reason f blob newblob plan st rpr rstem rheld rwhy rsubj rnext subj stems
   local usage="usage: $0 release <branch>... (each listed by ./joharness.sh release)"
   for want in "$@"; do
     case "$want" in -* | '') die "$usage" ;; esac
@@ -4297,14 +4297,19 @@ release_write() {
           continue
         fi
         rwhy="held by needs: ${rstem}; the queue holds the plan"
-        [ "$rheld" != held ] || rwhy="needs: ${rstem} has retired; the queue has the plan"
+        rsubj="release: the queue holds ${plan} by a needs: edge (${today})"
+        if [ "$rheld" = held ]; then
+          rwhy="needs: ${rstem} has retired; the queue has the plan"
+          rsubj="release: ${plan} waited on ${rstem}, which has retired (${today})"
+        fi
         newblob="$(printf '%s\n' "$blob" |
           release_rewrite "released: ${rwhy}, the claim was released ${today}; ${why}" |
           git -C "$ROOT" hash-object -w --stdin)" || continue
         GIT_INDEX_FILE="$idx" git -C "$ROOT" update-index --cacheinfo "100644,${newblob},${f}" || continue
         n=$((n + 1))
-        [ -n "$subj" ] || subj="release: the queue holds ${plan} by a needs: edge (${today})"
-        printf 'release   : %s  %s  plan %s  held by needs: %s\n' "$want" "$f" "$plan" "$rstem"
+        [ -n "$subj" ] || subj="$rsubj"
+        printf 'release   : %s  %s  plan %s  held by needs: %s%s\n' "$want" "$f" "$plan" "$rstem" \
+          "$([ "$rheld" != held ] || printf ', now retired')"
       done < <(guard_workstreams "$tip")
     else
       rm -f "$idx"
@@ -4538,7 +4543,7 @@ release_report() {
     elif [ -z "$reason" ] && [ "$status" = blocked ] &&
          printf '%s\n' "$out" | awk -v p="release   : ${branch}  queue " \
            'index($0, p "holds it by needs: ") == 1 || index($0, p "held it by needs: ") == 1 { f = 1 } END { exit !f }'; then
-      printf '    status: blocked — the queue holds its plan: released by its line under queue below\n'
+      printf '    status: blocked — a needs: edge took over its wait: released by its line under queue below\n'
     elif [ -z "$reason" ]; then
       printf '    status: %s — never released: release refuses it\n' "${status:-?}"
     fi
@@ -8822,8 +8827,8 @@ next_names() {
 # queue blocks the plan on, that the block names, whose edge is newer than
 # the block, as `<stem>\t<edge ts>`; empty = none. Stems come from the
 # queue's label and are checked against the plan's own `needs:`. None there:
-# a stem of the plan's `needs:` whose item left the base after the block (the
-# label is gone with it), as `<stem>\t<edge ts>\theld`.
+# a stem of the plan's `needs:` whose item left the base (the label is gone
+# with it), as `<stem>\t<edge ts>\theld`.
 release_edge() {
   local dstems="" s ets base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"
   case "$3" in '' | *[!0-9]*) return 0 ;; esac
@@ -8845,25 +8850,25 @@ release_edge() {
     s="$(lint_stem "$s")"
     case "$s" in '' | none | *[!A-Za-z0-9._-]*) continue ;; esac
     next_names "$4" "$s" || continue
-    item_retired_since "$s" "$3" || continue
+    item_retired "$s" || continue
     ets="$(needs_edge_ts "$1" "$s")"
     if [ -n "$ets" ] && [ "$ets" -gt "$3" ]; then
       printf '%s\t%s\theld\n' "$s" "$ets"
       return 0
     fi
   done < <(git -C "$ROOT" show "${base}:${1}" </dev/null 2>/dev/null |
-    gr_field needs | tr ', ' '\n\n')
+    gr_field needs | tr ' ' ',' | tr ',' '\n')
 }
-# <stem> <ts>: no plan or requirement of that name is on the base, and the
-# base's first parent deleted one after <ts>. A stem that never was an item
-# (a typo) has no delete and reads false.
-item_retired_since() {
-  local base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" t
+# <stem>: no plan or requirement of that name is on the base, and the base's
+# first parent deleted one. When it did is not asked: one gone before the
+# block was awaited on a stale base, and the wait is as over. A stem that
+# never was an item (a typo) has no delete and reads false.
+item_retired() {
+  local base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"
   git -C "$ROOT" cat-file -e "${base}:docs/plans/${1}.md" </dev/null 2>/dev/null && return 1
   git -C "$ROOT" cat-file -e "${base}:docs/product/${1}.md" </dev/null 2>/dev/null && return 1
-  t="$(git -C "$ROOT" log -1 --first-parent -m --no-renames --diff-filter=D --format=%at \
-    "$base" -- "docs/plans/${1}.md" "docs/product/${1}.md" </dev/null 2>/dev/null)"
-  [ -n "$t" ] && [ "$t" -gt "$2" ]
+  [ -n "$(git -C "$ROOT" log -1 --first-parent -m --no-renames --diff-filter=D --format=%H \
+    "$base" -- "docs/plans/${1}.md" "docs/product/${1}.md" </dev/null 2>/dev/null)" ]
 }
 # The issue numbers the base's plan files name, ` <n> ` each, as
 # plan_names_issue reads them: `gr_field issue` (first `issue:` line inside

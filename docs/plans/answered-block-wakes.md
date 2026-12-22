@@ -19,8 +19,9 @@ a session waits on a permission prompt nobody sees.
 
 - `.agents/docs/manager-reference.md` § Question, "Resumed on an answer" —
   an answer that only orders the item after other plans, on a head with no
-  open pull request and a block reason `release_reason_ok` accepts. In this
-  order: (1) release the question (`answered:` comment, remove
+  open pull request and a block reason `release_reason_ok` accepts. Ready the
+  plan-only pull request of (3) first, so (2) and (3) are minutes apart. In
+  this order: (1) release the question (`answered:` comment, remove
   `human-review`), so no pass relays the same answer again; (2) push the
   workstream file `status: blocked`, `next:` = the original reason word,
   then the awaited plan stems, each whole, `pr:` left empty or `none`; (3)
@@ -34,8 +35,7 @@ a session waits on a permission prompt nobody sees.
   refused reason) stays as today.
 - `joharness.sh` `release_edge` — also release when a stem `next:` names is
   in the parked plan's base `needs:` with an edge newer than the block and
-  the NAMED item (a plan or a requirement) was deleted from the base after
-  the block. Today the `blocked by:` label is gone then, and the row
+  the NAMED item (a plan or a requirement) was deleted from the base. Today the `blocked by:` label is gone then, and the row
   reads `BLOCKED: the human's` for good. The printed text says `held`, not
   `holds`, for it, in the row, the `release   :` line, its three readers in
   `joharness.sh` and the released `next:`. Dispatch cases in
@@ -94,7 +94,7 @@ a session waits on a permission prompt nobody sees.
   or the pull request body states A2 was refuted.
 - `./joharness.sh ci` with the new cases of `orchestrated.sh` and
   `dispatch-park.sh` on the merge base's docs and `joharness.sh` — a FAIL for
-  each new case but the negatives; on the head — none.
+  each new case but the negatives and the still-held precondition; on the head — none.
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `./joharness.sh ci` — `ci: pass`, and `grep -c 'approval prompt'
   .agents/docs/manager-reference.md` — 1 or more.

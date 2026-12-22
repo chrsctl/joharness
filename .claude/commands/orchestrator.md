@@ -31,7 +31,7 @@ Find each with `ToolSearch("+<name>")` (names carry an unstable prefix).
 Claude Code Remote MCP: `list_sessions`, `list_triggers`, `get_session`,
 `create_session`, `interrupt_session`, `archive_session`,
 `set_session_title`, `send_later`, `send_message`, `create_trigger`,
-`delete_trigger`. Harness `SendMessage` to a `ListAgents` row reaches a
+`delete_trigger`. Harness `SendMessage` reaches a `ListAgents`
 peer.
 Claude Code Remote send_message takes the session_id create_session returned.
 After a restart, find it by title (`🔨 manager: <stem>`), never from a
@@ -152,7 +152,7 @@ Act on the FIRST row that matches:
 | any | any | a `rescope-<key>` entry whose dispatch row reads `done: finished rescope, holds no slot — never nudge` | done: drop the entry, keep `rescoped=<key>`. Nudge nothing, respawn nothing |
 | any | any | `new` from a previous pass, no claimed in-flight row for its stem on this pass's dispatch, whatever `seen=`, `held=` or nudge it carries | UNCLAIMED → ref § Unclaimed spawn rows, which decide it whole: an ended unclaimed session is a FAILED SPAWN |
 | any | any | `killing=<head>` recorded | the kill's second half → ref § KILL and LOOP (retired: § Retired stall). The interrupt moved `updated_at`: decides nothing |
-| REQUIRES_ACTION | `STALL?` | any | permission prompt: no nudge, no kill → ref § Permission prompt |
+| REQUIRES_ACTION | `STALL?` | any | permission prompt, no kill → ref § Permission prompt |
 | any | `LOOP?`, or head moved and `next:` unchanged with `same=2` already | any | LOOP, below. No nudge |
 | IDLE | any | `retired, no claim file`, last turn asks a human to merge or grant merge permission (`status_detail` / needs-action) | HELD BY HUMAN → ref § Held by human |
 | any | any | edge row reading `a human/ branch` | a human merges it: confirm its pull request is open, none = report to the human. Never nudge, NEVER respawn |
@@ -227,7 +227,7 @@ or command that says nothing to do spawns nothing.
   exit.
   ```
 
-  These lines = "the standard lines". Plus the lead line, `<id>` your
+  These lines = "the standard lines". Plus, if a transport exists, the lead line, `<id>` your
   own from `get_session` without `session_id`, not
   `CLAUDE_CODE_REMOTE_SESSION_ID` (no `send_message`: ref § Create session):
   `Learned something about an item you do NOT own? Add it after your merge, one message with the Claude Code Remote send_message tool to the live session titled 🎼 orchestrator: <owner/repo>, its id found by title; none or several = session_id <id>: lead <stem>: <what>, at most 40 characters, no quotes and no newlines.`

@@ -214,17 +214,24 @@ can answer (a manager.md §3 reason, not `money:`, `credentials:`,
 `hardware:`, `core path:`, `github:`, `respawns:`, `defect:`)? Put the wait
 where dispatch reads it, in this order:
 
-1. Release the question as above, so no pass relays the same answer again.
-2. Push the workstream file: `status: blocked`, `next:` = the original reason
-   word, then each awaited plan or requirement stem, whole (`product: waits
-   on plans <stem>, <stem>`), `pr:` empty or `none`, `rests: none`. This block
-   asks nothing: no comment, no label, none of the steps above.
-3. THEN land the wider `needs:` on the base: your own plan-only pull request,
-   Loop step 7 whole, its number never in `pr:`. Exit.
+1. Release the question as above.
+2. Your own plan-only pull request with the wider `needs:`, on its own branch,
+   Loop step 7 up to the merge: green, 0 behind. The claim stays `status:
+   in-progress` until then, so no pass reads it as a human's.
+3. Fetch the base once more, then push the workstream file: `status: blocked`,
+   `next:` = the original reason word, then each awaited plan or requirement
+   stem, whole (`product: waits on plans <stem>, <stem>`), `pr:` empty or
+   `none` (never that pull request's number), `rests: none`. This block asks
+   nothing: no comment, no label, none of the steps above.
+4. Merge that pull request at once, exit. The merge is refused = `status:
+   in-progress` again, back to step 2.
 
 The order is the mechanism: dispatch releases a claim only on a `needs:` edge
 NEWER than the block, whose stem `next:` names, on a claim with no `pr:`
-(`RELEASE:`). The plan then waits in the queue, no human asked again.
+(`RELEASE:`). The plan then waits in the queue. Between steps 3 and 4 the row
+reads as a human's block, and a pass in that gap relays the old answer or
+notifies: keep it to minutes. You die there = that relay wakes a successor,
+which starts at step 2.
 Awaited items all gone from the base already = no block, continue. The base's
 `needs:` already names every awaited item still open = no newer edge can
 come: no block and no pull request, `status: abandoned`, `next:` = `released:

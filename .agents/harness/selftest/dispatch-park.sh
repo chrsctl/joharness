@@ -831,13 +831,16 @@ expect "and its release line keeps the shape its readers parse" \
   "release   : park-ret-a  queue held it by needs: dep-r  plan ret-a  since" "$out"
 expect "a needs: stem that never was an item: still the human's" "BLOCKED: the human's" "$(dfrow ret-c)"
 expect "a retired stem the block does not name: still the human's" "BLOCKED: the human's" "$(dfrow ret-d)"
-expect "a stem retired before the block: still the human's" "BLOCKED: the human's" "$(dfrow ret-e)"
+expect "a stem already retired at the block: the wait is over too: RELEASE" \
+  "RELEASE: the queue held it by needs: dep-old since" "$(dfrow ret-e)"
 out="$(dfrel)"
 expect "the release report lists the retired edge" \
   "release   : park-ret-a  queue held it by needs: dep-r  plan ret-a  since" "$out"
 out="$(dfrel park-ret-a)"
 expect "release writes the claim of a retired edge" \
-  "release   : park-ret-a  docs/handover/ret-a.md  plan ret-a  held by needs: dep-r" "$out"
+  "release   : park-ret-a  docs/handover/ret-a.md  plan ret-a  held by needs: dep-r, now retired" "$out"
+expect "its commit says so" "waited on dep-r, which has retired" \
+  "$(git -C "$dforigin" log -1 --format=%s park-ret-a)"
 reldoc="$(git -C "$dforigin" show park-ret-a:docs/handover/ret-a.md)"
 expect "it reads abandoned" "status: abandoned" "$reldoc"
 expect "and next: says the stem retired" "next: released: needs: dep-r has retired;" "$reldoc"

@@ -8,7 +8,7 @@ issue: 896
 session: https://claude.ai/code/session_01J1YMK6jvLbnCNpuzsSu5HG
 agent: opus
 updated: 2026-12-22
-next: Build release_edge and its cases, then the doc rules, then ci and the verifier
+next: ci and verify on the review fixes, a verifier re-pass over them, then retire and open the PR
 ---
 
 ## Goal
@@ -53,6 +53,13 @@ None yet.
 - r13: (plan-checker) Traps names a retired plan (fixed: dropped)
 - r14: (plan-checker) no field named for the pending command (fixed: list_events control_request)
 - r15: (plan-checker) send_message session_name unverified (no change: the tool's schema says it returns the matches and sends nothing)
+- r16: (verifier) shellcheck SC2020 on tr reds ci (fixed: two tr calls)
+- r17: (verifier) block pushed, edge not merged: a pass relays or notifies again (fixed: the pull request is readied first, block and merge minutes apart; the gap and its recovery are written down)
+- r18: (verifier) an item retired just before the block stays the human's (fixed: item_retired asks no time, ret-e turned round)
+- r19: (verifier) lead line lost its transport condition (fixed)
+- r20: (verifier) an unclaimed manager on a prompt is still killed (fixed: the rule says CLAIMED, the unclaimed rows own the rest; selftest label narrowed)
+- r21: (verifier) release subject, output, report and usage text stale for a retired edge (fixed)
+- r22: (verifier) next: stale (fixed)
 
 ## Blockers
 

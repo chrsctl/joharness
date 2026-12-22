@@ -88,11 +88,12 @@ The lead line's address. A manager outlives the orchestrator that spawned it,
 so the line names the live title first and your id second. With `send_message`
 it is §3's text. Without it, `SendMessage` and `ListAgents` listing someone
 else = the same line with `with SendMessage, to "<name>"` in place of the
-tool, title and id.
+tool, title and id. Neither = no transport, no lead line.
 
 ## Permission prompt
 
-A manager whose `session_status` reads `REQUIRES_ACTION` (bucket BLOCKED,
+A CLAIMED manager (an unclaimed one: § Unclaimed spawn rows; it has pushed
+nothing to lose) whose `session_status` reads `REQUIRES_ACTION` (bucket BLOCKED,
 `status_detail` "Waiting on permission: <tool>") past the stall window: a
 person must answer in that session, and a nudge waits behind the prompt.
 

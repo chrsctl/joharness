@@ -1285,7 +1285,9 @@ expect "orchestrator.md: the ledger defines retire-reported" \
 
 # Issue 896: an answered or stuck item that nothing resumed.
 expect "an answer that only orders the item: the edge lands after the block" \
-  "3. THEN land the wider \`needs:\` on the base" "$mgrreffold"
+  "4. Merge that pull request at once" "$mgrreffold"
+expect "the block is pushed only once the edge is ready to merge" \
+  "The claim stays \`status: in-progress\` until then" "$mgrreffold"
 expect "and that block asks nothing again" \
   "This block asks nothing: no comment, no label" "$mgrreffold"
 expect "and an edge the base already carries ends abandoned, never blocked" \
@@ -1297,6 +1299,8 @@ expect "and only the harness's own output names a way round it" \
 expect "and manager.md points at it" "ref § Refused command" "$mgrfold"
 expect "the lead line names the live orchestrator by title, the id second" \
   "to the live session titled 🎼 orchestrator: <owner/repo>, its id found by title; none or several = session_id <id>: lead <stem>:" "$orcfold"
+expect "no lead line without a transport" \
+  "Plus, if a transport exists, the lead line" "$orcfold"
 expect "and § Lead says the same to the manager" \
   "none, or several = the id in your prompt" "$mgrreffold"
 orcprompt="$(grep -n '^| REQUIRES_ACTION | .STALL?' "$orcmd" | cut -d: -f1)"
@@ -1304,9 +1308,9 @@ orcloop="$(grep -n '^| any | .LOOP?' "$orcmd" | cut -d: -f1)"
 orcstall="$(grep -n '^| RUNNING | .STALL?' "$orcmd" | head -1 | cut -d: -f1)"
 if [ -n "$orcprompt" ] && [ -n "$orcloop" ] && [ -n "$orcstall" ] &&
    [ "$orcprompt" -lt "$orcloop" ] && [ "$orcprompt" -lt "$orcstall" ]; then
-  pass "the permission prompt row stands ahead of every kill and nudge row"
+  pass "the permission prompt row stands ahead of the LOOP kill and the stall nudge"
 else
-  fail "the permission prompt row stands ahead of every kill and nudge row (${orcprompt:-none}, ${orcloop:-none}, ${orcstall:-none})"
+  fail "the permission prompt row stands ahead of the LOOP kill and the stall nudge (${orcprompt:-none}, ${orcloop:-none}, ${orcstall:-none})"
 fi
 expect "the prompt row's push is ledgered under its own key" "[prompted=<stem>]" "$orcfold"
 expect "never under notified=, which would swallow a later block" \
