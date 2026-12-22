@@ -152,7 +152,7 @@ JOHARNESS_DEFECT_PLAN_HOURS|48|dispatch|Hours after the first defect: park on an
 JOHARNESS_DEFECT_CLERK_HOURS|1|dispatch|Hours after the first defect: park on an issue no plan names, no clerk having read the issues since, before the clerk is due ahead of its cadence; 0 lifts it.
 JOHARNESS_ISSUE_CLERK_HOURS|1|dispatch|Hours an open issue no clerk has read, not planned or claimed, waits before the orchestrator spawns the clerk ahead of its cadence; never below JOHARNESS_DEFECT_CLERK_HOURS; 0 = off.
 JOHARNESS_DEFECT_FIX_HOURS|72|dispatch|Hours after the first defect: park on an issue with no RESUME = PARKED STUCK; 0 lifts it.
-JOHARNESS_DEFECT_RECHECK_HOURS|2|dispatch|Hours after a defect: block, the base moved since and no plan naming its issue, before PARKED RECHECK; 0 lifts it.
+JOHARNESS_DEFECT_RECHECK_HOURS|2|dispatch|Hours after a block before its recheck: a defect: one, the base moved since and no plan naming its issue (PARKED RECHECK); a product: or interface: one, a file its rests: names changed on the base (QUESTION RECHECK); 0 lifts both.
 JOHARNESS_SCOUT_REVIEWER||base-conf|GitHub login naming who applies the approved label that gates a scout proposal; empty = none. Read from the base branch conf.
 JOHARNESS_SCOUT_RESEARCH|off|base-conf|Exactly on = a scout pass may read outside the repository. Read from the base branch conf.
 JOHARNESS_CANONICAL||session|Conf line JOHARNESS_CANONICAL=1 marks the canonical checkout; never in a consumer.
@@ -10654,6 +10654,96 @@ starved_blocks() {
       END { print n + 0 }'
 }
 
+# <branch> <workstream path> <merge base>: how many commits on the claim's
+# branch (first parent, since the merge base) wrote a frontmatter `next:`
+# opening `Recheck: base ` — the question rechecks this branch has had,
+# whichever question each was for. The defect's own wording, `Recheck: the
+# base moved`, is not one. A failed read returns 1 and prints nothing.
+question_rechecks() {
+  local raw
+  raw="$(git -C "$ROOT" log --first-parent -m -p --unified=99999 --format='C %H' \
+    "${3}..refs/remotes/origin/${1}" -- "$2" </dev/null 2>/dev/null)" || return 1
+  awk '
+    /^C [0-9a-f]+$/ { newdash = 0; inhunk = 0; next }
+    /^@@/ { inhunk = 1; next }
+    !inhunk { next }
+    {
+      c = substr($0, 1, 1); line = substr($0, 2); sub(/\r$/, "", line)
+      if (c != " " && c != "+") next
+      if (line == "---") { newdash++; next }
+      if (c == "+" && newdash == 1 &&
+          line ~ /^next:[[:space:]]*["\047]?Recheck: base /) n++
+    }
+    END { print n + 0 }' <<<"$raw"
+}
+
+# <branch> <workstream path> <merge base> <raw next:> <rests:> <block age,
+# minutes>: true when a `product:` or `interface:` block is due a recheck
+# (manager-reference.md § Question): the base's first parent carries a commit
+# the branch lacks that changed a file `rests:` names. QR_SHA = the newest such
+# commit, 12 characters. A human was asked, so every failed read is false, and
+# the block stays the human's. `rests:` is a session's text: compared, never
+# printed.
+QR_SHA=""
+question_recheck() {
+  local ref="refs/remotes/origin/$1" t="${4#[\"\']}" rests="$5" hours n=0 e raw line h="" sf root=$'\n'
+  local over="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"
+  local -a want=()
+  QR_SHA=""
+  case "$t" in
+    # A human's freeze (§ Label at merge): only the human lifts it.
+    "product: human-review label on PR"*) return 1 ;;
+    "product:"* | "interface:"*) ;;
+    *) return 1 ;;
+  esac
+  rests="${rests#[\"\']}"; rests="${rests%[\"\']}"
+  case "$rests" in '' | none) return 1 ;; esac
+  while IFS= read -r e; do
+    e="${e#"${e%%[![:space:]]*}"}"; e="${e%"${e##*[![:space:]]}"}"
+    [ -n "$e" ] || continue
+    n=$((n + 1)); want+=("$e")
+  done < <(printf '%s\n' "$rests" | tr ',' '\n')
+  { [ "$n" -ge 1 ] && [ "$n" -le 10 ]; } || return 1
+  hours="$(num_knob JOHARNESS_DEFECT_RECHECK_HOURS)"
+  case "$6" in '' | *[!0-9]*) return 1 ;; esac
+  { [ "$hours" -gt 0 ] && [ "$6" -ge $((hours * 60)) ]; } || return 1
+  [ -n "$3" ] || return 1
+  # The whole walk, no pathspec: with one, git drops the first merge after the
+  # branch point. A moved file is a change of its old path (--no-renames).
+  raw="$(git -c core.quotePath=false -C "$ROOT" log --first-parent \
+    --diff-merges=first-parent --no-renames --name-only --format='C %H' \
+    "$over" "^${ref}" </dev/null 2>/dev/null)" || return 1
+  # Past a shallow root "the branch lacks it" is unproven, and git diffs the
+  # root against the empty tree: every file reads as changed.
+  sf="$(shallow_roots_file)"
+  if [ -n "$sf" ]; then
+    e="$(cat "$sf" 2>/dev/null)" || return 1
+    root=$'\n'"${e}"$'\n'
+  fi
+  while IFS= read -r line; do
+    # A file named `C <text>` is no commit line: only a full object id is.
+    if [[ "$line" =~ ^C\ ([0-9a-f]{40,64})$ ]]; then
+      h="${BASH_REMATCH[1]}"
+      case "$root" in *$'\n'"${h}"$'\n'*) QR_SHA=""; return 1 ;; esac
+      continue
+    fi
+    { [ -n "$line" ] && [ -n "$h" ]; } || continue
+    [ -z "$QR_SHA" ] || continue
+    for e in "${want[@]}"; do
+      [ "$e" = "$line" ] || continue
+      [ "$(git -C "$ROOT" cat-file -t "${over}:${e}" </dev/null 2>/dev/null)" != tree ] || continue
+      QR_SHA="${h:0:12}"
+      break
+    done
+  done <<<"$raw"
+  [ -n "$QR_SHA" ] || return 1
+  # Two a branch, whatever it asked: the bound on cost.
+  n="$(question_rechecks "$1" "$2" "$3")" || n=""
+  case "$n" in 0 | 1) return 0 ;; esac
+  QR_SHA=""
+  return 1
+}
+
 # <unix ts>: the base's first parent carries a commit newer than it.
 base_moved_since() {
   local t
@@ -11235,6 +11325,19 @@ cmd_dispatch() {
             { [ -n "$sk" ] && [ "$sk" -ge 1 ] && [ "$sk" -le "$smax" ] &&
               [ -n "$spr" ] && [ -n "$bts" ]; } || { sk=""; sunasked=1; }
           fi
+          # A block the queue has since absorbed (#626): the plan is held by
+          # a needs: edge added after the park, for a reason the queue can
+          # answer, on a stem the block names. Stems come from the queue's
+          # label; next: only decides which of them counts.
+          redge=""
+          if [ -z "$sk" ] && release_reason_ok "$next"; then
+            case "$pr:$path" in
+              :docs/plans/* | none:docs/plans/*)
+                # Raw: the parsed next: stops at ` #`.
+                redge="$(release_edge "$path" "$label" "$bts" \
+                  "$(printf '%s\n' "$doc" | gr_field_raw next)")" ;;
+            esac
+          fi
           if [ -n "$sk" ]; then
             n_parked=$((n_parked + 1))
             di="$(lint_stem "$path") (${branch})"
@@ -11251,6 +11354,18 @@ cmd_dispatch() {
             di="$(lint_stem "$path") (${branch})"
             fx_lines+=("$parked_lines"); parked_lines=""
             fx_n+=("$dn"); fx_plan+=("-"); fx_di+=("$di"); fx_kind+=(MERGED)
+          elif [ -z "$redge" ] && [ -z "$selfpark" ] &&
+               question_recheck "$branch" "$ws" "$base" \
+                 "$(printf '%s\n' "$doc" | gr_field_raw next)" \
+                 "$(printf '%s\n' "$doc" | gr_field rests)" "$bage"; then
+            # A question whose ground moved: its manager reads it again. Its
+            # scope stays held, as a defect's RECHECK's; no red base, so
+            # never in dpark.
+            n_parked=$((n_parked + 1)); n_fixed=$((n_fixed + 1)); dresume=1
+            n_recheck=$((n_recheck + 1))
+            di="$(lint_stem "$path") (${branch})"
+            fx_lines+=("$parked_lines"); parked_lines=""
+            fx_n+=("$QR_SHA"); fx_plan+=("-"); fx_di+=("$di"); fx_kind+=(QUESTION)
           else
             # A self-park keeps its scope held, as a planned PARKED row does: the
             # orchestrator asks it to do the work, and it comes back.
@@ -11263,19 +11378,6 @@ cmd_dispatch() {
             if [ -n "$dn" ] && [ -n "$bage" ] &&
                ! awaited_pr_merged "$dn" 99999999; then
               mergewait="${mergewait}${dn}"$'\t'"$(lint_stem "$path")"$'\n'
-            fi
-            # A block the queue has since absorbed (#626): the plan is held by
-            # a needs: edge added after the park, for a reason the queue can
-            # answer, on a stem the block names. Stems come from the queue's
-            # label; next: only decides which of them counts.
-            redge=""
-            if release_reason_ok "$next"; then
-              case "$pr:$path" in
-                :docs/plans/* | none:docs/plans/*)
-                  # Raw: the parsed next: stops at ` #`.
-                  redge="$(release_edge "$path" "$label" "$bts" \
-                    "$(printf '%s\n' "$doc" | gr_field_raw next)")" ;;
-              esac
             fi
             if [ -n "$redge" ]; then
               n_release=$((n_release + 1))
@@ -11426,7 +11528,7 @@ cmd_dispatch() {
   rtext=""; dst=""
   fx_r=0; fx_c=$((n_fixed - n_recheck))
   for ((ri = 0; ri < n_fixed; ri++)); do
-    if [ "${fx_kind[$ri]}" = RECHECK ]; then
+    if [ "${fx_kind[$ri]}" = RECHECK ] || [ "${fx_kind[$ri]}" = QUESTION ]; then
       fx_k=$fx_c; fx_c=$((fx_c + 1))
     else
       fx_k=$fx_r; fx_r=$((fx_r + 1))
@@ -11447,6 +11549,14 @@ cmd_dispatch() {
       else
         rtext="${rtext}${fx_rows[$ri]}  PARKED #${dn}: #${dn} merged, resume waits for a slot"
         dst="${dst}${fx_lines[$ri]}            PARKED #${dn} ${di}: #${dn} merged, resume waits for a slot"$'\n'
+      fi
+    elif [ "${fx_kind[$ri]}" = QUESTION ]; then
+      if [ "$fx_k" -lt "$n_resume" ]; then
+        rtext="${rtext}${fx_rows[$ri]}  QUESTION RECHECK — base ${dn} changed a file the question rests on: write the recheck next:, then nudge or respawn (orchestrator.md), one slot"
+        dst="${dst}${fx_lines[$ri]}            QUESTION RECHECK ${di}: base ${dn} changed a file the question rests on, recheck it this pass"$'\n'
+      else
+        rtext="${rtext}${fx_rows[$ri]}  QUESTION: base ${dn} changed a file the question rests on, recheck waits for a slot"
+        dst="${dst}${fx_lines[$ri]}            QUESTION ${di}: base ${dn} changed a file the question rests on, recheck waits for a slot"$'\n'
       fi
     elif [ "${fx_kind[$ri]}" = RECHECK ]; then
       if [ "$fx_k" -lt "$n_resume" ]; then

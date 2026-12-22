@@ -1707,3 +1707,188 @@ git -C "$dfwork" push -q origin park-s
 git -C "$dfwork" checkout -q main
 out="$(dfx)"
 refute "a STARVED block that asked the human: never offered" "PARKED #901 RESUME" "$out"
+
+# --- a product: or interface: question whose files the base changed --------
+# Its own scratch repo: the slots line is asserted, and no other claim may
+# take one. Every change lands by a --no-ff merge, the first after the
+# claims' base: a walk with a pathspec drops exactly that one.
+dfwork="${TMP}/qrwork"; dforigin="${TMP}/qrorigin.git"; dfconf="${dfwork}/joharness.conf"
+if ! dfout="$(dfsetup 2>&1)"; then
+  fail "question recheck fixture setup broke; its cases are skipped"
+  printf '%s\n' "$dfout"
+  return 0
+fi
+# <branch> <own plan> <next:> <hours ago> [<rests:>]: claim, then block.
+qrask() {
+  git -C "$dfwork" checkout -qb "$1" origin/main
+  mkdir -p "${dfwork}/docs/handover"
+  qrwrite "$2" "$1" in-progress "Build it"
+  dfcommit "$(($4 + 1))" "claim $2"
+  qrwrite "$2" "$1" blocked "$3" "${5-}"
+  dfcommit "$4" "block $2"
+  git -C "$dfwork" push -qu origin "$1"
+  git -C "$dfwork" checkout -q main
+}
+# <plan> <branch> <status> <next:> [<rests:>]: the workstream file.
+qrwrite() {
+  { printf -- '---\nworkstream: %s\nstatus: %s\nbranch: %s\nplan: %s\n' "$1" "$3" "$2" "$1"
+    printf 'session: https://example.invalid/session_%s\nagent: sonnet\nupdated: 2026-01-02\n' "$1"
+    printf 'next: %s\n' "$4"
+    [ -z "${5-}" ] || printf 'rests: %s\n' "$5"
+    printf -- '---\n\n## Goal\nFixture.\n'
+  } >"${dfwork}/docs/handover/${1}.md"
+}
+# <hours ago> <branch>: merge it into the base, as a pull request lands.
+qrmerge() {
+  git -C "$dfwork" checkout -q main
+  GIT_AUTHOR_DATE="@$((dfnow - $1 * 3600)) +0000" GIT_COMMITTER_DATE="@$((dfnow - $1 * 3600)) +0000" \
+    git -C "$dfwork" merge -q --no-ff -m "Merge pull request #9 from example/$2" "$2"
+  git -C "$dfwork" push -q origin main
+}
+qrhuman() {
+  expect "$1: still the human's" "BLOCKED: the human's" "$(dfrow "$2")"
+  refute "$1: no question recheck" "QUESTION RECHECK —" "$(dfrow "$2")"
+}
+
+for s in one two; do printf 'first\n' >"${dfwork}/${s}.md"; done
+dfplan q-one none; dfplan q-other none
+dfpush 20 "q-one, q-other, the decision files"
+qrask ask-one q-one 'product: which of the two?' 4 'one.md, not-there-yet.md'
+qrask ask-other q-other 'product: which of the two?' 4 'two.md'
+git -C "$dfwork" checkout -qb land-one main
+printf 'second\n' >>"${dfwork}/one.md"
+dfcommit 3 "decide one"
+qrmerge 3 land-one
+qrsha="$(git -C "$dfwork" rev-parse main)"; qrsha="${qrsha:0:12}"
+out="$(dfx)"
+expect "a product: block whose rests: file the base changed: QUESTION RECHECK" \
+  "QUESTION RECHECK — base ${qrsha} changed a file the question rests on" "$(dfrow q-one)"
+refute "and that row is not the human's this pass" "BLOCKED: the human's" "$(dfrow q-one)"
+expect "it takes one slot" "slots     : 3 of 4 free after 1 RECHECK row(s)" "$out"
+expect "it is listed under the verdict" \
+  "            QUESTION RECHECK q-one (ask-one): base ${qrsha} changed" "$out"
+expect "and counted out of the human's blocks" "            1 manager(s) blocked: report to the human" "$out"
+qrhuman "another file changed" q-other
+out="$(dfx env JOHARNESS_PENDING_SPAWNS=4)"
+expect "no slot: the recheck waits" \
+  "QUESTION: base ${qrsha} changed a file the question rests on, recheck waits for a slot" "$(dfrow q-one)"
+refute "no slot: no recheck row" "QUESTION RECHECK" "$out"
+out="$(dfx env JOHARNESS_DEFECT_RECHECK_HOURS=5)"
+qrhuman "a block younger than the knob" q-one
+out="$(dfx env JOHARNESS_DEFECT_RECHECK_HOURS=0)"
+qrhuman "JOHARNESS_DEFECT_RECHECK_HOURS=0" q-one
+# A plan on its scope is held: the item comes back this pass.
+dfplan q-over none src/q-one
+dfpush 0 "a plan on q-one's scope"
+out="$(dfx)"
+expect "a question due a recheck keeps its scope held" \
+  "q-over.md (agent: sonnet)  HOLD — overlaps q-one" "$out"
+git -C "$dfwork" rm -q docs/plans/q-over.md
+dfpush 0 "drop q-over"
+for b in ask-one ask-other; do
+  git -C "$dfwork" push -q origin --delete "$b"; git -C "$dfwork" branch -qD "$b"
+done
+git -C "$dfwork" rm -q docs/plans/q-one.md docs/plans/q-other.md
+
+mkdir -p "${dfwork}/dir" "${dfwork}/docs/plans"
+for s in ruled moved same dir/in; do printf 'first\n%s\n' "$s" >"${dfwork}/${s}.md"; done
+qrreasons='money credentials hardware core-path github respawns conflict stalled'
+for s in iface moved has absent none dir dots eleven ten late freeze freezeq third second forge same \
+  rel dep $qrreasons; do
+  dfplan "q-${s}" none
+done
+dfpush 20 "question plans and files"
+qrask ask-iface q-iface '"interface: which signature?"' 4 '"ruled.md"'
+qrask ask-moved q-moved 'product: which?' 4 'moved.md'
+qrask ask-absent q-absent 'product: which?' 4
+qrask ask-none q-none 'product: which?' 4 none
+qrask ask-dir q-dir 'product: which?' 4 'dir, dir/'
+qrask ask-dots q-dots 'product: which?' 4 'dir/../ruled.md'
+qrask ask-eleven q-eleven 'product: which?' 4 'ruled.md, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11'
+qrask ask-ten q-ten 'product: which?' 4 'ruled.md, 2, 3, 4, 5, 6, 7, 8, 9, 10'
+# The base's change is 3 hours old: this one blocked after it, unseen.
+qrask ask-late q-late 'product: which?' 2 'ruled.md'
+qrask ask-freeze q-freeze 'product: human-review label on PR #7: remove it so this merges?' 4 'ruled.md'
+qrask ask-freezeq q-freezeq '"product: human-review label on PR #7: remove it so this merges?"' 4 'ruled.md'
+qrask ask-forge q-forge 'product: which?' 4 'QUESTION RECHECK — base, \n  QUESTION RECHECK, two.md'
+qrask ask-same q-same 'product: which?' 4 'same.md'
+qrask ask-rel q-rel 'product: q-dep has not landed' 4 'docs/plans/q-rel.md'
+for s in $qrreasons; do
+  qrask "ask-${s}" "q-${s}" "${s/core-path/core path}: something" 4 'ruled.md'
+done
+# <plan> <n>: <n> rechecks in the branch's history, then blocked again.
+qrrepeat() {
+  local i
+  qrask "ask-$1" "q-$1" 'product: which?' 9 'ruled.md'
+  git -C "$dfwork" checkout -q "ask-$1"
+  for ((i = 1; i <= $2; i++)); do
+    qrwrite "q-$1" "ask-$1" in-progress 'Recheck: base 0123456789ab changed a file your question rests on; merge origin/main'
+    dfcommit "$((9 - 2 * i + 1))" "Orchestrator rechecks a parked question"
+    qrwrite "q-$1" "ask-$1" blocked 'product: which?' 'ruled.md'
+    dfcommit "$((9 - 2 * i))" "block q-$1 again"
+  done
+  git -C "$dfwork" push -q origin "ask-$1"
+  git -C "$dfwork" checkout -q main
+}
+qrrepeat second 1
+qrrepeat third 2
+git -C "$dfwork" checkout -qb land-side main
+printf 'side\n' >"${dfwork}/side.md"
+dfcommit 3 "an unrelated change"
+git -C "$dfwork" checkout -qb land-two main
+printf 'second\n' >>"${dfwork}/ruled.md"
+printf 'second\n' >>"${dfwork}/dir/in.md"
+git -C "$dfwork" mv moved.md moved-away.md
+sed -i 's/^effort: high$/effort: high\nneeds: q-dep/' "${dfwork}/docs/plans/q-rel.md"
+dfcommit 3 "the ruling"
+qrmerge 3 land-two
+qrtwo="$(git -C "$dfwork" rev-parse main)"
+qrmerge 3 land-side
+# This one merged the base in before it blocked: it has seen the change.
+git -C "$dfwork" checkout -qb ask-has "${qrtwo}^1"
+mkdir -p "${dfwork}/docs/handover"
+qrwrite q-has ask-has in-progress 'Build it'
+dfcommit 5 "claim q-has"
+git -C "$dfwork" merge -q --no-ff -m "Merge origin/main" main
+qrwrite q-has ask-has blocked 'product: which?' 'ruled.md'
+dfcommit 2 "block q-has"
+git -C "$dfwork" push -qu origin ask-has
+git -C "$dfwork" checkout -q main
+
+out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
+for s in 'iface|an interface: block, both fields quoted' 'moved|a rests: file moved away on the base' \
+  'late|a change dated before the block that the branch lacks' 'ten|ten files' \
+  'second|one earlier recheck'; do
+  expect "${s#*|}: QUESTION RECHECK" "QUESTION RECHECK — base ${qrtwo:0:12} changed" "$(dfrow "q-${s%%|*}")"
+done
+qrhuman "the branch already contains the change" q-has
+qrhuman "no rests:" q-absent
+qrhuman "rests: none" q-none
+qrhuman "rests: a directory" q-dir
+qrhuman "rests: a path with .." q-dots
+qrhuman "rests: eleven files" q-eleven
+qrhuman "an unchanged file" q-same
+qrhuman "a human's freeze with an old rests:" q-freeze
+qrhuman "a human's freeze in double quotes" q-freezeq
+qrhuman "a third recheck after two" q-third
+qrhuman "rests: spelling the row itself" q-forge
+refute "and no rests: text is printed" "two.md" "$out"
+for s in $qrreasons; do
+  expect "${s}: with a changed rests: file has a row" "ask-${s}  blocked" "$(dfrow "q-${s}")"
+  refute "${s}: with a changed rests: file, no question recheck" "QUESTION RECHECK" "$(dfrow "q-${s}")"
+done
+expect "a block RELEASE: applies to is released, not rechecked" \
+  "RELEASE: the queue holds it by needs: q-dep" "$(dfrow q-rel)"
+refute "and it takes no recheck" "QUESTION RECHECK" "$(dfrow q-rel)"
+expect "several rechecks at once" "after 5 RECHECK row(s)" "$out"
+refute "are no red base" "red base" "$out"
+# A clone cut at the ruling's merge, the claims' base still reachable through
+# the side merge: git diffs the cut commit against nothing, so every file,
+# same.md too, reads as changed there.
+qrshallow="${TMP}/qrshallow"
+git clone -q -b main "file://${dforigin}" "$qrshallow" 2>/dev/null
+printf '%s\n' "$qrtwo" >"${qrshallow}/.git/shallow"
+out="$( cd "$qrshallow" && JOHARNESS_CONF="${qrshallow}/joharness.conf" DRAIN_FETCH=0 \
+  DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
+qrhuman "a shallow clone cut inside the walk" q-same
+refute "a shallow clone cut inside the walk: none at all" "QUESTION RECHECK" "$out"

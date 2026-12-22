@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: Build dispatch's QUESTION RECHECK in joharness.sh and its dispatch-park.sh cases
+next: Write the docs (manager-reference § Question, orchestrator row and § Resume, orchestrated.md) and the orchestrated.sh needles
 ---
 
 ## Goal
