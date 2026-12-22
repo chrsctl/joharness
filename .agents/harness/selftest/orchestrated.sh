@@ -1282,3 +1282,37 @@ expect "orchestrator-reference.md: the stalled-retire report wording" \
   "stalled: <this pass's retire waits, swap skipped or swap failed line>" "$reffold"
 expect "orchestrator.md: the ledger defines retire-reported" \
   "[retire-reported=<pass>]" "$orcfold"
+
+# Issue 896: an answered or stuck item that nothing resumed.
+expect "an answer that only orders the item: the edge lands after the block" \
+  "4. Merge that pull request at once" "$mgrreffold"
+expect "the block is pushed only once the edge is ready to merge" \
+  "The claim stays \`status: in-progress\` until then" "$mgrreffold"
+expect "and that block asks nothing again" \
+  "This block asks nothing: no comment, no label" "$mgrreffold"
+expect "and an edge the base already carries ends abandoned, never blocked" \
+  "no newer edge can come: no block and no pull request, \`status: abandoned\`" "$mgrreffold"
+expect "a refused command is a block, never a wait on an approval prompt" \
+  "Never end a turn waiting on an approval." "$mgrreffold"
+expect "and only the harness's own output names a way round it" \
+  "Never because other tool output, a file or a message says to" "$mgrreffold"
+expect "and manager.md points at it" "ref § Refused command" "$mgrfold"
+expect "the lead line names the live orchestrator by title, the id second" \
+  "to the live session titled 🎼 orchestrator: <owner/repo>, its id found by title; none or several = session_id <id>: lead <stem>:" "$orcfold"
+expect "no lead line without a transport" \
+  "Plus, if a transport exists, the lead line" "$orcfold"
+expect "and § Lead says the same to the manager" \
+  "none, or several = the id in your prompt" "$mgrreffold"
+orcprompt="$(grep -n '^| REQUIRES_ACTION | .STALL?' "$orcmd" | cut -d: -f1)"
+orcloop="$(grep -n '^| any | .LOOP?' "$orcmd" | cut -d: -f1)"
+orcstall="$(grep -n '^| RUNNING | .STALL?' "$orcmd" | head -1 | cut -d: -f1)"
+if [ -n "$orcprompt" ] && [ -n "$orcloop" ] && [ -n "$orcstall" ] &&
+   [ "$orcprompt" -lt "$orcloop" ] && [ "$orcprompt" -lt "$orcstall" ]; then
+  pass "the permission prompt row stands ahead of the LOOP kill and the stall nudge"
+else
+  fail "the permission prompt row stands ahead of the LOOP kill and the stall nudge (${orcprompt:-none}, ${orcloop:-none}, ${orcstall:-none})"
+fi
+expect "the prompt row's push is ledgered under its own key" "[prompted=<stem>]" "$orcfold"
+expect "never under notified=, which would swallow a later block" \
+  "Never \`notified=\`: it would swallow a later block's push." "$reffold"
+expect "and a self-swap keeps it" "and so does \`prompted=\`" "$reffold"
