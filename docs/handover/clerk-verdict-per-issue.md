@@ -33,6 +33,8 @@ counted issue before either route ends.
 - r4: (verifier) "as today" names nothing in a status-quo doc and leaves "still merged" beside "leave it open" (fixed)
 - r5: (verifier) no needle fails when the gate clause or the failed-read limit goes (fixed)
 - r6: (verifier) byte count dated a day early (fixed)
+- r7: (verifier) pass over f5ea4b6d..05fe1d9c: 1 findings (no change)
+- r8: (verifier) no commit message says why the clerk.md bound was raised (no change: reason is in the comment above the bound; the retire commit message states it)
 
 ## Blockers
 
