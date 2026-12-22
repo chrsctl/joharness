@@ -837,14 +837,18 @@ selftest_chain_problems() {
 # unit (a chain member after the first never starts a unit). FATAL, like the
 # chain checks.
 selftest_first_problems() {
-  local f
+  local f list
+  # A here-string, never a pipe into grep -q: bash's printf writes line by
+  # line, so grep can match and exit between two writes, at any list size, and
+  # pipefail then reads the dead printf as "not found".
+  list="$(printf '%s\n' "${SELFTEST_TOPICS[@]}")"
   for f in ${SELFTEST_FIRST[@]+"${SELFTEST_FIRST[@]}"}; do
-    printf '%s\n' "${SELFTEST_TOPICS[@]}" | grep -qxF -- "$f" ||
+    grep -qxF -- "$f" <<<"$list" ||
       printf 'first name not listed: %s\n' "$f"
   done
   selftest_units | awk '{print $1}' >"${TMP}/units-first"
   for f in ${SELFTEST_FIRST[@]+"${SELFTEST_FIRST[@]}"}; do
-    printf '%s\n' "${SELFTEST_TOPICS[@]}" | grep -qxF -- "$f" || continue
+    grep -qxF -- "$f" <<<"$list" || continue
     grep -qxF -- "$f" "${TMP}/units-first" ||
       printf 'first name not the first topic of its unit: %s\n' "$f"
   done
