@@ -6,7 +6,7 @@ effort: xhigh
 needs: none
 requirement: none
 issue: none
-scope: shared:joharness.sh, shared:.agents/harness/selftest/checks.sh, .agents/docs/consumer-repos.md
+scope: shared:joharness.sh, shared:.agents/harness/selftest/checks.sh, .agents/docs/consumer-repos.md, shared:.agents/docs/manager-reference.md
 ---
 
 ## Goal
@@ -28,10 +28,12 @@ loop. Loosens the merge gate; the human approved the direction in session on
 
 - `joharness.sh`
   - The marker `JOHARNESS_LOCAL_CHECK_SCOPED` may hold content. The two lines
-    `covers=branch` and `scope=<text>` (text non-empty, printable, one line) =
+    `covers=branch` and `scope=<text>` (text non-empty, printable ASCII, one line) =
     "this run ran every suite fed by the paths this branch changed since its
-    merge base, and <text> names them". The file must equal those two lines,
-    each ended by one newline, byte for byte; anything else (empty, no final
+    merge base". `<text>` names the suites that run chose, every one, in a fixed
+    order, and nothing else: no path, no count, no sha. The file must equal
+    those two lines, each ended by one newline, byte for byte (`cmp` against
+    the rebuilt lines; `$(cat)` hides NUL and trailing newlines); anything else (empty, no final
     newline, an extra line, CR, NUL) = today's meaning, certifies nothing. Read
     before the marker is removed.
   - A green with that marker writes the certificate, with the same two lines
@@ -39,7 +41,10 @@ loop. Loosens the merge gate; the human approved the direction in session on
     resumed greens. The conditions a full green meets today (pinned head,
     pinned tip, removed on an unmeasured end) all stay.
   - New consumer call: `bash local-check --scope` prints the same one-line
-    `<text>` for HEAD as it stands, exits 0, runs no suite. Before `finish`
+    `<text>` for HEAD as it stands, exits 0, runs no suite. Its environment has
+    every hand-off variable unset, the marker's too (`env -u`, as
+    `checks_local_check`); stdout and stderr are both read, so a warning = full
+    run. A consumer answers `--scope` before it writes the marker. Before `finish`
     carries (`CATCH-UP`) or narrows (`RETEST`) from a certificate holding
     `covers=branch`, it runs that on HEAD, bounded at 60 s. Not equal to the
     certificate's `scope=`, non-zero, empty, more than one line or timed out =
@@ -47,7 +52,8 @@ loop. Loosens the merge gate; the human approved the direction in session on
     be read`. Why: the base may change the path-to-suite mapping without
     touching `local-check`; on chrsctl/gx merge 2333488e it changed `scope.py`
     and `crm-all.sh`, and one path set went from 1 suite to 9. A `CATCH-UP`
-    never starts the check, so only the harness can ask.
+    never starts the check, so only the harness can ask. The refusal comes before
+    any retest state is set: `checks_local_check` keys on `CHECKS_RETEST_FROM`.
   - A certificate without `covers=` never makes that call. The probe behind
     `IN REACH` does not either (the merge is not made yet), so `IN REACH` can
     still end in a full run.
@@ -62,13 +68,17 @@ loop. Loosens the merge gate; the human approved the direction in session on
     CATCH-UP or RETEST` only after the certificate was written.
   - Text that becomes false is corrected: the `KNOBS` rows of
     `JOHARNESS_LOCAL_CHECK_SCOPED` and `JOHARNESS_CATCHUP_COMMITS`,
-    `CHECKS_REACH_WHY`'s `no certificate: only a full green`, the comments.
+    `CHECKS_REACH_WHY`'s `no certificate: only a full green`,
+    `checks_outrun`'s `(CATCH-UP or RETEST, not the full run)`, the comments.
 - `.agents/docs/consumer-repos.md` — the marker's content and `--scope` join the
   contract. Corrected: "A scoped green certifies nothing", "each one measures
   from a full run", "its green certifies nothing", "a full green starts a new
   chain", "a chain of scoped runs would stand on no full run". "The cost,
   named" gains: under `covers=branch` the suites the branch does not feed were
-  never run on its head.
+  never run on its head. Also `IN REACH` "would not refuse", "so a scoping
+  consumer still reaches STARVED", and the refusals list of step 3.
+- `.agents/docs/manager-reference.md` — § Starved: after `IN REACH` the next lap
+  is a `CATCH-UP` or `RETEST`, or a full run when the branch's suites changed.
 - `.agents/harness/selftest/checks.sh` — the cases under Acceptance.
 
 ## Decision
@@ -77,6 +87,10 @@ A branch past the bound roots again on another `covers=branch` green, so no
 full run may ever stand under it. Accepted: each root re-runs everything the
 branch feeds on the merged tree, as every lap does today. Retests and resumed
 runs never root. The doc says so.
+
+`IN REACH` cannot see a changed scope, so such a lap is a full run STARVED does
+not count. Accepted: it repeats only while the base changes this branch's suites
+on every lap, and each green roots anew. The doc says so.
 
 ## Assumptions
 
@@ -90,7 +104,7 @@ runs never root. The doc says so.
   changed is `resolved` and retested, any other is `stray`, base unmoved is the
   full run — evidence: `joharness.sh:checks_catch_up` — confidence: high
 - A4: dispatch and STARVED read only the printed `OUTRUN` / `IN REACH`; more
-  laps now print `IN REACH`, which is right — evidence:
+  laps now print `IN REACH`, wrong only for a changed scope (§ Decision) — evidence:
   `joharness.sh:checks_outrun` — confidence: medium
 
 ## Out of scope
@@ -113,6 +127,10 @@ runs never root. The doc says so.
   - same, but the base changed a file that `--scope` reads, not `local-check`,
     disjoint from the branch: full run, no `CATCH-UP`. Also with `--scope`
     failing, empty, two lines, and past its bound;
+  - same scope change with a path changed on both sides: full run, not `RETEST`;
+    `JOHARNESS_RETEST_PATHS` unset in the check, the old certificate gone, the
+    new one holding the new `scope=`;
+  - `--scope` sees no hand-off variable, though the caller exported each;
   - a path changed on both sides: `RETEST` with it in `JOHARNESS_RETEST_PATHS`;
     its scoped green leaves the certificate as it was, even when that run wrote
     the marker again;
@@ -120,7 +138,7 @@ runs never root. The doc says so.
     run. Each first asserts the certificate holds `covers=branch`, then the
     line `full run     certified <sha9> found, no catch-up: <reason>`;
   - no certificate for: an empty marker, `covers=other`, a missing `scope=`, a
-    third line, no final newline, CR; a resumed run; a red run; HEAD committed
+    third line, a trailing blank line, no final newline, CR, NUL; a resumed run; a red run; HEAD committed
     mid-run; an end fetch that failed (exit 75);
   - a certificate without `covers=`: `--scope` is never called;
   - an unscoped green after it: certificate without `covers=`.
