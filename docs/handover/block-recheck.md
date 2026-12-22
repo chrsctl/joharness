@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: Confirm A1-A5 and run the plan-checker, then build dispatch's QUESTION RECHECK
+next: Build dispatch's QUESTION RECHECK in joharness.sh and its dispatch-park.sh cases
 ---
 
 ## Goal
@@ -19,9 +19,30 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 
 ## Decisions
 
-None yet.
+- A1: confirmed, reworded — three walks bring a block back
+  (`dispatch_defect_state`, `base_moved_since`, `awaited_pr_merged`), `release_edge` releases.
+- A2: confirmed — `manager-reference.md` § Label at merge.
+- A3: confirmed — `dispatch_block_ts` is read for every non-defect block.
+- A4: confirmed — the plan-checker reproduced 43 of 43 missed with a pathspec.
+- A5: confirmed — `ci` passed on a scratch `rests:` line (below, r5).
+- A shallow root anywhere in the walk = no recheck: past it "not contained" is
+  unproven, and git diffs the root against the empty tree.
+- `rests:` entry that is absolute or holds `..` matches nothing git prints; no
+  separate normalising.
 
 ## Review
+
+- r1: (plan-checker) byte headroom is 39, not 984 (fixed: plan says trim first, bound stays)
+- r2: (plan-checker) the walk misses a moved file (fixed: `--no-renames`, `core.quotePath=false`, a case)
+- r3: (plan-checker) a shallow root reads as every file changed (fixed: fails the read, a case)
+- r4: (plan-checker) no rule when the orchestrator reads GitHub for an answer (fixed: read first, as the human's-block row does)
+- r5: (plan-checker) the recheck `next:` overwrites the question (fixed: read from the parent commit)
+- r6: (plan-checker) red-base hold and slot label unstated (fixed: never in `dpark`, labelled RECHECK, a case)
+- r7: (plan-checker) overlapping queued plans not named (fixed: `dispatch-next-keeps-hash` named; the rest share only append-style `shared:` files)
+- r8: (plan-checker) Traps name four landed plans (fixed)
+- r9: (plan-checker) Acceptance items without command or failure (fixed)
+- r10: (plan-checker) A1 evidence cites one caller (fixed)
+- r11: (plan-checker) no `## Issue remainder` for the deferred resolver role (no change: the part stays on open issue 901 by the requester's order, `Refs` and a `not done:` comment carry it)
 
 ## Blockers
 

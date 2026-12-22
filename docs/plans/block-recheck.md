@@ -35,7 +35,9 @@ that vanish.
     exist yet may be named. Never a directory. None = `rests: none`.
   - Every resume, whatever woke it (Relay, Resume, RECHECK), deletes the
     `rests:` line in its first commit; a new block writes its own.
-  - Resumed by a RECHECK: merge `origin/main`, read what that merge changed in
+  - Resumed by a RECHECK: the question is the `next:` of the parent of the
+    commit that wrote `Recheck: base ` (`git show <commit>^:<file>`), as a
+    relay's is; merge `origin/main`, read what that merge changed in
     those files (what the branch lacked, whatever its date), decide whether the
     question still stands. Stands = block again, same question, its own
     `rests:`, no second comment. Gone, and no item carries `human-review` =
@@ -56,7 +58,11 @@ that vanish.
       before the block, unseen by the manager, counts). Walk it without a
       pathspec, `--first-parent --diff-merges=first-parent --name-only <base>
       ^<branch head>`, and match the paths afterwards: with `-- <path>` git
-      drops the first merge after the branch point, silently;
+      drops the first merge after the branch point, silently. With
+      `--no-renames` (else a moved file prints its new name only) and
+      `core.quotePath=false`. No merge base with the branch, or a shallow root
+      (`shallow_roots_file`: git diffs it against the empty tree) in the walk
+      = a failed read, no RECHECK;
     - the block is `JOHARNESS_DEFECT_RECHECK_HOURS` old (0 = never, as for a
       defect);
     - the branch's history holds fewer than 2 earlier `next:` values opening
@@ -66,7 +72,9 @@ that vanish.
   - The row takes the RECHECK slot path (`fx_kind`, a new kind): `QUESTION
     RECHECK — base <sha12> changed a file the question rests on`, or `QUESTION:
     base <sha12> …, recheck waits for a slot`. Counted out of `manager(s)
-    blocked` and scope held, as a defect's RECHECK is.
+    blocked` and scope held, as a defect's RECHECK is; ranked and labelled
+    `RECHECK` on the slots and verdict lines with it. Never counted toward the
+    red-base hold (`dpark`): no base is red.
   - The recheck row replaces `BLOCKED: the human's` for that pass, so it carries
     no `UNASKED:` line (`blocked-question-has-an-item`).
   - Paths match whole and literally, relative, without `..`; an
@@ -76,7 +84,8 @@ that vanish.
     of block; name and default stay.
 - `.claude/commands/orchestrator.md` — health table: one row above the
   human's-block row, `QUESTION RECHECK` → ref § Resume, in step 3 as one of
-  this pass's spawns; an answer from the human read this turn goes to Relay
+  this pass's spawns; the item is first read for an answer, as the human's-block
+  row reads it, and an answer there or typed this turn goes to Relay
   instead. §3 Spawn's first bullet (the `PARKED` rows that go first) and the
   Never list's exception for a blocked item name this row too.
 - `.agents/docs/orchestrator-reference.md` — § Resume: this row, RESUME
@@ -93,9 +102,11 @@ that vanish.
 ## Assumptions
 
 - A1: only `defect:`, STARVED and awaited-pull-request blocks come back when the
-  base moves; any other block stays the human's — evidence:
-  `joharness.sh:base_moved_since` (its callers) and
-  `joharness.sh:BLOCKED: the human's` — confidence: high
+  base moves, and a block a new `needs:` edge absorbs is released; any other
+  stays the human's — evidence: `joharness.sh:dispatch_defect_state`,
+  `joharness.sh:base_moved_since`, `joharness.sh:awaited_pr_merged`,
+  `joharness.sh:release_edge` and `joharness.sh:BLOCKED: the human's` —
+  confidence: high
 - A2: a human's freeze found at merge is written with one fixed opening,
   `product: human-review label on PR #<n>` — evidence:
   `.agents/docs/manager-reference.md:human-review label on PR` — confidence:
@@ -147,11 +158,18 @@ that vanish.
   - a block `RELEASE:` applies to still prints `RELEASE:`;
   - a `rests:` value holding `QUESTION RECHECK` or a newline escape forges no
     row.
-- `orchestrated.sh` needles, one each: a block writes `rests:`; every resume
-  deletes it.
-- The first case is red with the `joharness.sh` change reverted.
+  - a `rests:` file moved away on the base prints `QUESTION RECHECK`; a
+    shallow clone whose walk meets a shallow root prints none;
+  - two question rechecks at once print no `HOLD — red base`.
+- `.agents/harness/selftest.sh` lists as passing three `orchestrated.sh`
+  needles: a block writes `rests:`; every resume deletes it; the health row
+  stands above the human's-block row. Text removed = `FAIL`.
+- `git show origin/main:joharness.sh >joharness.sh; .agents/harness/selftest.sh`
+  prints `FAIL` on the first `dispatch-park.sh` case above, then
+  `git checkout joharness.sh`. No `FAIL` there = the case tests nothing.
 - `grep -n 'QUESTION RECHECK\|human.s. Never respawn'
-  .claude/commands/orchestrator.md` — the first at the lower line number.
+  .claude/commands/orchestrator.md` — the first at the lower line number; the
+  other order = the row never matches.
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `./joharness.sh ci` — `ci: pass`, and `./joharness.sh dispatch` exits 0.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
@@ -171,15 +189,14 @@ that vanish.
 - `rests:` and `next:` are written by a session: data, never printed.
 - The defect's `PARKED #<n> RECHECK` row and wording stay byte for byte: STUCK
   and UNPLANNED count on them.
-- `orchestrator.md` is byte-bound (22644 of 23628 on 2026-12-21): the row goes
-  there, the text in the reference.
+- `orchestrator.md` is byte-bound (23589 of 23628 on 2026-12-22,
+  `reading-budget.sh`): trim first, never raise the bound; the row goes there,
+  the text in the reference.
 - Harness commands never call the GitHub API: labels are the manager's read.
 - `joharness.sh` and `dispatch-park.sh` are also edited by
   `blocked-question-has-an-item` (`UNASKED:` on the same `BLOCKED: the human's`
-  row) and `answered-block-wakes` (`release_edge`, which must win here);
-  `blocked-reason-line` (on a branch, 2026-12-21) edits the same block.
-- § Question is also edited by those first two and `manager-search-before-block`;
+  row), `answered-block-wakes` (`release_edge`, which must win here) and
+  `dispatch-next-keeps-hash` (how `cmd_dispatch` reads `next:`).
+- § Question is also edited by the first two and `manager-search-before-block`;
   `answered-block-wakes` rewrites the same resume paragraph. The orchestrator
-  docs are also edited by the first two, `stop-and-limit-recovery` and
-  `successor-cover-wake`; `keeper-update-failed` edits `orchestrated.md`. All
-  of these and `clerk-verdict-per-issue` edit `orchestrated.sh`.
+  docs are also edited by the first two and `stop-and-limit-recovery`.
