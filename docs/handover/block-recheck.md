@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK3eiEKXGpH335dADTM
 agent: opus
 updated: 2026-12-22
-next: One verifier re-pass over the fixes of r21-r25, then finish (Loop step 7)
+next: origin/main merged in; retire commit, finish, pull request Refs #901, merge
 ---
 
 ## Goal
@@ -64,6 +64,8 @@ recheck a `defect:` park already gets, keyed on the files the question rests on.
 - r30: (verifier) pass over 20aee704..82f2d451: 6 findings (no change)
 - r31: (verifier) pass over 82f2d451..3dd64bac: 1 findings (no change)
 - r32: (verifier) fifth pass: "only by what this section names" leaves out the core path: and STARVED resumes (fixed: points to the reference's Relay and Resume)
+- r33: (verifier) pass over 3dd64bac..43297708: 1 findings (no change)
+- r34: (verifier) sixth pass: `next:` still named the pass over r21-r25 (no change: rewritten here, the file retires in the next commit)
 
 ## Blockers
 
