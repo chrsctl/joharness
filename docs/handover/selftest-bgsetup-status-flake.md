@@ -32,6 +32,9 @@ failed once, turning `ci` red on a branch touching neither.
 - r1: (verifier) `expect` re-read the file after the loop's read, so the empty window stayed open (fixed: asserts the value the loop matched)
 - r2: (verifier) A1 decision overstated and acceptance run not re-runnable (fixed: reworded, injection line recorded)
 
+- r3: (verifier) re-pass on r1/r2: no code defect; emptied just before `expect`, 7406f0c FAIL and 3e750d8 8 PASS (no change)
+- r4: (verifier) `next:` line stale (no change: file is deleted at retire)
+
 ## Blockers
 
 None.
