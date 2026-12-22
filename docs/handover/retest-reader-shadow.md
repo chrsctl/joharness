@@ -8,7 +8,7 @@ issue: 898
 session: https://claude.ai/code/session_01J1YMK7XJLtivS58mf1mLVv
 agent: opus
 updated: 2026-12-22
-next: Read the anchors, settle A1-A4, run the plan-checker, then build
+next: Second plan-checker pass, then build joharness.sh per the plan
 ---
 
 ## Goal
@@ -18,13 +18,29 @@ rightly say which suites need a rerun (issue 898). `finish` acts as today.
 
 ## Decisions
 
-None yet.
+- A1: confirmed — `joharness.sh:cmd_finish` is a shell command; it can only write files and print.
+- A2: confirmed — `joharness.sh:checks_units_file` is the one channel; a check may write nothing to it.
+- A3: refuted — consumer-repos.md "Resuming a timed-out run" says the check MAY report units; plan now counts `red-unnamed` runs.
+- A4: confirmed — `.agents/scripts/sync-to-consumer.sh:DIRS` holds both directories.
+- Unit names follow the certificate, not "a full run": #930 added a second kind of green that writes one.
 
 ## Rejected
 
 None yet.
 
 ## Review
+
+- r1: (plan-checker) "full green" is ambiguous since covers=branch and an unscoped RETEST write certificates too (fixed: names follow every certificate write, removal only where the gate drops it)
+- r2: (plan-checker) a red run naming no unit leaves wrong=0 (fixed: `red-unnamed` in the total)
+- r3: (plan-checker) retest-shadow head form, exit status, duplicate and unknown units unstated (fixed: stated)
+- r4: (plan-checker) list of plans editing joharness.sh is stale (fixed: the command that lists them)
+- r5: (plan-checker) "each hunk at most 200 lines" has two readings (fixed: per side per path)
+- r6: (plan-checker) consumer check cannot run before the merge (fixed: scratch consumer synced from the branch)
+- r7: (plan-checker) three Acceptance items do not say what failure is (fixed)
+- r8: (plan-checker) unwritable by chmod does not hold for root (fixed: a directory at the path)
+- r9: (plan-checker) answers file has no name or removal rule (fixed)
+- r10: (plan-checker) byte count of consumer-repos.md stale (fixed)
+- r11: (plan-checker) the issue's cheaper parts have no remainder line (fixed)
 
 ## Blockers
 

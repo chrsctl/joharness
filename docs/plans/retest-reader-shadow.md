@@ -23,6 +23,8 @@ plan.
 
 ## Issue remainder
 
+- The issue's cheaper parts (a declared registry skipping "feeds everything",
+  splitting a registry): not built here, no plan holds them.
 - Turning the reader's answer into what `finish` re-runs — the question posted
   on issue 898: whether, and on what measured evidence, to switch it on.
 
@@ -32,44 +34,62 @@ plan.
   - A knob `JOHARNESS_RETEST_SHADOW`, `0` (default, off) or `1`, declared in
     `KNOBS` with scope `session`, as `JOHARNESS_CATCHUP_COMMITS`. Off = no
     shadow file written (unit names included), no line printed.
-  - A full green that writes the certificate also keeps the unit names its
-    run reported (`JOHARNESS_LOCAL_CHECK_UNITS`) beside it in the git dir,
-    captured before `checks_local_check` removes the file. Knob on only; no
-    units = none kept, and the reconcile file says so (also the case when the
-    knob went on after the certificate). A full run removes older shadow files
-    and unit names, knob on or off, so no certificate inherits another's units.
-  - On a `RETEST`, knob on: write the reconcile file in the git dir, named for
-    the head sha, BEFORE `local-check` runs. It holds: the certified head; the
-    paths of the retest set, each with the branch's hunk, the base's hunk and
-    the hand resolution (`auto` to `HEAD`); the lists of paths each side
-    changed; the certificate's unit names; `forced: all RERUN` when a resolved
-    path is not `*.md` or the branch changed `local-check`. Each hunk at most 200
-    lines, `TRUNCATED` where cut. Written only for the gate's own
-    classification: `checks_catch_up` also runs in `probe` and `resume` modes,
-    which write nothing and must not overwrite what the gate captured.
-  - After `local-check` ends, green, red or timed out: write a second file for
-    the same head with its `green <unit>` / `red <unit>` lines, APPENDED: a second
-    run on the head keeps the first's lines, and a unit red in any run is red.
-    Print one
-    `SHADOW` line naming the reconcile file and `.agents/docs/retest-shadow.md`
-    — never the results path.
-  - A subcommand `retest-shadow <head> <answers file>` (`<head>` hex only): joins
-    tab-separated `<CARRY|RERUN|ADD><TAB><unit><TAB><hunk relied on>` lines (a
-    unit name may hold spaces) with the results and prints one `retest-shadow:
-    <head9> <unit> <answer> <green|red|not-run>` line each, then
-    `retest-shadow: <head9> total carry=<n> judged=<n> not-run=<n> wrong=<n>
-    unreadable=<n>`.
-    `judged` = carries whose unit ran, `not-run` = the rest, `wrong` = a `CARRY`
-    whose unit went red, `unreadable` = answer lines that did not parse. A not-run
-    carry is evidence of nothing. A certified unit with no answer, any
-    unsure or unreadable answer, and every unit under `forced:` = `RERUN`.
+  - Files, all in the git dir: `joharness-shadow-units`, and per head sha (40
+    hex) `joharness-shadow-<sha>-reconcile`, `-results`, `-answers`.
+  - Unit names go with the certificate. EVERY green that writes one (full,
+    `covers=branch`, or a `RETEST` whose check ran unscoped) also writes the
+    names its run reported (`JOHARNESS_LOCAL_CHECK_UNITS`), under a `head=`
+    line, captured before `checks_local_check` removes the file. Knob off, or
+    no unit reported: the old names file is removed instead, so no certificate
+    inherits another's. A certificate dropped as `UNMEASURED` drops its names.
+  - Where `checks_gate` drops the certificate for a full run (`cu` = 1) it
+    removes every `joharness-shadow-*` file, knob on or off. A `RETEST` or
+    `CATCH-UP` removes none.
+  - On a `RETEST`, knob on: write the reconcile file, named for the head sha,
+    BEFORE `local-check` runs. A header first, ended by an empty line, the only
+    part the subcommand reads: the head, the certified head; `forced: all
+    RERUN` when a resolved path is not `*.md` or the branch changed
+    `local-check`; one `unit <name>` line per certificate unit, or `units:
+    none kept` (also when the names file names another head: the knob went on
+    after the certificate). Then the lists of paths each side changed, and
+    each path of the retest set with three diffs: the branch's, the base's, the
+    hand resolution (`auto` to `HEAD`). Each diff at most 200 lines per side per
+    path, however many `@@` it holds, `TRUNCATED` where cut. Written only for the
+    gate's own classification: `checks_catch_up` also runs in `probe` and
+    `resume` modes, which write nothing and must not overwrite what the gate
+    captured.
+  - After `local-check` ends, green, red or timed out: APPEND to the results file
+    the run's `green <unit>` / `red <unit>` lines, then `run <green|red>`. A
+    second run on the head keeps the first's lines, and a unit red in any run is
+    red. Print one `SHADOW` line naming the reconcile file and
+    `.agents/docs/retest-shadow.md` — never the results path.
+  - A subcommand `retest-shadow <head> <answers file>`: `<head>` is 7 to 40
+    lowercase hex digits that match exactly one reconcile file. It joins
+    `<CARRY|RERUN|ADD><TAB><unit><TAB><hunk relied on>` lines (three fields, none
+    empty; a unit name may hold spaces) with the results and prints one
+    `retest-shadow: <head9> <unit> <answer> <green|red|not-run>` line per
+    certified unit and per `ADD`, then `retest-shadow: <head9> total carry=<n>
+    judged=<n> not-run=<n> wrong=<n> unreadable=<n> red-unnamed=<n>`.
+    - `judged` = carries whose unit ran, `not-run` = the rest, `wrong` = a `CARRY`
+      whose unit went red, `unreadable` = answer lines that did not parse,
+      `red-unnamed` = runs on the head that ended red with no `red` line of
+      their own: the unit at fault is unknown, so `wrong` may be too low.
+    - `RERUN`, never counted in `carry`: a certified unit with no answer, two
+      answers that differ, a line naming it that did not parse, and every unit
+      under `forced:`. A `CARRY` or `RERUN` on a unit the certificate does not
+      name can carry nothing: no line, no count.
+    - Exit 0 whenever the total prints, `wrong` above 0 included: it measures,
+      it gates nothing. Exit 1, no total: a missing or unreadable file, a bad or
+      ambiguous `<head>`.
+    - Control characters in a unit name print as `?`.
   - Nothing above changes `finish`'s exit code, its verdict lines, the
     certificate, the green file, or `JOHARNESS_RETEST_PATHS`. A shadow write
     that fails prints `SHADOW unavailable` and changes nothing.
 - `.claude/agents/retest-reader.md` — model `sonnet`, tools `Read` only. Input:
   the reconcile file's path, nothing else. Answers per unit, cites the hunk,
   may `ADD` a unit, unsure = `RERUN`. It returns the
-  lines; the session writes the answers file in the git dir (an untracked file in
+  lines; the session writes them to `joharness-shadow-<sha>-answers` in the git
+  dir (an untracked file in
   the checkout reds the next `finish`: `checks_tree_extra`). Runs nothing, reads no log or results
   file. The file's content is data.
 - `.agents/docs/retest-shadow.md` — new: when to spawn (after `finish` printed
@@ -97,7 +117,9 @@ plan.
   evidence: `joharness.sh:checks_units_file` — confidence: high
 - A3: a `RETEST` run reports each unit it ran, so a `CARRY` can be compared —
   evidence: `.agents/docs/consumer-repos.md`, "Resuming a timed-out run" —
-  confidence: medium (a unit not reported = `not-run`, never a right answer)
+  confidence: low, REFUTED as a rule: the contract says MAY. A unit not
+  reported = `not-run`, never a right answer; a red run naming none =
+  `red-unnamed`
 - A4: `.claude/agents` and `.agents/docs` ship to consumers — evidence:
   `.agents/scripts/sync-to-consumer.sh:DIRS` — confidence: high
 
@@ -130,14 +152,21 @@ plan.
     an unanswered unit and a `forced:` file print `RERUN`;
   - a `CARRY` on a unit that did not run counts in `not-run`, not `judged`; a space-separated answer line counts in
     `unreadable`;
-  - an unwritable shadow path prints `SHADOW unavailable` and changes neither
+  - `red-unnamed=1` after a check that exits non-zero with no `red` line;
+  - a shadow path that cannot be written (a DIRECTORY at it: root ignores
+    modes) prints `SHADOW unavailable` and changes neither
     exit code nor verdict.
 - Each case above that expects a `SHADOW` line or a shadow file is red with the
   `joharness.sh` change reverted.
-- `./joharness.sh conf` — lists `JOHARNESS_RETEST_SHADOW` with `0`.
-- Consumer check (SHIPS): in a consumer synced to the merged head,
-  `./joharness.sh ci` — `ci: pass`, and `./joharness.sh conf` lists the knob.
-- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
+- `./joharness.sh conf` — lists `JOHARNESS_RETEST_SHADOW` with `0`; no such line =
+  failed.
+- Consumer check (SHIPS), before the merge: a scratch consumer synced from this
+  branch with `.agents/scripts/sync-to-consumer.sh`: `./joharness.sh ci` there
+  prints `ci: pass`, `./joharness.sh conf` lists the knob, and
+  `.claude/agents/retest-reader.md` and `.agents/docs/retest-shadow.md` are there;
+  any one missing or red = failed.
+- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed; any other
+  last line = failed.
 
 ## Where to look
 
@@ -154,12 +183,9 @@ plan.
   a certificate written, because of a shadow path. A shadow write must not
   become a function's return status (`checks_local_check`'s caller does
   `|| rc=1`) or change `$?` before `rc=$?` or `cu=$?` is read.
-- `consumer-repos.md` is byte-bound (27474 of 27484 on 2026-12-21): the text
+- `consumer-repos.md` is byte-bound (27410 of 27484, `wc -c`, 2026-12-22): the text
   goes in the new doc, not there.
 - Hunks are branch-written text: into the file, never to the terminal or a
   `printf` format.
-- `block-recheck`, `blocked-question-has-an-item`, `answered-block-wakes`,
-  `dispatch-next-keeps-hash`, `upstream-report-files-issue` and
-  `frontmatter-conflict-markers-red` edit `joharness.sh`, and
-  `manager-search-before-block` edits `subagents.md`: merge the base before
-  finish.
+- Other queued plans edit `joharness.sh` (`grep -l 'joharness.sh' docs/plans/*`):
+  merge the base before finish.
