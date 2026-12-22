@@ -51,7 +51,7 @@ None yet.
 - r19: (verifier) a fenced answer, or the word nothing the reader is told to send, counts as unreadable (fixed: both skipped)
 - r20: (verifier) an empty reconcile file gives the same all-zero total as r18 (fixed: refused)
 - r21: (verifier) `Nothing.` still counts as unreadable, and the skip is undocumented (fixed: documented; the count of a misspelt word is right)
-- r22: (verifier) re-pass over 5b6cdab1..bc32b1f3: r17 to r19 hold, r20 and r21 found (no change)
+- r22: (verifier) pass over 5b6cdab1..bc32b1f3: 2 findings (no change)
 
 ## Blockers
 
