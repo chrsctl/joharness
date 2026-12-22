@@ -95,10 +95,9 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
 ## 3. The contract with the orchestrator
 
 - Push per milestone and every `JOHARNESS_STALL_MINUTES`; silence = nudge, then kill. A longer run: ref § Long run.
-- A nudge arrives as a message: `/handover`, commit, push, reply in one
-  line, continue.
-- An interrupt mid-turn = you are being killed: push the handover NOW; a
-  successor resumes from it.
+- A nudge (a message): `/handover`, commit, push, reply in one line, continue.
+- Command refused, or an approval prompt: ref § Refused command.
+- An interrupt mid-turn = you are being killed: push the handover NOW.
 - Stuck on a decision only a human takes? Name the reason: `money:`
   `credentials:` `product:` (direction) `interface:` `core path:`
   (`./joharness.sh protocol-paths`) `conflict:` (does not resolve clean, or a base outruns `finish`). A
@@ -168,7 +167,7 @@ the measuring command and output, or not at all.
 
 ## Never
 
-- A second item, a session of your own (workers are subagents), a core path
+- A second item, a session of your own, a core path
   (`./joharness.sh protocol-paths`) outside §2's `human/<stem>` worktree,
   another session's pull request.
 - Downgrade the plan's tier or effort; skip, disable or quarantine a test;
