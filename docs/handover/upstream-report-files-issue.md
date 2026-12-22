@@ -28,6 +28,9 @@ files ONE issue on the canonical instead of a report pull request.
 
 - r1: (verifier) one finding already open on canonical could stop the whole report, losing the new ones; /code-review found the same (fixed)
 - r2: (verifier) `## Never` "more than one issue" forbade the `leftover:` issue `leftover.md` asks of this role; /code-review found the same (fixed)
+- r3: (verifier) pass over bf0e9196..4f54b7d5: 2 findings (no change)
+- r4: (verifier) the upstream.sh needles stay green if the r1/r2 wording is reverted (wontfix: both fixes are instruction wording; a needle would pin the sentence, not what a reporter does)
+- r5: (verifier) pass over 4f54b7d5..292089ef: 1 findings (no change)
 
 ## Blockers
 
