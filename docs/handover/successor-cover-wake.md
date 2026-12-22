@@ -8,7 +8,7 @@ issue: 873
 session: https://claude.ai/code/session_01J1YMK4xxrUTRNKWWkREoMg
 agent: opus
 updated: 2026-12-22
-next: Verifier re-pass over the fix commit, then retire, PR, finish
+next: Retire, open the PR, finish, merge
 ---
 
 ## Goal
@@ -76,6 +76,9 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - r29: (verifier) "the heartbeat's read" could mean the keeper's `get_session` (fixed: names `list_triggers`)
 - r30: (verifier) long lines again (fixed: rewrapped, longest line of both passages measured under 81)
 - r31: (verifier) pass over f12533ca..6bc5227a: 3 findings (no change)
+- r32: (verifier) a partial page of the heartbeat read could hide a paused one (no change: `list_triggers` `recurring` true returned the account's 2 Routines, `has_more` false, 2026-12-22)
+- r33: (verifier) one push text covers paused and unread (no change: both ask the human to look at the heartbeat, and the session's report carries the error)
+- r34: (verifier) pass over 6bc5227a..e9e0e35c: 2 findings (no change)
 
 ## Blockers
 
