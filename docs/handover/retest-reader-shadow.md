@@ -8,7 +8,7 @@ issue: 898
 session: https://claude.ai/code/session_01J1YMK7XJLtivS58mf1mLVv
 agent: opus
 updated: 2026-12-22
-next: Verifier re-pass over the fix commit, then finish (retire, PR, merge)
+next: Finish (retire, PR, merge)
 ---
 
 ## Goal
@@ -49,6 +49,9 @@ None yet.
 - r17: (verifier) the head-refusal cases pass without the form check (fixed: a short prefix of the real head, and the usage text)
 - r18: (verifier) an empty results file gives an all-zero total, exit 0 (fixed: refused)
 - r19: (verifier) a fenced answer, or the word nothing the reader is told to send, counts as unreadable (fixed: both skipped)
+- r20: (verifier) an empty reconcile file gives the same all-zero total as r18 (fixed: refused)
+- r21: (verifier) `Nothing.` still counts as unreadable, and the skip is undocumented (fixed: documented; the count of a misspelt word is right)
+- r22: (verifier) re-pass over 5b6cdab1..bc32b1f3: r17 to r19 hold, r20 and r21 found (no change)
 
 ## Blockers
 

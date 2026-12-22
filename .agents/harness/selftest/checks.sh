@@ -2387,12 +2387,14 @@ for kw_bad in '../../x' 'HEAD' "${kw_h1:0:4}" '*'; do
 done
 kw_join 0000000 "$kw_ans"
 expect "shadow: 8. a head with no reconcile file is refused" "no reconcile file for 0000000" "$kw_out"
-mv "${kw_stem}-${kw_h1}-results" "${TMP}/kw-results"
-: >"${kw_stem}-${kw_h1}-results"
-kw_join "$kw_h1" "$kw_ans"
-kw_is "shadow: 8. an empty results file is refused" 1 "$kw_rc"
-refute "shadow: 8. an empty results file prints no total" "total" "$kw_out"
-mv "${TMP}/kw-results" "${kw_stem}-${kw_h1}-results"
+for kw_which in results reconcile; do
+  mv "${kw_stem}-${kw_h1}-${kw_which}" "${TMP}/kw-kept"
+  : >"${kw_stem}-${kw_h1}-${kw_which}"
+  kw_join "$kw_h1" "$kw_ans"
+  kw_is "shadow: 8. an empty ${kw_which} file is refused" 1 "$kw_rc"
+  refute "shadow: 8. an empty ${kw_which} file prints no total" "total" "$kw_out"
+  mv "${TMP}/kw-kept" "${kw_stem}-${kw_h1}-${kw_which}"
+done
 kw_join "$kw_h1" "${TMP}/kw-none"
 kw_is "shadow: 8. a missing answers file is refused" 1 "$kw_rc"
 

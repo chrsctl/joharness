@@ -12653,8 +12653,9 @@ cmd_retest_shadow() {
   [ "$n" -gt 0 ] || die "retest-shadow: no reconcile file for ${want}: no RETEST ran on it with JOHARNESS_RETEST_SHADOW=1, or a full run removed it"
   [ "$n" -eq 1 ] || die "retest-shadow: ${want} matches ${n} heads; give more digits"
   res="${rec%-reconcile}-results"
-  [ -r "$rec" ] || die "retest-shadow: cannot read ${rec}"
-  # -s: an empty one (its write failed) would shift every awk part below.
+  # -s on both: an empty one (its write failed) would shift every awk part
+  # below.
+  { [ -s "$rec" ] && [ -r "$rec" ]; } || die "retest-shadow: ${rec} is empty or unreadable"
   { [ -s "$res" ] && [ -f "$res" ] && [ -r "$res" ]; } || die "retest-shadow: no local-check ended on ${want}, so nothing to compare"
   { [ -f "$ans" ] && [ -r "$ans" ]; } || die "retest-shadow: cannot read the answers file ${ans}"
   # A bare `a=b` is an assignment to awk, not a file.

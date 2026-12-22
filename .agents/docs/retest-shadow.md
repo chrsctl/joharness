@@ -39,7 +39,7 @@ measurement, never a merge.
 | `judged` | of those, the ones the retest did run |
 | `not-run` | the rest: evidence of nothing, never a right answer |
 | `wrong` | judged carries whose suite went red |
-| `unreadable` | answer lines that did not parse |
+| `unreadable` | answer lines that did not parse; a code fence or the bare word `nothing` is skipped, not counted |
 | `red-unnamed` | red or timed-out runs that named no red suite |
 
 - `wrong` above 0: check for a flaky suite before believing it.
