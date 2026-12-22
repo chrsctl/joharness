@@ -4885,8 +4885,8 @@ clerk_walk() {
       fi
       # A stamp ahead of now is a broken clock: it proves nothing.
       if { [ "$noop_ts" -gt 0 ] && [ "$noop_ts" -ge "$ct" ] && [ "$noop_ts" -le "$now" ]; } ||
-         [ -n "$(git -C "$ROOT" log -1 --format='%(trailers:key=Clerk-End)' "$oid" \
-           </dev/null 2>/dev/null | tr -d '[:space:]')" ]; then
+         git -C "$ROOT" log -1 --format='%(trailers:key=Clerk-End)' "$oid" \
+           </dev/null 2>/dev/null | grep '^Clerk-End:' >/dev/null; then
         mb="$(git -C "$ROOT" merge-base "$base_id" "$oid" </dev/null 2>/dev/null)"
         if [ -n "$mb" ] &&
            git -C "$ROOT" diff-tree --quiet -r "$mb" "$oid" </dev/null >/dev/null 2>&1; then

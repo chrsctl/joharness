@@ -467,6 +467,15 @@ fi
 out="$(role_run ./joharness.sh clerk)"
 refute "the next clerk report lists it in flight no more" "clerk-${role_today}  tip-0h  in-flight" "$out"
 expect "and names it ended" "clerk-${role_today}  tip-0h  ended" "$out"
+# No row of yours left: the check stops and ends nothing.
+role_ended="$(git -C "$role_origin" rev-parse "clerk-${role_today}")"
+out="$(role_run ./joharness.sh role clerk --twin)"
+expect "a missing own row stops" "STOP: TWIN no row of yours: clerk-${role_today}" "$(role_last "$out")"
+if [ "$(git -C "$role_origin" rev-parse "clerk-${role_today}")" = "$role_ended" ]; then
+  pass "and pushes nothing"
+else
+  fail "and pushes nothing"
+fi
 rm -f "${role_work}/docs/plans/role-draft.md"
 
 # --- role_line under pipefail -----------------------------------------------
