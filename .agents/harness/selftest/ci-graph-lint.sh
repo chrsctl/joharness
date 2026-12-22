@@ -1486,3 +1486,31 @@ commit_all "$lwork" "boundary and root AGENTS.md"
 out="$(lint_section "$(lint_ci)")"
 refute "a word ending in plan is not a plan stem, nor is the root AGENTS.md" "names plan" "$out"
 fixture_rm "$lwork" "drop them" .agents/docs/x.md AGENTS.md
+
+# Conflict markers and repeated keys in frontmatter. The reader keeps a key's
+# first value, so without the red lint states one side as the edge. Each case
+# matches the new message, never the path alone.
+printf -- '---\nplan: side-a\nurgency: normal\nagent: sonnet\neffort: low\n---\n' >"${lwork}/docs/plans/side-a.md"
+printf -- '---\nplan: side-b\nurgency: normal\nagent: sonnet\neffort: low\n---\n' >"${lwork}/docs/plans/side-b.md"
+fm_conflict='<<<<<<< HEAD\nneeds: side-a\n||||||| base\nneeds: none\n=======\nneeds: side-b\n>>>>>>> origin/main\n'
+printf -- '---\nplan: torn\nurgency: normal\nagent: sonnet\neffort: low\n%b---\n' "$fm_conflict" >"${lwork}/docs/plans/torn.md"
+printf -- '---\nworkstream: torn-ws\nstatus: in-progress\n%b---\n' "$fm_conflict" >"${lwork}/docs/handover/torn-ws.md"
+printf -- '---\nplan: twice\nurgency: normal\nagent: sonnet\neffort: low\nneeds: side-a\nneeds: side-b\n---\n' >"${lwork}/docs/plans/twice.md"
+printf -- '<<<<<<< HEAD\n---\nplan: top\nurgency: normal\nagent: sonnet\neffort: low\n---\n' >"${lwork}/docs/plans/top.md"
+printf -- '<<<<<<< HEAD\n---\nresearch: top-q\n---\n' >"${lwork}/docs/research/top-q.md"
+printf -- '---\nplan: quoter\nurgency: normal\nagent: sonnet\neffort: low\n---\n\n```\n<<<<<<< HEAD\n||||||| base\n=======\n>>>>>>> origin/main\nplan: quoter\n```\n' >"${lwork}/docs/plans/quoter.md"
+commit_all "$lwork" "torn frontmatter"
+out="$(lint_section "$(lint_ci)")"
+expect "a plan with a conflicted needs: is red" \
+  "docs/plans/torn.md: conflict marker on line 6" "$out"
+expect "a workstream file the same" \
+  "docs/handover/torn-ws.md: conflict marker on line 4" "$out"
+expect "a repeated key with no marker is red" \
+  "docs/plans/twice.md: duplicate key 'needs' on line 7" "$out"
+expect "a marker on line 1 of a plan is red" \
+  "docs/plans/top.md: conflict marker on line 1" "$out"
+expect "and of a research node no plan routes to" \
+  "docs/research/top-q.md: conflict marker on line 1" "$out"
+refute "markers quoted in a node's body stay green" "docs/plans/quoter.md:" "$out"
+fixture_rm "$lwork" "drop them" docs/plans/side-a.md docs/plans/side-b.md docs/plans/torn.md \
+  docs/handover/torn-ws.md docs/plans/twice.md docs/plans/top.md docs/research/top-q.md docs/plans/quoter.md
