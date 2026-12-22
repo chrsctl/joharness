@@ -748,7 +748,7 @@ for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title:
   'No `get_session` = report and `PushNotification` once `role unreadable: no get_session`, end the turn.' \
   'A call REFUSED or erroring (a permission classifier'"'"'s denial included) is named in that wake'"'"'s one-line report, never retried in that wake.' \
   'It binds no later wake: every wake runs each step afresh, and a refusal an earlier wake met is never a reason to skip one.' \
-  'never a copy you hold, and never a checksum or a diff of it in place of the read.' \
+  'never a copy you hold, and never a checksum, a line count or a diff of it in place of the read.' \
   '(the next wake runs this step again, Tools)' \
   'Register: this turn'"'"'s prompt names `/keeper register`' \
   '= run step 1 only, report `keeper registered: parent <parent_session_id>` (`none` if absent), end the turn. No LIVE check, no start:' \
@@ -773,7 +773,7 @@ done
 # started with no checkout, and six NOT LIVE wakes started nothing and
 # pushed nothing. Each pin below is one of the four causes closed.
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and follow that text, every wake, a doorbell'"'"'s included; never a copy you hold, and never a checksum or a diff of it in place of the read.' \
+for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and follow that text, every wake, a doorbell'"'"'s included; never a copy you hold, and never a checksum, a line count or a diff of it in place of the read.' \
   'a compaction keeps no rule, so no step here runs from memory or a summary.' \
   '`list_triggers`, `enabled` true, `recurring` false, `limit` 100' \
   'Any session this step reads with tag `config:no-git-repo` = a failed spawn, never LIVE: `set_session_title` it `💤 orchestrator (retired): <owner/repo>`.' \
@@ -796,7 +796,12 @@ for needle in 'GitHub MCP: `actions_list`.' \
   'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a wake reads a run list.' \
   'Each note ends whatever line this wake reports, step 2'"'"'s or 3'"'"'s.' \
   'This step never ends the turn: go on to step 2.' \
-  'run steps 1 to 3 (1b included) as on an hourly wake.'; do
+  'run steps 1 to 3 (1b included) as on an hourly wake.' \
+  'No such tool, or the call refused or erroring = in the same wake read it once with `gh api '"'"'repos/<owner>/<repo>/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1'"'"' --jq '"'"'.workflow_runs[0]|"\(.id) \(.conclusion) \(.created_at)"'"'"'`' \
+  'That read is not a retry of the refused call, and is the one exception to "sessions use the GitHub MCP server" (`.agents/harness/AGENTS.md` step 7).' \
+  'Conclusion `success` with `created_at` more than 35 days before now (`date -u`): note the run id, and `PushNotification` `harness update stale: update.yml last ran <created_at>; check its schedule`,' \
+  'once per run id: no second push while the newest run id is the one already pushed.' \
+  'Unread (both reads fail):'; do
   expect "keeper.md spells ${needle}" "$needle" "$keepfold"
 done
 refute "keeper.md no longer follows origin/main only when it differs" \
