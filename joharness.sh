@@ -10688,7 +10688,7 @@ QR_SHA=""
 question_recheck() {
   local ref="refs/remotes/origin/$1" t="${4#[\"\']}" rests="$5" hours n=0 e raw line h="" sf root=$'\n'
   local over="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"
-  local -a want=()
+  local -a rfiles=()
   QR_SHA=""
   case "$t" in
     # A human's freeze (§ Label at merge): only the human lifts it.
@@ -10701,7 +10701,7 @@ question_recheck() {
   while IFS= read -r e; do
     e="${e#"${e%%[![:space:]]*}"}"; e="${e%"${e##*[![:space:]]}"}"
     [ -n "$e" ] || continue
-    n=$((n + 1)); want+=("$e")
+    n=$((n + 1)); rfiles+=("$e")
   done < <(printf '%s\n' "$rests" | tr ',' '\n')
   { [ "$n" -ge 1 ] && [ "$n" -le 10 ]; } || return 1
   hours="$(num_knob JOHARNESS_DEFECT_RECHECK_HOURS)"
@@ -10729,7 +10729,7 @@ question_recheck() {
     fi
     { [ -n "$line" ] && [ -n "$h" ]; } || continue
     [ -z "$QR_SHA" ] || continue
-    for e in "${want[@]}"; do
+    for e in "${rfiles[@]}"; do
       [ "$e" = "$line" ] || continue
       [ "$(git -C "$ROOT" cat-file -t "${over}:${e}" </dev/null 2>/dev/null)" != tree ] || continue
       QR_SHA="${h:0:12}"

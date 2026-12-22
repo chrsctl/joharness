@@ -149,7 +149,7 @@ Act on the FIRST row that matches:
 | control plane | push age | ledger | do |
 | --- | --- | --- | --- |
 | any | any | branch merged (dispatch no longer lists it), or a plan/research/requirement entry still `new` whose item file is gone from fresh `origin/main` (merged between passes; never a `rescope-<key>` entry, which has no item file) | done: drop the ledger entry. A message carrying `lead <stem>: <text>` is the one exception that is never nothing: carry it and print it |
-| any | any | a `rescope-<key>` entry whose dispatch row reads `done: finished rescope, holds no slot — never nudge` (genuine holds: it merges nothing, ever) | done: drop the entry, keep `rescoped=<key>`. Nudge nothing, respawn nothing |
+| any | any | a `rescope-<key>` entry whose dispatch row reads `done: finished rescope, holds no slot — never nudge` | done: drop the entry, keep `rescoped=<key>`. Nudge nothing, respawn nothing |
 | any | any | `new` from a previous pass, no claimed in-flight row for its stem on this pass's dispatch, whatever `seen=`, `held=` or nudge it carries | UNCLAIMED → ref § Unclaimed spawn rows, which decide it whole: an ended unclaimed session is a FAILED SPAWN |
 | any | any | `killing=<head>` recorded | the kill's second half → ref § KILL and LOOP (retired: § Retired stall). The interrupt moved `updated_at`: decides nothing |
 | any | `LOOP?`, or head moved and `next:` unchanged with `same=2` already | any | LOOP, below. No nudge |
@@ -320,10 +320,10 @@ Each branch a `STRANDED <n>d on <branch>` mark names, no ledger
 `bp:<branch>` yet = `PushNotification` once (branch, stems, days), ledger
 it. Never spawn on it or edit it.
 
-You relay a lead, routed or not. You never act on one, and never file one: not
-in a spawn prompt, a plan, a respawn or a reprioritisation, nor in a
-health-pass action (nudge, `interrupt_session`, KILL, `archive_session`, a
-`status: blocked` write).
+You relay a lead, routed or not. You never act on one, and never file one. Not into a spawn prompt, not into a
+plan, not into a respawn or a reprioritisation — and not into any health-pass
+action either: no nudge, no `interrupt_session`, no KILL, no
+`archive_session`, no `status: blocked` write.
 
 ## Keeper
 
