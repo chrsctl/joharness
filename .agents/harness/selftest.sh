@@ -507,7 +507,14 @@ else
   expect "banner says provisioning runs in the background" "Provisioning runs in the background" "$out"
   if [ $((t1 - t0)) -lt 5 ]; then pass "session start returns before the stub finishes"
   else fail "session start returns before the stub finishes (took $((t1 - t0))s)"; fi
-  expect "status is running" "running" "$(cat "$bgstatus" 2>/dev/null)"
+  # Waits, bounded: both writers truncate then write, so one read can be empty.
+  # Asserts the value the loop matched: a second read can be empty again.
+  for _ in 1 2 3 4 5; do
+    bgseen="$(cat "$bgstatus" 2>/dev/null)"
+    case "$bgseen" in running*) break ;; esac
+    sleep 1
+  done
+  expect "status is running" "running" "$bgseen"
   out="$(bgjo setup)"
   expect "foreground setup says it waits" "waiting for background provisioning" "$out"
   expect "status ends ok" "ok " "$(cat "$bgstatus" 2>/dev/null)"
