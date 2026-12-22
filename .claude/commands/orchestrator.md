@@ -81,8 +81,6 @@ retired, superseded or duplicate pass does nothing.
   §4.
 - **Harness.** `harness=` vs the first 12 characters of `git show
   origin/main:.claude/commands/orchestrator.md | git hash-object --stdin`.
-  Fresh-fetched `origin/main`, not the checkout: it fast-forwards only at
-  "## 0. Start".
   They differ = re-read `git show origin/main:.claude/commands/orchestrator.md`
   whole before acting, fast-forward the checkout as "## 0. Start" step 1
   does, drop ledger keys the new text no longer defines, report `harness
@@ -95,15 +93,12 @@ retired, superseded or duplicate pass does nothing.
   carrying a higher `pass=` than yours = report `superseded by pass <m>`, do
   nothing, schedule nothing. Another session's wake never supersedes you,
   whatever its `pass=`: a successor starts at `pass=1` while a retired
-  predecessor's wake may still be pending. Another session's wake is
-  Duplicate's matter: a retired one is not LIVE, so it stops nothing.
+  predecessor's wake may still be pending.
 - **Duplicate.** Another session's pending `/orchestrator pass` wake in the
   wakes read → ref § Duplicate.
 - **Heartbeat.** `pass=` above 1: ref § 0. Start step 5 on its own read,
   heartbeat = `list_triggers` `recurring` true, `enabled` unset (a paused
-  one must show; never add `enabled` true), REPLACE and REGISTER included, its line in the report. A keeper
-  gone mid-run otherwise surfaces only when the next orchestrator starts,
-  and that keeper is what starts it.
+  one must show; never add `enabled` true), REPLACE and REGISTER included, its line in the report.
 - No `list_triggers` = say so once, skip the superseded, duplicate and
   heartbeat checks, keep the `harness=` check.
 
@@ -138,7 +133,7 @@ per-manager read; `list_sessions` is §0's, §1's and § Relay's. Before any mes
 confirm the title is `🔨 manager: <stem>` (glossary, role title) and the
 branch is the one dispatch printed; mismatch = report, touch nothing.
 
-**GONE is ARCHIVED, COMPLETED, not found on the control plane, a FAILED bucket confirmed
+**GONE, never a THROTTLED one, is ARCHIVED, COMPLETED, not found on the control plane, a FAILED bucket confirmed
 by a second look, or a session that did not move across a nudge and a
 confirming pass. Never IDLE on its own. Never PENDING on its own.**
 
@@ -156,6 +151,7 @@ Act on the FIRST row that matches:
 | any | `LOOP?`, or head moved and `next:` unchanged with `same=2` already | any | LOOP, below. No nudge |
 | IDLE | any | `retired, no claim file`, last turn asks a human to merge or grant merge permission (`status_detail` / needs-action) | HELD BY HUMAN → ref § Held by human |
 | any | any | edge row reading `a human/ branch` | a human merges it: confirm its pull request is open, none = report to the human. Never nudge, NEVER respawn |
+| IDLE/PENDING, bucket FAILED, usage/rate-limit `status_detail` | any | row not `blocked` | throttled, never CRASHED: NUDGE → ref § Throttled |
 | IDLE; bucket not consulted | `STALL?`, head unchanged | workstream `status: in-progress`, last turn ended asking for input (`status_detail`), no `unratified=` | UNRATIFIED BLOCK → ref § Unratified block |
 | IDLE | any | `unratified=` recorded and head still equals it — a reply or new `status_detail` does not count | stopped: `respawns` at limit = report only. Else `archive_session`, RESPAWN, even under a "don't respawn active managers" directive; counted |
 | any | any | a nudge, `seen=`, `held=` or `unratified=` recorded, and head, `status_detail` or `updated_at` moved since (or no longer BLOCKED / FAILED) | working: drop that record |
@@ -246,7 +242,7 @@ Ledger every spawn as `<stem>@new` the moment it passes the Source check
 ```
 /orchestrator pass
 harness=<first 12 chars of git hash-object of origin/main:.claude/commands/orchestrator.md> pass=<this pass's number plus one> [retire=yes]
-ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
+ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [throttled=<head>[+told]] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
 lead <stem>: <40 chars, to the end of this line>
 ```
 
@@ -292,7 +288,8 @@ it again but ref § RETIRE's rollback.
 A retired or duplicate title woken by a message → ref § Retired session
 woken.
 
-Spawned outside a scheduled pass → ref § Out-of-band arm.
+Spawned outside a scheduled pass, or a human typed anything but a stop and no
+pass wake is pending → ref § Out-of-band arm.
 
 Never sleep, never poll. Lead wakes, merges, `… in flight`: ref § Idle wakes.
 Human says stop → ref § Human stop.

@@ -1283,6 +1283,69 @@ expect "orchestrator-reference.md: the stalled-retire report wording" \
 expect "orchestrator.md: the ledger defines retire-reported" \
   "[retire-reported=<pass>]" "$orcfold"
 
+# Issue 897. A manager a usage limit stopped is nudged every pass, never read
+# as crashed. Its row must win over the unratified row (which archives) and
+# the record-drop row (a nudge failing on the limit moves `updated_at`).
+# shellcheck disable=SC2016 # literal backticks in the pattern
+thr_ln="$(grep -n '^| IDLE/PENDING, bucket FAILED, usage/rate-limit `status_detail` | any | row not `blocked` | throttled, never CRASHED: NUDGE → ref § Throttled |$' "$orcmd" | head -1 | cut -d: -f1)"
+# shellcheck disable=SC2016 # literal backticks in the pattern
+unr_ln="$(grep -n '^| IDLE | any | `unratified=` recorded' "$orcmd" | head -1 | cut -d: -f1)"
+# shellcheck disable=SC2016 # literal backticks in the pattern
+crash_ln="$(grep -n '^| not RUNNING, bucket FAILED | any | no `seen=`' "$orcmd" | head -1 | cut -d: -f1)"
+if [ -n "$thr_ln" ] && [ -n "$unr_ln" ] && [ -n "$drop_ln" ] && [ -n "$crash_ln" ] \
+  && [ "$ptr_ln" -lt "$thr_ln" ] && [ "$thr_ln" -lt "$unr_ln" ] \
+  && [ "$thr_ln" -lt "$drop_ln" ] && [ "$thr_ln" -lt "$crash_ln" ]; then
+  pass "the throttled row sits below unclaimed, above unratified, record-drop and CRASHED"
+else
+  fail "the throttled row sits below unclaimed, above unratified, record-drop and CRASHED (${ptr_ln:-none}, ${thr_ln:-none}, ${unr_ln:-none}, ${drop_ln:-none}, ${crash_ln:-none})"
+fi
+expect "GONE never counts a throttled manager" \
+  '**GONE, never a THROTTLED one, is ARCHIVED' "$orcfold"
+expect "the ledger defines throttled=" '[throttled=<head>[+told]]' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a respawned entry keeps throttled=: its head has not moved" \
+  'no `seen=`, `held=`, `unratified=`, `prompted=`, `killing=` or nudge' "$reffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a throttle is read without status_bucket too" \
+  'a usage/rate-limit `status_detail` = § Throttled, bucket unread' "$reffold"
+ref_sec() { awk -v h="## $1" '$0==h{on=1;next} on&&/^## /{on=0} on' "$refmd" | tr '\n' ' ' | tr -s ' '; }
+thrfold="$(ref_sec Throttled)"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'Never CRASHED, `archive_session` or RESPAWN for that detail while the nudge delivers, however many passes.' \
+  '`throttled=<head>` from an earlier pass, no `+told` = `PushNotification` once' \
+  '`seen=` with `updated_at` and head unchanged = `archive_session`, RESPAWN' \
+  'No push of its own; report `throttled <stem>: not nudged' \
+  'is judged against the head alone and only a head move ends it' \
+  'Never `notified=`, which would swallow a later block'"'"'s push.'; do
+  expect "ref § Throttled spells ${needle}" "$needle" "$thrfold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a self-swap keeps throttled= too" 'stay, `throttled=` too, they guard' "$retirefold"
+# Whoever takes the title retires every other idle holder of it, never a
+# running one, and only after its own cover wake and rebuild.
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'rebuilt <stem>@new from its title`. OLD TITLES. Then, before the first `dispatch`: every OTHER session titled `🎼 orchestrator: <owner/repo>` that is not LIVE and reads `IDLE` or `COMPLETED` → `set_session_title` it `💤 orchestrator (retired): <owner/repo>`' \
+  'Never one `RUNNING` or `PENDING`: the fence above owns those'; do
+  expect "ref § 0. Start retires old titles: ${needle}" "$needle" "$startfold"
+done
+# A turn a human typed in re-arms a cut pass; a retired or duplicate session,
+# an ended run and a turn nobody typed in never do.
+armfold="$(ref_sec 'Out-of-band arm')"
+expect "orchestrator.md sends a typed turn with no pending wake to the arm" \
+  'or a human typed anything but a stop and no pass wake is pending → ref § Out-of-band arm.' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'a turn in which a human TYPED text that is not a stop' \
+  'A turn nobody typed in, a bare interrupt included, arms nothing.' \
+  'arm ONLY when this session'"'"'s title is exactly `🎼 orchestrator: <owner/repo>` (a MATCH) and no other session is LIVE' \
+  'the ledger is its stored ledger, `respawns=` and `notified=` kept' \
+  '`paused`, or the read errored = arm nothing' \
+  '`parent_session_id` = your id and a `created_at` after that wake'"'"'s `run_once_at` and before this turn was respawned by it = its entry becomes `<stem>@new`, `respawns`+1' \
+  'of yours in that same window = the ledger key its row writes' \
+  'cut in its first start, which must run again whole: a `cover=yes` wake pending = arm nothing' \
+  '- The run ended and nothing was spawned: arm nothing.'; do
+  expect "ref § Out-of-band arm spells ${needle}" "$needle" "$armfold"
+done
+
 # Issue 896: an answered or stuck item that nothing resumed.
 expect "an answer that only orders the item: the edge lands after the block" \
   "4. Merge that pull request at once" "$mgrreffold"
