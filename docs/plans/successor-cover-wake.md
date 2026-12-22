@@ -23,7 +23,8 @@ keeper checks.
 - `.agents/docs/orchestrator-reference.md` —
   - § 0. Start: a session whose prompt carries `pass=` (a self-swap
     successor), right after step 3 sets `🎼 orchestrator: <owner/repo>` (never
-    on the duplicate exit), arms one COVER wake: `send_later`,
+    on the duplicate exit), arms one COVER wake (never a session run from a
+    `cover=yes` wake: one cover per successor, so a dead one is replaced): `send_later`,
     `delay_minutes` 60. Message: first line exactly `/orchestrator pass` (no
     `Run `: the keeper counts only that opening), then `harness=<recomputed
     from fresh origin/main> pass=1 cover=yes`. No ledger. Refused or erroring
@@ -37,9 +38,11 @@ keeper checks.
   the other checks: a wake carrying `cover=yes` looks for any other
   `/orchestrator pass` wake of this session. First the pending ones
   (`list_triggers`, `recurring` false, `enabled` true, `limit` 100), then,
-  none found, all of them (`enabled` unset, every page). One found = the
-  chain armed: do nothing, arm nothing. None, with every page read = the
-  first turn died before its arm: run it as a first start (§ 0. Start whole,
+  none found, the fired ones too (`enabled` unset, `include_completed` true,
+  which alone lists fired one-shots; newest first, so page by `cursor` until
+  a page holds this session's own `cover=yes` wake: a chain wake is created
+  after it). One found = the chain armed: do nothing, arm nothing. None, with
+  the own cover wake reached = the first turn died before its arm: run it as a first start (§ 0. Start whole,
   so step 3 rebuilds `@new`), arm as §4. A read cut short, erroring, or no
   `list_triggers` = do nothing.
 - `.claude/commands/keeper.md` — the closing paragraph only: a retiring
@@ -60,10 +63,10 @@ keeper checks.
 ## Assumptions
 
 - A1: a fired `send_later` wake, queued ones included, is listed by
-  `list_triggers` when `enabled` is unset — evidence:
+  `list_triggers` with `include_completed` true, newest `created_at` first;
+  `enabled` unset alone hides it — evidence:
   `.agents/docs/orchestrator-reference.md:completed ones included` —
-  confidence: medium (list one fired wake before building; refuted = stop and
-  redesign, the cover wake must never run a pass beside the chain)
+  confidence: high (measured on the build branch, 2026-12-22)
 - A2: `send_later` works for the successor, because a self-swap runs only
   while `depth + 1 < limit` — evidence:
   `.agents/docs/orchestrator-reference.md:Lineage:` — confidence: high
