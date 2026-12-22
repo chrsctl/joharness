@@ -1154,6 +1154,31 @@ expect "manager.md: a block posts the decision needed: question" \
   "post the \`decision needed:\` question and label:" "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
 expect "manager-reference.md: a manager question opens its first line" \
   "first line \`decision needed:" "$mgrreftext"
+# A relayed answer releases the label only on the rules below; folded, so a
+# rewrap does not red them.
+mgrreffold="$(tr '\n' ' ' <"$mgrrefmd" | tr -s ' ')"
+expect "§ Label at merge: git log finds the relay commit" \
+  "git log --format='%h %s' --grep='^Orchestrator relays the ' origin/main..HEAD" "$mgrreffold"
+expect "§ Label at merge: a relayed yes to a freeze releases nothing" \
+  "A relayed \"yes\" to a freeze releases nothing" "$mgrreffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "§ Question: a relayed answer is released as answered: relayed:" \
+  'post `answered: relayed: <who>: <the answer, one line>`' "$mgrreffold"
+expect "§ Question: the relayed comment never carries a secret" \
+  "never a secret's value" "$mgrreffold"
+expect "§ Question: a nudge with no relay commit is no answer" \
+  "fetched and no such commit = no answer" "$mgrreffold"
+expect "§ Question: a relay before a re-block on that question is spent" \
+  "with no later commit blocking on that question again" "$mgrreffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "§ Label at merge: the block's next: repeats the question" \
+  '`next:` for your own open question = its `<reason>: <question>`, word for word' "$mgrreffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "orchestrated.md: Release names the relayed answered: form" \
+  'a relayed answer with no comment behind it: `answered: relayed: <who>: <answer>`, never a secret' \
+  "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
+expect "orchestrated.md: a relay commit counts as an answer too" \
+  "a relay commit counts too" "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
 expect "orchestrated.md names the decision needed: comment" \
   "decision needed:" "$(cat "${ROOT}/.agents/docs/orchestrated.md")"
 expect "orchestrated.md: one paragraph holds A human's answer" \

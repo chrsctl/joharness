@@ -355,12 +355,16 @@ The rules that bind every session.
     than the question (author gate and footer rule, `.claude/commands/clerk.md`
     §2): a bare number selects that option, any other text is the decision
     as written; (2) else the label `approved`: the recommended option; (3)
-    else none: still waiting. No agent ever applies `approved`. A footed
-    comment answers nothing; every session posts as the maintainer's login,
-    so the footer is what separates an agent from the human.
+    else none: still waiting. For a manager's question, none on GitHub is not
+    the end of the read: a relay commit counts too (`manager-reference.md`
+    § Question). No agent ever applies `approved`. A footed comment answers
+    nothing; every session posts as the maintainer's login, so the footer is
+    what separates an agent from the human.
   - **Release.** The agent acting on the answer records `answered: option
-    <N>` or `answered: maintainer comment` in its next comment on each item
-    carrying that question, THEN removes `human-review` from it (a label
+    <N>` or `answered: maintainer comment` (a manager, on a relayed answer
+    with no comment behind it: `answered: relayed: <who>: <answer>`, never a
+    secret's value, `manager-reference.md` § Question) in its next comment on
+    each item carrying that question, THEN removes `human-review` from it (a label
     gone while the question reads open would let a later freeze read as
     answered) (the clerk:
     the line after `clerk: <VERDICT>`, before any new `decision needed:`).
