@@ -595,11 +595,12 @@ it arms one `cover=yes` wake 60 minutes out as soon as it holds the title
 (`orchestrator-reference.md`, "## 0. Start" step 3). The successor arms it
 itself, since a session's calls on another are refused (#866). Fired beside a
 chain it does nothing; with no chain wake ever armed the first turn died, and
-it runs that start again, once. A paused heartbeat stops that: it may be
-the human's veto, so nothing starts, and it may be a platform stop, so it
-pushes. A failed read stops it too, with a report only: a chain may be alive. That second start arms no cover wake, so a successor that keeps dying
-gets replaced; a keeper wake inside it reads NOT LIVE. Cost: a successor that
-dies or hangs reads LIVE, and cannot be fenced FROZEN, until the cover wake
+it runs that start again, once. Two stops: its wakes cannot be read, so a chain
+may be alive (a report only); the heartbeat is paused or unread, so the human's
+veto may stand (a push, since no keeper wake may follow). That second start
+arms no cover wake, so a successor that keeps dying gets replaced; a keeper
+wake inside it reads NOT LIVE. Cost: a successor that dies or hangs reads LIVE,
+and cannot be fenced FROZEN, until the cover wake
 fires, 60 minutes at most.
 
 **What the successor gets.** The successor's prompt is the wake the retiring

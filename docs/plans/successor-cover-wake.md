@@ -47,9 +47,10 @@ keeper checks.
   after it). Stop = do nothing, arm
   nothing, end the turn. One found = the chain armed: stop. A read cut short,
   erroring, ending without the own cover wake, or no `list_triggers` = report,
-  stop. None, own cover wake reached: heartbeat `paused` = report, push, stop;
-  else the first turn died before its arm: run it as a first start (§ 0. Start
-  whole, on the cover wake's own ledger, no second cover wake), arm as §4.
+  stop. None, own cover wake reached = the first turn died before its arm:
+  heartbeat paused or unread = report, push, stop; else run it as a first
+  start (§ 0. Start whole, on the cover wake's own ledger, no second cover
+  wake), arm as §4.
 - `.claude/commands/keeper.md` — the closing paragraph only: a retiring
   orchestrator's successor holds no wake only until it arms its cover wake.
   No step changes.

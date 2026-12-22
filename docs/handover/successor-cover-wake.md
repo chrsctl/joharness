@@ -34,8 +34,8 @@ wake inside that turn reads it LIVE (issue 873, option 1).
   ledger": a restart takes its ledger from its wake, and an empty one would
   push notices again and lose `respawns=`.
 - Cover's four outcomes, one rule each (review churn, r10, r14, r17): chain
-  armed = stop; unreadable = report, stop; died with a paused heartbeat =
-  push, stop; died = restart. No pair conflicts; "stop" is defined once, so a
+  armed = stop; wakes unreadable = report, stop; died, heartbeat paused or
+  unread = push, stop; died = restart. No pair conflicts; "stop" is defined once, so a
   wording change to one outcome cannot drop it.
 
 ## Rejected
@@ -72,6 +72,10 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - r25: (verifier) orchestrated.md omits the unread outcome (fixed: added)
 - r26: (verifier) plan clause wrapped mid-line (no change: the plan file retires with this branch)
 - r27: (verifier) pass over 930228a9..f12533ca: 3 findings (no change)
+- r28: (verifier) unread heartbeat stops silently, and the doc's reason (a chain may be alive) is false there (fixed: merged with `paused`, one outcome that pushes; doc states both reasons)
+- r29: (verifier) "the heartbeat's read" could mean the keeper's `get_session` (fixed: names `list_triggers`)
+- r30: (verifier) long lines again (fixed: rewrapped, longest line of both passages measured under 81)
+- r31: (verifier) pass over f12533ca..6bc5227a: 3 findings (no change)
 
 ## Blockers
 
