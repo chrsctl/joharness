@@ -4199,7 +4199,7 @@ release_push() {
 # the caller proves each session ARCHIVED or not found first. git only.
 release_write() {
   local want tip rc=0 stale needs="" noclaim="" noclaim_read=0 need_dsp=0 out today why
-  local idx tree n wrote=0 b path reason f blob newblob plan st rpr rstem rnext subj stems
+  local idx tree n wrote=0 b path reason f blob newblob plan st rpr rstem rheld rwhy rnext subj stems
   local usage="usage: $0 release <branch>... (each listed by ./joharness.sh release)"
   for want in "$@"; do
     case "$want" in -* | '') die "$usage" ;; esac
@@ -4223,10 +4223,10 @@ release_write() {
   # The queue's reason is dispatch's: its lines, on the refs read above.
   if [ "$need_dsp" -eq 1 ]; then
     out="$(DISPATCH_FETCH=0 cmd_dispatch 2>/dev/null)" || :
-    # `<branch>\t<plan stem>\t<needs stem>`: the line is dispatch's own,
-    # never a line a branch writes.
+    # `<branch>\t<plan stem>\t<needs stem>\t<holds|held>`: the line is
+    # dispatch's own, never a line a branch writes.
     needs="$(printf '%s\n' "$out" | awk '
-      /^release   : [^ ]+  queue holds it by needs: [^ ]+  plan [^ ]+ / { print $3 "\t" $11 "\t" $9 }')"
+      /^release   : [^ ]+  queue (holds|held) it by needs: [^ ]+  plan [^ ]+ / { print $3 "\t" $11 "\t" $9 "\t" $5 }')"
   fi
   today="$(date -u +%Y-%m-%d)"
   why="$(release_why)"
@@ -4286,8 +4286,8 @@ release_write() {
         case "$rpr" in '' | none) ;; *) continue ;; esac
         plan="$(lint_stem "$plan")"
         # The claim on THIS branch whose plan dispatch listed.
-        rstem="$(printf '%s\n' "$needs" | awk -F'\t' -v b="$want" -v p="$plan" \
-          '$1 == b && $2 == p { print $3; exit }')"
+        IFS=$'\t' read -r rstem rheld <<<"$(printf '%s\n' "$needs" | awk -F'\t' -v b="$want" -v p="$plan" \
+          '$1 == b && $2 == p { print $3 "\t" $4; exit }')"
         [ -n "$rstem" ] || continue
         # The file written is judged on its own words, not only its branch's
         # line: a branch can carry two claims.
@@ -4296,8 +4296,10 @@ release_write() {
           printf 'skip      : %s  %s — its own next: is not a block on %s the queue can answer\n' "$want" "$f" "$rstem"
           continue
         fi
+        rwhy="held by needs: ${rstem}; the queue holds the plan"
+        [ "$rheld" != held ] || rwhy="needs: ${rstem} has retired; the queue has the plan"
         newblob="$(printf '%s\n' "$blob" |
-          release_rewrite "released: held by needs: ${rstem}; the queue holds the plan, the claim was released ${today}; ${why}" |
+          release_rewrite "released: ${rwhy}, the claim was released ${today}; ${why}" |
           git -C "$ROOT" hash-object -w --stdin)" || continue
         GIT_INDEX_FILE="$idx" git -C "$ROOT" update-index --cacheinfo "100644,${newblob},${f}" || continue
         n=$((n + 1))
@@ -4534,8 +4536,8 @@ release_report() {
       printf '    pull request %s — exempt whatever its state, which this\n' "$pr"
       printf '      reader cannot see: finishing it is Loop step 2, not a sweep\n'
     elif [ -z "$reason" ] && [ "$status" = blocked ] &&
-         printf '%s\n' "$out" | awk -v p="release   : ${branch}  queue holds it by needs: " \
-           'index($0, p) == 1 { f = 1 } END { exit !f }'; then
+         printf '%s\n' "$out" | awk -v p="release   : ${branch}  queue " \
+           'index($0, p "holds it by needs: ") == 1 || index($0, p "held it by needs: ") == 1 { f = 1 } END { exit !f }'; then
       printf '    status: blocked — the queue holds its plan: released by its line under queue below\n'
     elif [ -z "$reason" ]; then
       printf '    status: %s — never released: release refuses it\n' "${status:-?}"
@@ -4567,7 +4569,7 @@ release_report() {
     # The write's own shape, anchored: a path printed on a stale line cannot
     # pass for one.
     printf '%s\n' "$line" |
-      grep -qE '^release   : [^ ]+  queue holds it by needs: [^ ]+  plan [^ ]+  since [0-9-]+$' || continue
+      grep -qE '^release   : [^ ]+  queue (holds|held) it by needs: [^ ]+  plan [^ ]+  since [0-9-]+$' || continue
     n=$((n + 1)); printf '%s\n' "$line"
   done <<<"$out"
   [ "$n" -gt 0 ] || printf '  none\n'
@@ -8819,12 +8821,16 @@ next_names() {
 # <plan path> <queue label> <block ts> <next:>: the first needs: stem the
 # queue blocks the plan on, that the block names, whose edge is newer than
 # the block, as `<stem>\t<edge ts>`; empty = none. Stems come from the
-# queue's label and are checked against the plan's own `needs:`.
+# queue's label and are checked against the plan's own `needs:`. None there:
+# a stem of the plan's `needs:` whose item left the base after the block (the
+# label is gone with it), as `<stem>\t<edge ts>\theld`.
 release_edge() {
-  local dstems s ets
-  case "$2" in *', blocked by: '*) ;; *) return 0 ;; esac
+  local dstems="" s ets base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"
   case "$3" in '' | *[!0-9]*) return 0 ;; esac
-  dstems="${2##*, blocked by: }"; dstems="${dstems%%, claimed on*}"; dstems="${dstems%%]*}"
+  case "$2" in
+    *', blocked by: '*)
+      dstems="${2##*, blocked by: }"; dstems="${dstems%%, claimed on*}"; dstems="${dstems%%]*}" ;;
+  esac
   while IFS= read -r s; do
     s="${s# }"; s="${s% (open requirement)}"
     case "$s" in '' | *' '*) continue ;; esac
@@ -8835,6 +8841,29 @@ release_edge() {
       return 0
     fi
   done < <(printf '%s\n' "$dstems" | tr ',' '\n')
+  while IFS= read -r s; do
+    s="$(lint_stem "$s")"
+    case "$s" in '' | none | *[!A-Za-z0-9._-]*) continue ;; esac
+    next_names "$4" "$s" || continue
+    item_retired_since "$s" "$3" || continue
+    ets="$(needs_edge_ts "$1" "$s")"
+    if [ -n "$ets" ] && [ "$ets" -gt "$3" ]; then
+      printf '%s\t%s\theld\n' "$s" "$ets"
+      return 0
+    fi
+  done < <(git -C "$ROOT" show "${base}:${1}" </dev/null 2>/dev/null |
+    gr_field needs | tr ', ' '\n\n')
+}
+# <stem> <ts>: no plan or requirement of that name is on the base, and the
+# base's first parent deleted one after <ts>. A stem that never was an item
+# (a typo) has no delete and reads false.
+item_retired_since() {
+  local base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" t
+  git -C "$ROOT" cat-file -e "${base}:docs/plans/${1}.md" </dev/null 2>/dev/null && return 1
+  git -C "$ROOT" cat-file -e "${base}:docs/product/${1}.md" </dev/null 2>/dev/null && return 1
+  t="$(git -C "$ROOT" log -1 --first-parent -m --no-renames --diff-filter=D --format=%at \
+    "$base" -- "docs/plans/${1}.md" "docs/product/${1}.md" </dev/null 2>/dev/null)"
+  [ -n "$t" ] && [ "$t" -gt "$2" ]
 }
 # The issue numbers the base's plan files name, ` <n> ` each, as
 # plan_names_issue reads them: `gr_field issue` (first `issue:` line inside
@@ -10984,7 +11013,7 @@ cmd_dispatch() {
   local dpark="" dhold="" dhold_n="" dhn dfix dfix_held="" wave_moot dwv dfix_minw n_dhold=0
   local dfix_n="" dbase
   local fx_label fx_wait fx_k fx_r fx_c fx_slot fx_lim
-  local bts redge rstem rts n_release=0 release_due="" hseen hst
+  local bts redge rstem rts rheld n_release=0 release_due="" hseen hst
   local -a fx_rows=() fx_lines=() fx_n=() fx_plan=() fx_di=() fx_kind=()
 
   cap="$(num_knob JOHARNESS_MAX_MANAGERS)"
@@ -11538,11 +11567,13 @@ cmd_dispatch() {
             if [ -n "$redge" ]; then
               n_release=$((n_release + 1))
               release_due="${release_due} ${branch}"
-              IFS=$'\t' read -r rstem rts <<<"$redge"
+              IFS=$'\t' read -r rstem rts rheld <<<"$redge"
               rts="$(date -u -d "@${rts}" +%Y-%m-%d 2>/dev/null ||
                 date -u -r "$rts" +%Y-%m-%d 2>/dev/null)"
               flag="  RELEASE: the queue holds it by needs: ${rstem} since ${rts}, holds no slot"
-              rel_needs="${rel_needs}release   : ${branch}  queue holds it by needs: ${rstem}  plan $(lint_stem "$path")  since ${rts}"$'\n'
+              [ -z "$rheld" ] ||
+                flag="  RELEASE: the queue held it by needs: ${rstem} since ${rts}, now retired, holds no slot"
+              rel_needs="${rel_needs}release   : ${branch}  queue ${rheld:-holds} it by needs: ${rstem}  plan $(lint_stem "$path")  since ${rts}"$'\n'
             else
               if [ -n "$selfpark" ]; then
                 n_ownpark=$((n_ownpark + 1))

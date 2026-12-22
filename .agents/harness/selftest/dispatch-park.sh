@@ -799,6 +799,53 @@ out_q="$( cd "$dfwork" && CLAUDE_PROJECT_DIR="$dfwork" HANDOVER_FETCH=0 \
   QUEUE_MAX_ENTRIES=10000 ./.agents/harness/queue-context.sh 2>/dev/null )"
 expect "and its plan reads blocked by the open requirement, not claimed" \
   "docs/plans/rel-b.md  [normal, agent: sonnet, effort: high, blocked by: req-b (open requirement)]" "$out_q"
+# The named item retired after the edge landed: the label is gone from the
+# queue, the edge is still in `needs:`, and nothing else would wake the row.
+dfplan ret-a none; dfplan ret-b none; dfplan ret-c none; dfplan ret-d none; dfplan ret-e none
+dfplan dep-r none; dfplan dep-old none
+printf -- '---\nrequirement: req-r\n---\n\n## Goal\nFixture.\n' >"${dfwork}/docs/product/req-r.md"
+dfpush 9 "ret plans, dep-r, dep-old, req-r"
+git -C "$dfwork" rm -q docs/plans/dep-old.md
+dfpush 8 "retire dep-old before any park"
+dfpark park-ret-a ret-a 'product: waits on plans dep-r' 5
+dfpark park-ret-b ret-b 'product: waits on req-r' 5
+dfpark park-ret-c ret-c 'product: waits on dep-typo' 5
+dfpark park-ret-d ret-d 'product: which shape for dep-z' 5
+dfpark park-ret-e ret-e 'product: waits on dep-old' 5
+dfneeds ret-a dep-r 4 merge
+dfneeds ret-b req-r 4
+dfneeds ret-c dep-typo 4
+dfneeds ret-d dep-r 4
+dfneeds ret-e dep-old 4
+out="$(dfx)"
+expect "before it retires the edge reads as held" \
+  "RELEASE: the queue holds it by needs: dep-r since" "$(dfrow ret-a)"
+git -C "$dfwork" rm -q docs/plans/dep-r.md docs/product/req-r.md
+dfpush 1 "retire dep-r and req-r"
+out="$(dfx)"
+expect "a named plan retired after its newer edge: RELEASE, said as past" \
+  "RELEASE: the queue held it by needs: dep-r since $(date -u -d "@$((dfnow - 4 * 3600))" +%Y-%m-%d), now retired" "$(dfrow ret-a)"
+expect "a named requirement retired: RELEASE" \
+  "RELEASE: the queue held it by needs: req-r since" "$(dfrow ret-b)"
+expect "and its release line keeps the shape its readers parse" \
+  "release   : park-ret-a  queue held it by needs: dep-r  plan ret-a  since" "$out"
+expect "a needs: stem that never was an item: still the human's" "BLOCKED: the human's" "$(dfrow ret-c)"
+expect "a retired stem the block does not name: still the human's" "BLOCKED: the human's" "$(dfrow ret-d)"
+expect "a stem retired before the block: still the human's" "BLOCKED: the human's" "$(dfrow ret-e)"
+out="$(dfrel)"
+expect "the release report lists the retired edge" \
+  "release   : park-ret-a  queue held it by needs: dep-r  plan ret-a  since" "$out"
+out="$(dfrel park-ret-a)"
+expect "release writes the claim of a retired edge" \
+  "release   : park-ret-a  docs/handover/ret-a.md  plan ret-a  held by needs: dep-r" "$out"
+reldoc="$(git -C "$dforigin" show park-ret-a:docs/handover/ret-a.md)"
+expect "it reads abandoned" "status: abandoned" "$reldoc"
+expect "and next: says the stem retired" "next: released: needs: dep-r has retired;" "$reldoc"
+git -C "$dfwork" fetch -q origin "+refs/heads/park-ret-a:refs/remotes/origin/park-ret-a"
+out_q="$( cd "$dfwork" && CLAUDE_PROJECT_DIR="$dfwork" HANDOVER_FETCH=0 \
+  QUEUE_MAX_ENTRIES=10000 ./.agents/harness/queue-context.sh 2>/dev/null )"
+expect "and the queue offers the plan, neither claimed nor blocked" \
+  "docs/plans/ret-a.md  [normal, agent: sonnet, effort: high]" "$out_q"
 # Two claims on one branch, one plan: dispatch judges the branch on one file,
 # and release writes only a file whose OWN next: is an answerable block on
 # the stem — never the money: block beside it.

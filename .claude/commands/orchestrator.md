@@ -32,7 +32,7 @@ Claude Code Remote MCP: `list_sessions`, `list_triggers`, `get_session`,
 `create_session`, `interrupt_session`, `archive_session`,
 `set_session_title`, `send_later`, `send_message`, `create_trigger`,
 `delete_trigger`. Harness `SendMessage` to a `ListAgents` row reaches a
-peer; `ListAgents` empty closes that transport only.
+peer.
 Claude Code Remote send_message takes the session_id create_session returned.
 After a restart, find it by title (`🔨 manager: <stem>`), never from a
 `session:` line (that names a writer, not a worker). A send counts only when
@@ -152,6 +152,7 @@ Act on the FIRST row that matches:
 | any | any | a `rescope-<key>` entry whose dispatch row reads `done: finished rescope, holds no slot — never nudge` | done: drop the entry, keep `rescoped=<key>`. Nudge nothing, respawn nothing |
 | any | any | `new` from a previous pass, no claimed in-flight row for its stem on this pass's dispatch, whatever `seen=`, `held=` or nudge it carries | UNCLAIMED → ref § Unclaimed spawn rows, which decide it whole: an ended unclaimed session is a FAILED SPAWN |
 | any | any | `killing=<head>` recorded | the kill's second half → ref § KILL and LOOP (retired: § Retired stall). The interrupt moved `updated_at`: decides nothing |
+| REQUIRES_ACTION | `STALL?` | any | permission prompt: no nudge, no kill → ref § Permission prompt |
 | any | `LOOP?`, or head moved and `next:` unchanged with `same=2` already | any | LOOP, below. No nudge |
 | IDLE | any | `retired, no claim file`, last turn asks a human to merge or grant merge permission (`status_detail` / needs-action) | HELD BY HUMAN → ref § Held by human |
 | any | any | edge row reading `a human/ branch` | a human merges it: confirm its pull request is open, none = report to the human. Never nudge, NEVER respawn |
@@ -226,14 +227,11 @@ or command that says nothing to do spawns nothing.
   exit.
   ```
 
-  These last lines are "the standard lines". Plus the lead line only when a
-  transport exists (`send_message` present and your own id read with
-  `get_session` without `session_id` — not `CLAUDE_CODE_REMOTE_SESSION_ID`;
-  else `SendMessage` and `ListAgents` lists someone else). `<transport>` is
-  `the Claude Code Remote send_message tool, session_id` or `SendMessage, to`:
-  `Learned something about an item you do NOT own? Add it after your merge, one message to the orchestrator with <transport> "<address>": lead <stem>: <what>, at most 40 characters, no quotes and no newlines.`
-  No backticks inside that span: it delimits what goes to the manager
-  verbatim.
+  These lines = "the standard lines". Plus the lead line, `<id>` your
+  own from `get_session` without `session_id`, not
+  `CLAUDE_CODE_REMOTE_SESSION_ID` (no `send_message`: ref § Create session):
+  `Learned something about an item you do NOT own? Add it after your merge, one message with the Claude Code Remote send_message tool to the live session titled 🎼 orchestrator: <owner/repo>, its id found by title; none or several = session_id <id>: lead <stem>: <what>, at most 40 characters, no quotes and no newlines.`
+  No backticks inside that span: it goes to the manager verbatim.
 
   Plus, only when they apply, the lines of ref § Create session. Nothing
   else.
@@ -248,7 +246,7 @@ Ledger every spawn as `<stem>@new` the moment it passes the Source check
 ```
 /orchestrator pass
 harness=<first 12 chars of git hash-object of origin/main:.claude/commands/orchestrator.md> pass=<this pass's number plus one> [retire=yes]
-ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [killing=<head>] [notified=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
+ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
 lead <stem>: <40 chars, to the end of this line>
 ```
 
