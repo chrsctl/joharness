@@ -436,7 +436,7 @@ done
 for needle in \
   'your title is exactly `💤 orchestrator (retired): <owner/repo>`' \
   'Any other title is "## 0. Start" step 3'"'"'s matter, never a stop here.' \
-  'Run Retired first, then the superseded check, Duplicate, Heartbeat' \
+  'Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat' \
   'First start = the `ledger:` line of your prompt' \
   'RUN END.' \
   'Its last act, after the final report: `set_session_title` yours to `💤 orchestrator (retired): <owner/repo>`' \
