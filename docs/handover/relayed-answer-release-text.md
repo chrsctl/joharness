@@ -20,9 +20,14 @@ relayed answers, and pin those manager rules with selftest needles.
 
 - A1: confirmed — `grep -n 'answered:' joharness.sh .agents/harness/*.sh` prints nothing (exit 1), 2026-12-22.
 
-- Needles mutation-checked 2026-12-22 (scratchpad script, each sentence deleted in turn, only its own case failed): `FAIL § Label at merge: git log finds the relay commit`; `FAIL § Label at merge: a relayed yes to a freeze releases nothing`; `FAIL § Question: a relayed answer is released as answered: relayed:`; `FAIL § Question: the relayed comment never carries a secret`; `FAIL § Question: a nudge with no relay commit is no answer`; `FAIL § Question: a relay before a re-block on that question is spent`; `FAIL § Label at merge: the block's next: repeats the question`; `FAIL orchestrated.md: Release names the relayed answered: form`.
-
 ## Review
+
+- r1: (verifier) Release wording dropped "with no comment behind it", disagreeing with § Question (fixed)
+- r2: (verifier) mutation record said whole sentences were deleted; only each needle's text was (fixed: record reworded below)
+- r3: /code-review: Release restated the relayed form without "never a secret's value" (fixed)
+- r4: /code-review: no needle for the Answer sentence (fixed)
+
+Mutation check 2026-12-22: each needle's own text (not the whole sentence) removed from its document in turn; only its own case failed. Script: the `expect` block eval'd against a mutated copy.
 
 ## Blockers
 

@@ -1135,8 +1135,10 @@ expect "§ Label at merge: the block's next: repeats the question" \
   '`next:` for your own open question = its `<reason>: <question>`, word for word' "$mgrreffold"
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "orchestrated.md: Release names the relayed answered: form" \
-  '`answered: relayed: <who>: <answer>`) in its next comment' \
+  'a relayed answer with no comment behind it: `answered: relayed: <who>: <answer>`, never a secret' \
   "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
+expect "orchestrated.md: a relay commit counts as an answer too" \
+  "a relay commit counts too" "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
 expect "orchestrated.md names the decision needed: comment" \
   "decision needed:" "$(cat "${ROOT}/.agents/docs/orchestrated.md")"
 expect "orchestrated.md: one paragraph holds A human's answer" \
