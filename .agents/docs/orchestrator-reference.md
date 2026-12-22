@@ -334,6 +334,11 @@ Each FOREIGN session, claimed or not:
   `JOHARNESS_STALL_MINUTES` old (CEILING's bound): then it counts no more
   and every pass reports `foreign manager <stem> unclaimed past CEILING:
   <session>`, its stem free again. Never archived: the human ends it.
+- Over every RESPAWN of the health table: its stem's own manager reads gone
+  while the FOREIGN one is `RUNNING`, `IDLE` or `PENDING` (unclaimed past
+  CEILING above: no longer) = no RESPAWN, a second manager would share its
+  branch; report `<stem>: ours gone, foreign <session> holds it`, judge again
+  next pass.
 - No ledger `foreign=<stem>` yet = report `foreign manager <stem>: parent
   <parent id> <parent title>`, `PushNotification` it once, ledger it; the
   ledger key `foreign=<stem>[,<stem>]` is run-scoped.

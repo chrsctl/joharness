@@ -1309,6 +1309,11 @@ expect "a session: line not RUNNING falls back to the title" \
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "and never to a manager another session spawned" \
   '(newest not `ARCHIVED`, never a FOREIGN one;' "$orcfold"
+# Skipping the foreign one must not read the stem as free.
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "ours gone beside a live foreign manager is no respawn" \
+  'reads gone while the FOREIGN one is `RUNNING`, `IDLE` or `PENDING` (unclaimed past CEILING above: no longer) = no RESPAWN' \
+  "$(awk '$0=="## Foreign managers"{on=1;next} on&&/^## /{on=0} on' "$refmd" | tr '\n' ' ' | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "a respawned entry keeps throttled=: its head has not moved" \
   'no `seen=`, `held=`, `unratified=`, `prompted=`, `killing=` or nudge' "$reffold"
@@ -1326,6 +1331,8 @@ for needle in 'Never CRASHED, `archive_session` or RESPAWN for that detail while
   'Never `notified=`, which would swallow a later block'"'"'s push.'; do
   expect "ref § Throttled spells ${needle}" "$needle" "$thrfold"
 done
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a self-swap keeps throttled= too" 'stay, `throttled=` too, they guard' "$retirefold"
 # Whoever takes the title retires every other idle holder of it, never a
 # running one, and only after its own cover wake and rebuild.
 # shellcheck disable=SC2016 # literal backticks in the needles
@@ -1335,8 +1342,6 @@ for needle in 'rebuilt <stem>@new from its title`. OLD TITLES. Then, before the 
 done
 # A turn a human typed in re-arms a cut pass; a retired or duplicate session,
 # an ended run and a turn nobody typed in never do.
-# shellcheck disable=SC2016 # literal backticks in the needle
-expect "a self-swap keeps throttled= too" 'stay, `throttled=` too, they guard' "$retirefold"
 armfold="$(ref_sec 'Out-of-band arm')"
 expect "orchestrator.md sends a typed turn with no pending wake to the arm" \
   'or a human typed anything but a stop and no pass wake is pending → ref § Out-of-band arm.' "$orcfold"

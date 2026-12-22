@@ -34,6 +34,10 @@ title, an interrupted orchestrator re-arms.
   (4) = the key ends on a head move alone, the text claims only what a second
   limit on that head makes true too. Re-arm: "a wake is armed" vs "a first
   start runs whole" = a cover wake, the form Pass entry already restarts from.
+- Second research step, the health read of a stem (r24 vs r33): (1) our
+  successor is found before its first push; (2) a FOREIGN manager is never
+  touched; (3) nothing is respawned beside a live session. (1) and (2) are the
+  title read, (3) had no rule: it goes to § Foreign managers, read every pass.
 - Unmoved = head only: a nudge that fails on the limit moves `updated_at`.
 
 ## Rejected
@@ -78,6 +82,10 @@ title, an interrupted orchestrator re-arms.
 - r34: (verifier) the re-arm drops `throttled=` with the head unmoved (fixed)
 - r35: (verifier) r27 and r30 have no test (fixed)
 - r36: (verifier) one Churn-research trailer, recorded as several (fixed)
+- r37: (verifier) skipping a FOREIGN manager respawns beside it (fixed: ours gone + a live FOREIGN = no RESPAWN, § Foreign managers)
+- r38: (verifier) self-swap check sits under the wrong comment (fixed)
+- r39: (verifier) byte count in the plan's Traps stale (no change: a dated reading, the plan retires here)
+- r40: (verifier) one intermittent red of `c2-run: an old case skipping both ways is no unread`, outside the diff (no change: #926, plan c2-run-random-label-collision)
 
 ## Blockers
 
