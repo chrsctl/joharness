@@ -1486,3 +1486,59 @@ commit_all "$lwork" "boundary and root AGENTS.md"
 out="$(lint_section "$(lint_ci)")"
 refute "a word ending in plan is not a plan stem, nor is the root AGENTS.md" "names plan" "$out"
 fixture_rm "$lwork" "drop them" .agents/docs/x.md AGENTS.md
+
+# Conflict markers and repeated keys in frontmatter. The reader keeps a key's
+# first value, so without the red lint states one side as the edge. Each case
+# matches the new message, never the path alone.
+printf -- '---\nplan: side-a\nurgency: normal\nagent: sonnet\neffort: low\n---\n' >"${lwork}/docs/plans/side-a.md"
+printf -- '---\nplan: side-b\nurgency: normal\nagent: sonnet\neffort: low\n---\n' >"${lwork}/docs/plans/side-b.md"
+fm_conflict='<<<<<<< HEAD\nneeds: side-a\n||||||| base\nneeds: none\n=======\nneeds: side-b\n>>>>>>> origin/main\n'
+printf -- '---\nplan: torn\nurgency: normal\nagent: sonnet\neffort: low\n%b---\n' "$fm_conflict" >"${lwork}/docs/plans/torn.md"
+printf -- '---\nworkstream: torn-ws\nstatus: in-progress\n%b---\n' "$fm_conflict" >"${lwork}/docs/handover/torn-ws.md"
+printf -- '---\nplan: twice\nurgency: normal\nagent: sonnet\neffort: low\nneeds: side-a\nneeds: side-b\n---\n' >"${lwork}/docs/plans/twice.md"
+printf -- '<<<<<<< HEAD\n---\nplan: top\nurgency: normal\nagent: sonnet\neffort: low\n---\n' >"${lwork}/docs/plans/top.md"
+printf -- '<<<<<<< HEAD\n---\nresearch: top-q\n---\n' >"${lwork}/docs/research/top-q.md"
+printf -- '---\nplan: quoter\nurgency: normal\nagent: sonnet\neffort: low\n---\n\n```\n<<<<<<< HEAD\n||||||| base\n=======\n>>>>>>> origin/main\nplan: quoter\n```\n' >"${lwork}/docs/plans/quoter.md"
+# One marker form a file: a half-removed conflict leaves only that line.
+fm_i=0
+for fm_mark in '|||||||' '=======\r' '>>>>>>> origin/main'; do
+  fm_i=$((fm_i + 1))
+  printf -- '---\nplan: half-%s\nurgency: normal\nagent: sonnet\neffort: low\n%b\n---\n' \
+    "$fm_i" "$fm_mark" >"${lwork}/docs/plans/half-${fm_i}.md"
+done
+printf -- '---\nrequirement: torn-r\npriority: normal\n=======\n---\n' >"${lwork}/docs/product/torn-r.md"
+printf -- '---\nresearch: torn-q\nurgency: normal\nagent: opus\neffort: high\nagent: opus\ngraduates: joharness.sh\n---\n' \
+  >"${lwork}/docs/research/torn-q.md"
+commit_all "$lwork" "torn frontmatter"
+# No conf: what a consumer's ci says.
+out="$(lint_section "$(lint_ci)")"
+expect "a plan with a conflicted needs: is red" \
+  "DEAD docs/plans/torn.md: conflict marker on line 6" "$out"
+expect "a workstream file the same" \
+  "DEAD docs/handover/torn-ws.md: conflict marker on line 4" "$out"
+expect "a repeated key with no marker is red" \
+  "DEAD docs/plans/twice.md: duplicate key 'needs' on line 7" "$out"
+expect "a marker on line 1 of a plan is red" \
+  "DEAD docs/plans/top.md: conflict marker on line 1" "$out"
+expect "and of a research node no plan routes to" \
+  "DEAD docs/research/top-q.md: conflict marker on line 1" "$out"
+for fm_i in 1 2 3; do
+  expect "a lone marker of form ${fm_i} is red" \
+    "DEAD docs/plans/half-${fm_i}.md: conflict marker on line 6" "$out"
+done
+expect "a requirement the same" \
+  "DEAD docs/product/torn-r.md: conflict marker on line 4" "$out"
+expect "a research node's frontmatter below line 1 the same" \
+  "DEAD docs/research/torn-q.md: duplicate key 'agent' on line 6" "$out"
+refute "markers quoted in a node's body stay green" "docs/plans/quoter.md:" "$out"
+# As canonical: only there can a node be called a stray document.
+printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
+out="$(lint_section "$(lint_ci)")"
+expect "canonical reds the unread node too" \
+  "DEAD docs/research/top-q.md: conflict marker on line 1" "$out"
+refute "an unread node is not also called a document" \
+  "docs/research/top-q.md: a document" "$out"
+rm -f "${lwork}/joharness.conf"
+fixture_rm "$lwork" "drop them" docs/plans/side-a.md docs/plans/side-b.md docs/plans/torn.md \
+  docs/handover/torn-ws.md docs/plans/twice.md docs/plans/top.md docs/research/top-q.md docs/plans/quoter.md \
+  docs/plans/half-1.md docs/plans/half-2.md docs/plans/half-3.md docs/product/torn-r.md docs/research/torn-q.md
