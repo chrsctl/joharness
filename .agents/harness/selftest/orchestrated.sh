@@ -1161,6 +1161,20 @@ expect "§ Label at merge: git log finds the relay commit" \
   "git log --format='%h %s' --grep='^Orchestrator relays the ' origin/main..HEAD" "$mgrreffold"
 expect "§ Label at merge: a relayed yes to a freeze releases nothing" \
   "A relayed \"yes\" to a freeze releases nothing" "$mgrreffold"
+# The three rules a manager meets before it blocks, read from § Question only.
+mgrqfold="$(awk '/^## /{f=($0=="## Question")} f' "$mgrrefmd" | tr '\n' ' ' | tr -s ' ')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "§ Question: search the base before a product: or interface: block" \
+  '**SEARCH FIRST**, before any `product:` or `interface:` block' "$mgrqfold"
+# shellcheck disable=SC2016
+expect "§ Question: a second reader before status: blocked" \
+  '**SECOND READER**, after the search finds nothing and before `status: blocked`' "$mgrqfold"
+expect "§ Question: an item too large is split, never blocked" \
+  "**TOO LARGE** is never a block reason. No build commit on the branch yet = SPLIT" "$mgrqfold"
+# shellcheck disable=SC2016
+expect "challenger.md: the answered lens judges only the question" \
+  '`answered` — the text is a workstream file; judge only the question' \
+  "$(tr '\n' ' ' <"${ROOT}/.claude/agents/challenger.md" | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "§ Question: a relayed answer is released as answered: relayed:" \
   'post `answered: relayed: <who>: <the answer, one line>`' "$mgrreffold"

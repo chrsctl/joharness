@@ -8,7 +8,7 @@ issue: 901
 session: https://claude.ai/code/session_01J1YMK5SDTEe3KmibbU4EjU
 agent: sonnet
 updated: 2026-12-22
-next: Check assumptions A1-A5, then build the three rules in manager-reference.md § Question
+next: Run A5 fixture and two answered-lens trials, then verifier, PR
 ---
 
 ## Goal
@@ -19,7 +19,12 @@ and split rules before a manager may block.
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — `grep -n -i 'search\|git grep' .agents/docs/manager-reference.md` showed no search-before-block rule.
+- A2: confirmed — `grep -n -i 'split\|too large'` over manager.md and the reference showed the surveyor, long run and twin parks only.
+- A3: confirmed — `.claude/agents/challenger.md` had four requirement lenses; no other agent reads a question.
+- A4: confirmed — `.agents/docs/plans.md` § Dependencies: file existence IS the gate.
+- A5: fixture run pending.
+- Built without workers: four short doc edits sharing wording; one needle file.
 
 ## Rejected
 
