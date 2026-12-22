@@ -73,8 +73,8 @@ retired, superseded or duplicate pass does nothing.
   Superseded reads. None = the fired: `enabled` unset, `include_completed`
   true, by `cursor` until a page holds your own `cover=yes` wake (newest
   first). Stop = do nothing, arm nothing, end the turn. One found = the chain
-  armed: stop. Read errored, own wake never reached, or no `list_triggers` =
-  report `cover unread`, stop. None, own wake reached: heartbeat `paused`
+  armed: stop. Any read here errored (the heartbeat's too), own wake never
+  reached, or no `list_triggers` = report `cover unread`, stop. None, own wake reached: heartbeat `paused`
   (ref § 0. Start step 5) = report and `PushNotification` `not restarted:
   heartbeat paused`, stop; else your first turn died: run as a first start on
   this wake's ledger (ref § 0. Start whole, no second cover wake), arm as §4.

@@ -597,7 +597,7 @@ itself, since a session's calls on another are refused (#866). Fired beside a
 chain it does nothing; with no chain wake ever armed the first turn died, and
 it runs that start again, once. A paused heartbeat stops that: it may be
 the human's veto, so nothing starts, and it may be a platform stop, so it
-pushes. That second start arms no cover wake, so a successor that keeps dying
+pushes. A failed read stops it too, with a report only: a chain may be alive. That second start arms no cover wake, so a successor that keeps dying
 gets replaced; a keeper wake inside it reads NOT LIVE. Cost: a successor that
 dies or hangs reads LIVE, and cannot be fenced FROZEN, until the cover wake
 fires, 60 minutes at most.

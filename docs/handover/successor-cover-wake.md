@@ -68,6 +68,10 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - r21: (verifier) pass over c71cde06..01a0931d: 4 findings (no change)
 - r22: (verifier) pass over 01a0931d..fad4a0dd: 3 findings (no change)
 - r23: (verifier) pass over fad4a0dd..930228a9: 5 findings (no change)
+- r24: (verifier) a failed heartbeat read is not `paused`, so a literal reader restarts over a possible veto (fixed: any failed read stops, needle changed)
+- r25: (verifier) orchestrated.md omits the unread outcome (fixed: added)
+- r26: (verifier) plan clause wrapped mid-line (no change: the plan file retires with this branch)
+- r27: (verifier) pass over 930228a9..f12533ca: 3 findings (no change)
 
 ## Blockers
 
