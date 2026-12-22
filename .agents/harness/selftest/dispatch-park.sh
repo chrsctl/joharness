@@ -2044,10 +2044,14 @@ dftwocase() {
   git -C "$dfwork" push -q origin mgr-two
   git -C "$dfwork" checkout -q main
   out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
-  expect "two claims, $1 blocked: its row reads its own file" \
-    "docs/plans/${1}.md  mgr-two  blocked" "$(dfrow "$1")"
-  expect "two claims, $1 blocked: ${2}'s row reads its own file" \
-    "docs/plans/${2}.md  mgr-two  in-progress" "$(dfrow "$2")"
+  # One assertion for both rows: the live one alone reads right without the
+  # fix too.
+  case "$(dfrow "$1")|$(dfrow "$2")" in
+    *"docs/plans/${1}.md  mgr-two  blocked"*"|"*"docs/plans/${2}.md  mgr-two  in-progress"*)
+      pass "two claims, $1 blocked: each row reads its own file" ;;
+    *) fail "two claims, $1 blocked: each row reads its own file"
+       printf '%s\n%s\n' "$(dfrow "$1")" "$(dfrow "$2")" | indent ;;
+  esac
   got="$(dfblk)"
   if [ "${got:-0}" = "$((dftwo_n + 1))" ]; then
     pass "two claims, $1 blocked: counted for the human once"
