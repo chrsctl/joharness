@@ -1191,6 +1191,27 @@ expect "§ Question: a nudge with no relay commit is no answer" \
   "fetched and no such commit = no answer" "$mgrreffold"
 expect "§ Question: a relay before a re-block on that question is spent" \
   "with no later commit blocking on that question again" "$mgrreffold"
+# A question's recheck: written at the block, deleted at every resume (a line
+# left behind would wake a manager on another question's files), and its health
+# row above the human's, where the first match wins.
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "§ Question: a product: or interface: block writes rests:" \
+  'A `product:` or `interface:` block also writes a frontmatter line `rests: <path>, <path>`' "$mgrreffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "§ Question: every resume deletes rests:" \
+  'Every resume, whatever woke it (Relay, Resume, Recheck), deletes the `rests:` line in its first commit' "$mgrreffold"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "ref § Resume: a question recheck never pushes the same question twice" \
+  'but keep `notified=` (the human has this question; blocked again on it is no news)' "$reffold"
+# shellcheck disable=SC2016 # literal backticks in the patterns
+qr_ln="$(grep -n '^| any | any | its row line carries `QUESTION RECHECK` |' "$orcmd" | head -1 | cut -d: -f1)"
+# shellcheck disable=SC2016 # literal backticks in the patterns
+hb_ln="$(grep -n '^| any | any | status `blocked`, no `INVALID BLOCK?` |' "$orcmd" | head -1 | cut -d: -f1)"
+if [ -n "$qr_ln" ] && [ -n "$hb_ln" ] && [ "$qr_ln" -lt "$hb_ln" ]; then
+  pass "the QUESTION RECHECK row stands above the human's-block row"
+else
+  fail "the QUESTION RECHECK row stands above the human's-block row (${qr_ln:-none}, ${hb_ln:-none})"
+fi
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "§ Label at merge: the block's next: repeats the question" \
   '`next:` for your own open question = its `<reason>: <question>`, word for word' "$mgrreffold"

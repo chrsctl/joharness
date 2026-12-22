@@ -453,6 +453,24 @@ Both knobs 0 = RECHECK repeats on every base move. Counted against
 `JOHARNESS_RESPAWN_LIMIT` only on a respawn. `PARKED #<n>: … recheck waits
 for a slot` is no RECHECK: next pass.
 
+A `QUESTION RECHECK` row: a `product:` or `interface:` block, asked of a
+human and unanswered, whose workstream file names in `rests:` a file the base
+changed in a commit the branch lacks, the block
+`JOHARNESS_DEFECT_RECHECK_HOURS` old, fewer than 2 such rechecks in the
+branch's history. First read its `decision needed:` question for an answer
+(§ Relay), as every pass a block stands: an answer there or typed this turn is
+relayed instead, and the recheck is not written. None: RESUME mechanics, but
+keep `notified=` (the human has this question; blocked again on it is no news)
+and drop it once the branch blocks on another question than the one replaced,
+`next:` = `Recheck: base <sha12> changed a file your question rests on; merge
+origin/main, manager-reference.md § Question`, `<sha12>` from the row, commit
+"Orchestrator rechecks a parked question". Dispatch counts the bound by that
+opening, `Recheck: base `: another wording is never counted. You judge
+nothing: whether the question still stands is its manager's to say, and a
+label on its item stays. Counted against `JOHARNESS_RESPAWN_LIMIT` only on a
+respawn. `QUESTION: base <sha12> …, recheck waits for a slot` is no RECHECK:
+the human's block, next pass.
+
 ## Unclaimed spawn rows
 
 UNCLAIMED: a `new` ledger entry from a previous pass, its session spawned

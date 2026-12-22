@@ -172,6 +172,33 @@ Neither item exists = an orchestrator turn only (orchestrator-reference.md,
 Relay). A call fails = say so in `next:` after the question; still push,
 still exit. Never apply `approved`.
 
+A `product:` or `interface:` block also writes a frontmatter line `rests:
+<path>, <path>`: at most 10 repository files whose change could answer or
+remove the question, the plan file included when the question is about its
+text. Paths whole, from the root, no quotes, no `./`; a file that does not exist yet may be named,
+never a directory. None = `rests: none`. A § Label at merge block writes none.
+Once the base changes one of them, dispatch wakes you to look again.
+
+Every resume, whatever woke it (Relay, Resume, Recheck), deletes the `rests:`
+line in its first commit; a new block writes its own.
+
+Resumed by `Recheck: base <sha12> …`: no human answered. Your question is the
+`next:` before the commit on YOUR branch that wrote that line, not base
+`<sha12>` (`git show <that commit>^:docs/handover/<file>`).
+Merge `origin/main`, read what the merge changed in the files the `rests:`
+there names (all the branch lacked, whatever its date), and decide whether
+the question still stands. The first that fits:
+
+- An item is under a freeze, or carries another's question: no comment, block
+  again on your question.
+- It stands: block again, the same question, its own `rests:`, no second
+  comment.
+- It is gone, and an item carries your own open question: ONE comment there
+  with the evidence and the footer, no `answered:` and no `decision needed:`
+  line, then block again on it. Only a human's answer lifts the label.
+- It is gone, and no item carries `human-review`: record why in `##
+  Decisions`, continue.
+
 Resumed on an answer (Relay writes it into `next:`): act on it, then
 release, on each item still carrying your open question (the clerk may
 have released a `defect:` issue first): post one comment, `answered:
