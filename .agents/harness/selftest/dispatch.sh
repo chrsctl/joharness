@@ -568,7 +568,7 @@ causedrop
 causeblk cza 'credentials: the token expired'
 causeblk czb 'credentials: the token expired'
 causeblk czc 'Human: the credentials: expired'
-causeblk czd 'Human: the token expired'
+causeblk czd 'Human: the credentials: expired'
 out="$(dsp)"
 expect "a block with no reason word joins no line" \
   "2 of them on credentials: cza, czb —" "$out"
