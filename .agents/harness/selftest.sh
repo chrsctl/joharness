@@ -507,7 +507,14 @@ else
   expect "banner says provisioning runs in the background" "Provisioning runs in the background" "$out"
   if [ $((t1 - t0)) -lt 5 ]; then pass "session start returns before the stub finishes"
   else fail "session start returns before the stub finishes (took $((t1 - t0))s)"; fi
-  expect "status is running" "running" "$(cat "$bgstatus" 2>/dev/null)"
+  # Waits, bounded: both writers truncate then write, so one read can be empty.
+  # Asserts the value the loop matched: a second read can be empty again.
+  for _ in 1 2 3 4 5; do
+    bgseen="$(cat "$bgstatus" 2>/dev/null)"
+    case "$bgseen" in running*) break ;; esac
+    sleep 1
+  done
+  expect "status is running" "running" "$bgseen"
   out="$(bgjo setup)"
   expect "foreground setup says it waits" "waiting for background provisioning" "$out"
   expect "status ends ok" "ok " "$(cat "$bgstatus" 2>/dev/null)"
@@ -837,14 +844,18 @@ selftest_chain_problems() {
 # unit (a chain member after the first never starts a unit). FATAL, like the
 # chain checks.
 selftest_first_problems() {
-  local f
+  local f list
+  # A here-string, never a pipe into grep -q: bash's printf writes line by
+  # line, so grep can match and exit between two writes, at any list size, and
+  # pipefail then reads the dead printf as "not found".
+  list="$(printf '%s\n' "${SELFTEST_TOPICS[@]}")"
   for f in ${SELFTEST_FIRST[@]+"${SELFTEST_FIRST[@]}"}; do
-    printf '%s\n' "${SELFTEST_TOPICS[@]}" | grep -qxF -- "$f" ||
+    grep -qxF -- "$f" <<<"$list" ||
       printf 'first name not listed: %s\n' "$f"
   done
   selftest_units | awk '{print $1}' >"${TMP}/units-first"
   for f in ${SELFTEST_FIRST[@]+"${SELFTEST_FIRST[@]}"}; do
-    printf '%s\n' "${SELFTEST_TOPICS[@]}" | grep -qxF -- "$f" || continue
+    grep -qxF -- "$f" <<<"$list" || continue
     grep -qxF -- "$f" "${TMP}/units-first" ||
       printf 'first name not the first topic of its unit: %s\n' "$f"
   done
