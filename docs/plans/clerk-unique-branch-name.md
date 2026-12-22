@@ -3,7 +3,7 @@ plan: clerk-unique-branch-name
 urgency: normal
 agent: sonnet
 effort: medium
-needs: none
+needs: clerk-twin-ends-itself
 requirement: none
 issue: 907
 scope: shared:joharness.sh, shared:.claude/commands/clerk.md, shared:.agents/harness/selftest/role.sh, shared:.agents/harness/selftest/reading-budget.sh
@@ -23,9 +23,17 @@ pass's name must be its own.
   processes started in the same second (`$$` with `$RANDOM`; digits only).
   `role_free_name` still applies. Scout's name is unchanged.
 - `.claude/commands/clerk.md` §0 — say the new shape, drop `-b`, `-c`.
+- `.claude/commands/clerk.md` §1 and §4 — today two passes cut before either
+  pushed hold one name, and the second push is refused. Unique names remove
+  that guard: the later cut that pushes FIRST reads `GO`, then the earlier
+  cut pushes and reads `GO` too. So: run `--twin` again before the first
+  verdict comment and before the pull request. After merging `origin/main`
+  in, drop any plan of yours whose issue a plan there already names.
 - `.agents/harness/selftest/role.sh` — the clerk cases expect the exact name
   `clerk-<date>`: capture the name from the `GO` line instead. New case: two
   clones run `role clerk --ordered`, neither pushes, the two names differ.
+  Second new case: the later name pushes and reads `GO`, then the earlier
+  pushes and reads `GO`; `--twin` run again on the later reads `STOP: TWIN`.
 - `.agents/harness/selftest/reading-budget.sh` — only if `clerk.md` passes
   its bound.
 

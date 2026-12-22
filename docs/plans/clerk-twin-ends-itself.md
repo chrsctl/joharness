@@ -32,7 +32,8 @@ already retires its claim.
 - `joharness.sh` `clerk_walk` — a fresh tip is `ended` also when its own
   commit carries a `Clerk-End:` trailer AND its net diff against the merge
   base is empty. No record ref is needed for it. The existing `clerk-noop`
-  proof stays.
+  proof stays. Say both proofs in the comment above `clerk_walk` and in the
+  `ended     :` heading `cmd_clerk` prints, which names only the record.
 - `.claude/commands/clerk.md` §1 — `STOP: TWIN` has ended the pass: report,
   exit, push nothing more. §4's withdrawal and record stay for a pass with no
   plan.
@@ -72,8 +73,9 @@ already retires its claim.
 
 ## Acceptance
 
-- `./joharness.sh ci` — `ci: pass`; the new cases fail with `joharness.sh` as
-  on `origin/main`.
+- `./joharness.sh ci` — `ci: pass`. With `joharness.sh` as on `origin/main`
+  these new cases fail: the pushed end commit, the `ended` row from the
+  trailer, the FAILED line. The two in-flight cases pass on both.
 - `./joharness.sh verify` — `0 failed`.
 - Consumer check (ships): in a consumer, `./joharness.sh role clerk --twin`
   on the later of two pushed clerk branches ends on `STOP: TWIN <other>`, and

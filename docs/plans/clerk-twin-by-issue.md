@@ -6,7 +6,7 @@ effort: high
 needs: clerk-twin-ends-itself
 requirement: none
 issue: 907
-scope: shared:joharness.sh, shared:.claude/commands/clerk.md, shared:.agents/docs/clerk-sweep.md, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/role.sh, shared:.agents/harness/selftest/clerk.sh, shared:.agents/harness/selftest/reading-budget.sh
+scope: shared:joharness.sh, shared:.claude/commands/clerk.md, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/role.sh, shared:.agents/harness/selftest/clerk.sh, shared:.agents/harness/selftest/reading-budget.sh
 ---
 
 ## Goal
@@ -14,38 +14,48 @@ scope: shared:joharness.sh, shared:.claude/commands/clerk.md, shared:.agents/doc
 The clerk twin check compares passes, not issues (issue 907, finding 1): an
 ordered pass and a regular one with no shared issue stop each other, and
 finished drafts are thrown away. A pass must say which issues it takes, and
-be stopped only for those another pass holds.
+be stopped only for those another pass holds. That includes starting: an
+ordered pass must get past the prelude while a claimed pass is in flight.
 
 ## Scope
 
 - `joharness.sh` — `role clerk --claim <N,...>`: an empty commit with trailer
   `Issues: <N>, <M>` on the pass's own clerk branch, pushed at once, then the
   twin check, one command. A second claim on one branch is a STOP.
+- `joharness.sh` `role_start_stop` — today any `IN FLIGHT` line stops the
+  prelude. Role clerk with `--ordered`: no stop when every in-flight row holds
+  a claim. A row without one, or no `--ordered`, stops as today.
+- `joharness.sh` `cmd_clerk` — print `claiming  : #<N> (<branch>)` for each
+  in-flight claim.
 - `joharness.sh` `role_twin_run`, clerk arm — a row's claim is the `Issues:`
-  trailer in its commits since the merge base. Yours and the other's both
-  claimed: the later claim (claim commit time, then branch name) loses only
-  the shared numbers. Print `dropped   : #<N> held by <other>` per number,
-  last line `GO <branch>`; nothing left = `STOP: TWIN <other>`, ending the
-  pass (`clerk-twin-ends-itself`). Either side without a claim = today's
-  rule. `clerk_twin_rows`'s one passed-over row stays passed over.
+  trailer in its commits since the merge base. One total order over the rows:
+  claimed before unclaimed; claimed by claim commit time then branch name;
+  unclaimed by name. Both claimed: the later loses only the shared numbers.
+  Also dropped: a number a plan on the freshly fetched base names (a pass
+  that merged is no row any more). Print `dropped   : #<N> held by <other>`
+  per number, last line `GO <branch>`; nothing left = `STOP: TWIN <other>`,
+  ending the pass (`clerk-twin-ends-itself`). Either side unclaimed: the
+  later stops whole. `clerk_twin_rows`'s one passed-over row stays passed
+  over.
 - `joharness.sh` `clerk_walk` — a branch holding an `Issues:` claim is NOT
   `ended` by a `clerk-noop` record: a claim-only branch has an empty diff and
   any other pass's record would end it. Only a `Clerk-End:` tip ends it.
 - `joharness.sh` — `role clerk --end`: the same end commit and push, for a
   claimed pass that finishes with no plan (§4 then pushes the record).
 - `.claude/commands/clerk.md` — §1/§2: claim after picking the batch and
-  before §3 (no verdict comment before the claim); run `--twin` again before
-  the first verdict comment and before the pull request (a claim pushed late
-  shows only then), removing any plan for a dropped number. §4: the no-plan
-  route of a claimed pass is `--end`, then the record. After merging
+  before §3 (no verdict comment before the claim); skip a `claiming` number.
+  `--twin` runs again before the first verdict comment and before the pull
+  request (a claim pushed late shows only then), removing any plan for a
+  dropped number; re-read an issue's comments before posting on it. Every
+  exit after `--claim` with no pull request runs `--end`, any other `STOP:`
+  included; §4's no-plan route is `--end`, then the record. After merging
   `origin/main` in, run `curate --apply` again, and search unmerged clerk
   branches for a plan on the same failure (`plans.md`, What identifies a
   plan) before the pull request.
-- `.agents/docs/clerk-sweep.md` — skip a row whose issue already has a
-  `clerk:` comment dated after the retiring merge (two passes sweep one
-  listing).
 - `.agents/docs/orchestrated.md` — the clerk rows' text to match.
-- Selftests in `role.sh` and `clerk.sh`: different issues = both `GO`; one
+- Selftests in `role.sh` and `clerk.sh`: an ordered prelude
+  beside one claimed pass = `GO`; a number a plan on the base names is
+  dropped; different issues = both `GO`; one
   shared = only the later drops it, and only it; all shared = the later
   ends; no claim = today's cases unchanged; a claim-only branch plus a newer
   record = in-flight.
@@ -69,8 +79,10 @@ merge), so no new lock on it is planned.
   merge; two landings leave the newer one dating — evidence:
   `joharness.sh:clerk_landed` and `joharness.sh:clerk_last_read` —
   confidence: high
-- A4: `yielded` and the defect park read in-flight rows and commit times, not
-  issues; unchanged — evidence: `joharness.sh:clerk_yield` — confidence: high
+- A4: `yielded` acts only with exactly ONE clerk in flight, so two stuck
+  passes leave a defect park without an early clerk until
+  `JOHARNESS_CLERK_STALE_HOURS`. Accepted here, not changed — evidence:
+  `joharness.sh:clerk_yield` — confidence: high
 - A5: audit and trace hold on ANY in-flight clerk row, dispatch spawns none
   while one is; unchanged — evidence: `joharness.sh:role_suppressed` and
   `joharness.sh:cmd_dispatch` — confidence: high
@@ -82,6 +94,9 @@ merge), so no new lock on it is planned.
 
 - Raising how many clerks dispatch spawns.
 - Refilling a batch after a dropped number.
+- `clerk-sweep.md`: two passes may post one `STILL RED` twice, as two passes
+  in a row already do.
+- Changing the `yielded` rule (A4).
 - A lock on the merge.
 - Sizing an ordered pass's batch (issue 892).
 - Changing what dates `last read`.

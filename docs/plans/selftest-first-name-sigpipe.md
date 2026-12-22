@@ -53,8 +53,9 @@ answer must not depend on timing.
 - `bash -c "grep -c '| *grep -q' .agents/harness/selftest.sh"` — prints `0`.
 - The new case fails with the two loops as on `origin/main` and passes with
   the fix: run `./joharness.sh ci` once each way; the red names the case.
-- `./joharness.sh ci` — `ci: pass` (it runs the harness selftest, in a
-  consumer too: the file ships).
+- `./joharness.sh ci` — `ci: pass`. Both files are canonical-only
+  (`CANONICAL_ONLY` in `.agents/scripts/sync-to-consumer.sh`), so no consumer
+  check: nothing here ships.
 - `./joharness.sh verify` — `0 failed`.
 
 ## Escape
