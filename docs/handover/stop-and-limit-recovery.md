@@ -85,7 +85,7 @@ title, an interrupted orchestrator re-arms.
 - r37: (verifier) skipping a FOREIGN manager respawns beside it (fixed: ours gone + a live FOREIGN = no RESPAWN, § Foreign managers)
 - r38: (verifier) self-swap check sits under the wrong comment (fixed)
 - r39: (verifier) byte count in the plan's Traps stale (no change: a dated reading, the plan retires here)
-- r40: (verifier) one intermittent red of `c2-run: an old case skipping both ways is no unread`, outside the diff (no change: #926, plan c2-run-random-label-collision)
+- r40: (verifier) one intermittent red of `c2-run: an old case skipping both ways is no unread`, outside the diff, 1 of 4 runs, output not kept (no change: plan selftest-bgsetup-status-flake, the same symptom on other no-flip cases; that it is the same cause is an inference)
 
 ## Blockers
 
