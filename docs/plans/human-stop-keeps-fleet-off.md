@@ -45,49 +45,69 @@ keeper to read each hour.
 
 ## Scope
 
-- `joharness.sh` — new subcommand `fleet`, git only, no GitHub API:
-  - `fleet mark <session id>` / `fleet unmark`: write or remove
-    `joharness-orchestrator` in `git rev-parse --git-dir`. A local file.
-  - `fleet interrupted`: reads the hook JSON on stdin. Records only when
-    `source` is `user`, `reason` is `stop` and the marker exists. Anything
-    else, an unreadable input included: nothing, exit 0.
-  - `fleet resume`, `fleet notified`: append that record.
-  - `fleet state`: fetches, prints exactly one of `running`,
-    `stopped <session id> <UTC> unnotified`,
-    `stopped <session id> <UTC> notified`, `unreadable: <why>`.
-  - Records are commits on the remote branch `fleet-stop`, pushed fast-forward
-    only, never deleted or forced. Each keeps the tree of its parent (the
-    first: `origin/main`), so the branch's net diff is empty. The message
-    carries the record. A rejected push = one refetch and retry. The newest
-    `stopped` or `resumed` time wins; `notified` marks the stop before it.
-  - No remote branch = `running`.
+One remote branch, `fleet-stop`, holds the state. Each record is a commit,
+pushed fast-forward only, never forced or deleted, keeping its parent's tree
+(the first: `origin/main`'s), so the net diff is empty. The subject is the
+record: `fleet: held <session id> <UTC>`, `released …`, `stopped …` or
+`notified …`. Commit order decides, never a time from another machine. The
+state is the newest record that is not `notified`: `stopped` = stopped (notified
+if a `notified` is newer), anything else and no branch = running.
+
+- `joharness.sh` — new subcommand `fleet`, git only, no GitHub API. A
+  session's own id is `CLAUDE_CODE_REMOTE_SESSION_ID` with `cse_` read as
+  `session_`; no marker file.
+  - `fleet hold`, `fleet release`, `fleet notified`: append that record. A
+    rejected push = one refetch and retry; then exit non-zero and say why.
+  - `fleet interrupted`: reads the hook JSON on stdin and notes its start time
+    first. Writes `stopped` only when `source` is `user`, `reason` is `stop`,
+    and the newest `held|released|stopped` record is `held` by this session
+    with a time before that start (a later `hold` by the same container means
+    the human already resumed). Anything else, unreadable input included:
+    nothing, exit 0. A retried push re-reads all of this.
+  - `fleet state`: fetches, prints `running`, `stopped <id> <UTC>
+    unnotified|notified`, or `unreadable: <why>`.
 - `.claude/settings.json` — `hooks.Interrupt`, matcher `user`, running
   `fleet interrupted`, `timeout` 25, a failure never surfacing (the shape of
   the guard entries already there). Core path: the manager's `human/<stem>`
   pull request (`.claude/commands/manager.md` §2).
 - `.claude/commands/keeper.md` — step 2, before the LIVE and NOT LIVE
-  decision: `fleet state`. `stopped … unnotified` = one `PushNotification`,
-  then `fleet notified` (tool absent: report only, record nothing):
+  decision. Read the branch with git alone, never `joharness.sh`: a running
+  keeper never fast-forwards its checkout. `git ls-remote --exit-code origin
+  refs/heads/fleet-stop` rc 2 = running; else `git fetch origin fleet-stop`
+  and `git log --format=%s -20 FETCH_HEAD`. Stopped and not notified = append
+  the `notified` record with git (commit-tree on the tip's tree, plain push),
+  and only when that push succeeds, one `PushNotification` (tool absent:
+  report it):
   `fleet stopped: you stopped orchestrator <id> at <UTC>; no successor. To
   resume: type "resume" in that session, or start a new /orchestrator
-  session.` Either `stopped` form = report `fleet stopped: <id>`, end the
-  turn: no `create_session`, no message to that session, no "did not start"
-  push. `running` or `unreadable:` = today's steps unchanged. Step 1b still
-  runs.
+  session.` Either stopped form = report `fleet stopped: <id>`, end the turn:
+  no `create_session`, no message to that session, no "did not start" push. A
+  failed read = today's steps (a successor checks again at its Start). Step
+  1b still runs.
 - `.claude/commands/orchestrator.md` and
   `.agents/docs/orchestrator-reference.md`:
-  - Pass entry, ahead of every other check: `fleet state` naming this
-    session as stopped = report it, arm nothing, do nothing else.
-  - A turn a human typed in the stopped session that asks to go on, or orders
-    fleet work: `fleet resume` first, then § Out-of-band arm. A question, or a
-    stop, is answered and the fleet stays stopped.
-  - § 0. Start step 3: after the title is taken, `fleet mark <own id>`; a
-    session a current stop record names is not LIVE, so a new orchestrator
-    takes over and retitles it; `fleet resume` is step 3's LAST act, after
-    that retitle. The duplicate exit does none of the three.
-  - RUN END, RETIRE and the duplicate exit: `fleet unmark`.
-- `.agents/docs/orchestrated.md` — record the rule, the table above and both
-  ways to resume.
+  - EVERY turn no human typed in (pass wake, cover wake, manager message,
+    finished background command): first `fleet state`; stopped naming this
+    session = report it, do nothing else.
+  - A turn a human typed that asks to go on or orders fleet work: `fleet hold`
+    first, whatever `fleet state` reads, then § Out-of-band arm. It fails =
+    tell the human `not resumed: <why>`, arm nothing. A question, or a stop,
+    leaves the record.
+  - § 0. Start: stopped, and `get_session` on itself shows a
+    `parent_session_id` (a keeper or a self-swap made it) = report `fleet
+    stopped`, retitle retired, arm nothing. Only an orchestrator with no
+    parent, one a human started, passes a stopped record. A session a stop
+    record names is not LIVE to it. After the title is taken and older titles
+    retired, as step 3's last act: `fleet hold`.
+  - The FROZEN fence: a `stopped` record naming a session this run just
+    interrupted is its own doing, not a human's: it does not stop this start.
+  - Every pass that goes on past the duplicate checks: newest record not
+    `held` by this session = `fleet hold` (a run older than this change, a
+    rolled-back RETIRE).
+  - RUN END and the duplicate exit: `fleet release`, only where this session
+    holds the newest `held`. RETIRE: nothing; the successor's `hold` follows.
+- `.agents/docs/orchestrated.md` — record the rule, the table above and the two
+  ways to resume. Un-pausing the heartbeat is not one of them.
 - `.agents/harness/selftest/orchestrated.sh` — the tests under Acceptance.
 
 ## Assumptions
@@ -101,10 +121,18 @@ keeper to read each hour.
 - A3: `.claude/settings.json` `hooks` reaches consumers at sync — evidence:
   `.agents/scripts/sync-to-consumer.sh:only \`hooks\`` — confidence: high
 - A4: a `fleet-stop` branch with no net change is not read as work by
-  `dispatch`, the queue hook or `clerk` — evidence: none yet; Acceptance
-  measures it — confidence: low
-- A5: the hook runs where the session's git push works — evidence: a session
-  pushes its own branches from the same container — confidence: medium
+  `dispatch`, `clerk`, `who` or the queue hook — evidence: this plan's review
+  pushed one in a scratch clone and their output did not change — confidence:
+  medium
+- A5: the hook runs where the session's git push works and sees
+  `CLAUDE_CODE_REMOTE_SESSION_ID` — evidence: a session's shell carries it,
+  `cse_` plus the id `get_session` gives — confidence: medium
+- A6: an `interrupt_session` from this fleet reads `source: session` —
+  evidence: the page's table; not observed — confidence: medium. The one call
+  on an orchestrator (FROZEN fence) is covered in Scope either way.
+- A7: a session a human started has no `parent_session_id`, one a session
+  made has one — evidence: `list_sessions` rows on 2026-12-22 — confidence:
+  medium
 
 ## Out of scope
 
@@ -117,17 +145,24 @@ keeper to read each hour.
 
 ## Acceptance
 
-- Selftest, in a temporary clone with its own bare remote: after `fleet mark
-  session_x`, each of these leaves `fleet state` = `running`: `source`
-  `session`, `source` `system`, `reason` `permission_denied`, `reason`
-  `rewind`, input that is not JSON, and a `user`/`stop` input with no marker.
-- Same: marker plus `user`/`stop` = `stopped session_x <UTC> unnotified`;
-  then `fleet notified` = `… notified`; then `fleet resume` = `running`; and
-  `git push` was never given `--force` or `--delete`.
-- Same: with a `fleet-stop` record present, `./joharness.sh dispatch` and
-  `./joharness.sh clerk` print what they print without it, fetch lines aside.
-- Each new selftest check prints `FAIL` with `joharness.sh` and the edited
-  documents put back to `origin/main`.
+- Selftest, temporary clone with its own bare remote and a set
+  `CLAUDE_CODE_REMOTE_SESSION_ID`: after `fleet hold`, each of these leaves
+  `fleet state` = `running`: `source` `session`, `source` `system`, `reason`
+  `permission_denied`, `reason` `rewind`, input that is not JSON.
+- Same: `user`/`stop` with no record, or after another session's `hold`, or
+  after `release` = `running`.
+- Same: `hold`, `user`/`stop` = `stopped … unnotified`; `notified` = `…
+  notified`; `hold` = `running`, all inside one second as well. No `git push`
+  carries `--force` or `--delete`.
+- Same: a `hold` recorded after the hook's start time leaves `running`.
+- Selftest needles, one each: the keeper's git read and its stopped exit; the
+  every-turn check; the typed resume; the Start exit for a session with a
+  parent.
+- Those new checks print `FAIL` with `joharness.sh` and the edited documents
+  put back to `origin/main`.
+- With a `fleet-stop` branch present, `./joharness.sh dispatch` and
+  `./joharness.sh clerk` print what they print without it, fetch lines and
+  ages aside (this one passes on `origin/main` too: it guards A4).
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `./joharness.sh fleet state` prints `running`, and `./joharness.sh ci` —
@@ -135,7 +170,7 @@ keeper to read each hour.
 - For the human, written in the `human/` pull request body (no session can
   press Stop): after merging, press Stop on a running orchestrator, then
   `./joharness.sh fleet state` prints `stopped <id> <UTC> unnotified` or
-  `notified`; `running` = A1 is wrong, reopen issue 897.
+  `notified`; `running` = A1 or A5 is wrong, reopen issue 897.
 
 ## Where to look
 

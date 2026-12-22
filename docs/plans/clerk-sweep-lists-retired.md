@@ -24,19 +24,25 @@ and git's history simplification drops some deletions.
     its merge base whose stem the base branch never deleted (a real re-plan in
     flight). A copy inherited from the base hides nothing. An unreadable branch
     stays a `?` row.
-  - The deletion walk gets `--full-history`. A deletion reached twice stays one
-    row (`cmd_clerk` already keeps the newest merge per issue).
+  - The deletion walk gets `--full-history`. A deletion reached twice counts
+    once.
+  - Still one row an issue, dated by the newest retiring merge, with a new
+    last column naming EVERY retired plan of that issue as
+    `<stem>@<deleting commit>`, comma-separated. The deleting commit, not the
+    merge: a plan added and deleted inside one branch is not in `<merge>^`.
   - `clerk_issue_nums` keeps its `all` meaning for `planned` and `claimed`.
 - `.agents/docs/clerk-sweep.md`, landing in the SAME pull request:
-  - Before closing, read the retiring pull request's body and the issue's
-    comments for `not done:` lines, and the retired plan's
-    `## Issue remainder` (`git show <commit>^:docs/plans/<stem>.md`). A part
-    with no route of its own (an open issue, a live plan) = leave the issue
-    open and comment which part. A read that fails = leave it.
-  - A `defect:` whose body opens `blocking:` is swept like any other when the
-    tip of EVERY branch those `blocking:` lines name is on `origin/main`
-    (`git merge-base --is-ancestor origin/<branch> origin/main`). A branch that
-    does not resolve, or is not merged = skip it as today.
+  - Before closing, read the issue's comments for `not done:` lines and, for
+    EVERY `<stem>@<commit>` in the row, `git show
+    <commit>^:docs/plans/<stem>.md` for `## Issue remainder`, and the body of
+    the pull request that retired it. A part with no route of its own (an open
+    issue, a live plan) = leave the issue open and comment which part. A read
+    that fails = leave it.
+  - A `defect:` whose body opens `blocking:` is swept like any other when both
+    hold: every branch those lines name that still resolves is an ancestor of
+    `origin/main`, and no workstream file on any unmerged remote branch has a
+    `next:` opening `defect: #<N>:` (a second parker is never added to the
+    body). Either fails = skip it as today.
   - Intersect the listing with the open issues (one `list_issues` read) before
     reading any issue; keep the other skips.
 - `.claude/commands/clerk.md` — one clause: the plan pull request body carries
@@ -61,6 +67,9 @@ and git's history simplification drops some deletions.
 ## Out of scope
 
 - Deleting or pruning branches.
+- An abandoned branch that ADDED a plan still hides its issue. The issue's
+  other proposal, "only branches with a live claim", is not taken: a clerk's
+  plan branch carries no claim, and no such branch exists on 2026-12-22.
 - Closing anything from `joharness.sh`: harness commands call no GitHub API.
 - The issue's gx numbers and why gx passes skipped the sweep: not checked, and
   nothing here rests on them.
@@ -75,7 +84,8 @@ and git's history simplification drops some deletions.
   listed. The fixture asserts that first, so the case cannot pass vacuously.
 - Selftest: an issue a live base-branch plan names is not listed; nor is one
   named by a new plan that only an unmerged branch added.
-- The first two print `FAIL` with `joharness.sh` put back to `origin/main`.
+- Selftest: an issue two retired plans name is one row naming both.
+- The first two and this one print `FAIL` with `joharness.sh` put back to `origin/main`.
 - `./joharness.sh clerk sweep` on this repository lists `#535` and `#876`
   (absent before the edit), unless a live plan names them by then.
 - `grep -c 'not done:' .agents/docs/clerk-sweep.md` — 1 or more (0 before).
