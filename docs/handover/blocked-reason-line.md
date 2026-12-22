@@ -28,6 +28,10 @@ None.
 
 ## Review
 
+- r1: (verifier) cases ii and iv passed with their own rows absent, `mgr-beta` alone satisfying the count guard (fixed: each expects its own two rows)
+- r2: /code-review: case iii passed with reason-less blocks grouped, each having its own key (fixed: czc and czd share `Human:`, refute added)
+- r3: /code-review, pre-existing: two workstream files on one branch both read the first file, so one block can count twice (wontfix: outside this plan's scope, reproduced on origin/main 7e27c4a5, filed #917)
+
 ## Blockers
 
 None.

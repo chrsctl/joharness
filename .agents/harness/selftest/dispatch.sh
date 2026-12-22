@@ -560,24 +560,27 @@ causeblk czb 'github: GitHub MCP lost before PR: 403'
 causeblk czc 'Human: the credentials: expired'
 causeblk czd 'the token expired'
 out="$(dsp)"
-expect "the blocks are counted, so the refutes read a live case" \
-  "manager(s) blocked: report to the human" "$out"
+expect "both rows are read, so the refute reads a live case" \
+  "mgr-cza  blocked" "$out"
+expect "the second too" "mgr-czb  blocked" "$out"
 refute "one credentials and one github block share no line" "of them on" "$out"
 causedrop
 causeblk cza 'credentials: the token expired'
 causeblk czb 'credentials: the token expired'
 causeblk czc 'Human: the credentials: expired'
-causeblk czd 'the token expired'
+causeblk czd 'Human: the token expired'
 out="$(dsp)"
 expect "a block with no reason word joins no line" \
   "2 of them on credentials: cza, czb —" "$out"
+refute "and two sharing a non-word get none of their own" "of them on Human" "$out"
 causedrop
 causeblk cza 'hardware: needs a gpu'
 causeblk czb 'hardware: needs a gpu'
 causeblk czc 'money: spent'
 causeblk czd 'money: spent'
 out="$(dsp)"
-expect "the hardware blocks are counted" "manager(s) blocked: report to the human" "$out"
+expect "the first hardware row is read" "mgr-cza  blocked" "$out"
+expect "and the second" "mgr-czb  blocked" "$out"
 refute "two hardware blocks get no line" "of them on" "$out"
 causedrop
 for t in $causeplans; do
