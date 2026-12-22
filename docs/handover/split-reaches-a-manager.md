@@ -25,6 +25,8 @@ in manager-reference.md § Question; search rules are met late.
 
 ## Review
 
+- r1: (verifier) pass over origin/main..4913ba76, plus own edge read: 0 findings (no change)
+
 ## Blockers
 
 None.
