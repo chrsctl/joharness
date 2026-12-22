@@ -149,12 +149,7 @@ queue cannot see").
    one proceeds, so two started together never both exit. The exit's last
    act: `set_session_title` yours to `👯 orchestrator (duplicate):
    <owner/repo>` (RUN END, §4). Else
-   `set_session_title` yours to `🎼 orchestrator: <owner/repo>`. From the same result rebuild `@new`:
-   each `🔨 manager: <stem>` not `ARCHIVED` or `COMPLETED`, not in your ledger, not
-   FOREIGN (§ Foreign managers; it is never ledgered), whose item file
-   still exists on `origin/main` (`git cat-file -e origin/main:<path>`) →
-   ledger `<stem>@new respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
-   from its title`.
+   `set_session_title` yours to `🎼 orchestrator: <owner/repo>`.
 
    COVER WAKE. Your prompt carries `pass=` (a self-swap successor, § RETIRE)
    and this run is not itself a `cover=yes` wake's: the moment that title is
@@ -174,6 +169,13 @@ queue cannot see").
    the keeper only: every other rule that reads this session's wakes (the
    pending one, the highest `pass=`, its ledger) skips a `cover=yes` one. When
    it fires: `orchestrator.md`, Pass entry, Cover.
+
+   Then, from the same `list_sessions` result, rebuild `@new`:
+   each `🔨 manager: <stem>` not `ARCHIVED` or `COMPLETED`, not in your ledger, not
+   FOREIGN (§ Foreign managers; it is never ledgered), whose item file
+   still exists on `origin/main` (`git cat-file -e origin/main:<path>`) →
+   ledger `<stem>@new respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
+   from its title`.
 4. Read the Lineup once.
 5. Heartbeat, here and on every pass after the first (`orchestrator.md`,
    Pass entry): `list_triggers` `recurring` true, `enabled` unset (a paused one must show). The

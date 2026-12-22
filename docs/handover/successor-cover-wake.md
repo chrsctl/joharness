@@ -8,7 +8,7 @@ issue: 873
 session: https://claude.ai/code/session_01J1YMK4xxrUTRNKWWkREoMg
 agent: opus
 updated: 2026-12-22
-next: Run ci and verify, then the verifier, then finish
+next: Verifier re-pass over the fix commit, then retire, PR, finish
 ---
 
 ## Goal
@@ -49,6 +49,11 @@ wake inside that turn reads it LIVE (issue 873, option 1).
 - r6: (plan-checker) other plans sharing the files unnamed (fixed: trap points at their scope lines)
 - r7: (plan-checker) FROZEN rule's "a pass holds no wake" goes false (fixed: exception added)
 - r8: (plan-checker) byte room unstated (no change: both files fit their bounds, reading-budget.sh untouched)
+- r9: old needle pinned the Pass entry order without Cover (fixed: needle updated)
+- r10: (verifier) cover wake restarts a fleet the human paused or stopped in the first turn (fixed: heartbeat `paused` = do nothing, needle added)
+- r11: (verifier) the restarted start holds no wake and no shipped doc says so (fixed: orchestrated.md, The cover wake)
+- r12: (verifier) FROZEN fence can race a queued cover wake (no change: Cover reads the triggers first, then § 0. Start step 3 re-reads the own title and stops on a retired one; the retitle is the fence's next call)
+- r13: (verifier) arm printed after the rebuild it must precede; ungrammatical sentence (fixed: moved, order check added; reworded)
 
 ## Blockers
 

@@ -495,6 +495,13 @@ for needle in 'the moment that title is set, before the rebuild, never on the du
   'every other rule that reads this session'"'"'s wakes (the pending one, the highest `pass=`, its ledger) skips a `cover=yes` one'; do
   expect "orchestrator-reference.md § 0. Start spells ${needle}" "$needle" "$startfold"
 done
+cover_at="${startfold%%COVER WAKE.*}"
+rebuild_at="${startfold%%rebuild \`@new\`:*}"
+if [ "${#cover_at}" -lt "${#rebuild_at}" ] && [ "$rebuild_at" != "$startfold" ]; then
+  pass "the cover wake is armed before the rebuild it precedes"
+else
+  fail "the cover wake is armed before the rebuild it precedes"
+fi
 # The keeper counts only a prompt opening `/orchestrator pass`: the cover
 # wake's first line is that and nothing else.
 if grep -B1 -E '^ *harness=.* cover=yes$' <<<"$start_sec" | head -1 | grep -qE '^ */orchestrator pass$'; then
@@ -508,7 +515,8 @@ refute "§ RETIRE no longer leaves the first turn without a wake" \
 for needle in 'Run Retired first, then Cover, the superseded check' \
   '`include_completed` true, by `cursor` until a page holds your own `cover=yes` wake' \
   'One found = the chain armed: do nothing, arm nothing.' \
-  'None, own wake reached = your first turn died: run as a first start on this wake'"'"'s ledger' \
+  'None, own wake reached, heartbeat `paused` (ref § 0. Start step 5) = the human'"'"'s veto: report it, do nothing.' \
+  'Not paused = your first turn died: run as a first start on this wake'"'"'s ledger' \
   'Read errored, own wake never reached, or no `list_triggers` = do nothing.'; do
   expect "orchestrator.md Pass entry, Cover spells ${needle}" "$needle" "$orcfold"
 done

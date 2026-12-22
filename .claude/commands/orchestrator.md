@@ -73,7 +73,8 @@ retired, superseded or duplicate pass does nothing.
   Superseded reads. None = the fired: `enabled` unset, `include_completed`
   true, by `cursor` until a page holds your own `cover=yes` wake (newest
   first). One found = the chain armed: do nothing, arm nothing. None, own
-  wake reached = your first turn died: run as a first start on this wake's
+  wake reached, heartbeat `paused` (ref § 0. Start step 5) = the human's veto:
+  report it, do nothing. Not paused = your first turn died: run as a first start on this wake's
   ledger (ref § 0. Start whole, no second cover wake), arm as §4. Read
   errored, own wake never reached, or no `list_triggers` = do nothing.
 - **Harness.** `harness=` vs the first 12 characters of `git show
