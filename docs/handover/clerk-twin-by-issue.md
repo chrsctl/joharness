@@ -8,7 +8,7 @@ issue: 907
 session: https://claude.ai/code/session_01J1YMK458f8FRYiKNpS5sWQ
 agent: opus
 updated: 2026-12-22
-next: Check A1-A6, spawn the plan-checker, then build role clerk --claim
+next: Verifier pass, then retire, finish, pull request
 ---
 
 ## Goal
@@ -18,9 +18,30 @@ issue numbers, and loses only those another pass holds.
 
 ## Decisions
 
+- A1: confirmed — `plans.md`, Numbered artefacts: every branch re-reads after each merge of the base.
+- A2: confirmed — `cmd_curate --apply` skips only `claimed on` plans, writes derived scopes to a fixed point.
+- A3: confirmed for the cadence (`clerk_landed`). Imprecise for `last read`: it is the oldest author time in the newest landed merge, less the knob, so the claim commit now dates it. That is nearer the real read, and errs early.
+- A4: confirmed — `clerk_yield` returns unless exactly one row is in flight.
+- A5: confirmed — `role_suppressed` takes any in-flight row.
+- A6: confirmed — clerk.md §3, "One defect filed twice", is judgement; no command compares issues.
+- Own row reading `yielded` counts as in flight in the twin check: the check now runs long after the last push, so a park meanwhile would STOP a pass holding its claim.
+- The claim commit is pushed before the local ref moves, so a refused push leaves no claim.
+
 ## Rejected
 
 ## Review
+
+- r1: (plan-checker) no guard on the branch --claim/--end push to (fixed: plan names the clerk-<digit> guard)
+- r2: (plan-checker) second claim after a failed push undefined (fixed: pushed first, local ref after)
+- r3: (plan-checker) a failed end leaves the claim, unclear exit (fixed: clerk.md runs --end on it)
+- r4: (plan-checker) <other> undefined with several holders (fixed: base first, then the total order)
+- r5: (plan-checker) claiming line shape and position (fixed: one line a number, after claimed)
+- r6: (plan-checker) Acceptance lacks commands and failure looks (fixed: reworded)
+- r7: (plan-checker) orchestrator-reference.md sentence becomes false (fixed: in scope, that sentence only)
+- r8: (plan-checker) overlapping clerk-sweep-lists-retired not named (fixed: Traps)
+- r9: (plan-checker) stale trap on clerk-verdict-per-issue (fixed: dropped)
+- r10: (plan-checker) second --twin run also in clerk-unique-branch-name (fixed: Traps say it is built here)
+- r11: (plan-checker) A3 imprecise on last read (no change: recorded under Decisions, errs early)
 
 ## Blockers
 
