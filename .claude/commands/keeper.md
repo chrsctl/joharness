@@ -47,15 +47,16 @@ first hourly wake runs the check.
 1b. Update workflow, hourly and doorbell wakes. Skip when `git show
    origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`, or
    `origin/main` has no `.github/workflows/update.yml`. `actions_list`: the
-   newest run of `update.yml`, status `completed` only, one result; none =
-   nothing. Conclusion `failure`, `startup_failure` or `timed_out`:
-   the report line names the run id, and `PushNotification` `harness update
-   failing: update.yml run <id> <conclusion>; read the run's log`, once per
-   outage: no push if an earlier wake sent it and no wake since has read a
-   successful newest run. Unread (no tool, or the call refused or erroring):
-   say so in the report line; the second wake in a row, `PushNotification`
+   newest run of `update.yml`, branch `main`, status `completed` only, one
+   result; none = nothing. Conclusion `failure`, `startup_failure` or
+   `timed_out`: note the run id, and `PushNotification`
+   `harness update failing: update.yml run <id> <conclusion>; read the run's log`,
+   once per outage: no push if an earlier wake sent it and no wake since has
+   read a successful newest run. Unread (no tool, or the call refused or
+   erroring): note it; the second wake in a row, `PushNotification`
    `harness update unchecked: <why>`, once until a wake reads a run list.
-   This step never ends the turn: go on to step 2.
+   Each note ends whatever line this wake reports, step 2's or 3's. This step
+   never ends the turn: go on to step 2.
 2. `list_triggers`, `enabled` true, `recurring` false, `limit` 100 (fired
    one-shots stay hidden). Candidates:
    `enabled` true, `run_once_at` set, `persistent_session_id` set,

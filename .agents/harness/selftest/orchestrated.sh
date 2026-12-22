@@ -750,10 +750,11 @@ done
 for needle in 'GitHub MCP: `actions_list`.' \
   '1b. Update workflow, hourly and doorbell wakes.' \
   '`git show origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`, or `origin/main` has no `.github/workflows/update.yml`.' \
-  'the newest run of `update.yml`, status `completed` only, one result; none = nothing.' \
+  'the newest run of `update.yml`, branch `main`, status `completed` only, one result; none = nothing.' \
   'Conclusion `failure`, `startup_failure` or `timed_out`:' \
   '`PushNotification` `harness update failing: update.yml run <id> <conclusion>; read the run'"'"'s log`, once per outage: no push if an earlier wake sent it and no wake since has read a successful newest run.' \
   'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a wake reads a run list.' \
+  'Each note ends whatever line this wake reports, step 2'"'"'s or 3'"'"'s.' \
   'This step never ends the turn: go on to step 2.' \
   'run steps 1 to 3 (1b included) as on an hourly wake.'; do
   expect "keeper.md spells ${needle}" "$needle" "$keepfold"
@@ -877,6 +878,13 @@ expect "the manager spawn block opens with the Run prefix create_session accepts
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "and no longer opens its first line with a slash" \
   '`prompt`: ``` /manager <path>' "$orcfold"
+# The plan's acceptance greps the unfolded file: a wrap inside the push
+# string passed every folded needle and failed it (issue 885).
+if grep -q 'harness update failing: update.yml run' "$keepmd"; then
+  pass "keeper.md holds the update-failing push on one line"
+else
+  fail "keeper.md holds the update-failing push on one line"
+fi
 # The keeper swaps nothing any more: its cross-session retitle and spawn are
 # refused in a cloud consumer (#866); the orchestrator swaps itself.
 # shellcheck disable=SC2016 # literal backticks in the needles
