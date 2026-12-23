@@ -1,6 +1,6 @@
 ---
 workstream: blocked-question-leftovers
-status: in-progress
+status: review
 branch: claude/blocked-question-leftovers
 pr: none
 plan: blocked-question-leftovers
@@ -8,7 +8,7 @@ issue: 992
 session: https://claude.ai/code/session_01J1YMK5Nq3jRHRskwKNofPY
 agent: sonnet
 updated: 2026-12-23
-next: Re-pass the verifier over the fixes, /code-review, then pull request and finish
+next: Retire, open the pull request, finish and merge
 ---
 
 ## Goal
@@ -38,6 +38,7 @@ Close the points `blocked-question-has-an-item` left open (issue 992), all but r
 - r11: /code-review: a released but unclosed `question:` issue would be relabelled into a freeze (fixed: its own case)
 - r12: /code-review: § Label at merge sent a freeze-typed answer to `next:` (fixed)
 - r13: /code-review: `manager.md` §1 never ordered the search (fixed)
+- r14: r54 (the `stalled:`/`respawns:` question post) is not built here (wontfix: plan's Issue remainder, asked on #992)
 
 ## Blockers
 
