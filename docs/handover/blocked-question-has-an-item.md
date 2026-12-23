@@ -90,3 +90,6 @@ none
 - r44: (verifier) pass over c91c6cc7..1dfe439a: 2 findings (no change)
 - r45: (verifier) the failed-draft mark stood in a list that manager skips (fixed: moved to § Block on an open pull request)
 - r46: (verifier) mark before the failure note is not read (fixed: "last of all")
+- r47: (verifier) pass over 1dfe439a..fe4e0a14: 2 findings (no change)
+- r48: (verifier) a freeze with a failed draft read UNASKED for good (fixed: excluded, as question_recheck does)
+- r49: (verifier) the UNASKED message did not lead a pull request's manager to the mark (fixed)

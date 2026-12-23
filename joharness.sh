@@ -11383,14 +11383,14 @@ awaited_pr() {
 # workstream file's own issue: proves nothing: it is written before the
 # comment, which can fail. Only the reasons a manager asks a human by:
 # `stalled:` and `respawns:` are the orchestrator's, `github:` has no GitHub,
-# `core path: waiting on #<n>` waits on its item, `waits on plans` asks
-# nothing.
+# `core path: waiting on #<n>` and a freeze (§ Label at merge) wait on the
+# pull request they name, `waits on plans` asks nothing.
 question_unasked() {
   local t v r
   t="$(printf '%s\n' "$4" | gr_field_raw next)"
   t="${t#[\"\']}"
   case "$t" in
-    "core path: waiting on #"*) return 1 ;;
+    "core path: waiting on #"* | "product: human-review label on PR"*) return 1 ;;
     "product:"* | "interface:"* | "money:"* | "credentials:"* | "hardware:"* | \
     "conflict:"* | "core path:"*) ;;
     *) return 1 ;;

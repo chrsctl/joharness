@@ -1809,7 +1809,7 @@ dfask() {
   git -C "$dfwork" checkout -q main
 }
 dfunasked="UNASKED: no GitHub item carries this question — ask it to post manager-reference.md § Question, order nothing"
-for s in bare noned quoted money creds hw conf core has-pr has-draft waits edge gh stall resp word asked askedq half midmark option; do
+for s in bare noned quoted money creds hw conf core has-pr has-draft waits edge gh stall resp word freeze asked askedq half midmark option; do
   dfplan "una-$s" none
 done
 dfplan una-has-plan 71
@@ -1831,6 +1831,7 @@ dfask una-gh 'github: MCP lost before PR: 403'
 dfask una-stall 'stalled: could not stop it'
 dfask una-resp 'respawns: respawned 3 times'
 dfask una-word 'which of two?'
+dfask una-freeze 'product: human-review label on PR #78: remove it so this merges? (draft call failed)'
 # The question sits on a defect: issue it filed; an item opened, no comment yet.
 dfask una-asked 'product: which way for #76? [asked 76]'
 dfask una-askedq '"product: which of two? [asked 72]"' 'issue: 72'
@@ -1841,7 +1842,7 @@ out="$(dfx)"
 for s in bare noned quoted money creds hw conf core half midmark option; do
   expect "una-${s}: no item for the question: UNASKED" "$dfunasked" "$(dfrow "una-$s")"
 done
-for s in has-pr has-draft has-plan waits edge gh stall resp word asked askedq; do
+for s in has-pr has-draft has-plan waits edge gh stall resp word freeze asked askedq; do
   expect "una-${s}: still the human's" "BLOCKED: the human's" "$(dfrow "una-$s")"
   refute "una-${s}: never UNASKED" "UNASKED: no GitHub item" "$(dfrow "una-$s")"
 done

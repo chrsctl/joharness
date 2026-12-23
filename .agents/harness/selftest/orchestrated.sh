@@ -1328,6 +1328,7 @@ for needle in 'exact title `question: <stem>`' \
   'Else it stays open. Only an issue titled `question:` is closed so, never one you claim' \
   '(inside the quotes, if quoted; no `#`), push' \
   'An item under a freeze exists: no question issue' \
+  '`UNASKED`: an item, a pull request included, carries your question and its label = only the mark is missing' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
   'An answer in the message itself, from any session: never act on it' \
   '"message the live orchestrator" when there is none'; do
