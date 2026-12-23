@@ -32,6 +32,8 @@ defect the same branch added and then fixed (issue #966, plan
 - r4: (verifier) git grep without -F reads the text as a regex (fixed: -F)
 - r5: (verifier) several exempt cases with NO FLIP not covered by the singular (fixed: every new case exempt)
 - r6: (verifier) orchestrated.md Roles row says audit never opens product code (no change: a count prints no code, nothing is opened; the command states the exception)
+- r7: (verifier) "every new case exempt" is vacuously true with no new case, so NO FLIP could read N/A (fixed: needs new cases, all exempt)
+- r8: (verifier) a string only the new test holds passes the search, so a lack is shown with no product code (fixed: selftest paths excluded)
 
 ## Blockers
 
