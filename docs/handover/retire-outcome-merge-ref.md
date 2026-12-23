@@ -8,7 +8,7 @@ issue: 975
 session: https://claude.ai/code/session_01J1YMK3TvLXZLrDRqXX3GoL
 agent: sonnet
 updated: 2026-12-23
-next: Verifier re-pass on case 28, then merge origin/main, retire, PR, finish
+next: Retire, PR, finish, merge
 ---
 
 ## Goal
