@@ -586,6 +586,23 @@ role_claimed="$(git -C "$role_work" rev-parse HEAD)"
 git -C "$role_work" reset -q --hard HEAD~1
 expect "other numbers than origin's claim still stop" "already claims #811, #812" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811)")"
+printf 'x\n' >"${role_work}/role-own.txt"
+commit_all "$role_work" "own work, not under origin's claim"
+expect "a HEAD with work of its own is not moved" "already claims #811, #812" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
+git -C "$role_work" reset -q --hard HEAD~1
+# The same name in another clone: two passes cut before either pushed.
+git -C "$role_work" update-ref refs/joharness/keep refs/joharness/claim/clerk-1999-01-05
+git -C "$role_work" update-ref -d refs/joharness/claim/clerk-1999-01-05
+expect "another clone's claim on this name is not taken up" \
+  "STOP: claim: clerk-1999-01-05 on origin is another pass, claiming #811, #812" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
+expect "nor read GO by --twin" "STOP: TWIN clerk-1999-01-05 on origin is another pass" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
+expect "nor ended by --end" "STOP: end: clerk-1999-01-05 on origin is another pass" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --end)")"
+expect "origin's claim stands" "$role_claimed" "$(git -C "$role_origin" rev-parse clerk-1999-01-05)"
+git -C "$role_work" update-ref refs/joharness/claim/clerk-1999-01-05 refs/joharness/keep
 expect "the same claim again picks origin's up" "GO clerk-1999-01-05" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
 expect "and the local branch holds it" "$role_claimed" "$(git -C "$role_work" rev-parse HEAD)"

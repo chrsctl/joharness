@@ -1108,7 +1108,19 @@ git -C "$ckwork" push -qu origin clerk-20260112
 out="$( cd "$ckwork" && JOHARNESS_CONF="$ckconf" ./joharness.sh role clerk --twin 2>&1 )"
 expect "its twin check reads the same park: GO" "GO clerk-20260112" "$out"
 git -C "$ckwork" checkout -q main
-for b in clerk-20260112 clerk-20260111 park-t plan-31b; do ckgone "$b"; done
+# Both parks unplanned, one yielded clerk claiming both: both are free.
+for b in clerk-20260112 clerk-20260111 plan-31b; do ckgone "$b"; done
+git -C "$ckwork" checkout -qb clerk-20260115 main
+GIT_AUTHOR_DATE="@$((cknow - 9000)) +0000" GIT_COMMITTER_DATE="@$((cknow - 9000)) +0000" \
+  git -C "$ckwork" commit -q --allow-empty -m "clerk: claim issues" -m "Issues: 31, 32, 50"
+git -C "$ckwork" push -qu origin clerk-20260115
+git -C "$ckwork" checkout -q main
+out="$(ckc)"
+expect "two parks, one clerk due for both" "and #32 too" "$out"
+expect "its claim on neither is listed" "claiming  : #50 (clerk-20260115)" "$out"
+refute "the older parked issue is free" "claiming  : #31" "$out"
+refute "and so is the newer" "claiming  : #32" "$out"
+for b in clerk-20260115 park-t; do ckgone "$b"; done
 git -C "$ckwork" reset -q --hard "$cksha2"
 git -C "$ckorigin" update-ref refs/heads/main "$cksha2"
 

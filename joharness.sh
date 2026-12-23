@@ -5023,9 +5023,10 @@ clerk_yield() {
 # Fails closed: any read that fails makes nothing due early.
 # args: <newest no-op record time, unix; empty = none> [<branch>: its own
 # plans count as unplanned — the twin check, whose own plan names it]. Sets CLERK_EARLY
-# (`#<n>`, the oldest such park), CLERK_EARLY_WHY and CLERK_EARLY_AGE (its
+# (`#<n>`, the oldest such park), CLERK_EARLY_ALL (` <n> <n> `), CLERK_EARLY_WHY and CLERK_EARLY_AGE (its
 # minutes since the first park), or leaves all three empty.
 CLERK_EARLY=""
+CLERK_EARLY_ALL=""
 CLERK_EARLY_WHY=""
 CLERK_EARLY_AGE=""
 clerk_park_early() {
@@ -5033,7 +5034,7 @@ clerk_park_early() {
   local refs=() r out rc hit ref ws doc st nx planned="" b now own="${2:-}"
   local dst dn dplan dage best="" bage=-1 seen=" "
   case "$last" in '' | *[!0-9]*) last=0 ;; esac
-  CLERK_EARLY=""; CLERK_EARLY_WHY=""; CLERK_EARLY_AGE=""
+  CLERK_EARLY=""; CLERK_EARLY_ALL=""; CLERK_EARLY_WHY=""; CLERK_EARLY_AGE=""
   knob="$(num_knob JOHARNESS_DEFECT_CLERK_HOURS)"
   [ "$knob" -gt 0 ] || return 0
   base_id="$(git -C "$ROOT" rev-parse --verify -q \
@@ -5087,6 +5088,7 @@ clerk_park_early() {
     if [ "$dage" -gt "$bage" ]; then best="$dn"; bage="$dage"; fi
   done <<<"$out"
   [ -n "$best" ] || return 0
+  CLERK_EARLY_ALL="$seen"
   seen="${seen// ${best} / }"; seen="${seen# }"; seen="${seen% }"
   CLERK_EARLY="#${best}"
   CLERK_EARLY_AGE="$bage"
@@ -5266,7 +5268,7 @@ clerk_yield_lines() {
   local b w st
   while IFS=$'\t' read -r b w st; do
     [ "$st" = yielded ] || continue
-    printf 'yielded   : holds nothing — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two\n' "$CLERK_EARLY"
+    printf 'yielded   : holds nothing — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two. An issue still on its claiming line is skipped\n' "$CLERK_EARLY"
     printf '            %s  %s  %s\n' "$b" "$w" "$st"
   done <<<"$1"
 }
@@ -5366,8 +5368,8 @@ cmd_clerk() {
   printf '            (a workstream file'"'"'s issue: on %s or any unmerged branch, status: abandoned aside)\n' \
     "${HANDOVER_BASE_BRANCH:-main}"
   # Last, one line a number: role_rows ends at the first line that is no row.
-  # A `yielded` clerk's claims are listed too, but not the parked issue the
-  # next clerk was called for.
+  # A `yielded` clerk's claims are listed too, but not the parked issues
+  # the next clerk was called for.
   while IFS=$'\t' read -r b w st; do
     [ -n "$b" ] || continue
     if ! clerk_claim "refs/remotes/origin/${b}"; then
@@ -5375,7 +5377,9 @@ cmd_clerk() {
       continue
     fi
     for w in $CLERK_CLAIM; do
-      [ "$st" != yielded ] || [ "#${w}" != "$CLERK_EARLY" ] || continue
+      if [ "$st" = yielded ]; then
+        case "$CLERK_EARLY_ALL" in *" ${w} "*) continue ;; esac
+      fi
       printf 'claiming  : #%s (%s)\n' "$w" "$b"
     done
   done < <(printf '%s\n' "$rows" | grep -E $'\t(in-flight|yielded)$')
@@ -6560,6 +6564,15 @@ clerk_own_branch() {
   esac
 }
 
+# <cur> — origin's copy of this branch is this clone's own pass: HEAD holds
+# it, or it holds the claim this clone recorded before pushing. Two passes cut
+# before either pushed share one name, and one's claim is not the other's.
+clerk_mine() {
+  local r="refs/remotes/origin/${1}"
+  git -C "$ROOT" merge-base --is-ancestor "$r" HEAD </dev/null 2>/dev/null ||
+    git -C "$ROOT" merge-base --is-ancestor "refs/joharness/claim/${1}" "$r" </dev/null 2>/dev/null
+}
+
 # --end: a pass that finishes with no pull request.
 role_end_run() {
   local cur
@@ -6567,6 +6580,10 @@ role_end_run() {
   role_fetch_all || { printf 'STOP: end: fetch failed\n'; return 1; }
   if ! git -C "$ROOT" rev-parse -q --verify "refs/remotes/origin/${cur}" >/dev/null 2>&1; then
     printf 'STOP: end: %s is not on origin: nothing to end\n' "$cur"
+    return 1
+  fi
+  if ! clerk_mine "$cur"; then
+    printf 'STOP: end: %s on origin is another pass: nothing of yours to end\n' "$cur"
     return 1
   fi
   if ! clerk_end "$cur" 'no pull request'; then
@@ -6596,13 +6613,19 @@ role_claim_run() {
     git -C "$ROOT" rev-parse -q --verify "$r" >/dev/null 2>&1 || continue
     clerk_claim "$r" || { printf 'STOP: claim: the commits of %s could not be read\n' "$r"; return 1; }
     [ -n "$CLERK_CLAIM" ] || continue
-    # A push that landed and was read as failed: the same claim, on origin
-    # only. The local ref catches up; it is this pass's first claim still.
-    if [ "$r" != HEAD ] && [ "$CLERK_CLAIM" = "${nums//,/}" ] &&
-       git -C "$ROOT" merge-base --is-ancestor HEAD "$r" </dev/null 2>/dev/null &&
-       git -C "$ROOT" diff --quiet HEAD "$r" -- </dev/null 2>/dev/null; then
+    if [ "$r" != HEAD ]; then
+      if ! clerk_mine "$cur"; then
+        printf 'STOP: claim: %s on origin is another pass, claiming #%s\n' "$cur" "${CLERK_CLAIM// /, #}"
+        return 1
+      fi
+      # A push that landed and was read as failed: origin's tip is the claim
+      # this clone recorded, on top of HEAD. The local ref catches up.
       sha="$(git -C "$ROOT" rev-parse "$r")"
-      continue
+      if [ "$CLERK_CLAIM" = "${nums//,/}" ] &&
+         [ "$sha" = "$(git -C "$ROOT" rev-parse -q --verify "refs/joharness/claim/${cur}")" ] &&
+         [ "$(git -C "$ROOT" rev-parse "${sha}^")" = "$(git -C "$ROOT" rev-parse HEAD)" ]; then
+        continue
+      fi
     fi
     printf 'STOP: claim: %s already claims #%s — one claim a pass; --twin checks it\n' \
       "$cur" "${CLERK_CLAIM// /, #}"
@@ -6612,6 +6635,9 @@ role_claim_run() {
     sha="$(git -C "$ROOT" commit-tree 'HEAD^{tree}' -p HEAD \
       -m "clerk: claim issues on ${cur}" -m "Issues: ${nums}" </dev/null)" ||
       { printf 'STOP: claim: commit failed\n'; return 1; }
+    # Recorded before the push: only this clone can call that commit its own.
+    git -C "$ROOT" update-ref "refs/joharness/claim/${cur}" "$sha" ||
+      { printf 'STOP: claim: the claim could not be recorded\n'; return 1; }
     if ! err="$(role_push "${sha}:refs/heads/${cur}")"; then
       printf 'STOP: claim: push failed: %s\n' "$(printf '%s' "$err" | tr '\n' ' ')"
       return 1
@@ -6728,6 +6754,8 @@ role_twin_run() {
         other="${line:-no row of yours: ${cur}}"
       elif [ -n "$line" ]; then
         other="$line"
+      elif ! clerk_mine "$cur"; then
+        other="${cur} on origin is another pass"
       elif ! clerk_weigh "$cur" "$rows"; then
         other="$CLERK_LOST_TO"
       elif [ -z "$CLERK_LOST_TO" ]; then

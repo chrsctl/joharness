@@ -491,7 +491,8 @@ after its first park and no clerk having read the issues since, makes the clerk 
 flight holds that due only while it can still push: the ONE in flight whose
 tip predates the first park, nothing pushed in the
 `JOHARNESS_DEFECT_CLERK_HOURS` since, reads `yielded` and holds nothing
-(`joharness.sh:clerk_yield`), so one more clerk is due, at most two. The
+(`joharness.sh:clerk_yield`; the issues it claimed, the parked ones aside, are still
+skipped), so one more clerk is due, at most two. The
 park-called clerk pushes after the park, so it never yields to a third; its
 twin check reads the same park, its own plans not counted, and passes over
 that one clerk (`joharness.sh:clerk_twin_rows`). A due cadence yields alike.

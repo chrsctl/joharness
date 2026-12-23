@@ -46,7 +46,8 @@ verdict comment and before the pull request (a claim pushed late shows only then
   ended: report `TWIN: deferred`, exit, no pull request; one already open:
   close it, naming `<other>`.
 - A `STOP:` with no `pushed    :` line, `the end FAILED` included = this run
-  ended nothing: `--twin` once more (a refused `--claim`: the same claim).
+  ended nothing: `--twin` once more (`--claim`'s push failed: the same claim
+  once more; `one claim a pass`: `--twin` decides).
   Again a `STOP:` = report it, **End**, exit.
 
 **End**: every exit after `--claim` that leaves no pull request, unless a

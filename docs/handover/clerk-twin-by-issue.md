@@ -50,6 +50,12 @@ issue numbers, and loses only those another pass holds.
 - r16: (verifier) a claim push that landed but read as failed strands the local branch (fixed: the same claim again picks origin's up)
 - r17: (verifier) --first-parent untested, its reason wrong (fixed: dropped)
 
+- r18: (verifier) a second clone on the same branch name adopts the first's claim (fixed: the claim sha is recorded in the clone before the push, refs/joharness/claim/<branch>; claim, twin and end ask clerk_mine)
+- r19: (verifier) --end after a repeated STOP ends another clone's pass, or a healthy own one (fixed: clerk_mine on --end; clerk.md sends `one claim a pass` to --twin)
+- r20: (verifier) only the oldest parked issue of a yielded clerk is freed (fixed: CLERK_EARLY_ALL)
+- r21: (verifier) `holds nothing` contradicts its listed claims (fixed: the line and orchestrated.md say what stays skipped)
+- r22: (verifier) adoption guards untested (fixed: replaced by the recorded sha on top of HEAD, cases for both)
+
 ## Blockers
 
 None.
