@@ -8,7 +8,7 @@ issue: 929
 session: https://claude.ai/code/session_01J1YMK4V2LqeG6dwcpZ8cwJ
 agent: opus
 updated: 2026-12-23
-next: Verifier re-pass over the r5-r6 fix, then retire, open the PR, finish
+next: Verifier re-pass over the r10-r11 fix, then retire, open the PR, finish
 ---
 
 ## Goal
@@ -38,13 +38,13 @@ None yet.
 - r2: (plan-checker) the plan names retest-reader-shadow as queued, it is retired (fixed)
 - r3: (plan-checker) "at once" is up to one watcher tick when the TERM is lost (fixed: goal says so)
 - r4: (plan-checker) ci and verify items do not say what red looks like (fixed)
-- r5: (verifier) a TERM or HUP to the whole group ends the watcher before the trap creates the done file, which then stays (fixed: created before the tree read, removed when the watcher is dead)
-- r6: (verifier) the abort case misses r5, and nothing gates the trap's done file (fixed: group TERM, group HUP and lost-stop abort cases)
-- r7: (verifier) the plan's goal was loosened to about a second on a lost TERM (no change: deliberate, r3; the scope always implied the tick)
-- r8: (verifier) pass over 8823453f..31b1c88f: 3 findings (no change)
-- r9: (verifier) the group HUP case reds when the suite starts with HUP ignored, as under nohup (fixed: skipped there)
-- r10: (verifier) this file's goal still says "at once" (fixed)
-- r11: (verifier) pass over 31b1c88f..deb8881d: 2 findings (no change)
+- r5: (verifier) pass over 8823453f..31b1c88f: 3 findings (no change)
+- r6: (verifier) a TERM or HUP to the whole group ends the watcher before the trap creates the done file, which then stays (fixed: created before the tree read, removed when the watcher is dead)
+- r7: (verifier) the abort case misses r6, and nothing gates the trap's done file (fixed: group TERM, group HUP and lost-stop abort cases)
+- r8: (verifier) the plan's goal was loosened to about a second on a lost TERM (no change: deliberate, r3; the scope always implied the tick)
+- r9: (verifier) pass over 31b1c88f..deb8881d: 2 findings (no change)
+- r10: (verifier) the group HUP case reds when the suite starts with HUP ignored, as under nohup (fixed: skipped there)
+- r11: (verifier) this file's goal still says "at once" (fixed)
 
 ## Blockers
 
