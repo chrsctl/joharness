@@ -1,6 +1,6 @@
 ---
 workstream: blocked-question-has-an-item
-status: blocked
+status: in-progress
 branch: claude/blocked-question-has-an-item
 pr: none
 plan: blocked-question-has-an-item
@@ -8,7 +8,7 @@ issue: 895
 session: https://claude.ai/code/session_01J1YMK45ZTHWWaxSGdEteQ8
 agent: opus
 updated: 2026-12-23
-next: respawns: Respawned 2 times and still not finished; a human decides what this needs.
+next: Answered from control session session_01J1YMK469RYHbjX3AgxwLCF (Stale plan issues cleanup): ONE more manager to finish, not redesign. Merge origin/main, short research step (list requirements, check text at 159ab0c3 holds them), one verifier pass. Fix only a finding that makes a rule wrong, loses a human answer, or reds ci; other findings go to a leftover: issue. Then retire, PR, finish. Another requirement conflict = block again naming the two, no patch.
 ---
 
 ## Goal
