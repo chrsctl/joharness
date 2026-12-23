@@ -15,7 +15,8 @@ next: Verifier re-pass over the r5-r6 fix, then retire, open the PR, finish
 
 `checks_bounded` can report a command that exited 0 as timed out, after the
 whole bound: its one TERM to a just-forked watcher is lost (issues 929, 921).
-A command that ended in time returns its own status, at once.
+A command that ended in time returns its own status, within about a second
+when the TERM is lost.
 
 ## Decisions
 
@@ -40,6 +41,10 @@ None yet.
 - r5: (verifier) a TERM or HUP to the whole group ends the watcher before the trap creates the done file, which then stays (fixed: created before the tree read, removed when the watcher is dead)
 - r6: (verifier) the abort case misses r5, and nothing gates the trap's done file (fixed: group TERM, group HUP and lost-stop abort cases)
 - r7: (verifier) the plan's goal was loosened to about a second on a lost TERM (no change: deliberate, r3; the scope always implied the tick)
+- r8: (verifier) pass over 8823453f..31b1c88f: 3 findings (no change)
+- r9: (verifier) the group HUP case reds when the suite starts with HUP ignored, as under nohup (fixed: skipped there)
+- r10: (verifier) this file's goal still says "at once" (fixed)
+- r11: (verifier) pass over 31b1c88f..deb8881d: 2 findings (no change)
 
 ## Blockers
 

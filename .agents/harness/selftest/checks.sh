@@ -2266,8 +2266,13 @@ kb_is "bounded: an aborted run exits by its trap and leaves no file" \
   "status 130, left: " "status ${kb_one}, left: $(kb_left one)"
 kb_is "bounded: a TERM to the whole group leaves no file" \
   "status 130, left: " "status ${kb_term}, left: $(kb_left term)"
-kb_is "bounded: a HUP to the whole group leaves no file" \
-  "status 130, left: " "status ${kb_hup}, left: $(kb_left hup)"
+# A suite started with HUP ignored (nohup) cannot trap it: bash never can.
+if [ -n "$(bash -c 'trap -p HUP')" ]; then
+  skip "bounded: a HUP to the whole group leaves no file" "HUP is ignored here"
+else
+  kb_is "bounded: a HUP to the whole group leaves no file" \
+    "status 130, left: " "status ${kb_hup}, left: $(kb_left hup)"
+fi
 kb_is "bounded: an abort whose stop is lost still ends the watcher by its done file" \
   "status 130, left: " "status ${kb_lost}, left: $(kb_left lost)"
 
