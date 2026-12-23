@@ -685,7 +685,10 @@ holds it from Start to RUN END; a Stop of a manager or a keeper finds no hold
 and writes nothing. Two ways to resume: type "resume" in the stopped session,
 or start a new `/orchestrator` session. Un-pausing the heartbeat is not one:
 the keeper reads the record first. Rules: `orchestrator-reference.md` § Fleet
-stop; `keeper.md` step 2. An `Interrupt` whose sender is unnamed also reads
+stop; `keeper.md` step 2. The hook's entry sits in `.claude/settings.json`, a
+core path a human merges: a repository without it records no Stop, and the
+keeper restarts the fleet. Two orchestrators at once: the hold is the last
+taker's, so a Stop of the other counts from its next pass on. An `Interrupt` whose sender is unnamed also reads
 `user`, so a program that interrupts an orchestrator that way stops the fleet;
 the FROZEN fence takes the hold first for that reason.
 

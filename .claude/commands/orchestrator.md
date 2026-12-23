@@ -46,6 +46,8 @@ liveness read (`get_session` or `list_sessions`). OPTIONAL — any other tool
 or `status_bucket` absent, or a call REFUSED or erroring at run time: one
 path degrades, never the loop → ref § Optional tools.
 
+A name you cannot find is a capability you lack, no reason to do nothing.
+
 ## 0. Start (once per orchestrator session; step 5 also each pass)
 
 First: ref § 0. Start, steps 1 to 5.
@@ -56,7 +58,7 @@ RETIRE), else ref § REROOT.
 
 ## Pass entry (every pass, before "## 1. Read")
 
-Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat: a
+Run Retired first, then Cover, the superseded check, Duplicate, Hold, Heartbeat: a
 retired, superseded or duplicate pass does nothing.
 
 - **Retired.** A `reroot=yes` wake skips this check. Else `get_session` (no `session_id`): your title is exactly
@@ -278,8 +280,8 @@ RUN END. A pass that ends at DRAINED, PAUSED or DEFECT-BOUND arms nothing. Ends 
 verdict `DRAINED — nothing free, nothing in flight: exit`, `PAUSED — …
 spawn nothing, exit` or `DEFECT-BOUND — … spawn no manager, exit`; any other DRAINED or PAUSED verdict is no end, nor any other
 DEFECT-BOUND one. Its last act,
-after the final report: `./joharness.sh fleet release`, then `set_session_title` yours to `💤 orchestrator
-(retired): <owner/repo>`. The same last act
+after the final report: `set_session_title` yours to `💤 orchestrator
+(retired): <owner/repo>`, `./joharness.sh fleet release` just before it. The same last act
 closes a human's stop (below); "## 0. Start" step 3's exit spells it
 `👯 orchestrator (duplicate): <owner/repo>`. No `set_session_title`, or it is
 refused = report `not retitled: no set_session_title`, end the turn. A

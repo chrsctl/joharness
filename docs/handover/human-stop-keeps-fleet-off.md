@@ -56,6 +56,14 @@ option 2).
 - r16: (plan-checker) a fired cover wake in a parentless session could lift a Stop (fixed: a human's start = no parent and no wake)
 - r17: (plan-checker) no session id undefined (fixed)
 - r18: (plan-checker) absence checks cannot fail on the base; A4's guard narrower than A4; no failure forms; a stale sentence in orchestrated.md unnamed (fixed)
+- r19: (verifier) RUN END's release broke a pinned phrase, ci red (fixed)
+- r20: (verifier) a test heredoc's `unset` read as a topic's own, ci red (fixed)
+- r21: (verifier) a refused fence, or two orchestrators, leaves the hold with the last taker until the other's next pass (fixed: the exit releases, orchestrated.md states the gap; closing it needs a hold for another session, which would undo the fence)
+- r22: (verifier) the docs state the hook as live while its entry waits on a human (fixed: orchestrated.md says so)
+- r23: (verifier) orchestrator.md's bound was no count and the comment read as one (fixed)
+- r24: (verifier) an unrelated Tools rule was trimmed away (fixed: restored)
+- r25: (verifier) two exit-1 checks passed on the base, one race step asserted nothing (fixed)
+- r26: (verifier) Pass entry's order sentence lacked Hold (fixed)
 
 ## Blockers
 

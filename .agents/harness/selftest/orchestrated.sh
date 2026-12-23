@@ -436,7 +436,7 @@ done
 for needle in \
   'your title is exactly `💤 orchestrator (retired): <owner/repo>`' \
   'Any other title is "## 0. Start" step 3'"'"'s matter, never a stop here.' \
-  'Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat' \
+  'Run Retired first, then Cover, the superseded check, Duplicate, Hold, Heartbeat' \
   'First start = the `ledger:` line of your prompt' \
   'RUN END.' \
   'Its last act, after the final report: `set_session_title` yours to `💤 orchestrator (retired): <owner/repo>`' \
@@ -1599,9 +1599,9 @@ flt_rival() { # <kind> <id> <UTC>
   cat >"${fltorigin}/hooks/update" <<RIVAL
 #!/usr/bin/env bash
 rm -f "${fltorigin}/hooks/update"
-unset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
-t="\$(git rev-parse refs/heads/fleet-stop)"
-git update-ref refs/heads/fleet-stop "\$(git commit-tree "\$t^{tree}" -p "\$t" -m "fleet: $1 $2 $3")"
+g() { env -u GIT_QUARANTINE_PATH -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES git "\$@"; }
+t="\$(g rev-parse refs/heads/fleet-stop)"
+g update-ref refs/heads/fleet-stop "\$(g commit-tree "\$t^{tree}" -p "\$t" -m "fleet: $1 $2 $3")"
 exit 1
 RIVAL
   chmod +x "${fltorigin}/hooks/update"
@@ -1646,6 +1646,7 @@ flt_rc "the holder releases" 0 cse_A1 release
 flt_stop cse_A1 user stop
 flt_is "a Stop after the release leaves it running" 'running'
 flt_rc "no session id: a hold exits 1" 1 '' hold
+expect "and says why" "fleet hold: CLAUDE_CODE_REMOTE_SESSION_ID names no session" "$(flt '' hold)"
 
 # A hold newer than the hook's start: the human has already resumed.
 flt cse_A1 hold --resume >/dev/null
@@ -1667,9 +1668,9 @@ flt_rival notified session_A1 2026-01-01T00:00:00.000000000Z
 flt_rc "a resume whose push meets a rival record holds on the retry" 0 cse_A1 hold --resume
 flt_is "and the fleet runs" 'running'
 flt_rival held session_B2 2026-01-01T00:00:00.000000000Z
-flt cse_A1 hold --resume >/dev/null
 flt cse_A1 release >/dev/null
-flt cse_B2 hold >/dev/null
+flt_stop cse_B2 user stop
+flt_is "a release that meets another session's hold leaves that hold" 'stopped session_B2 .+ unnotified'
 if [ -z "$(git -C "$fltorigin" diff --name-only main fleet-stop)" ] && flt_tip >/dev/null; then
   pass "the record branch changes no file"
 else
@@ -1678,6 +1679,7 @@ fi
 git -C "$fltwork" remote set-url origin "${TMP}/flt-nowhere.git"
 flt_is "an origin that cannot be read says so" 'unreadable: .+'
 flt_rc "and a hold there exits 1" 1 cse_A1 hold
+expect "with the reason" "fleet hold: ls-remote failed" "$(flt cse_A1 hold)"
 git -C "$fltwork" remote set-url origin "$fltorigin"
 fltsrc="$(sed -n '/^FLEET_REF=/,/^cmd_tree_state()/p' "${ROOT}/joharness.sh")"
 refute "no fleet push forces" "--force" "$fltsrc"
@@ -1736,7 +1738,7 @@ fi
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'Then, EVERY turn: `./joharness.sh fleet state`.' \
   '- **Hold.** `./joharness.sh fleet hold`: exit 3 → ref § Fleet stop.' \
-  '`./joharness.sh fleet release`, then `set_session_title` yours'; do
+  '`./joharness.sh fleet release` just before it. The same last act'; do
   expect "orchestrator.md spells ${needle}" "$needle" "$orcfold"
 done
 fleetfold="$(ref_sec 'Fleet stop')"

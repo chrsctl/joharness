@@ -177,7 +177,8 @@ queue cannot see").
    report its `updated_at`, `status_detail` and step 5's line. The older
    one proceeds, so two started together never both exit. The exit's last
    act: `set_session_title` yours to `👯 orchestrator (duplicate):
-   <owner/repo>` (RUN END, §4). Else
+   <owner/repo>` (RUN END, §4), `./joharness.sh fleet release` just before it
+   when a fence held. Else
    `set_session_title` yours to `🎼 orchestrator: <owner/repo>`. At once,
    before the cover wake: the hold of § Fleet stop, At Start.
 
