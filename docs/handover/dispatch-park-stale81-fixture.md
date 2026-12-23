@@ -1,6 +1,6 @@
 ---
 workstream: dispatch-park-stale81-fixture
-status: in-progress
+status: review
 branch: claude/dispatch-park-stale81-fixture
 pr: none
 plan: dispatch-park-stale81-fixture
@@ -8,7 +8,7 @@ issue: 989
 session: https://claude.ai/code/session_01J1YMK5zEHpLBBi7XJ15HRy
 agent: sonnet
 updated: 2026-12-23
-next: Run verify, verifier, then finish
+next: Retire and open the pull request
 ---
 
 ## Goal
@@ -29,6 +29,7 @@ writes its fixture and still passes (issue 989).
 - r1: (verifier) plan acceptance wants the fails-without-mkdir statement here: with the `mkdir -p` removed, "the stale fast claim is on the base before the sweep" FAILS (fixed)
 - r2: (verifier) the two totals in Decisions differ by one case and one skip: the runs used different commands, `ci -v` against `.agents/harness/selftest.sh` direct; the verifier's topic-only mutation run gives the same single FAIL (no change)
 - r3: `/code-review` high on origin/main...1abd3b1d: no findings (no change)
+- r4: a failing fixture command does not red a selftest run; only this fixture is now asserted, a general gate is out of the plan's scope (wontfix: #1002)
 
 ## Blockers
 
