@@ -8,7 +8,7 @@ issue: 970
 session: https://claude.ai/code/session_01J1YMK41yeUpc4MiYB6zK45
 agent: sonnet
 updated: 2026-12-23
-next: Loop ci 10x under load, then dfstep the three clones in dispatch-park.sh
+next: Finish broken-clone checks (qrshallow, qrcut) and the 10x ci loop under load, record counts, ci, review, retire, PR
 ---
 
 ## Goal
