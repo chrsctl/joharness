@@ -32,6 +32,7 @@ failed once under ci; stop the topic's three clones hiding their failure.
 - r2: (verifier) `qrshallow` was never failed alone, its run broke `qrcut` too (fixed: separate run, see Decisions)
 - r3: (verifier) the `stale81` fixture is never written, its `printf` fails; also on origin/main `dc494fe4` (wontfix: outside the plan's two asks, filed #989)
 - r4: /code-review (high): r2 claimed a separate `qrshallow` run that Decisions did not yet record; no code finding (fixed)
+- r5: (verifier) pass over c342d445..3329099c: 0 findings (no change)
 
 ## Blockers
 
