@@ -179,3 +179,16 @@ commit_all "$mwork" "orphan index"
 out="$(mfin_sec "$(map_finish)")"
 expect "a branch adding an orphan index fails" "orphan  : docs/INDEX.md" "$out"
 git -C "$mwork" checkout -q main
+# A base file large enough that `git show` still writes after the match: an
+# early-exiting reader would SIGPIPE it and pipefail would read no match.
+# Base file and index row both on main: a branch that edits the index is
+# charged with its rows before the symbol is ever read.
+idx app 'the application' '## Interface' '- `big.txt:bigsym` — first line'
+{ printf 'bigsym\n'; head -c 2000000 /dev/zero | tr '\0' 'z' | fold -w 100; } >"${mwork}/app/big.txt"
+commit_all "$mwork" "a symbol on line 1 of a large file"
+git -C "$mwork" checkout -q -b fbig main
+printf 'y\n' >"${mwork}/app/big.txt"
+commit_all "$mwork" "drop the symbol the large file held"
+out="$(mfin_sec "$(map_finish)")"
+expect "removing a symbol from a large file fails as broken" "broken  : app/INDEX.md -> big.txt:bigsym" "$out"
+git -C "$mwork" checkout -q main

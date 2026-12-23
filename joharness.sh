@@ -10544,7 +10544,8 @@ finish_map() {
           ok=0
         elif [ -z "$sym" ]; then
           git -C "$ROOT" cat-file -e "${base}:${path}" 2>/dev/null && ok=0
-        elif git -C "$ROOT" show "${base}:${path}" 2>/dev/null | grep -qF -- "$sym"; then
+        # No -q: it exits early, SIGPIPEs git show, and pipefail reads no match.
+        elif git -C "$ROOT" show "${base}:${path}" 2>/dev/null | grep -F -- "$sym" >/dev/null; then
           ok=0
         fi ;;
       orphan*)
