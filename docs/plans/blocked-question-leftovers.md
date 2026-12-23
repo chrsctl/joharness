@@ -30,15 +30,16 @@ protocol loses an answer or names a relay that is not there.
     `human-review`), so write this one: ONE comment with the evidence and the
     footer, then remove `human-review`, then close `completed`. Only on an
     issue titled `question:` that carries that stem's question; never on a pull
-    request, a freeze or a claimed issue. Say in § Question that this is the
+    request, a freeze, an issue without the `question:` title, or one another
+    live branch claims. Say in § Question that this is the
     one case a label comes off with no human answer.
-- `.claude/commands/manager.md` § 1 — a pointer to that rule at the claim
-  step. The file is 43 bytes under its `reading-budget` bound: trim words in
-  the same section to make room, never raise the bound.
   - r68: the "nudge" bullet says to act on `next:`, relay or not.
   - r69: the typed-answer bullet drops the claim that nothing resumes the
     manager, and the recheck paragraph reads `## Decisions` for a typed answer
     to the standing question first. The freeze still holds the merge.
+- `.claude/commands/manager.md` § 1 — a pointer to that rule at the claim
+  step. The file is 43 bytes under its `reading-budget` bound: trim words in
+  the same section to make room, never raise the bound.
 - `.agents/docs/manager-reference.md` § Label at merge — r66: also look for an
   answer the human typed (`Answered here by the human:` in the workstream
   file's history), not only commit subjects `Orchestrator relays the `.
