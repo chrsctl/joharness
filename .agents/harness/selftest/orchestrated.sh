@@ -521,7 +521,7 @@ fi
 expect "§ RETIRE sends the lineage cap to § REROOT" \
   '§ REROOT instead, all its conditions holding.' "$retirefold"
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in '- **Retired.** `reroot=yes` on the wake → ref § REROOT, never the rest here.' \
+for needle in '`reroot=yes` on the wake → ref § REROOT, never the rest here.' \
   'RETIRE), else ref § REROOT.' '[rerooted=<pass>]'; do
   expect "orchestrator.md points to § REROOT: ${needle}" "$needle" "$orcfold"
 done
@@ -568,20 +568,25 @@ expect "Cover sits after Retired and before Superseded" \
 # A retired pass has nothing to fetch for (issue 944): the fetch is prose, not a
 # bullet, so pe_order cannot see it. Compare positions inside Pass entry, and
 # the first fetch comes after the whole
-# Retired bullet. The reroot=yes path leaves through it and keeps its own.
+# Retired bullet, and before the reroot=yes wake leaves for § REROOT, which
+# fetches nothing itself.
 pefold="$(awk '/^## Pass entry/{f=1;next} /^## /{f=0} f' "$orcmd" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
 pe_retired="${pefold%%never a stop here.*}"
 pe_fetch="${pefold%%git fetch origin main*}"
 pe_cover="${pefold%%- \*\*Cover.\*\**}"
+pe_reroot="${pefold%%ref § REROOT*}"
 if [ "$pe_cover" != "$pefold" ] && [ "$pe_fetch" != "$pefold" ] &&
   [ "$pe_retired" != "$pefold" ] &&
-  [ "${#pe_retired}" -lt "${#pe_fetch}" ] && [ "${#pe_fetch}" -lt "${#pe_cover}" ]; then
-  pass "Pass entry fetches after Retired and before Cover"
+  [ "${#pe_retired}" -lt "${#pe_fetch}" ] && [ "${#pe_fetch}" -lt "${#pe_reroot}" ] &&
+  [ "${#pe_reroot}" -lt "${#pe_cover}" ]; then
+  pass "Pass entry fetches after Retired, before § REROOT and Cover"
 else
-  fail "Pass entry fetches after Retired and before Cover (retired ${#pe_retired}, fetch ${#pe_fetch}, cover ${#pe_cover})"
+  fail "Pass entry fetches after Retired, before § REROOT and Cover (retired ${#pe_retired}, fetch ${#pe_fetch}, reroot ${#pe_reroot}, cover ${#pe_cover})"
 fi
-expect "Pass entry, the reroot path fetches for itself" \
-  'never the rest here. That path fetches first.' "$pefold"
+expect "Pass entry, a stopped pass does not reach the fetch" \
+  'never a stop here. Not stopped above: `git fetch origin main`' "$pefold"
+expect "Pass entry, a reroot wake skips only the title check" \
+  'A `reroot=yes` wake skips this check.' "$pefold"
 # A run that ends on its own retitles itself as its last act, after RETIRE
 # defines the keeper's retire and before the report rules.
 runend_ln="$(grep -n '^RUN END\.' "$orcmd" | head -1 | cut -d: -f1)"
