@@ -26,8 +26,8 @@ EVERY `<stem>@<commit>` in the row, `git show
 pull request that retired it. A part with no route of its own (an open issue,
 a live plan) = leave the issue open and comment which part. A plan deleted
 unbuilt (the deleting commit or its pull request says withdrawn, refused, held,
-superseded or `Outcome: no-op`, or ships nothing of it) retired nothing: leave
-the issue open and say so. A read that fails = leave it.
+superseded or `Outcome: no-op`, or ships nothing of it) retired nothing: unless
+another plan in the row carried its work, leave the issue open and say so. A read that fails = leave it.
 
 - A counting comment dated after the merge, or a `## Review` line of a
   workstream file on an unmerged branch, citing it still red (failing again,

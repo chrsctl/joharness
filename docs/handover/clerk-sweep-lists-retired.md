@@ -8,7 +8,7 @@ issue: 934
 session: https://claude.ai/code/session_01J1YMK61SiG17B6VhzLaz7R
 agent: sonnet
 updated: 2026-12-23
-next: read ci, verify and verifier re-pass results on 84f70c81, then finish, retire, PR
+next: confirm the 906 case fails on 9ba46d56 joharness.sh, then finish, retire, PR
 ---
 
 ## Goal
@@ -28,7 +28,7 @@ lists every retired-plan issue no live plan names, without closing unfinished wo
   added and deleted in one branch looks the same in git.
 - Retiring merge: `log --first-parent --ancestry-path` printed nothing for a
   side-branch commit (git 2.43), so rows named the deleting commit. Fixed here.
-- Duplicate deletion = same stem and blob, neither an ancestor of the other.
+- Duplicate deletion = same stem and blob whose merge found no file to delete.
 
 ## Review
 
@@ -44,6 +44,12 @@ lists every retired-plan issue no live plan names, without closing unfinished wo
 - r10: (verifier) same as r3, two ways (fixed: with r3)
 - r11: (verifier) `?` paths and a modified plan untested (fixed: orphan and fold cases)
 - r12: rows named the deleting commit as the retiring merge (fixed: rev-list against first-parent merges)
+- r13: (verifier) direct-commit deletion credited to a branch cut after it (fixed: merge must not hold it in ^1)
+- r14: (verifier) vetoed twin dated the row (fixed: a deletion counts when its merge found the file)
+- r15: (verifier) r12's test passed without the fix (fixed: a later merge on top in the fixture)
+- r16: (verifier) inherited-number and re-planned-stem guards untested (fixed: cases 913, 915)
+- r17: (verifier) superseded plan kept a finished issue open for good (fixed: unless another plan in the row carried it)
+- r18: (verifier) orphan branch with only INDEX.md made the listing `?` (fixed)
 
 ## Blockers
 

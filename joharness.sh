@@ -5308,7 +5308,7 @@ clerk_replan_nums() {
       # No merge base (an orphan branch) is harmless only with no plan on it.
       files="$(git -C "$ROOT" ls-tree --name-only "$r" docs/plans/ </dev/null 2>/dev/null)" &&
         ! printf '%s\n' "$files" | grep -v '^$' |
-          grep -qvE '/(RETIRED|TEMPLATE|README)\.md$' && continue
+          grep -qvE '/(RETIRED|TEMPLATE|README|INDEX)\.md$' && continue
       printf 'clerk sweep: unreadable branch %s\n' "$name" >&2
       printf '?\n'
       return 0
@@ -5318,7 +5318,7 @@ clerk_replan_nums() {
       { printf '?\n'; return 0; }
     while IFS= read -r f; do
       stem="${f#docs/plans/}"; stem="${stem%.md}"
-      case "$stem" in '' | */* | RETIRED | TEMPLATE | README) continue ;; esac
+      case "$stem" in '' | */* | RETIRED | TEMPLATE | README | INDEX) continue ;; esac
       old="$(git -C "$ROOT" cat-file blob "${mb}:${f}" </dev/null 2>/dev/null)"
       case "$gone" in
         *" ${stem} "*)
@@ -5343,7 +5343,7 @@ clerk_replan_nums() {
 clerk_sweep() {
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" base_id dels gone live replans
   local c f stem body blob v n want m d ct short rows=""
-  local prev="" list="" kept="" k dup lm="" ld="" ls="" mainline
+  local prev="" list="" kept="" had lm="" ld="" ls="" mainline
   base_id="$(git -C "$ROOT" rev-parse --verify -q \
     "refs/remotes/origin/${base_branch}^{commit}" </dev/null 2>/dev/null)"
   [ -n "$base_id" ] || { printf '?\n'; return 0; }
@@ -5363,7 +5363,7 @@ clerk_sweep() {
   while IFS=$'\t' read -r c f; do
     [ -n "$c" ] || continue
     stem="${f#docs/plans/}"; stem="${stem%.md}"
-    case "$stem" in */* | RETIRED | TEMPLATE | README) continue ;; esac
+    case "$stem" in */* | RETIRED | TEMPLATE | README | INDEX) continue ;; esac
     body="$(git -C "$ROOT" cat-file blob "${c}^:${f}" </dev/null 2>/dev/null)" ||
       { printf '?\n'; return 0; }
     v="$(printf '%s\n' "$body" | clerk_plan_issues)"
@@ -5380,40 +5380,42 @@ clerk_sweep() {
       awk 'NR == FNR { main[$1] = 1; next } $1 in main { m = $1 } END { print m }' \
         <(printf '%s\n' "$mainline") -)"
     # A direct commit on the base branch is no merge: the next merge on the
-    # path would be an unrelated one, so the merge must hold the deletion.
-    if [ -n "$m" ] && ! git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^2" 2>/dev/null; then m=""; fi
+    # path would be an unrelated one, so the merge must have brought the
+    # deletion: in its second parent, not already in its first.
+    if [ -n "$m" ] && { git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^1" 2>/dev/null ||
+      ! git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^2" 2>/dev/null; }; then m=""; fi
     [ -n "$m" ] || m="$c"
     d="$(git -C "$ROOT" log -1 --format='%ct %cs' "$m" </dev/null 2>/dev/null)"
     ct="${d%% *}"; d="${d#* }"
     m="$(git -C "$ROOT" rev-parse --short "$m" </dev/null 2>/dev/null)"
     short="$(git -C "$ROOT" rev-parse --short "$c" </dev/null 2>/dev/null)"
     blob="$(git -C "$ROOT" rev-parse "${c}^:${f}" </dev/null 2>/dev/null)"
+    # 0 = the merge found no file to delete. A direct commit is its own merge.
+    had=1
+    [ "$m" = "$short" ] ||
+      git -C "$ROOT" cat-file -e "${m}^1:${f}" 2>/dev/null || had=0
     for n in $want; do
-      rows="${rows}#${n}"$'\t'"${ct}"$'\t'"${m}"$'\t'"${d}"$'\t'"${stem}"$'\t'"${short}"$'\t'"${blob}"$'\n'
+      rows="${rows}#${n}"$'\t'"${ct}"$'\t'"${m}"$'\t'"${d}"$'\t'"${stem}"$'\t'"${short}"$'\t'"${blob}"$'\t'"${had}"$'\n'
     done
   done <<<"$dels"
   # Oldest first within an issue, so the last row counted is the newest. A
-  # deletion reached twice (same stem and deleted blob, neither side an
-  # ancestor of the other) counts once, under the merge that came first; an
-  # ancestor means the file came back between, so both count.
-  while IFS=$'\t' read -r n ct m d stem short blob; do
+  # deletion reached twice counts once: the same stem and deleted blob again,
+  # by a merge that found no file to delete (or by the one already counted).
+  # A file back on the base before that merge (a revert) makes it count.
+  while IFS=$'\t' read -r n ct m d stem short blob had; do
     [ -n "$n" ] || continue
     if [ "$n" != "$prev" ]; then
       [ -z "$prev" ] || printf '%s\t%s\t%s\t%s\t%s\n' "$prev" "$lm" "$ld" "$ls" "$list"
       prev="$n"; list=""; kept=""
     fi
-    dup=0
-    for k in $kept; do
-      case "$k" in
-        "${stem}:${blob}:"*)
-          git -C "$ROOT" merge-base --is-ancestor "${k##*:}" "$short" 2>/dev/null || dup=1 ;;
-      esac
-    done
-    [ "$dup" -eq 0 ] || continue
-    kept="${kept} ${stem}:${blob}:${short}"
+    case "$kept " in
+      *" ${stem}:${blob}:${m} "*) continue ;;
+      *" ${stem}:${blob}:"*) [ "$had" = 1 ] || continue ;;
+    esac
+    kept="${kept} ${stem}:${blob}:${m}"
     lm="$m"; ld="$d"; ls="$stem"
     list="${list}${list:+,}${stem}@${short}"
-  done <<<"$(printf '%s' "$rows" | sort -t$'\t' -k1,1 -k2,2n -k6,6)"
+  done <<<"$(printf '%s' "$rows" | sort -t$'\t' -k1,1 -k2,2n -k8,8r -k6,6)"
   [ -z "$prev" ] || printf '%s\t%s\t%s\t%s\t%s\n' "$prev" "$lm" "$ld" "$ls" "$list"
 }
 
