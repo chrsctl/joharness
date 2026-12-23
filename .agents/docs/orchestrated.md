@@ -76,7 +76,7 @@ its limits only.
 | Role | Reads | Never opens |
 | --- | --- | --- |
 | orchestrator | `orchestrator.md` | a plan, a requirement, a research file, another branch's workstream file, this doc |
-| keeper | `keeper.md`, its trigger list and the sessions it names, the Lineup table, `update.yml`'s newest run and `joharness.conf` | dispatch, the queue, a plan, any workstream file, this doc |
+| keeper | `keeper.md`, its trigger list and the sessions it names, the Lineup table | dispatch, the queue, a plan, any workstream file, this doc |
 | manager | `manager.md` | the queue, other plans (a plan whose `scope:` names one opens it: a clerk's answer that edits other plans, `clerk.md` §3), other branches, this doc |
 | surveyor | the `rescope :` block in its prompt, and the `## Scope` of each plan it renames | the queue, product code, this doc |
 | clerk | `clerk.md` | the queue order, another branch, product code beyond what an issue cites, this doc (except the design doc where an issue cites it: only the cited section; and the files the plan names as anchors, which outrank the product-code limit) |
@@ -745,17 +745,12 @@ whose wake carries `retire=yes` is left alone: it swaps itself (above). A replac
 keeper at the replacing session's depth plus one, which is why REGISTER
 checks `depth + 2 < limit` before it deletes anything.
 
-**The keeper also reads the update workflow.** A consumer's harness drifts
-unnoticed when `update.yml` cannot run (issue 885). So each hourly or
-doorbell wake reads its newest completed run on `main` and pushes once per outage on a failed one, and once when two
-wakes in a row could not read it (`keeper.md` step 1b). A cloud session can
-lack `actions_list`, so the same wake then reads it with `gh api`: one GET,
-and the one exception to "sessions use the GitHub MCP server". A schedule
-GitHub disabled keeps its last run `success`, so a `success` older than 35
-days, longer than a monthly cron, pushes once per run id. The failure push
-names no
-remedy: the workflow also fails on purpose (consumer files AHEAD of
-canonical), where a hand sync fails too.
+**Harness sync is the orchestrator's, never the keeper's.** A consumer's
+harness drifts unnoticed when `update.yml` cannot run (issue 885). The keeper
+wakes hourly on the lowest tier, so its session stays small: it starts
+orchestrators and could only alert on a sync it cannot run. The orchestrator
+syncs or watches once a day, off unless `JOHARNESS_SYNC` is set in the
+environment (`orchestrator-reference.md` § Harness sync).
 
 **Registered by `/orchestrator`.** The heartbeat registers itself when an
 orchestrator starts and none exists ("## 0. Start" step 5, REGISTER). REGISTER

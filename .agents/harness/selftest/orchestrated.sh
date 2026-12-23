@@ -813,7 +813,7 @@ expect "the keeper's LIVE check takes the bare orchestrator title" \
 for needle in 'Titled exactly `🔑 keeper: <owner/repo>` (glossary, role title: the bare spelling matches too) = run this file.' \
   'other title = report `not a keeper: <title>`, stop, spawn nothing.' \
   'Only that title runs it (the guard above): an `orchestrator:` session reading this has misread its role; stop, spawn nothing.' \
-  'It runs this file and nothing else: no dispatch, no ledger, no pass, no manager.' \
+  'It runs this file and nothing else: no dispatch, no ledger, no pass, no manager, no harness sync.' \
   'No `get_session` = report and `PushNotification` once `role unreadable: no get_session`, end the turn.' \
   'A call REFUSED or erroring (a permission classifier'"'"'s denial included) is named in that wake'"'"'s one-line report, never retried in that wake.' \
   'It binds no later wake: every wake runs each step afresh, and a refusal an earlier wake met is never a reason to skip one.' \
@@ -869,27 +869,11 @@ for needle in '`local` = Local; `actions` = Watch; unset or anything else = off:
   expect "ref § Harness sync spells ${needle}" "$needle" "$reffold"
 done
 expect "orchestrator.md keeps the synced= ledger key" '[synced=<date>]' "$orcfold"
-# The update workflow check (issue 885): a consumer's update.yml failed for
-# weeks and nothing told anyone. Once per outage, and it never ends the turn.
+# The keeper wakes hourly, so it holds no duty but the orchestrator: its
+# update workflow check moved to ref § Harness sync.
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'GitHub MCP: `actions_list`.' \
-  '1b. Update workflow, hourly and doorbell wakes.' \
-  '`git show origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`, or `origin/main` has no `.github/workflows/update.yml`.' \
-  'the newest run of `update.yml`, branch `main`, status `completed` only, one result; none = nothing.' \
-  'From either read: conclusion `failure`, `startup_failure` or `timed_out`:' \
-  '`PushNotification` `harness update failing: update.yml run <id> <conclusion>; read the run'"'"'s log`, once per outage: no push if an earlier wake sent it and no wake since has read a successful newest run.' \
-  'the second wake in a row, `PushNotification` `harness update unchecked: <why>`, once until a read succeeds.' \
-  'Each note ends whatever line this wake reports, step 2'"'"'s or 3'"'"'s.' \
-  'This step never ends the turn: go on to step 2.' \
-  'run steps 1 to 3 (1b included) as on an hourly wake.' \
-  'No such tool, or the call refused or erroring = in the same wake read it once with `gh api '"'"'repos/<owner>/<repo>/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1'"'"' --jq '"'"'.workflow_runs[0]|"\(.id) \(.conclusion) \(.created_at)"'"'"'`' \
-  'That read is not a retry of the refused call, and is the one exception to "sessions use the GitHub MCP server" (`.agents/harness/AGENTS.md` step 7).' \
-  'Conclusion `success` with `created_at` more than 35 days before now (`date -u`): note the run id, and `PushNotification` `harness update stale: update.yml last ran <created_at>; check its schedule`,' \
-  'once per run id: no second push while the newest run id is the one already pushed.' \
-  'Unread (both reads fail):' \
-  '(`<owner>/<repo>` from `git remote get-url origin`, without `.git`;' \
-  '`null null null` = none'; do
-  expect "keeper.md spells ${needle}" "$needle" "$keepfold"
+for needle in 'update.yml' 'actions_list' 'harness update'; do
+  refute "keeper.md holds no update check: ${needle}" "$needle" "$keepfold"
 done
 refute "keeper.md no longer follows origin/main only when it differs" \
   'differs from the one you hold' "$keepfold"
@@ -1010,13 +994,6 @@ expect "the manager spawn block opens with the Run prefix create_session accepts
 # shellcheck disable=SC2016 # literal backticks in the needles
 refute "and no longer opens its first line with a slash" \
   '`prompt`: ``` /manager <path>' "$orcfold"
-# The plan's acceptance greps the unfolded file: a wrap inside the push
-# string passed every folded needle and failed it (issue 885).
-if grep -q 'harness update failing: update.yml run' "$keepmd"; then
-  pass "keeper.md holds the update-failing push on one line"
-else
-  fail "keeper.md holds the update-failing push on one line"
-fi
 # The keeper swaps nothing any more: its cross-session retitle and spawn are
 # refused in a cloud consumer (#866); the orchestrator swaps itself.
 # shellcheck disable=SC2016 # literal backticks in the needles
