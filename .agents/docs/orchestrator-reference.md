@@ -197,7 +197,8 @@ queue cannot see").
 
    Then, from the same `list_sessions` result, rebuild `@new`:
    each `🔨 manager: <stem>` not `ARCHIVED` or `COMPLETED`, not in your ledger, not
-   FOREIGN (§ Foreign managers; it is never ledgered), whose item file
+   FOREIGN (§ Foreign managers; it is never ledgered), not another
+   repository's (same section), whose item file
    still exists on `origin/main` (`git cat-file -e origin/main:<path>`) →
    ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
    from its title`.
@@ -312,7 +313,11 @@ paged by `after_id` until `has_more` is false or a whole page was created over
 7 days ago; a page that errors = the read errored (on pass 1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never
 by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
 item file still exists on `origin/main` (`git cat-file -e
-origin/main:<path>`).
+origin/main:<path>`). The read lists the whole account, newest `created_at`
+first (measured 2026-12-23), and a title names no repository: a row whose
+`get_session` shows `session_context.sources` naming another repository is
+skipped, here, in every `@new` rebuild and in § Stem sessions: never FOREIGN,
+never ledgered, never touched.
 
 FOREIGN = its row shows `parent_session_id` and `get_session` on that
 parent finds it not found, or titled other than `🎼 orchestrator:
@@ -364,10 +369,6 @@ OURS = these, each session once, a FOREIGN one (§ Foreign managers) never:
   its parent is `parent_session_id` of its `get_session`, FOREIGN tested on it
   the same way.
 
-The read lists the whole account, newest `created_at` first (measured
-2026-12-23), and a title names no repository: a row whose `get_session` shows
-`session_context.sources` naming another repository is on no stem here.
-
 Claimed, here and in `orchestrator.md` §1 = an in-flight row of any kind for
 the stem, a `retired, no claim file` edge row included.
 
@@ -406,7 +407,8 @@ the STARTING window too: the stall rows judge that one.
 never by § Unclaimed spawn rows. Free = a plain spawn once dispatch lists the
 stem under `spawn`, within `slots`; at the limit FAILED SPAWN AT LIMIT.
 JUDGED not `gone` = `<stem>@new sid=<its id>`, the count kept, judged as any
-unclaimed one. Claimed in flight = `<stem>@<head>`. Item file gone from
+unclaimed one, and one manager fewer than `slots` this pass (dispatch did not
+count it). Claimed in flight = `<stem>@<head>`. Item file gone from
 `origin/main` = drop.
 
 HELD BY FOREIGN stops spawns, messages and stops only: a row that reads
@@ -418,8 +420,8 @@ the dropped keys above.
 `list_sessions` errored this pass = no manager spawned this pass, a
 RESPAWN, a plain spawn and `orchestrator.md` §3's first spawn alike,
 § Optional tools' refused-call rule notwithstanding: a live session may be
-unseen. Never available = OURS is `sid=` and the URL's session, no FOREIGN
-one is seen; say so once.
+unseen. Never available = OURS is `sid=` and the URL's session, the parent
+test above still run on it; no other FOREIGN one is seen; say so once.
 
 ## Held by human
 

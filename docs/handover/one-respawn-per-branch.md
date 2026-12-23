@@ -52,6 +52,11 @@ already has a live successor.
 - r19: (verifier) `(sid= too)`, the `@held` slot clause and exits unpinned (fixed)
 - r20: (verifier) paging assumes newest first (no change: measured, `list_sessions` 2026-12-23, `created_at` descending)
 - r21: that same read lists other repositories' managers, a same-stem one would hold ours (fixed: on no stem here)
+- r22: (verifier) the other-repository test misses § Foreign managers and the rebuild (fixed: it lives there now)
+- r23: (verifier) §1 never reaches the "claimed" definition (fixed: §1 says edge too)
+- r24: (verifier) with no `list_sessions` a FOREIGN claimer reads as ours (fixed)
+- r25: (verifier) `@held` back to `@new` can pass the cap by one (fixed)
+- r26: (verifier) an aged edge respawn sits outside the cap until its push (no change: § Held by human accepts it, the edge slot rule is dispatch's)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers

@@ -105,7 +105,7 @@ retired, superseded or duplicate pass does nothing.
 `JOHARNESS_PENDING_SPAWNS=<n> ./joharness.sh dispatch`, `<n>` = manager
 `@new` entries in the ledger (not `rescope-<key>@new`:
 roles hold no slot). Act on its output only. Then every `@new` entry whose
-stem now has a claimed in-flight row is claimed: a rebuilt one drops, any
+stem now has an in-flight row (edge too) is claimed: a rebuilt one drops, any
 other becomes `<stem>@<head>`, its `respawns=` kept (`sid=` too); §2 judges it as a
 claimed manager. Never re-run dispatch in a pass. Then ref §
 Foreign managers (FOREIGN managers).

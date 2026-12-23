@@ -1391,10 +1391,10 @@ for needle in "- the ledger's \`sid=\`, the id \`create_session\` returned;" \
   '| not `gone`, the stem'"'"'s branch claimed, no push on it since' \
   '`LOOP?` never matches a JUDGED that has not pushed since its `created_at`' \
   'its parent is `parent_session_id` of its `get_session`, FOREIGN tested on it the same way.' \
-  'naming another repository is on no stem here.' \
+  'the parent test above still run on it' \
   'a `retired, no claim file` edge row included.' \
   'Free = a plain spawn once dispatch lists the stem under `spawn`, within `slots`; at the limit FAILED SPAWN AT LIMIT.' \
-  'JUDGED not `gone` = `<stem>@new sid=<its id>`, the count kept, judged as any unclaimed one. Claimed in flight = `<stem>@<head>`. Item file gone from `origin/main` = drop.' \
+  'JUDGED not `gone` = `<stem>@new sid=<its id>`, the count kept, judged as any unclaimed one, and one manager fewer than `slots` this pass (dispatch did not count it). Claimed in flight = `<stem>@<head>`. Item file gone from `origin/main` = drop.' \
   '`<stem>@held respawns=<n>`: no session of ours, no slot' \
   "a RESPAWN, a plain spawn and \`orchestrator.md\` §3's first spawn alike" \
   '`list_sessions` errored this pass = no manager spawned this pass'; do
@@ -1406,6 +1406,7 @@ for needle in '`get_session` on JUDGED, never the `session:` URL alone → ref �
   'nudged, head and `status_detail` unchanged | gone: `archive_session`, RESPAWN on the branch |' \
   'Ledger every spawn as `<stem>@new sid=<id>`' \
   'its `respawns=` kept (`sid=` too)' \
+  'stem now has an in-flight row (edge too) is claimed' \
   'ledger: <stem>@<head|new|held> [sid=<id>]'; do
   expect "orchestrator.md judges a stem's own session: ${needle}" "$needle" "$orcfold"
 done
@@ -1414,6 +1415,8 @@ for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
   'becomes `<stem>@new`, `respawns`+1, `sid=` its id' \
   'the session is JUDGED, § Stem sessions): NUDGE "Orchestrator resumes' \
   'or in your ledger (never as `@held`, § Stem sessions)' \
+  'naming another repository is skipped, here, in every `@new` rebuild and in § Stem sessions' \
+  "not another repository's (same section)" \
   'paged by `after_id` until `has_more` is false'; do
   expect "the reference carries a stem's session everywhere: ${needle}" "$needle" "$reffold"
 done
