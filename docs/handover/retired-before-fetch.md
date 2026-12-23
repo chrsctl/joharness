@@ -8,7 +8,7 @@ issue: 944
 session: https://claude.ai/code/session_01J1YMK4J6mYkTnVXQ8VRegw
 agent: sonnet
 updated: 2026-12-23
-next: Merge origin/main, verifier, ci and verify, retire, PR, merge
+next: ci and verify, retire, PR, merge
 ---
 
 ## Decisions
@@ -28,3 +28,5 @@ next: Merge origin/main, verifier, ci and verify, retire, PR, merge
 - r5: (verifier) "That path fetches first." was false (fixed: sentence removed)
 - r6: (verifier) the reroot assertion pinned that false sentence (fixed: position fetch < § REROOT)
 - r7: (verifier) order check green with the "Not retired:" gate deleted (fixed: gate pinned)
+- r8: (verifier) "never the rest here" covered all of Pass entry, which § REROOT returns into (fixed: "go on only as it says")
+- r9: (verifier) fields could move after the § REROOT exit unseen (fixed: position fetch < fields < § REROOT)

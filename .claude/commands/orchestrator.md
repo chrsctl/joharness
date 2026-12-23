@@ -68,7 +68,7 @@ retired, superseded or duplicate pass does nothing.
 Not stopped above: `git fetch origin main`, then read `harness=` and `pass=` off the
 wake — never from memory. Missing = `harness` mismatch
 (report `<old>` as `none`), `pass=1`. First start = `pass=1`.
-Then `reroot=yes` on the wake → ref § REROOT, never the rest here.
+Then `reroot=yes` on the wake → ref § REROOT; go on only as it says.
 
 - **Cover.** Only a wake carrying `cover=yes`: look for this session's other
   `/orchestrator pass` wakes, none `cover=yes`. Pending: `list_triggers` as

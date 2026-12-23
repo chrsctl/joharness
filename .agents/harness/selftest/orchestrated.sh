@@ -521,7 +521,7 @@ fi
 expect "§ RETIRE sends the lineage cap to § REROOT" \
   '§ REROOT instead, all its conditions holding.' "$retirefold"
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in '`reroot=yes` on the wake → ref § REROOT, never the rest here.' \
+for needle in '`reroot=yes` on the wake → ref § REROOT; go on only as it says.' \
   'RETIRE), else ref § REROOT.' '[rerooted=<pass>]'; do
   expect "orchestrator.md points to § REROOT: ${needle}" "$needle" "$orcfold"
 done
@@ -575,13 +575,15 @@ pe_retired="${pefold%%never a stop here.*}"
 pe_fetch="${pefold%%git fetch origin main*}"
 pe_cover="${pefold%%- \*\*Cover.\*\**}"
 pe_reroot="${pefold%%ref § REROOT*}"
+pe_fields="${pefold%%off the wake*}"
 if [ "$pe_cover" != "$pefold" ] && [ "$pe_fetch" != "$pefold" ] &&
   [ "$pe_retired" != "$pefold" ] &&
-  [ "${#pe_retired}" -lt "${#pe_fetch}" ] && [ "${#pe_fetch}" -lt "${#pe_reroot}" ] &&
+  [ "${#pe_retired}" -lt "${#pe_fetch}" ] && [ "${#pe_fetch}" -lt "${#pe_fields}" ] &&
+  [ "${#pe_fields}" -lt "${#pe_reroot}" ] &&
   [ "${#pe_reroot}" -lt "${#pe_cover}" ]; then
   pass "Pass entry fetches after Retired, before § REROOT and Cover"
 else
-  fail "Pass entry fetches after Retired, before § REROOT and Cover (retired ${#pe_retired}, fetch ${#pe_fetch}, reroot ${#pe_reroot}, cover ${#pe_cover})"
+  fail "Pass entry fetches after Retired, before § REROOT and Cover (retired ${#pe_retired}, fetch ${#pe_fetch}, fields ${#pe_fields}, reroot ${#pe_reroot}, cover ${#pe_cover})"
 fi
 expect "Pass entry, a stopped pass does not reach the fetch" \
   'never a stop here. Not stopped above: `git fetch origin main`' "$pefold"
