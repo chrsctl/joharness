@@ -509,12 +509,15 @@ A planning pass's review is bounded on top of that:
 
 ## Plan issue
 
-An issue the work settles whole that the plan does not name, and that
-`./joharness.sh clerk` does not list under `planned`: add it to the plan's
-`issue:` (`issue: none` = replace), commit, push, as soon as the build shows
-it. `planned` = another plan's: not added, body `Refs #M`. `claimed` does not
-count: it lists this branch's own claim and those of sessions that died
-without releasing. Settled only in part = `Refs #M`, not added.
+An issue the work settles whole that the plan does not name: `timeout 120 git
+fetch --prune origin`, then `./joharness.sh clerk`. Not under `planned`: add it
+to the plan's `issue:` (`issue: none` = replace), commit, push, as soon as the
+build shows it. `planned` = another plan's: not added, body `Refs #M`. Not
+another plan's: this plan's stem on another branch, or a branch whose
+workstream file says `abandoned` (`git grep` of `docs/plans` on the origin
+refs says which). A list printed `UNREADABLE` = not added, `Refs #M`. A
+`claimed` hit that is neither this branch's nor a dead session's: `/who`,
+`RUNNING` = not added, `Refs #M`. Settled only in part = `Refs #M`, not added.
 
 Plan names `issue: N`? Decide at pull request open, not from the plan
 alone. Any part of issue N itself left undone — the plan's
