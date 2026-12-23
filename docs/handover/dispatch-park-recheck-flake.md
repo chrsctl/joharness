@@ -8,7 +8,7 @@ issue: 970
 session: https://claude.ai/code/session_01J1YMK41yeUpc4MiYB6zK45
 agent: sonnet
 updated: 2026-12-23
-next: Finish broken-clone checks (qrshallow, qrcut) and the 10x ci loop under load, record counts, ci, review, retire, PR
+next: Finish the 10x ci loop under load (restart for the rest after 2h), record counts, review, verifier, retire, PR
 ---
 
 ## Goal
@@ -17,6 +17,11 @@ Plan dispatch-park-recheck-flake (issue 970): find why one park-recheck case
 failed once under ci; stop the topic's three clones hiding their failure.
 
 ## Decisions
+
+- A1: confirmed — each clone now runs through `dfstep`; broken URL (`.gone`) per clone, topic-only selftest, 2026-12-23: one FAIL naming the clone with git's stderr, no PASS for its cases (dfshallow 454 passed 1 failed; qrshallow+qrcut 451 passed 2 failed).
+- A2: confirmed — `qrhuman` expects `BLOCKED: the human's`, so empty output fails it first.
+- A3: confirmed — `selftest.sh:refute` prints `got:`; `run_check` prints a red stage whole.
+- Load loop: detached worktree of origin/main, `nproc` (4) `while :; do :; done` beside `./joharness.sh ci`, one log per run. About 20 min a run, so 10 runs need more than one 2 h background task. So far: run 1 exit 0 (10:27 UTC).
 
 ## Rejected
 
