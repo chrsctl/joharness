@@ -124,7 +124,10 @@ step() { printf '\n== %s\n' "$*"; }
 # Not seen, by design or by bash: a command inside $( ) and the assignment
 # that captures it (`out="$(cmd)"; rc=$?` is how a case reads a refusal); one
 # in a ( ) that is not its last; one bash exempts (if, while, !, && and ||,
-# and every command of a function called there); a background job.
+# and every command of a function called there); a background job; and, right
+# after an assignment, a redirect that fails on a { } or a loop, where bash's
+# error line cannot be read: in this file's own cases (their output goes to no
+# file), or behind a `2>/dev/null` of its own.
 #
 # selftest_level is the subshell depth the gate watches; selftest_gate_out the
 # file a topic's output goes to, appended to directly because the failing
@@ -146,7 +149,8 @@ selftest_only_assigns() {
         "''") st="${st%?}" ;;
         "'"*) ;;
         *\\) i=$((i + 1)) ;;
-        '""' | '()' | '{}') st="${st%?}" ;;
+        '""' | '()' | '{}' | '``') st="${st%?}" ;;
+        *\`) st="${st}\`" ;;
         *\") st="${st}\"" ;;
         '"('*) [ "${s:i-1:1}" != '$' ] || st="${st}(" ;;
         *'(') st="${st}(" ;;
@@ -168,7 +172,9 @@ selftest_gate() {
   # Two commands to doubt. An assignment: a redirect that fails on a { } or a
   # loop leaves the PREVIOUS command here. The unit's own `.`: its status is
   # the topic's last command's, judged there already, or a file that is gone
-  # or does not parse. Bash's own error line, printed last, tells them apart.
+  # or does not parse. Bash's own error line, printed last, tells them apart;
+  # one left by a tolerated failure just above reads as this one: red, and
+  # the FAIL quotes it.
   if [ "${FUNCNAME[1]-}" = selftest_unit ] || selftest_only_assigns "$cmd"; then
     [ -z "$selftest_gate_out" ] || last="$(tail -n 1 "$selftest_gate_out")"
     case "$last" in

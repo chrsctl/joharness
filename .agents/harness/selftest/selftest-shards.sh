@@ -288,6 +288,7 @@ st_c=0
 cp "${TMP}/none" "${TMP}/copy" 2>/dev/null || st_c=$?
 if [ "$st_c" -ne 0 ]; then pass "st-meant status"; else fail "st-meant status"; fi
 st_a="$(printf '%s' "a) \"b\"")" st_b="$(false "c d")"
+st_a=`false "e f"`
 EOT
 st_meant="$(st_run 1 "${st_dir}/meant" st-meant)"; st_rc=$?
 if [ "$st_rc" -eq 0 ]; then

@@ -66,7 +66,7 @@ open.
 - No case is removed or skipped: the pass count is at least `origin/main`'s
   plus the new assertions, the skip count is no higher, and
   `git diff origin/main -- .agents/harness/selftest.sh .agents/harness/selftest`
-  loses no `expect`, `refute` or `pass` call on net. Put both runs' counts in the
+  removes no `expect`, `refute` or `pass` call. Put both runs' counts in the
   pull request body.
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
