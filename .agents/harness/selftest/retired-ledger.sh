@@ -47,7 +47,7 @@ git -C "$rlwork" remote add origin "$rlorigin"
 git -C "$rlwork" push -qu origin main
 
 rlci() { ( cd "$rlwork" && JOHARNESS_CONF="$rlconf" GITHUB_ACTIONS='' \
-  JOHARNESS_VERBOSE=1 ./joharness.sh ci 2>&1 ); }
+  GITHUB_BASE_REF="${RL_BASE_REF:-}" JOHARNESS_VERBOSE=1 ./joharness.sh ci 2>&1 ); }
 rlsect() { printf '%s\n' "$2" | awk -v h="== $1" 'index($0, h) == 1 { f = 1; next } f && /^== / { exit } f'; }
 
 # --- (c) the ledger on main is no plan to any reader -----------------------
@@ -169,3 +169,65 @@ git -C "$rlwork" checkout -q owner-late
 refute "with the line removed the stem may come back" "already retired" \
   "$(rlsect "plans on this branch" "$(rlci)")"
 git -C "$rlwork" checkout -q main
+
+# --- a stacked pull request's merge ref (issue #1000) ----------------------
+# <file stem>: a plan with no Assumptions heading.
+rlbare() {
+  rlplan "$1"
+  sed '/^## Assumptions/,/^None\./d' "${rlwork}/docs/plans/${1}.md" >"${rlwork}/rl.tmp"
+  mv "${rlwork}/rl.tmp" "${rlwork}/docs/plans/${1}.md"
+}
+# <base branch>: cut it off main, one commit (plus whatever is in the tree).
+rlstackbase() {
+  git -C "$rlwork" checkout -q main
+  git -C "$rlwork" checkout -qb "$1"
+}
+# <head> <base branch>: what `pull_request` checks out, then the plan section.
+rlref() {
+  git -C "$rlwork" checkout -q --detach "$2"
+  git -C "$rlwork" merge -q --no-ff --no-edit "$1"
+  rlsect "plans on this branch" "$(RL_BASE_REF="$2" rlci)"
+  git -C "$rlwork" checkout -q main
+}
+# <branch> <from>: stacked work, one code change.
+rlstacked() {
+  git -C "$rlwork" checkout -qb "$1" "$2"
+  printf '%s\n' "$1" >"${rlwork}/src/${1}.txt"
+  commit_all "$rlwork" "stacked work on $1"
+}
+
+rlstackbase sbase
+rlbare base-bare-plan
+commit_all "$rlwork" "the base branch adds a plan with no Assumptions"
+git -C "$rlwork" push -q origin sbase
+rlstacked stack-a sbase
+rlout="$(rlref stack-a sbase)"
+expect "on a stacked merge ref the base's plan is not the branch's" \
+  "no plan added on this branch" "$rlout"
+
+rlstacked stack-b sbase
+rlbare own-bare-plan
+commit_all "$rlwork" "the stacked branch adds its own bare plan"
+rlout="$(rlref stack-b sbase)"
+expect "on a stacked merge ref the branch's own plan is still red" \
+  'own-bare-plan.md: no "## Assumptions"' "$rlout"
+refute "and the base's is not reported beside it" "base-bare-plan" "$rlout"
+
+# main gains a plan and a ledger line after the stack is cut.
+rlstacked stack-c sbase
+rlstacked stack-d sbase
+rlplan late-retired
+commit_all "$rlwork" "a stacked branch re-adds a stem main then retires"
+git -C "$rlwork" checkout -q main
+rlbare main-bare-plan
+printf -- '- late-retired #99\n' >>"${rlwork}/docs/plans/RETIRED.md"
+commit_all "$rlwork" "main: a bare plan and a ledger line"
+git -C "$rlwork" push -q origin main
+git -C "$rlwork" checkout -q stack-c
+git -C "$rlwork" merge -q --no-ff --no-edit main
+rlout="$(rlref stack-c sbase)"
+expect "a plan main brought into a stacked head is not reported" \
+  "no plan added on this branch" "$rlout"
+rlout="$(rlref stack-d sbase)"
+expect "the ledger is main's, not the stacked base's" \
+  "late-retired: already retired by #99 (docs/plans/RETIRED.md on origin/main)" "$rlout"

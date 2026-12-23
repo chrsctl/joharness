@@ -2542,12 +2542,15 @@ review_at_edge() {
 # surviving version in git: the retire commit deletes it before `finish` runs.
 # Prints the owed line and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base head doc line id
+  local over main base head doc line id
   local first="" last="" range="" c="" at
+  over="$(lint_base_ref)"
+  # Stacked: main's commits are not this branch's (see lint_retire_outcome).
+  main="$(lint_stacked_main "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)" || return 0
   head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || return 0
   [ -n "$base" ] && [ "$base" != "$head" ] || return 0
-  doc="$(fb_workstream "$base" "$head")" || return 0
+  doc="$(fb_workstream "$base" "$head" "$main")" || return 0
   while IFS= read -r line; do
     # Only a bullet that BEGINS as a pass line clears the debt, never a
     # finding whose prose quotes one.
@@ -2563,7 +2566,7 @@ review_repass_owed() {
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
   c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
-    "${base}..${head}" -- docs/handover 2>/dev/null | head -1)"
+    "${base}..${head}" ${main:+--full-history "^$main"} -- docs/handover 2>/dev/null | head -1)"
   at="$base"
   if [ -n "$c" ]; then
     at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
@@ -2577,8 +2580,11 @@ review_repass_owed() {
 # Prints the step, two-space indented like every other `ci` section, and
 # returns non-zero only when this branch owes a review record.
 review_report() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base head ws doc tier n
-  local edge rc=0 seen=0 marks tagged agent pr status own mine fast planning cap
+  local over base head ws doc tier n main stacked=0
+  local edge rc=0 seen=0 marks tagged agent pr status own mine fast planning cap merged=""
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
+  [ "$over" = "origin/${HANDOVER_BASE_BRANCH:-main}" ] || stacked=1
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"
   if [ -z "$base" ]; then
@@ -2594,6 +2600,12 @@ review_report() {
 
   # Files THIS branch wrote, for the tag gate below.
   own="$(lint_ws_in_diff "$base")"
+  # Stacked: by content, as `fast lane` reads it: what the base, or a merge of
+  # main, already gives. A history walk misses a merge commit's own adds.
+  if [ "$stacked" = 1 ]; then
+    merged="$(lint_merged_tree "$main" "$base")"
+    merged="${merged:-$base}"
+  fi
   # The fast lane's claim, the one file `ci` bounds: its bound is what makes
   # one pass enough, so its depth is haiku whatever `agent:` says.
   fast="$(fast_lane_ws "$base")"
@@ -2605,6 +2617,14 @@ review_report() {
       *$'\n'"${ws}"$'\n'*) mine=1 ;;
       *) mine=0 ;;
     esac
+    # Stacked, any file not inherited is this branch's, however git names it.
+    [ "$stacked" = 0 ] || mine=1
+    # A stacked base's own files, or main's merged in: listed, never owed.
+    if [ "$stacked" = 1 ] && lint_from_main "$merged" "$ws"; then
+      printf '  %s: inherited, not written past %s — not this\n' "$ws" "$over"
+      printf '    branch to answer for\n'
+      continue
+    fi
     doc="$(cat "${ROOT}/${ws}" 2>/dev/null)"
     # ONE frontmatter pass and ONE section pass per file, both feeding
     # everything below.
@@ -2778,15 +2798,18 @@ fb_label() {
 
 # Last surviving version of the branch's workstream file.
 fb_workstream() {
-  local base="$1" tip="$2" f c
+  # <not>: a stacked review's main, whose commits are not the branch's. There
+  # the tip is a merge ref, and simplification would follow the base parent
+  # past a file the branch wrote and retired.
+  local base="$1" tip="$2" not="${3:-}" f c
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     c="$(git -C "$ROOT" log -1 --format='%H' --diff-filter=AM \
-      "${base}..${tip}" -- "$f" 2>/dev/null)"
+      "${base}..${tip}" ${not:+--full-history "^$not"} -- "$f" 2>/dev/null)"
     [ -n "$c" ] || continue
     git -C "$ROOT" show "${c}:${f}" 2>/dev/null && return 0
   done <<<"$(git -C "$ROOT" log --format='' --name-only "${base}..${tip}" \
-    -- docs/handover 2>/dev/null |
+    ${not:+--full-history "^$not"} -- docs/handover 2>/dev/null |
     awk 'NF && /\.md$/ && !/\/(TEMPLATE|README|RETIRED)\.md$/' | sort -u)"
   return 1
 }
@@ -10768,13 +10791,19 @@ retired_ref() {
 # is exempt from repairs, never from the ledger: a stem the base branch's ledger lists
 # stays retired, whoever re-adds it.
 lint_plans_in_diff() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base rel counts regthr bad=0 kind text n=0
-  local ws held="" rref
+  local over base rel counts regthr bad=0 kind text n=0
+  local ws held="" rref main merged="" added
+  local ledger="origin/${HANDOVER_BASE_BRANCH:-main}"
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
     return 0
   fi
+  added="$(plans_in_diff "$base")"
+  # Only with a plan to judge: its no-automatic-merge line says nothing else.
+  [ -z "$added" ] || merged="$(lint_merged_tree "$main" "$base")"
   counts="$(curate_counts)"
   regthr="$(curate_regthr)"
   # The plan this branch's own workstream file claims is held: its
@@ -10785,15 +10814,17 @@ lint_plans_in_diff() {
   done <<<"$(fin_own_ws "$base")"
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
+    lint_from_main "$merged" "$rel" && continue
     n=$((n + 1))
     # The base BRANCH's ledger, not the merge base's: the branch that re-adds
-    # a retired plan is the one cut before the retire landed.
-    rref="$(git -C "$ROOT" show "${over}:docs/plans/RETIRED.md" 2>/dev/null |
+    # a retired plan is the one cut before the retire landed. main's, never a
+    # stacked base's: retires land there.
+    rref="$(git -C "$ROOT" show "${ledger}:docs/plans/RETIRED.md" 2>/dev/null |
       retired_ref "$(lint_stem "$rel")")"
     if [ -n "$rref" ]; then
       bad=$((bad + 1))
       printf '  %s: already retired by %s (docs/plans/RETIRED.md on %s); removing its ledger line is the human override, landed on %s before this branch\n' \
-        "$(lint_stem "$rel")" "$rref" "$over" "$over"
+        "$(lint_stem "$rel")" "$rref" "$ledger" "$ledger"
     else
       # The branch's own ledger too: a carry retire that appends the line
       # but keeps the plan copy would land both, a retired plan in the queue.
@@ -10825,7 +10856,7 @@ lint_plans_in_diff() {
       bad=$((bad + 1))
       printf '  %s: no "## Assumptions" heading (list each guess with evidence and confidence, or say it rests on none)\n' "$rel"
     fi
-  done < <(plans_in_diff "$base")
+  done <<<"$added"
   if [ "$n" -eq 0 ]; then
     printf '  no plan added on this branch\n'
     return 0
