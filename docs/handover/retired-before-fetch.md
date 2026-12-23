@@ -30,3 +30,4 @@ next: ci and verify, retire, PR, merge
 - r7: (verifier) order check green with the "Not retired:" gate deleted (fixed: gate pinned)
 - r8: (verifier) "never the rest here" covered all of Pass entry, which § REROOT returns into (fixed: "go on only as it says")
 - r9: (verifier) fields could move after the § REROOT exit unseen (fixed: position fetch < fields < § REROOT)
+- r10: issue 944 r1 and r2 not built (wontfix: plan Out of scope, the clerk judged neither a defect; #944)
