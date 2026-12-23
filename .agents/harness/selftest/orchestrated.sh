@@ -565,6 +565,19 @@ done
 pe_order="$(grep -oE '^- \*\*(Retired|Cover|Superseded)\.' "$orcmd" | tr -d '*.\n -')"
 expect "Cover sits after Retired and before Superseded" \
   "RetiredCoverSuperseded" "$pe_order"
+# A retired pass has nothing to fetch for (issue 944): the fetch is prose, not a
+# bullet, so pe_order cannot see it. Compare positions inside Pass entry, and
+# refuse a second fetch ahead of Retired.
+pefold="$(awk '/^## Pass entry/{f=1;next} /^## /{f=0} f' "$orcmd" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
+pe_retired="${pefold%%- \*\*Retired.\*\**}"
+pe_fetch="${pefold%%git fetch origin main*}"
+pe_cover="${pefold%%- \*\*Cover.\*\**}"
+if [ "$pe_cover" != "$pefold" ] && [ "$pe_fetch" != "$pefold" ] &&
+  [ "${#pe_retired}" -lt "${#pe_fetch}" ] && [ "${#pe_fetch}" -lt "${#pe_cover}" ]; then
+  pass "Pass entry fetches after Retired and before Cover"
+else
+  fail "Pass entry fetches after Retired and before Cover (retired ${#pe_retired}, fetch ${#pe_fetch}, cover ${#pe_cover})"
+fi
 # A run that ends on its own retitles itself as its last act, after RETIRE
 # defines the keeper's retire and before the report rules.
 runend_ln="$(grep -n '^RUN END\.' "$orcmd" | head -1 | cut -d: -f1)"
