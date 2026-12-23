@@ -771,7 +771,7 @@ expect "a stale or done write line names its plan for the ledger" \
 
 # A done claim whose one code path sorts first, then more path text than a
 # pipe buffer holds: read through a pipe into `grep -q`, the writer dies of
-# SIGPIPE and the branch reads as handover files only (#939).
+# SIGPIPE and the branch reads as workstream files only (#939).
 git -C "$jwork" checkout -qb mgr-donebig main
 mkdir -p "${jwork}/aaa" "${jwork}/docs/handover"
 printf 'built\n' >"${jwork}/aaa/a"
