@@ -218,6 +218,80 @@ out="$(clerk_run)"
 expect "a plan on an unmerged branch is PLANNED: an open clerk pull request holds its issues" \
   "planned   : #12 #14 #21 #31 #32" "$out"
 
+# Issue 976: a plan only an abandoned branch holds is no plan. Each case's
+# branch goes again, so later asserts see the fixture as before.
+# <branch> <issue> <date> [<claim status>...] — a branch adding one plan.
+clerk_left() {
+  local b="$1" n="$2" d="$3" i=0 s
+  shift 3
+  git -C "$clerk_work" checkout -q -b "$b" main
+  mkdir -p "${clerk_work}/docs/plans"
+  clerk_plan "${b}-plan" "$n"
+  for s in "$@"; do
+    i=$((i + 1))
+    clerk_ws "${b}-${i}" "${b}-${i}" "$s" "$b"
+  done
+  clerk_commit "${b} plans #${n}" "$d"
+  git -C "$clerk_work" push -q origin "$b"
+  git -C "$clerk_work" checkout -q main
+}
+clerk_gone() {
+  local b
+  for b in "$@"; do
+    git -C "$clerk_work" push -q origin --delete "$b"
+    git -C "$clerk_work" branch -qD "$b" 2>/dev/null || true
+  done
+}
+clerk_left clerk-92-old 77 '2026-01-01T05:10:00Z'
+out="$(clerk_run)"
+expect "a stale clerk branch's plan is not PLANNED" "planned   : #12 #14 #21 #31 #32" "$out"
+refute "77 is absent" "#77" "$out"
+expect "and the line under the list says so" "abandoned branches aside" "$out"
+out="$(clerk_run JOHARNESS_CLERK_STALE_HOURS=0)"
+expect "with no staleness it is PLANNED" "planned   : #12 #14 #21 #31 #32 #77" "$out"
+git -C "$clerk_work" push -q origin clerk-92-old:zz-live
+out="$(clerk_run)"
+expect "a live ref at the same commit keeps it" "planned   : #12 #14 #21 #31 #32 #77" "$out"
+clerk_gone clerk-92-old zz-live
+
+clerk_left plan-dropped 78 '' abandoned
+out="$(clerk_run)"
+expect "a branch whose claims are all abandoned plans nothing" \
+  "planned   : #12 #14 #21 #31 #32" "$out"
+refute "78 is absent" "#78" "$out"
+clerk_blob="$(git -C "$clerk_work" rev-parse plan-dropped:docs/handover/plan-dropped-1.md)"
+clerk_obj="${clerk_work}/.git/objects/${clerk_blob:0:2}/${clerk_blob:2}"
+mv "$clerk_obj" "${TMP}/clerk-planned-obj"
+out="$(clerk_run)"
+mv "${TMP}/clerk-planned-obj" "$clerk_obj"
+expect "an unreadable claim file makes planned UNREADABLE" "planned   : UNREADABLE" "$out"
+clerk_gone plan-dropped
+
+clerk_left plan-working 79 '' abandoned in-progress
+out="$(clerk_run)"
+expect "one live claim beside an abandoned one keeps the plan" \
+  "planned   : #12 #14 #21 #31 #32 #79" "$out"
+clerk_gone plan-working
+
+# An abandoned branch with no plan of its own: its inherited copy of a plan
+# main has since retired counts no more than one it wrote.
+clerk_plan inherited '80'
+clerk_commit "a plan naming #80" '2026-01-01T05:20:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" checkout -qb gave-up-inherited main
+clerk_ws gave-up-inherited gave-up-inherited abandoned gave-up-inherited
+clerk_commit "gives up" '2026-01-01T05:30:00Z'
+git -C "$clerk_work" push -q origin gave-up-inherited
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" rm -q docs/plans/inherited.md
+clerk_commit "retire it" '2026-01-01T05:40:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_run)"
+expect "an abandoned branch's inherited copy of a retired plan is not PLANNED" \
+  "planned   : #12 #14 #21 #31 #32" "$out"
+refute "80 is absent" "#80" "$out"
+clerk_gone gave-up-inherited
+
 # A tip whose tree cannot be read: the lists say UNREADABLE, never none.
 clerk_broken="${TMP}/clerkbroken"
 cp -r "$clerk_work" "$clerk_broken"
@@ -680,7 +754,7 @@ expect "a direct-commit deletion names its own commit's date, not a later merge'
 clerk_plan sweep-follow 901
 git -C "$clerk_work" add -A
 git -C "$clerk_work" checkout -q -b clerk-9-follow
-clerk_commit "follow-up plan names #901" '2026-02-06T00:00:00Z'
+clerk_commit "follow-up plan names #901"
 git -C "$clerk_work" push -q origin clerk-9-follow
 git -C "$clerk_work" checkout -q main
 out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 )"
@@ -860,6 +934,52 @@ git -C "$clerk_work" push -q origin main
 out="$(clerk_sweep_run)"
 expect "a number a stale branch only inherited is listed" $'#915\t' "$out"
 refute "a number added to a re-planned stem is not" $'#913\t' "$out"
+
+# Plan sweep-skips-abandoned-branches (issue 961): an abandoned branch hides
+# nothing, a live one still does.
+mkdir -p "${clerk_work}/docs/plans"
+for n in 916 917 918; do clerk_plan "sweep-ab${n}" "$n"; done
+clerk_commit "plans for the abandoned shapes" '2026-02-28T01:00:00Z'
+git -C "$clerk_work" rm -q docs/plans/sweep-ab916.md docs/plans/sweep-ab917.md docs/plans/sweep-ab918.md
+clerk_commit "retire them" '2026-02-28T02:00:00Z'
+# A live claim the base carries is no branch's own.
+clerk_ws sweep-leftover sweep-leftover in-progress main
+clerk_commit "a claim left on main" '2026-02-28T02:30:00Z'
+git -C "$clerk_work" push -q origin main
+# <branch> <issue> <date> [<claim status>...] — a branch adding a plan naming it.
+clerk_replan_branch() {
+  local b="$1" n="$2" d="$3" i=0 s
+  shift 3
+  git -C "$clerk_work" checkout -q -b "$b" main
+  mkdir -p "${clerk_work}/docs/plans"
+  clerk_plan "${b}-plan" "$n"
+  for s in "$@"; do
+    i=$((i + 1))
+    clerk_ws "${b}-${i}" "${b}-${i}" "$s" "$b"
+  done
+  clerk_commit "${b} re-plans #${n}" "$d"
+  git -C "$clerk_work" push -q origin "$b"
+  git -C "$clerk_work" checkout -q main
+}
+clerk_replan_branch clerk-91-old 916 '2026-02-28T03:00:00Z'
+clerk_replan_branch sweep-dropped 917 '' abandoned
+clerk_replan_branch sweep-working 918 '' abandoned in-progress
+out="$(clerk_sweep_run)"
+expect "a stale clerk branch's plan hides no issue" $'#916\t' "$out"
+expect "nor does a branch whose claims are all abandoned" $'#917\t' "$out"
+refute "one live claim beside an abandoned one still counts" $'#918\t' "$out"
+clerk_blob="$(git -C "$clerk_work" rev-parse sweep-dropped:docs/handover/sweep-dropped-1.md)"
+clerk_obj="${clerk_work}/.git/objects/${clerk_blob:0:2}/${clerk_blob:2}"
+mv "$clerk_obj" "${TMP}/clerk-claim-obj"
+out="$(clerk_sweep_run)"
+mv "${TMP}/clerk-claim-obj" "$clerk_obj"
+expect "an unreadable claim file is a ?, never abandoned" "?" "$(printf '%s\n' "$out" | grep -x '?')"
+refute "and leaves no listing" $'#916\t' "$out"
+git -C "$clerk_work" rm -q docs/handover/sweep-leftover.md
+clerk_commit "the leftover claim goes" '2026-02-28T04:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "a claim the base has since deleted is still no branch's own" $'#917\t' "$out"
 
 # A branch with no merge base: harmless without a plan, else the listing is `?`.
 clerk_orphan() { # <file under docs/plans>

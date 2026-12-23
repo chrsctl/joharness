@@ -524,8 +524,10 @@ run_check() {
   # measurable, edge report, ships, not covered, shallow — incl. graph reds
   # degraded to warnings — churn warning) still prints. Plain lint warnings
   # about other plans stay quiet: measured noise managers mis-read.
+  # Here-string, not a pipe: under pipefail an early match in a large output
+  # SIGPIPEs the writer and the match reads as none (issue #972).
   if { [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; } || [ "$CHECK_VERBOSE" = 1 ] ||
-     printf '%s' "$out" | grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing|counted from research record'; then
+     grep -qE 'not measurable|Reported, not failed|SHIPS to consumers|Not covered here|SHALLOW|shallow history|commits on this branch$|Fix undoing|counted from research record' <<<"$out"; then
     printf '== %s\n' "$name"
     [ -z "$out" ] || printf '%s\n' "$out"
     printf '\n'
@@ -5137,10 +5139,13 @@ clerk_last_read() {
 # Issue numbers an `issue:` field names under one directory, one per line,
 # sorted, valid ones only (issue_verdict; a plan's list, issue_list_verdict). CLERK_ISSUE_SKIP=<branch>: `all`
 # reads every unmerged branch but that one. A workstream file saying `status:
-# abandoned` claims nothing: the claim is released (handover.md).
+# abandoned` claims nothing: the claim is released (handover.md). `docs/plans`
+# with scope `all` leaves out abandoned branches too (clerk_ref_abandoned): a
+# plan only one of them holds is no plan.
 clerk_issue_nums() {
   local dir="$1" scope="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
   local ids=() id r out rc line v show=(-h) pat='^issue:'
+  local refs name stale="" filter=""
   # --heading names each file on a line of its own: a claim's status and its
   # issue have to be read as one file's.
   case "$dir" in
@@ -5154,14 +5159,33 @@ clerk_issue_nums() {
   fi
   ids+=("$id")
   if [ "$scope" = all ]; then
-    while IFS=$'\t' read -r r line; do
-      case "$line" in
+    case "$dir" in
+      docs/plans)
+        filter=1
+        stale="$(clerk_stale_refs)" || { printf '?\n'; return 0; } ;;
+    esac
+    refs="$(git -C "$ROOT" for-each-ref --no-merged="$id" \
+      --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)" ||
+      { printf '?\n'; return 0; }
+    while IFS=$'\t' read -r r name; do
+      case "$name" in
         '' | refs/remotes/origin/HEAD | "refs/remotes/origin/${base_branch}") continue ;;
         "refs/remotes/origin/${CLERK_ISSUE_SKIP:-/}") continue ;;
       esac
-      case " ${ids[*]} " in *" ${r} "*) ;; *) ids+=("$r") ;; esac
-    done < <(git -C "$ROOT" for-each-ref --no-merged="$id" \
-      --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)
+      # A commit stays when ANY ref holding it is not abandoned.
+      case " ${ids[*]} " in *" ${r} "*) continue ;; esac
+      if [ -n "$filter" ]; then
+        # Plan of its own or not: an abandoned branch's inherited copy of a
+        # plan the base has since retired is no plan either.
+        clerk_ref_abandoned "$id" "$r" "$name" "$stale"; rc=$?
+        case "$rc" in
+          0) continue ;;
+          1) ;;
+          *) printf '?\n'; return 0 ;;
+        esac
+      fi
+      ids+=("$r")
+    done <<<"$refs"
   fi
   out="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
     -c core.quotePath=false -c grep.lineNumber=false -c grep.column=false \
@@ -5280,8 +5304,8 @@ clerk_yield_lines() {
 # The sweep's candidates: open-issue numbers a RETIRED plan named. A plan
 # retires by deleting its file on the base branch (RETIRED.md lines only name
 # the stem; the deleted file is what carries `issue:`). Git only. No candidate:
-# an issue a plan on the base branch names, or one an unmerged branch ADDS to a
-# plan since its merge base (a re-plan in flight; an inherited number, or a new
+# an issue a plan on the base branch names, or one an unmerged branch that is
+# not abandoned (clerk_replan_nums) ADDS to a plan since its merge base (a re-plan in flight; an inherited number, or a new
 # file whose stem the base branch deleted, is a stale copy and hides nothing). A lone `?` = something could not be read. One row an
 # issue: `#<N>\t<newest retiring merge>\t<its date>\t<that plan>\t<stem>@
 # <deleting commit>,...`, every retired plan of the issue. Closing is the
@@ -5294,18 +5318,66 @@ clerk_plan_issues() {
   issue_list_verdict "${line%$'\r'}"
 }
 
+# args: <base commit> <a branch's commit>. rc 0 = the branch added or modified
+# workstream files since its merge base and every one says `status:
+# abandoned`; 1 = not so (one live claim, no file, or no merge base: the plan
+# read decides that one); 2 = git could not read it.
+clerk_claims_abandoned() {
+  local files f body st n=0
+  git -C "$ROOT" merge-base "$1" "$2" </dev/null >/dev/null 2>&1 || return 1
+  files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
+    -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
+    "${1}...${2}" -- 'docs/handover/*.md' </dev/null 2>/dev/null)" || return 2
+  while IFS= read -r f; do
+    case "${f#docs/handover/}" in '' | */* | TEMPLATE.md | README.md | INDEX.md) continue ;; esac
+    body="$(git -C "$ROOT" cat-file blob "${2}:${f}" </dev/null 2>/dev/null)" || return 2
+    st="$(printf '%s\n' "${body//$'\r'/}" | gr_fields status)"
+    [ "$st" = abandoned ] || return 1
+    n=$((n + 1))
+  done <<<"$files"
+  [ "$n" -gt 0 ]
+}
+
+# The one definition of an abandoned branch, for `planned` (clerk_issue_nums)
+# and the sweep's re-plans (clerk_replan_nums). clerk_stale_refs prints the
+# refs of the `clerk-<digit>…` branches clerk_walk reads `abandoned`,
+# space-padded; rc 2 = one it read `unreadable`.
+clerk_stale_refs() {
+  local walk b w st stale=" "
+  walk="$(clerk_walk)"
+  while IFS=$'\t' read -r b w st; do
+    case "$st" in
+      unreadable) return 2 ;;
+      abandoned) stale="${stale}refs/remotes/origin/${b} " ;;
+    esac
+  done <<<"$walk"
+  printf '%s' "$stale"
+}
+
+# args: <base commit> <branch commit> <refname> <clerk_stale_refs output>.
+# rc 0 = abandoned: a stale clerk branch, or one whose claims all are
+# (clerk_claims_abandoned); 1 = not so; 2 = unreadable.
+clerk_ref_abandoned() {
+  case "$4" in *" $3 "*) return 0 ;; esac
+  clerk_claims_abandoned "$1" "$2"
+}
+
 # args: <base commit> <the stems the base deleted, space-padded>. Issue numbers
-# each unmerged branch adds to a plan file since its merge base, or `?`.
+# each unmerged branch adds to a plan file since its merge base, or `?`. An
+# abandoned branch is skipped (clerk_ref_abandoned).
 clerk_replan_nums() {
   local base_id="$1" gone="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
-  local refs r name files f stem body old had mb v n
+  local refs r name files f stem body old had mb v n rc stale
   refs="$(git -C "$ROOT" for-each-ref --no-merged="$base_id" \
     --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)" ||
     { printf '?\n'; return 0; }
+  stale="$(clerk_stale_refs)" || { printf '?\n'; return 0; }
   while IFS=$'\t' read -r r name; do
     case "$name" in
       '' | refs/remotes/origin/HEAD | "refs/remotes/origin/${base_branch}") continue ;;
     esac
+    # Stale before anything is read off the branch.
+    case "$stale" in *" ${name} "*) continue ;; esac
     if ! files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
       -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
       "${base_id}...${r}" -- 'docs/plans/*.md' </dev/null 2>/dev/null)"; then
@@ -5318,6 +5390,12 @@ clerk_replan_nums() {
       return 0
     fi
     [ -n "$files" ] || continue
+    clerk_ref_abandoned "$base_id" "$r" "$name" "$stale"; rc=$?
+    case "$rc" in
+      0) continue ;;
+      1) ;;
+      *) printf '?\n'; return 0 ;;
+    esac
     mb="$(git -C "$ROOT" merge-base "$base_id" "$r" </dev/null 2>/dev/null)" ||
       { printf '?\n'; return 0; }
     while IFS= read -r f; do
@@ -5475,7 +5553,7 @@ cmd_clerk() {
   if [ "$state" = off ]; then clerk_read_lines off; else clerk_read_lines; fi
   printf '\n'
   printf 'planned   : %s\n' "$(clerk_issue_nums docs/plans all | clerk_issue_line)"
-  printf '            (a plan'"'"'s issue: on %s or any unmerged branch)\n' "${HANDOVER_BASE_BRANCH:-main}"
+  printf '            (a plan'"'"'s issue: on %s or any unmerged branch, abandoned branches aside)\n' "${HANDOVER_BASE_BRANCH:-main}"
   printf 'claimed   : %s\n' "$(clerk_issue_nums docs/handover all | clerk_issue_line)"
   printf '            (a workstream file'"'"'s issue: on %s or any unmerged branch, status: abandoned aside)\n' \
     "${HANDOVER_BASE_BRANCH:-main}"
@@ -10784,7 +10862,7 @@ retire_outcome_vals() {
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
-  local vals lvals v n code later stray bad=0
+  local vals lvals v n code later stray tip=HEAD bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -10792,6 +10870,17 @@ lint_retire_outcome() {
   fi
   code="$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
     grep -Ev '^docs/(handover|plans|research|product)/' | head -n 1)"
+  # A `pull_request` run checks out refs/pull/N/merge, detached, its first
+  # parent the base: the branch's own line is then the second parent's
+  # (issue #975). A session is ON its branch, so a branch whose HEAD merged
+  # a side branch is never read that way.
+  if ! git -C "$ROOT" symbolic-ref -q HEAD >/dev/null 2>&1 &&
+    git -C "$ROOT" rev-parse -q --verify 'HEAD^2' >/dev/null 2>&1 &&
+    ! git -C "$ROOT" rev-parse -q --verify 'HEAD^3' >/dev/null 2>&1 &&
+    git -C "$ROOT" merge-base --is-ancestor 'HEAD^1' "$over" 2>/dev/null &&
+    ! git -C "$ROOT" merge-base --is-ancestor 'HEAD^2' "$over" 2>/dev/null; then
+    tip='HEAD^2'
+  fi
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
     rel="$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r \
@@ -10810,9 +10899,9 @@ lint_retire_outcome() {
     # Empty, so a work commit's prose or trailer never counts. The newest
     # empty commit with an Outcome: line decides, over the delete's own,
     # for every earlier delete; misplaced, it is named. Only the
-    # branch's own line: `--first-parent --no-merges` keeps out every
-    # commit a merge brought (a side branch's, the base's), and the
-    # ancestry check anything older than the delete.
+    # branch's own line, ending at $tip: `--first-parent --no-merges` keeps
+    # out every commit a merge brought (a side branch's, the base's), and
+    # the ancestry check anything older than the delete.
     stray=""
     retire_outcome_stray "$sha" && stray="${sha:0:8}"
     while IFS= read -r later; do
@@ -10837,7 +10926,7 @@ lint_retire_outcome() {
       short="${sha:0:8} (trailer on ${later:0:8})"
       stray=""
       break
-    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "${sha}..HEAD" 2>/dev/null)
+    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "${sha}..${tip}" 2>/dev/null)
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
       if [ -n "$stray" ]; then

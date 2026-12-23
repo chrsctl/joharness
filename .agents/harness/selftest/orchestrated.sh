@@ -315,7 +315,7 @@ for needle in '## Foreign managers' \
   'this turn spawns nothing on its stem and one manager fewer than `slots`' \
   'Two or more such rows share a stem, whatever their parents (yours, FOREIGN, none)' \
   'two managers on <stem>: <session> and <session>' \
-  'unclaimed past CEILING: <session>`, its stem free again. Never archived' \
+  'unclaimed past CEILING: <session>`. Its stem is free again only once it is DEAD (§ Stem sessions). Never archived' \
   'never for a `money:`, `credentials:` or `core path:` block' \
   'Orchestrator relays the control session'"'"'s answer' \
   'never as the human'"'"'s own words' \
@@ -1498,6 +1498,72 @@ for needle in 'Never CRASHED, `archive_session` or RESPAWN for that detail while
   'Never `notified=`, which would swallow a later block'"'"'s push.'; do
   expect "ref § Throttled spells ${needle}" "$needle" "$thrfold"
 done
+# Issue 942. A branch's `session:` line names the predecessor until a
+# respawned manager pushes, so reading it alone respawned a second one. Three
+# one-line fixes each opened another case; the four hold together or not.
+stemfold="$(ref_sec 'Stem sessions')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in "- the ledger's \`sid=\`, the id \`create_session\` returned;" \
+  'JUDGED = of OURS, the newest `created_at` not ARCHIVED, COMPLETED or not found; none = `gone`.' \
+  "no push on it since JUDGED's \`created_at\`, that under \`JOHARNESS_STALL_MINUTES\` old | any | STARTING:" \
+  'OURS = these, each session once, a FOREIGN one (§ Foreign managers) never:' \
+  'Never JUDGED, never sent a message, interrupted or archived, whatever row matches' \
+  'right before every RESPAWN and plain spawn, after the stop its row names (a first spawn is held by § Foreign managers alone)' \
+  '| `gone`, or just stopped by its row | a LIVE FOREIGN one | HELD BY FOREIGN: spawn nothing.' \
+  'Everything else is LIVE, `REQUIRES_ACTION` and an errored `get_session` included' \
+  'DEAD = ARCHIVED, COMPLETED, not found, or IDLE/PENDING with `updated_at` older than twice' \
+  "| none, or only DEAD FOREIGN ones | free: the row's RESPAWN or plain spawn, on the branch when one is claimed, a FOREIGN claimer's included" \
+  '| just stopped by its row | another of OURS, RUNNING, REQUIRES_ACTION, IDLE or PENDING' \
+  '| not `gone`, the stem'"'"'s branch claimed, no push on it since' \
+  '`LOOP?` never matches a JUDGED that has not pushed since its `created_at`' \
+  'its parent is `parent_session_id` of its `get_session`, FOREIGN tested on it the same way.' \
+  'the parent test above still run on it' \
+  'a `retired, no claim file` edge row included.' \
+  'Free = a plain spawn once dispatch lists the stem under `spawn`, within `slots`; at the limit FAILED SPAWN AT LIMIT.' \
+  'JUDGED not `gone` = `<stem>@new sid=<its id>`, the count kept, judged as any unclaimed one, and one manager fewer than `slots` this pass (dispatch did not count it). Claimed in flight = `<stem>@<head>`. Item file gone from `origin/main` = drop.' \
+  '`<stem>@held respawns=<n>`: no session of ours, no slot' \
+  'Errored = § Foreign managers: nothing is spawned.'; do
+  expect "ref § Stem sessions spells ${needle}" "$needle" "$stemfold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in '`get_session` on JUDGED, never the `session:` URL alone → ref § Stem sessions, before the table and every respawn.' \
+  "RESPAWN = on ref § Stem sessions' free row only, spawn (step 3)" \
+  'nudged, head and `status_detail` unchanged | gone: `archive_session`, RESPAWN on the branch |' \
+  'Ledger every spawn as `<stem>@new sid=<id>`' \
+  'its `respawns=` kept (`sid=` too)' \
+  'stem now has an in-flight row (edge too) is claimed' \
+  'ledger: <stem>@<head|new|held> [sid=<id>]'; do
+  expect "orchestrator.md judges a stem's own session: ${needle}" "$needle" "$orcfold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
+  'becomes `<stem>@new`, `respawns`+1, `sid=` its id' \
+  'the session is JUDGED, § Stem sessions): NUDGE "Orchestrator resumes' \
+  'or in your ledger (never as `@held`, § Stem sessions)' \
+  'this turn'"'"'s `foreign=` and `unledgered=` stems, never written from memory' \
+  'read off evidence, here, in every `@new` rebuild and in § Stem sessions, the first that holds:' \
+  '1. The ledger'"'"'s `sid=`, or the `session:` URL of the stem'"'"'s branch: this one, whatever its `sources` say.' \
+  '2. Its parent is an orchestrator of THIS repo (below), or its `get_session` `session_context.sources` names this repository: this one.' \
+  '3. `sources` not empty, every entry another repository: elsewhere. Skip the row: never FOREIGN, never ledgered, never touched.' \
+  '4. `sources` empty, absent or unread: unproven = FOREIGN this pass, whatever its parent, so it holds the stem and is never touched or read as ours.' \
+  'UNLEDGERED: any row not FOREIGN, parent or none, whose stem has no ledger entry, no `failed=` and no in-flight row, RUNNING, PENDING or in `REQUIRES_ACTION` = this turn spawns nothing on its stem, and one manager fewer than `slots` while its `created_at` is under twice `JOHARNESS_STALL_MINUTES` old.' \
+  'past that age, no ledger `unledgered=<stem>` yet = also `PushNotification` it once and ledger that key: the human ends it; the ledger key `unledgered=<stem>[,<stem>]` is run-scoped.' \
+  'a page that errors = the read errored = no manager spawned this turn, a first spawn, a RESPAWN and a plain spawn alike' \
+  'FAILED session in this order: the GUARD push lands, `archive_session` it, read the table with it as just stopped. Push refused = archive nothing.' \
+  'is not FAILED there but alive: their NUDGE.' \
+  'Never an IDLE one, no `@new` entry for it: a finished or released manager reads IDLE' \
+  'repository unproven` every pass, no push and no `foreign=` key.' \
+  'A row with no `parent_session_id`, not unproven (4 above), is not FOREIGN' \
+  "not another repository's (same section)" \
+  'paged by `after_id` until `has_more` is false'; do
+  expect "the reference carries a stem's session everywhere: ${needle}" "$needle" "$reffold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "a plain spawn passes the same check" \
+  "Plain spawn: the ITEM again, only on § Stem sessions' free row" "$(ref_sec 'Unclaimed spawn rows')"
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "an idle session nobody can archive is not replaced" \
+  'is not stopped: the `interrupt_session` row, no replace.' "$(ref_sec 'Optional tools')"
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "a self-swap keeps throttled= too" 'stay, `throttled=` too, they guard' "$retirefold"
 # Whoever takes the title retires every other idle holder of it, never a
