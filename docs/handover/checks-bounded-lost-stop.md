@@ -8,7 +8,7 @@ issue: 929
 session: https://claude.ai/code/session_01J1YMK4V2LqeG6dwcpZ8cwJ
 agent: opus
 updated: 2026-12-23
-next: Verifier re-pass over the r10-r11 fix, then retire, open the PR, finish
+next: Retire, open the PR, finish
 ---
 
 ## Goal
@@ -45,6 +45,9 @@ None yet.
 - r9: (verifier) pass over 31b1c88f..deb8881d: 2 findings (no change)
 - r10: (verifier) the group HUP case reds when the suite starts with HUP ignored, as under nohup (fixed: skipped there)
 - r11: (verifier) this file's goal still says "at once" (fixed)
+- r12: (verifier) pass over deb8881d..606dcc28: 2 findings (no change)
+- r13: (verifier) on bash 3.2 `trap -p` does not show an ignored HUP, so the skip is not taken (wontfix: only 3.2 and nohup together; the selftest uses `mapfile`, so it does not run whole on 3.2)
+- r14: (verifier) the skipped HUP case still waits out its 20 s bound (wontfix: right verdict, only under an ignored HUP)
 
 ## Blockers
 
