@@ -40,7 +40,7 @@ selftest needle: an edit could drop either and stay green (issue 1008, r27).
 - With either clause deleted from `manager-reference.md` (try, then restore),
   the selftest reds on its needle.
 - `./joharness.sh ci` — `ci: pass`.
-- `./joharness.sh verify` — 0 failed. The selftest ships to consumers.
+- `./joharness.sh verify` — 0 failed.
 
 ## Where to look
 

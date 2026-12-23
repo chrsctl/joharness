@@ -41,9 +41,13 @@ as they are (maintainer answered option 1 on the issue).
 - New selftest case: a branch deleting `docs/plans/café.md` with no `Outcome:`
   trailer — output holds `with no Outcome: trailer`. FAILS without the fix.
 - New selftest case: `Outcome: no-op` on a branch whose code file name holds an
-  escape byte — the message holds `?`, no escape byte. FAILS without the fix.
+  escape byte (`a<ESC>b.txt`) — output holds `the branch changes a?b.txt`, no
+  escape byte. FAILS without the fix.
+- New selftest case: a branch deleting a plan whose stem holds an escape byte,
+  no `Outcome:` trailer — message and repair hint show `a?b`, no escape byte.
+  FAILS without the fix.
 - `./joharness.sh ci` — `ci: pass`.
-- `./joharness.sh verify` — 0 failed. The selftest ships to consumers.
+- `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
 
 ## Where to look
 
