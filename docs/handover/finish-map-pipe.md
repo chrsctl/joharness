@@ -28,6 +28,7 @@ file is large (issue 985).
 ## Review
 
 - r1: (verifier) clean pass: no findings on e28110e; new case red on the old line (no change)
+- r2: (verifier) `retire_outcome_stray` pipes `git log` into `grep -qi`, same shape; outside this item (wontfix: outside the plan scope, #994)
 
 ## Blockers
 
