@@ -34,6 +34,8 @@ defect the same branch added and then fixed (issue #966, plan
 - r6: (verifier) orchestrated.md Roles row says audit never opens product code (no change: a count prints no code, nothing is opened; the command states the exception)
 - r7: (verifier) "every new case exempt" is vacuously true with no new case, so NO FLIP could read N/A (fixed: needs new cases, all exempt)
 - r8: (verifier) a string only the new test holds passes the search, so a lack is shown with no product code (fixed: selftest paths excluded)
+- r9: (verifier) pass over f68a8e45..8bb8773e: 6 findings (no change)
+- r10: (verifier) pass over 8bb8773e..a20060ac: 2 findings (no change)
 
 ## Blockers
 
