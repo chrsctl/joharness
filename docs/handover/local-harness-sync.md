@@ -24,8 +24,8 @@ fast lane, then a sync to the consumer.
   and the outage belongs to the environment, as with `JOHARNESS_CHECKS`.
 - The orchestrator detects with `upgrade --dry-run` and spawns one session.
   No shell code: the command already reports what would change.
-- The orchestrator also watches `update.yml` when the variable is unset. The
-  requester wants the keeper session small; its step 1b leaves in a second
+- Off by default (requester). `actions` = the orchestrator watches
+  `update.yml`, for a consumer whose sync runs there. The requester wants the keeper session small; its step 1b leaves in a second
   fast-lane branch, after this one, so no gap has nobody watching.
 - Watch pushes on a run newer than yesterday 00:00 UTC, no memory needed.
 - The clock is the ledger plus git (an unmerged or a just-merged sync branch),

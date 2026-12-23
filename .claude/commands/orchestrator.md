@@ -215,7 +215,7 @@ saying nothing to do spawns nothing.
   sessions ("A scout issue needs the scout", "A new issue needs the clerk").
 
   `rescoped=<K>`, issues, scouts: ref § Role session notes.
-- No `synced=<today>` → ref § Harness sync.
+- `printenv JOHARNESS_SYNC` prints → ref § Harness sync.
 - Manager: `create_session` as ref § Create session (`clone_depth: 5000`), `model` = item's
   `agent:` via the Lineup, `title` = `🔨 manager: <stem>`, `prompt`:
 

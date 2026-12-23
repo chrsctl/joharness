@@ -856,9 +856,9 @@ done
 # The harness sync is the orchestrator's: the keeper only alerted on a sync it
 # could not run (chrsctl/gx, 2026-12-21, Actions refused by billing).
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in '`local` = Local; anything else = Watch.' \
+for needle in '`local` = Local; `actions` = Watch; unset or anything else = off: nothing read, nothing reported.' \
   'once a UTC day (ledger `synced=<today>` = nothing), never under the pause.' \
-  '`JOHARNESS_CANONICAL=1` in `joharness.conf` = nothing, ever.' \
+  '`JOHARNESS_CANONICAL=1` in `joharness.conf` = off too.' \
   'Older = pushed already: report only.' \
   'Then `./joharness.sh upgrade --dry-run`; it writes nothing.' \
   '= a sync in flight: nothing, no ledger write.' \

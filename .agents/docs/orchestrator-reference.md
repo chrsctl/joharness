@@ -955,11 +955,12 @@ no handover, and no handover is no replace. Why:
 
 ## Harness sync
 
-A consumer's harness kept current: yours, never the keeper's. In step 3 of a
-pass, once a UTC day (ledger `synced=<today>` = nothing), never under the
-pause. `JOHARNESS_CANONICAL=1` in `joharness.conf` = nothing, ever.
-`printenv JOHARNESS_SYNC` (the environment only, never `joharness.conf`):
-`local` = Local; anything else = Watch.
+A consumer's harness kept current: yours, never the keeper's, and OFF unless
+a human switched it on. `printenv JOHARNESS_SYNC` (the environment only, never
+`joharness.conf`): `local` = Local; `actions` = Watch; unset or anything else
+= off: nothing read, nothing reported. `JOHARNESS_CANONICAL=1` in
+`joharness.conf` = off too. On: in step 3 of a pass, once a UTC day (ledger
+`synced=<today>` = nothing), never under the pause.
 
 ### Watch
 
@@ -981,7 +982,7 @@ whatever it says, then:
 
 ### Local
 
-GitHub Actions cannot run `update.yml`, or need not: one session syncs.
+One session syncs, no GitHub Actions run needed.
 
 1. `git fetch --prune origin`; `git branch -r --no-merged origin/main --list
    'origin/claude/harness-sync-*'` prints a branch whose tip is under 24 hours
