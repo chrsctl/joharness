@@ -8,7 +8,7 @@ issue: 1002
 session: https://claude.ai/code/session_01J1YMK3fhGL4M4dGwEG7qqC
 agent: opus
 updated: 2026-12-23
-next: Verifier re-pass over the fix commit, then retire commit, PR, finish, merge
+next: Verifier pass over 64beafad..baa9ecb2 is running (ci green there, 5757 passed); record it, then retire commit, PR (Closes #1002), finish, merge
 ---
 
 ## Goal
