@@ -5275,47 +5275,155 @@ clerk_yield_lines() {
 
 # The sweep's candidates: open-issue numbers a RETIRED plan named. A plan
 # retires by deleting its file on the base branch (RETIRED.md lines only name
-# the stem; the deleted file is what carries `issue:`). One row each, git only:
-# `#<N>\t<retiring merge, short>\t<its date>\t<plan stem>`. An issue a live
-# plan on the base branch still names is no candidate. Closing is the
-# session's (GitHub MCP), after it checks nothing cited the issue red since.
+# the stem; the deleted file is what carries `issue:`). Git only. No candidate:
+# an issue a plan on the base branch names, or one an unmerged branch ADDS to a
+# plan since its merge base (a re-plan in flight; an inherited number, or a new
+# file whose stem the base branch deleted, is a stale copy and hides nothing). A lone `?` = something could not be read. One row an
+# issue: `#<N>\t<newest retiring merge>\t<its date>\t<that plan>\t<stem>@
+# <deleting commit>,...`, every retired plan of the issue. Closing is the
+# session's (GitHub MCP), after the checks in .agents/docs/clerk-sweep.md.
+
+# stdin: one plan file. The issue_list_verdict of its frontmatter `issue:`.
+clerk_plan_issues() {
+  local line
+  line="$(sed -n '1,/^---$/{/^issue:/{s/^issue:[[:space:]]*//;s/[[:space:]][[:space:]]*#.*$//;s/[[:space:]]*$//;p;q;}}')"
+  issue_list_verdict "${line%$'\r'}"
+}
+
+# args: <base commit> <the stems the base deleted, space-padded>. Issue numbers
+# each unmerged branch adds to a plan file since its merge base, or `?`.
+clerk_replan_nums() {
+  local base_id="$1" gone="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
+  local refs r name files f stem body old had mb v n
+  refs="$(git -C "$ROOT" for-each-ref --no-merged="$base_id" \
+    --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)" ||
+    { printf '?\n'; return 0; }
+  while IFS=$'\t' read -r r name; do
+    case "$name" in
+      '' | refs/remotes/origin/HEAD | "refs/remotes/origin/${base_branch}") continue ;;
+    esac
+    if ! files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
+      -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
+      "${base_id}...${r}" -- 'docs/plans/*.md' </dev/null 2>/dev/null)"; then
+      # No merge base (an orphan branch) is harmless only with no plan on it.
+      files="$(git -C "$ROOT" ls-tree --name-only "$r" docs/plans/ </dev/null 2>/dev/null)" &&
+        ! printf '%s\n' "$files" | grep -v '^$' |
+          grep -qvE '/(RETIRED|TEMPLATE|README|INDEX)\.md$' && continue
+      printf 'clerk sweep: unreadable branch %s\n' "$name" >&2
+      printf '?\n'
+      return 0
+    fi
+    [ -n "$files" ] || continue
+    mb="$(git -C "$ROOT" merge-base "$base_id" "$r" </dev/null 2>/dev/null)" ||
+      { printf '?\n'; return 0; }
+    while IFS= read -r f; do
+      stem="${f#docs/plans/}"; stem="${stem%.md}"
+      case "$stem" in '' | */* | RETIRED | TEMPLATE | README | INDEX) continue ;; esac
+      old="$(git -C "$ROOT" cat-file blob "${mb}:${f}" </dev/null 2>/dev/null)"
+      case "$gone" in
+        *" ${stem} "*)
+          # An edit of a plan the base holds again is no stale copy.
+          if [ -z "$old" ] || ! git -C "$ROOT" cat-file -e "${base_id}:${f}" 2>/dev/null; then
+            continue
+          fi ;;
+      esac
+      body="$(git -C "$ROOT" cat-file blob "${r}:${f}" </dev/null 2>/dev/null)" ||
+        { printf '?\n'; return 0; }
+      had="$(printf '%s\n' "$old" | clerk_plan_issues)"
+      had=" ${had#ok } "
+      v="$(printf '%s\n' "$body" | clerk_plan_issues)"
+      # shellcheck disable=SC2086  # digits and spaces only
+      case "$v" in ok\ *) for n in ${v#ok }; do
+        case "$had" in *" ${n} "*) ;; *) printf '%s\n' "$n" ;; esac
+      done ;; esac
+    done <<<"$files"
+  done <<<"$refs"
+}
+
 clerk_sweep() {
-  local base_branch="${HANDOVER_BASE_BRANCH:-main}" base_id live c f stem line v n m d
+  local base_branch="${HANDOVER_BASE_BRANCH:-main}" base_id dels gone live replans
+  local c f stem body blob v n want m d ct short rows=""
+  local prev="" list="" kept="" had lm="" ld="" ls="" mainline
   base_id="$(git -C "$ROOT" rev-parse --verify -q \
     "refs/remotes/origin/${base_branch}^{commit}" </dev/null 2>/dev/null)"
   [ -n "$base_id" ] || { printf '?\n'; return 0; }
-  live=" $(clerk_issue_nums docs/plans all | tr '\n' ' ')"
+  # --full-history: simplification drops a deletion whose merge side lost.
+  dels="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
+    -c core.quotePath=false log --full-history --no-merges --no-renames \
+    --diff-filter=D --name-only --format='%x01%H' "$base_id" \
+    -- 'docs/plans/*.md' </dev/null 2>/dev/null)" || { printf '?\n'; return 0; }
+  dels="$(printf '%s\n' "$dels" | awk -F'\001' '/^\001/{h=$2;next} NF{print h "\t" $0}')"
+  gone=" $(printf '%s\n' "$dels" |
+    awk -F'\t' '{ sub(/^docs\/plans\//, "", $2); sub(/\.md$/, "", $2); printf "%s ", $2 }')"
+  live="$(clerk_issue_nums docs/plans base)"
+  replans="$(clerk_replan_nums "$base_id" "$gone")"
+  live=" $(printf '%s\n%s\n' "$live" "$replans" | tr '\n' ' ')"
   case "$live" in *'?'*) printf '?\n'; return 0 ;; esac
+  mainline="$(git -C "$ROOT" rev-list --first-parent --merges "$base_id" </dev/null 2>/dev/null)"
   while IFS=$'\t' read -r c f; do
     [ -n "$c" ] || continue
     stem="${f#docs/plans/}"; stem="${stem%.md}"
-    case "$stem" in */* | RETIRED | TEMPLATE | README) continue ;; esac
-    line="$(git -C "$ROOT" show "${c}^:${f}" </dev/null 2>/dev/null |
-      sed -n '1,/^---$/{/^issue:/{s/^issue:[[:space:]]*//;s/[[:space:]][[:space:]]*#.*$//;s/[[:space:]]*$//;p;q;}}')"
-    v="$(issue_list_verdict "${line%$'\r'}")"
+    case "$stem" in */* | RETIRED | TEMPLATE | README | INDEX) continue ;; esac
+    body="$(git -C "$ROOT" cat-file blob "${c}^:${f}" </dev/null 2>/dev/null)" ||
+      { printf '?\n'; return 0; }
+    v="$(printf '%s\n' "$body" | clerk_plan_issues)"
     case "$v" in ok\ *) ;; *) continue ;; esac
-    m="$(git -C "$ROOT" log --merges --first-parent --ancestry-path --reverse \
-      --format=%H "${c}..${base_id}" </dev/null 2>/dev/null | head -1)"
-    # A direct commit on the base branch is no merge: the next merge on the
-    # path would be an unrelated one, so the merge must hold the deletion.
-    if [ -n "$m" ] && ! git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^2" 2>/dev/null; then m=""; fi
-    [ -n "$m" ] || m="$c"
-    d="$(git -C "$ROOT" log -1 --format=%cs "$m" </dev/null 2>/dev/null)"
+    want=""
     for n in ${v#ok }; do
-      case "$live" in *" ${n} "*) continue ;; esac
-      printf '#%s\t%s\t%s\t%s\n' "$n" "$(git -C "$ROOT" rev-parse --short "$m")" "$d" "$stem"
+      case "$live" in *" ${n} "*) ;; *) want="${want} ${n}" ;; esac
     done
-  done < <(git -C "$ROOT" log --no-merges --diff-filter=D --name-only \
-    --format='%x01%H' "$base_id" -- 'docs/plans/*.md' </dev/null 2>/dev/null |
-    awk -F'\001' '/^\001/{h=$2;next} NF{print h "\t" $0}')
+    [ -n "$want" ] || continue
+    # The oldest first-parent merge above the deletion. Not `log --first-parent
+    # --ancestry-path`: git 2.43 prints nothing for a side-branch commit.
+    m="$(git -C "$ROOT" rev-list --merges --ancestry-path --topo-order \
+      "${c}..${base_id}" </dev/null 2>/dev/null |
+      awk 'NR == FNR { main[$1] = 1; next } $1 in main { m = $1 } END { print m }' \
+        <(printf '%s\n' "$mainline") -)"
+    # A direct commit on the base branch is no merge: the next merge on the
+    # path would be an unrelated one, so the merge must have brought the
+    # deletion: in its second parent, not already in its first.
+    if [ -n "$m" ] && { git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^1" 2>/dev/null ||
+      ! git -C "$ROOT" merge-base --is-ancestor "$c" "${m}^2" 2>/dev/null; }; then m=""; fi
+    [ -n "$m" ] || m="$c"
+    d="$(git -C "$ROOT" log -1 --format='%ct %cs' "$m" </dev/null 2>/dev/null)"
+    ct="${d%% *}"; d="${d#* }"
+    m="$(git -C "$ROOT" rev-parse --short "$m" </dev/null 2>/dev/null)"
+    short="$(git -C "$ROOT" rev-parse --short "$c" </dev/null 2>/dev/null)"
+    blob="$(git -C "$ROOT" rev-parse "${c}^:${f}" </dev/null 2>/dev/null)"
+    # 0 = the merge found no file to delete. A direct commit is its own merge.
+    had=1
+    [ "$m" = "$short" ] ||
+      git -C "$ROOT" cat-file -e "${m}^1:${f}" 2>/dev/null || had=0
+    for n in $want; do
+      rows="${rows}#${n}"$'\t'"${ct}"$'\t'"${m}"$'\t'"${d}"$'\t'"${stem}"$'\t'"${short}"$'\t'"${blob}"$'\t'"${had}"$'\n'
+    done
+  done <<<"$dels"
+  # Oldest first within an issue, so the last row counted is the newest. A
+  # deletion reached twice counts once: the same stem and deleted blob again,
+  # by a merge that found no file to delete (or by the one already counted).
+  # A file back on the base before that merge (a revert) makes it count.
+  while IFS=$'\t' read -r n ct m d stem short blob had; do
+    [ -n "$n" ] || continue
+    if [ "$n" != "$prev" ]; then
+      [ -z "$prev" ] || printf '%s\t%s\t%s\t%s\t%s\n' "$prev" "$lm" "$ld" "$ls" "$list"
+      prev="$n"; list=""; kept=""
+    fi
+    case "$kept " in
+      *" ${stem}:${blob}:${m} "*) continue ;;
+      *" ${stem}:${blob}:"*) [ "$had" = 1 ] || continue ;;
+    esac
+    kept="${kept} ${stem}:${blob}:${m}"
+    lm="$m"; ld="$d"; ls="$stem"
+    list="${list}${list:+,}${stem}@${short}"
+  done <<<"$(printf '%s' "$rows" | sort -t$'\t' -k1,1 -k2,2n -k8,8r -k6,6)"
+  [ -z "$prev" ] || printf '%s\t%s\t%s\t%s\t%s\n' "$prev" "$lm" "$ld" "$ls" "$list"
 }
 
 cmd_clerk() {
   local hours batch due rows state why b w st n_inflight=0 n_ended
   if [ "${1:-}" = sweep ]; then
     [ "$#" -eq 1 ] || die "usage: $0 clerk [sweep]"
-    # One row an issue: the NEWEST retiring merge is the red-citation cut-off.
-    clerk_sweep | sort -t$'\t' -k1,1 -k3,3r | awk -F'\t' '!seen[$1]++'
+    clerk_sweep
     return 0
   fi
   [ "$#" -eq 0 ] || die "usage: $0 clerk [sweep]"
