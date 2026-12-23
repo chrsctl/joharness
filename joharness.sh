@@ -10921,7 +10921,7 @@ lint_merged_tree() {
     at="$(GIT_AUTHOR_NAME=lint GIT_AUTHOR_EMAIL=lint@localhost \
       GIT_COMMITTER_NAME=lint GIT_COMMITTER_EMAIL=lint@localhost \
       git -C "$ROOT" commit-tree "$tree" -p "$at" -p "$mm" -m lint 2>/dev/null)" || {
-      printf '  this git has no merge-tree --write-tree: files a merge of main brought count\n' >&2
+      printf '  no automatic merge here (git merge-tree --write-tree, 2.38): files a merge of main brought count\n' >&2
       return 0
     }
     [ "$out" = "$tree" ] || conflicted="${conflicted}"$'\n'"${out#*$'\n'}"
@@ -11075,7 +11075,8 @@ fast_lane_ws() {
   local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip over main merged
   over="$(lint_base_ref)"
   main="$(lint_stacked_main "$over")"
-  merged="$(lint_merged_tree "$main" "$base")"
+  # Quiet: the caller asks the same and says so once.
+  merged="$(lint_merged_tree "$main" "$base" 2>/dev/null)"
   while IFS= read -r -d '' ws; do
     fast_lane_name "$ws" || continue
     { [ -f "${ROOT}/${ws}" ] && [ ! -L "${ROOT}/${ws}" ]; } || continue

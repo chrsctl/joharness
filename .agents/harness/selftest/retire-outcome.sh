@@ -390,3 +390,15 @@ git -C "$rwork" push -q origin main
 out="$(ROO_BASE_REF=sb38 roo_merge_ref c38 sb38)"
 refute "38: the base landing on main charges the head with nothing" "Outcome" "$out"
 git -C "$rwork" checkout -q main
+
+# 39: a git with no `merge-tree --write-tree` charges main's files, and says so.
+_shim="${TMP}/rooshim"
+mkdir -p "$_shim"
+printf '#!/usr/bin/env bash\nfor a in "$@"; do [ "$a" != merge-tree ] || exit 129; done\nexec "%s" "$@"\n' \
+  "$(command -v git)" >"${_shim}/git"
+chmod +x "${_shim}/git"
+git -C "$rwork" checkout -q --detach sb32
+git -C "$rwork" merge -q --no-ff --no-edit c32
+out="$(PATH="${_shim}:${PATH}" ROO_BASE_REF=sb32 rj ci -v)"
+expect "39: no automatic merge is said, not silent" "no automatic merge here" "$out"
+git -C "$rwork" checkout -q main
