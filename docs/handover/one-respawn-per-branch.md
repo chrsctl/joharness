@@ -25,7 +25,7 @@ already has a live successor.
 - A successor inherits the branch's old push age and `LOOP?`: without the STARTING row the new lookup would nudge, then kill it.
 - A FOREIGN session cannot be nudged, so IDLE plus age decides DEAD; RUNNING or REQUIRES_ACTION is always LIVE. The CEILING frees the slot, not a live one's stem.
 
-- Research step, the other-repository skip (r21, r31, r35): (1) another repository's manager never holds our stem; (2) a session that may be on our stem is never skipped. Resolved: the skip needs proof (`sources` not empty, all elsewhere); no proof = the row counts, a wrong hold ends by DEAD, a wrong skip double-spawns.
+- Research step, the other-repository skip (r21, r31, r35): (1) another repository's manager never holds our stem; (2) a session that may be on our stem is never skipped. (3) an unproven row never reads as ours. One rule per kind of evidence: ledger and git put a session on the stem, a title needs proof both ways, unproven = FOREIGN (held, untouched, reported).
 
 ## Rejected
 
@@ -69,6 +69,10 @@ already has a live successor.
 - r34: (verifier) pass over d253bf06..e44a2a3b: 2 findings (no change)
 - r35: (verifier) an empty `sources` list reads as another repository (fixed: research step in Decisions; skip only on proof)
 - r36: (verifier) r33 stood after fixes it does not cover (fixed: moved)
+- r37: (verifier) pass over e44a2a3b..7feba939: 3 findings (no change)
+- r38: (verifier) the branch's own `session:` URL can be skipped as elsewhere (fixed: evidence 1)
+- r39: (verifier) an unproven parentless row reads as ours and hides ours (fixed: evidence 4)
+- r40: (verifier) the `sid=` exemption unpinned (fixed: each evidence line has a needle)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers

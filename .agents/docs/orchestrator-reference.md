@@ -308,26 +308,32 @@ queue cannot see").
 A human control session (`.agents/docs/orchestrated.md`, A human control
 session) may spawn managers itself; you see them, never stop them. Every
 turn that runs `dispatch` (each pass, and an out-of-band order, § Relay,
-Control session), right after it: one `list_sessions` read, `mine` true, `limit` 100,
-paged by `after_id` until `has_more` is false or a whole page was created over
-7 days ago; a page that errors = the read errored (on pass 1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never
-by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
+Control session), right after it: one `list_sessions` read, `mine` true,
+`limit` 100, paged by `after_id` until `has_more` is false or a whole page was
+created over 7 days ago; a page that errors = the read errored (on pass 1 the
+same read serves "## 0. Start" step 3). Walk it by SESSION, never by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
 item file still exists on `origin/main` (`git cat-file -e
 origin/main:<path>`). The read lists the whole account, newest `created_at`
-first (measured 2026-12-23), and a title names no repository: a row whose
-`get_session` proves it elsewhere (`session_context.sources` not empty, every
-entry another repository) is skipped, here, in every `@new` rebuild and in §
-Stem sessions: never FOREIGN, never ledgered, never touched. `sources` empty,
-absent or unread proves nothing: the row counts. The ledger's `sid=` is never
-skipped.
+first (measured 2026-12-23), and a title names no repository.
+So which repository a row works in is read off evidence, here, in every `@new`
+rebuild and in § Stem sessions, the first that holds:
+
+1. The ledger's `sid=`, or the `session:` URL of the stem's branch: this one,
+   whatever its `sources` say.
+2. Its parent is an orchestrator of THIS repo (below), or its `get_session`
+   `session_context.sources` names this repository: this one.
+3. `sources` not empty, every entry another repository: elsewhere. Skip the
+   row: never FOREIGN, never ledgered, never touched.
+4. `sources` empty, absent or unread: unproven = FOREIGN this pass, whatever
+   its parent, so it holds the stem and is never touched or read as ours.
 
 FOREIGN = its row shows `parent_session_id` and `get_session` on that
 parent finds it not found, or titled other than `🎼 orchestrator:
 <owner/repo>`, `💤 orchestrator (retired): <owner/repo>` or `👯 orchestrator
 (duplicate): <owner/repo>` of THIS repo (glossary, role title; a MATCH);
 that `get_session` errors = report `foreign parent unread: <stem>` and
-treat it as FOREIGN. A row with no `parent_session_id` is not FOREIGN: step
-3's rebuild and the ledger handle it as today.
+treat it as FOREIGN. A row with no `parent_session_id`, not unproven (4
+above), is not FOREIGN: step 3's rebuild and the ledger handle it as today.
 
 Each FOREIGN session, claimed or not:
 

@@ -1415,9 +1415,13 @@ for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
   'becomes `<stem>@new`, `respawns`+1, `sid=` its id' \
   'the session is JUDGED, § Stem sessions): NUDGE "Orchestrator resumes' \
   'or in your ledger (never as `@held`, § Stem sessions)' \
-  '(`session_context.sources` not empty, every entry another repository) is skipped, here, in every `@new` rebuild and in § Stem sessions' \
+  'read off evidence, here, in every `@new` rebuild and in § Stem sessions, the first that holds:' \
+  '1. The ledger'"'"'s `sid=`, or the `session:` URL of the stem'"'"'s branch: this one, whatever its `sources` say.' \
+  '2. Its parent is an orchestrator of THIS repo (below), or its `get_session` `session_context.sources` names this repository: this one.' \
+  '3. `sources` not empty, every entry another repository: elsewhere. Skip the row: never FOREIGN, never ledgered, never touched.' \
+  '4. `sources` empty, absent or unread: unproven = FOREIGN this pass, whatever its parent' \
+  'A row with no `parent_session_id`, not unproven (4 above), is not FOREIGN' \
   "not another repository's (same section)" \
-  '`sources` empty, absent or unread proves nothing: the row counts.' \
   'paged by `after_id` until `has_more` is false'; do
   expect "the reference carries a stem's session everywhere: ${needle}" "$needle" "$reffold"
 done
