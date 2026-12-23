@@ -8,7 +8,7 @@ issue: 972
 session: https://claude.ai/code/session_01J1YMK5kkRYepf4ubphKKQ3
 agent: sonnet
 updated: 2026-12-23
-next: Edge review and verifier, then retire and open the pull request
+next: Retire, open the pull request, merge
 ---
 
 ## Goal
@@ -24,6 +24,9 @@ A passing check that carries a branch report prints it whatever its size (#972).
 ## Rejected
 
 ## Review
+
+- r1: /code-review (high): finish_map pipes git show into grep -q under pipefail and loses an early match; reproduced, pre-existing, outside this plan's scope (wontfix: outside scope; #985)
+- r2: (verifier) clean pass, no defect; note only: the 200000-byte case may not discriminate on a pipe buffer above that size, the size the plan asked for (no change)
 
 ## Blockers
 
