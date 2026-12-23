@@ -585,11 +585,15 @@ mkdir -p "${dfwork}/docs/plans"
 out="$(dfx)"
 expect "the full clone resumes it" "PARKED #91 RESUME" "$out"
 dfshallow="${TMP}/dfxshallow"
-git clone -q --depth 1 --no-single-branch -b main "file://${dforigin}" "$dfshallow" 2>/dev/null
-out="$( cd "$dfshallow" && JOHARNESS_CONF="${dfshallow}/joharness.conf" DRAIN_FETCH=0 \
-  DISPATCH_FETCH=0 ./joharness.sh dispatch 2>&1 )"
-expect "a block commit this clone cannot read is UNREADABLE" "PARKED UNREADABLE" "$out"
-refute "and never RESUMEs" "PARKED #91 RESUME" "$out"
+if dfstep "clone dfshallow" git clone -q --depth 1 --no-single-branch -b main \
+     "file://${dforigin}" "$dfshallow"; then
+  out="$( cd "$dfshallow" && JOHARNESS_CONF="${dfshallow}/joharness.conf" DRAIN_FETCH=0 \
+    DISPATCH_FETCH=0 ./joharness.sh dispatch 2>&1 )"
+  expect "a block commit this clone cannot read is UNREADABLE" "PARKED UNREADABLE" "$out"
+  refute "and never RESUMEs" "PARKED #91 RESUME" "$out"
+else
+  fail "clone dfshallow: its cases are not run"
+fi
 
 # --- a core path: block naming its awaited PR RESUMEs once that PR merges ---
 dfplan own-w none; dfplan own-v none; dfplan own-u none
@@ -2082,12 +2086,15 @@ refute "are no red base" "red base" "$out"
 # the side merge: git diffs the cut commit against nothing, so every file,
 # same.md too, reads as changed there.
 qrshallow="${TMP}/qrshallow"
-git clone -q -b main "file://${dforigin}" "$qrshallow" 2>/dev/null
-printf '%s\n' "$qrtwo" >"${qrshallow}/.git/shallow"
-out="$( cd "$qrshallow" && JOHARNESS_CONF="${qrshallow}/joharness.conf" DRAIN_FETCH=0 \
-  DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
-qrhuman "a shallow clone cut inside the walk" q-same
-refute "a shallow clone cut inside the walk: none at all" "QUESTION RECHECK" "$out"
+if dfstep "clone qrshallow" git clone -q -b main "file://${dforigin}" "$qrshallow"; then
+  printf '%s\n' "$qrtwo" >"${qrshallow}/.git/shallow"
+  out="$( cd "$qrshallow" && JOHARNESS_CONF="${qrshallow}/joharness.conf" DRAIN_FETCH=0 \
+    DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
+  qrhuman "a shallow clone cut inside the walk" q-same
+  refute "a shallow clone cut inside the walk: none at all" "QUESTION RECHECK" "$out"
+else
+  fail "clone qrshallow: its cases are not run"
+fi
 # A clone cut inside the claim's branch, the merge base still visible through
 # the base merge a recheck makes: the two older rechecks are past the cut, and
 # a count that cannot see them is no count.
@@ -2107,11 +2114,14 @@ dfcommit 2 "a second ruling"
 qrmerge 2 land-three
 out="$(dfx env JOHARNESS_MAX_MANAGERS=40)"
 qrhuman "two rechecks, the full history" q-cut
-git clone -q -b main "file://${dforigin}" "${TMP}/qrcut" 2>/dev/null
-printf '%s\n' "$qrcut" >"${TMP}/qrcut/.git/shallow"
-out="$( cd "${TMP}/qrcut" && JOHARNESS_CONF="${TMP}/qrcut/joharness.conf" DRAIN_FETCH=0 \
-  DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
-qrhuman "two rechecks past a shallow clone's cut" q-cut
+if dfstep "clone qrcut" git clone -q -b main "file://${dforigin}" "${TMP}/qrcut"; then
+  printf '%s\n' "$qrcut" >"${TMP}/qrcut/.git/shallow"
+  out="$( cd "${TMP}/qrcut" && JOHARNESS_CONF="${TMP}/qrcut/joharness.conf" DRAIN_FETCH=0 \
+    DISPATCH_FETCH=0 JOHARNESS_MAX_MANAGERS=40 ./joharness.sh dispatch 2>&1 )"
+  qrhuman "two rechecks past a shallow clone's cut" q-cut
+else
+  fail "clone qrcut: its cases are not run"
+fi
 
 # --- one branch, two claims: each row reads the file claiming ITS item ------
 # The hook lists the live file first, whatever its name (rank_of), so the
