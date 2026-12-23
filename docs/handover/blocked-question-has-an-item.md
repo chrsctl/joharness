@@ -8,7 +8,7 @@ issue: 895
 session: https://claude.ai/code/session_01J1YMK45ZTHWWaxSGdEteQ8
 agent: opus
 updated: 2026-12-23
-next: Selftests green on head and red over the base, then ci, verify, verifier
+next: ci and verify green, verifier re-pass over the fix commit, retire, PR
 ---
 
 ## Goal
@@ -45,3 +45,10 @@ none
 - r8: (plan-checker) acceptance: no command for the needles, no failing result, edits uncovered (fixed)
 - r9: (plan-checker) `issue:` absent or `none`, title author, pointer place, sender identity ambiguous (fixed)
 - r10: (plan-checker) Goal does not cover the control-session bullets; manager.md repeat (fixed: Goal widened, detail in the reference)
+- r11: (verifier) manager.md pointer without a period reds ci (fixed)
+- r12: (verifier) refusal wording broke an existing needle (fixed: old line kept, the failed checks follow it)
+- r13: (verifier) UNASKED false when the question sits on a filed `defect:` issue (fixed: `asked: <n>`)
+- r14: (verifier) nothing pointed the orchestrator at the UNASKED rule (fixed: its row in orchestrator.md)
+- r15: (verifier) UNASKED message unbounded when the post keeps failing (fixed: gated by `notified=`)
+- r16: (verifier) issue opened, comment failed: flag silent (fixed: `asked: none` forces it)
+- r17: (verifier) `waits on plans` matched anywhere in `next:` (fixed: anchored)

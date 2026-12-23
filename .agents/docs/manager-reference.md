@@ -117,7 +117,9 @@ request and the plan's `issue:`, so neither reads as a freeze. An item
 already carrying `human-review` (a freeze, or another's question) gets
 nothing; say so in `next:`. A block whose decision is a `defect:` issue
 you file for a human (§ Defect, "Yes, nothing found"; step 3): that issue
-is the one item, the steps run at filing. A block resting on a refuted
+is the one item, the steps run at filing, and the block writes a frontmatter
+line `asked: <n>` naming it, never `issue: <n>`: a claimed issue is one the
+clerk skips. A block resting on a refuted
 absence quotes the command that would find it (`plans.md` § Shape).
 
 Three rules first, before the block and before the steps below:
@@ -182,17 +184,19 @@ would wait on that freeze anyway. In this order:
   `create`), no labels, body one line: `Asked by the manager of <stem> on
   <branch>. The question is the comment below: answer there.`, plus the
   footer.
-- **Claim it.** Write `issue: <n>` in the workstream file and push BEFORE the
-  comment: until then no clerk reads the issue as claimed.
+- **Claim it.** Write `issue: <n>` and `asked: none` in the workstream file and
+  push BEFORE the comment: until then no clerk reads the issue as claimed.
 - **Ask.** Your open question already stands on it, word for word = asked,
   nothing more. Another open question of an earlier manager on the same
   `question:` issue = post yours below it: the newest one is answered. Else
-  steps 1 to 3 above on it.
+  steps 1 to 3 above on it. The label is on = `asked: <n>`, push. A comment or
+  label that failed leaves `asked: none`, so dispatch still says `UNASKED`.
 
 After acting on the answer: release as below, then close the `question:`
 issue (`issue_write` `update`, `state: closed`, `state_reason: completed`)
-and write `issue: none` in the same commit as the work. A closed number left
-there hides your next block from dispatch's `UNASKED` flag. Only an issue
+and write `issue: none` in the same commit as the work. `asked:` goes on
+every resume, with `rests:`. Either number left there hides your next block
+from dispatch's `UNASKED` flag. Only an issue
 titled `question:` is closed so, never one you claim.
 
 A call fails = say so in `next:` after the question; still push,

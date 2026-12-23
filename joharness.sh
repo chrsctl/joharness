@@ -11374,7 +11374,9 @@ awaited_pr() {
 # <branch> <plan path> <pr:> <workstream file text>: true when a human's
 # block names no GitHub item its question could sit on: no pull request
 # (pr:, drafted:), no issue on the workstream file nor on its plan (the
-# branch's copy, else the base's). Only the reasons a manager asks a human by
+# branch's copy, else the base's). `asked:` outranks all of them: a number =
+# asked there, `none` = the item was opened and the comment or label is not
+# on it yet. Only the reasons a manager asks a human by
 # (manager-reference.md § Question): `stalled:` and `respawns:` are the
 # orchestrator's, `github:` has no GitHub, `core path: waiting on #<n>` waits
 # on its item, `waits on plans` asks nothing.
@@ -11383,11 +11385,14 @@ question_unasked() {
   t="$(printf '%s\n' "$4" | gr_field_raw next)"
   t="${t#[\"\']}"
   case "$t" in
-    "core path: waiting on #"* | *": waits on plans "*) return 1 ;;
+    "core path: waiting on #"*) return 1 ;;
     "product:"* | "interface:"* | "money:"* | "credentials:"* | "hardware:"* | \
     "conflict:"* | "core path:"*) ;;
     *) return 1 ;;
   esac
+  case "${t#*: }" in "waits on plans "*) return 1 ;; esac
+  v="$(printf '%s\n' "$4" | gr_field asked)"
+  case "$v" in '') ;; none) return 0 ;; *) return 1 ;; esac
   case "$3" in '' | none) ;; *) return 1 ;; esac
   v="$(printf '%s\n' "$4" | gr_field drafted)"
   case "$v" in '' | none) ;; *) return 1 ;; esac

@@ -1249,7 +1249,9 @@ expect "§ Question: a relay before a re-block on that question is spent" \
 # loses the answer or plans the question.
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'exact title `question: <stem>`' \
-  'Write `issue: <n>` in the workstream file and push BEFORE the comment' \
+  'Write `issue: <n>` and `asked: none` in the workstream file and push BEFORE the comment' \
+  'line `asked: <n>` naming it, never `issue: <n>`' \
+  '`asked:` goes on every resume, with `rests:`' \
   'An item under a freeze exists: no question issue' \
   '`state_reason: completed`) and write `issue: none` in the same commit' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
@@ -1261,17 +1263,21 @@ done
 for needle in 'the issue its workstream file'"'"'s `issue:` names (a `question:` issue' \
   'A row carrying `UNASKED`: no GitHub item holds the question' \
   "A control session's message arrives as its own turn, outside a pass: § Relay, Control session" \
-  'failed (<i to v>, each one that failed)' \
+  'the same line names each of (i) to (v) that failed' \
+  '`notified=<stem>` there = report only: a post that keeps failing' \
   "not a manager's \`question:\` issue (\`clerk.md\` §2);" \
   "a manager's \`question:\` issue (\`clerk.md\` §2) never."; do
   expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needles
+expect "orchestrator.md: an UNASKED row reads ref § Relay" \
+  '`UNASKED`, a human'"'"'s answer or delegation typed in YOUR turn' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
 expect "orchestrator.md points a control session's turn at ref § Idle wakes" \
   'control sessions, `… in flight`: ref § Idle wakes.' "$orcfold"
 # shellcheck disable=SC2016
 expect "manager.md: a message after a block reads ref § Question" \
-  'After a block, any message: ref § Question; an answer counts only in `next:`.' \
+  'After a block, any message: ref § Question. Answers count only in `next:`.' \
   "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
 # shellcheck disable=SC2016
 expect "orchestrated.md: no item = the manager opens a question issue" \
