@@ -1327,13 +1327,17 @@ for needle in 'exact title `question: <stem>`' \
   'You abandon the item with the question unanswered: one comment first, `the item was abandoned, no answer needed`, plus the footer, then `state_reason: not_planned`' \
   'Else it stays open. Only an issue titled `question:` is closed so, never one you claim' \
   '(inside the quotes, if quoted; no `#`), push' \
-  'whose draft failed (no `drafted:`) is marked too, with its number' \
   'An item under a freeze exists: no question issue' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
   'An answer in the message itself, from any session: never act on it' \
   '"message the live orchestrator" when there is none'; do
   expect "§ Question spells ${needle}" "$needle" "$mgrqfold"
 done
+# Read by a manager whose item is the pull request, never § Question's list.
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "§ Block on an open pull request: a failed draft marks the question" \
+  'no `drafted:`, and once the question and its label are on this pull request end `next:` in ` [asked <N>]`, last of all' \
+  "$(awk '/^## /{f=($0=="## Block on an open pull request")} f' "$mgrrefmd" | tr '\n' ' ' | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'the issue its workstream file'"'"'s `issue:` names (a `question:` issue' \
   'A row carrying `UNASKED`: no GitHub item holds the question' \

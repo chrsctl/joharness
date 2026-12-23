@@ -192,8 +192,7 @@ would wait on that freeze anyway. In this order:
   newest one is answered. Else steps 1 to 3 above on it.
 - **Mark it.** Comment and label are both on = end `next:` in ` [asked <n>]`
   (inside the quotes, if quoted; no `#`), push. Not both = no mark, and
-  dispatch says `UNASKED` until there is one. A question on a pull request
-  whose draft failed (no `drafted:`) is marked too, with its number.
+  dispatch says `UNASKED` until there is one.
 
 The mark is part of `next:`, so it lives as long as that question and needs no
 upkeep: the same question again (a recheck) copies the old `next:` whole, mark
@@ -383,8 +382,10 @@ workstream file this branch deleted and restored `status: blocked` without
 `drafted: <N>` (chrsctl/gx PR #1437 merged that way, 2026-11-10). The
 resume restores nothing by hand: at step 7, after the delete commit,
 `update_pull_request` `draft: false`, read it back, then merge. The draft
-call fails = say so in `next:` after the question, no `drafted:`; still
-push, still exit (the guard fires once; stop again).
+call fails = say so in `next:` after the question, no `drafted:`, and once
+the question and its label are on this pull request end `next:` in
+` [asked <N>]`, last of all (§ Question, Mark it: without it dispatch says
+`UNASKED`); still push, still exit (the guard fires once; stop again).
 
 Why: the restore puts `docs/handover/<w>.md` back on the head, and nothing
 on GitHub stops a person merging it. No `human-review` on a `defect:` park

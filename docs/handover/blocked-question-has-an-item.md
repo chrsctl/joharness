@@ -87,3 +87,6 @@ none
 - r41: (verifier) question on a pull request whose draft failed reads UNASKED (fixed: marked too)
 - r42: (verifier) orchestrator could read the mark as a new question and push twice (fixed)
 - r43: (verifier) `not_planned`, the closing guard and the no-`#` rule had no needle (fixed)
+- r44: (verifier) pass over c91c6cc7..1dfe439a: 2 findings (no change)
+- r45: (verifier) the failed-draft mark stood in a list that manager skips (fixed: moved to § Block on an open pull request)
+- r46: (verifier) mark before the failure note is not read (fixed: "last of all")
