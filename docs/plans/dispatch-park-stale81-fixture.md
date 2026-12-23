@@ -38,7 +38,6 @@ swept" never writes its fixture, so it asserts nothing and still passes
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`, and its output holds no `stale81.md: No such file or directory`.
 - The new case FAILS with the `mkdir -p` taken out; say so in `## Review`.
 - `./joharness.sh verify` — `0 failed`.
-- SHIPS: in a synced consumer, `grep -c 'docs/handover/stale81' .agents/harness/selftest/dispatch-park.sh` prints 1 or more.
 
 ## Escape
 
