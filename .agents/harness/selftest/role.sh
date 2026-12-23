@@ -70,8 +70,8 @@ role_run() {
 role_last() { printf '%s\n' "$1" | grep -E '^(GO |STOP: )' | tail -1; }
 role_on_origin() { git -C "$role_origin" cat-file -e "$1" 2>/dev/null; }
 # The pin itself, or a run that stays inside one day proves nothing about it.
-expect "the script under test reads the pinned day, from noon" "${role_today}T12" \
-  "$(role_run sh -c 'date -u +%Y-%m-%dT%H')"
+expect "the script under test reads the pinned day, from noon" "${TMP}/rolepin/date ${role_today}T12" \
+  "$(role_run sh -c "echo \"\$(command -v date) \$(date -u +%Y-%m-%dT%H)\"")"
 
 # --- authority not VERIFIABLE: nothing else runs ------------------------------
 out="$(role_run env HANDOVER_BASE_BRANCH=nope ./joharness.sh role scout --session s --agent sonnet)"

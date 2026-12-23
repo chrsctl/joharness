@@ -8,7 +8,7 @@ issue: 955
 session: https://claude.ai/code/session_01J1YMK7jS6QHdPjb5CqXyRR
 agent: sonnet
 updated: 2026-12-23
-next: Re-pass over the fix commit, then retire, PR, finish
+next: ci, retire, PR, finish
 ---
 
 ## Goal
@@ -28,3 +28,6 @@ ci must not red because a run crossed UTC midnight (issue 955).
 
 - r1: (verifier) no case noticed the pin ceasing to work (fixed: one T12 case per topic, each red with the wrapper off)
 - r2: (verifier) a plain-date clerk-noop stamp in these topics would age wrong against +%s; no case writes one (no change)
+- r3: (verifier) re-pass: the T12 case passed with the wrapper off between 12:00 and 13:00 UTC (fixed: it also asserts `command -v date` is the wrapper)
+- r4: (verifier) pass over 1295af3b..5d6169bd: 2 findings (no change)
+- r5: (verifier) pass over 5d6169bd..871c970b: 1 finding (no change)

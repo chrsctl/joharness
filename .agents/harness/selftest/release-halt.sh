@@ -93,8 +93,8 @@ hqueue() { ( cd "$hwork" && env JOHARNESS_CONF="$hconf" \
 hrows() { printf '%s\n' "$2" | grep -E "^  .*  $1  " || :; }
 
 # The pin itself, or a run that stays inside one day proves nothing about it.
-expect "release reads the pinned day, from noon" "${htoday}T12" \
-  "$(cd "$hwork" && sh -c 'date -u +%Y-%m-%dT%H')"
+expect "release reads the pinned day, from noon" "${TMP}/hpin/date ${htoday}T12" \
+  "$(cd "$hwork" && sh -c "echo \"\$(command -v date) \$(date -u +%Y-%m-%dT%H)\"")"
 
 # --- 1. a live claim at the edge: the plain write refuses, halt releases ---------
 hclaim mgr-live livework 12
