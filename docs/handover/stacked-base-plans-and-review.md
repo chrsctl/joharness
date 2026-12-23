@@ -8,7 +8,7 @@ issue: 1000
 session: https://claude.ai/code/session_01J1YMK5TqBhcBmUv9mbCWm5
 agent: sonnet
 updated: 2026-12-23
-next: Verifier re-pass over the fix commit, then PR (Refs #1000 #1011 #1012)
+next: Read the re-pass verifier result on 2cde3edf, record it, verify, then PR (Refs #1000 #1011 #1012)
 ---
 
 ## Goal
