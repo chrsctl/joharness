@@ -82,3 +82,8 @@ none
 - r36: (verifier) a recheck's first commit deleted `asked:`, r16 and r13 again (fixed: field replaced by the `[asked <n>]` mark in `next:`)
 - r37: (verifier) r32 and r33 had no needle (fixed: one per closing case)
 - r38: (verifier) abandoned with an open question: its issue stayed open, unowned (fixed: closed `not_planned` with a comment)
+- r39: (verifier) pass over 838c95b4..c91c6cc7: 4 findings (no change)
+- r40: (verifier) byte trim cut a pinned sentence, ci red (fixed: restored, trimmed elsewhere)
+- r41: (verifier) question on a pull request whose draft failed reads UNASKED (fixed: marked too)
+- r42: (verifier) orchestrator could read the mark as a new question and push twice (fixed)
+- r43: (verifier) `not_planned`, the closing guard and the no-`#` rule had no needle (fixed)

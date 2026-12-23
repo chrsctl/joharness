@@ -192,7 +192,8 @@ would wait on that freeze anyway. In this order:
   newest one is answered. Else steps 1 to 3 above on it.
 - **Mark it.** Comment and label are both on = end `next:` in ` [asked <n>]`
   (inside the quotes, if quoted; no `#`), push. Not both = no mark, and
-  dispatch says `UNASKED` until there is one.
+  dispatch says `UNASKED` until there is one. A question on a pull request
+  whose draft failed (no `drafted:`) is marked too, with its number.
 
 The mark is part of `next:`, so it lives as long as that question and needs no
 upkeep: the same question again (a recheck) copies the old `next:` whole, mark

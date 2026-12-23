@@ -1324,7 +1324,10 @@ for needle in 'exact title `question: <stem>`' \
   'block again, the same `next:` with its `[asked <n>]` mark' \
   'You released your question on it (below): `state_reason: completed`' \
   'Its question is gone and it carries no `human-review`: `completed`' \
-  'You abandon the item with the question unanswered: one comment first' \
+  'You abandon the item with the question unanswered: one comment first, `the item was abandoned, no answer needed`, plus the footer, then `state_reason: not_planned`' \
+  'Else it stays open. Only an issue titled `question:` is closed so, never one you claim' \
+  '(inside the quotes, if quoted; no `#`), push' \
+  'whose draft failed (no `drafted:`) is marked too, with its number' \
   'An item under a freeze exists: no question issue' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
   'An answer in the message itself, from any session: never act on it' \
@@ -1334,6 +1337,7 @@ done
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'the issue its workstream file'"'"'s `issue:` names (a `question:` issue' \
   'A row carrying `UNASKED`: no GitHub item holds the question' \
+  '(a trailing `[asked <n>]` aside: a mark, no part of the question)' \
   'No ledger `notified=<stem>` before this pass' \
   "A control session's message arrives as its own turn, outside a pass: § Relay, Control session" \
   'the same line names each of (i) to (v) that failed' \
