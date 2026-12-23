@@ -863,7 +863,7 @@ for needle in '`local` = Local; `actions` = Watch; unset or anything else = off:
   'Then `./joharness.sh upgrade --dry-run`; it writes nothing.' \
   '= a sync in flight: nothing, no ledger write.' \
   '= synced today by an earlier orchestrator: ledger it, nothing.' \
-  '2, both 0 = only AHEAD files:' \
+  '2, both 0, `ahead` above 0 = only AHEAD files:' \
   'Run one harness sync and no role command: you are not the orchestrator, a manager or the keeper,' \
   'never edit a harness file to get a check green.'; do
   expect "ref § Harness sync spells ${needle}" "$needle" "$reffold"

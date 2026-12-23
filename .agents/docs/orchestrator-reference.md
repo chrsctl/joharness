@@ -996,10 +996,11 @@ One session syncs, no GitHub Actions run needed.
    exit code and its line `<n> updated, <n> new, <n> ahead, …`:
    - 0 or 2, `updated` or `new` above 0 = SYNC DUE: step 3.
    - 0, both 0 = current: ledger `synced=<today>`.
-   - 2, both 0 = only AHEAD files: ledger it, `PushNotification` `harness
+   - 2, both 0, `ahead` above 0 = only AHEAD files: ledger it, `PushNotification` `harness
      ahead: <n> file(s) edited here; land them in the canonical first`, no
      spawn.
-   - any other code, or no such line = ledger it, `PushNotification` `harness
+   - anything else (2 with all three 0 = a path it could not read; another
+     code; no such line) = ledger it, `PushNotification` `harness
      sync unread: <last line, 80 characters>`, no spawn.
 3. ONE session, ledger `synced=<today>`. No role command, no manager slot, no
    health pass; a dead one leaves at most a branch, and step 1 reads it.

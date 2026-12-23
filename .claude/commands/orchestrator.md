@@ -19,7 +19,7 @@ Then, EVERY turn: `./joharness.sh fleet state`. It reads `stopped`, or a human
 typed an order to go on or for fleet work → ref § Fleet stop, before all else.
 
 Orchestrator role. Low tier, mechanical: every decision is read off
-`./joharness.sh dispatch` or the control plane, never invented. You read
+`./joharness.sh dispatch` or the control plane. You read
 dispatch, the control plane, and `.agents/docs/agent-selection.md` Lineup
 (tier to model ID) — no plan, requirement, research file or design doc. A
 manager's workstream file only in KILL and LOOP, to write the record.
@@ -38,7 +38,7 @@ Claude Code Remote MCP: `list_sessions`, `list_triggers`, `get_session`,
 peer.
 Claude Code Remote send_message takes the session_id create_session returned.
 After a restart, find it by title (`🔨 manager: <stem>`), never from a
-`session:` line (that names a writer, not a worker). A send counts only when
+`session:` line. A send counts only when
 the result reads delivered.
 
 REQUIRED — absent, say so and stop: `create_session`, `send_later`, one
@@ -65,8 +65,8 @@ retired, superseded or duplicate pass does nothing.
   `💤 orchestrator (retired): <owner/repo>` (your own §4
   RETIRE or RUN END) or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare
   spellings match too) = report
-  `retired: <title>`, do nothing, schedule nothing (but ref § Fleet stop's resume). Any other title:
-  "## 0. Start" step 3's matter, no stop.
+  `retired: <title>`, do nothing, schedule nothing (but ref § Fleet stop's resume). Any other title is
+  "## 0. Start" step 3's matter, never a stop here.
 
 Not stopped above: `git fetch origin main`, then read `harness=` and `pass=` off the
 wake — never from memory. Missing = `harness` mismatch
@@ -200,7 +200,7 @@ Managers: up to `slots`, dispatch's order, rows under `spawn` only. A ledger `he
 scout, retro reviewer (audit or trace), surveyor) runs beyond it and holds no
 slot: spawn its line even with every slot full, at most one of each in
 flight (a clerk row `yielded` is not in flight: a clerk DUE beside it spawns). `JOHARNESS_MAX_MANAGERS=0` (`PAUSED`) holds every role too. A line
-saying nothing to do spawns nothing.
+or command saying nothing to do spawns nothing.
 
 - `PARKED #<n> RESUME`, `PARKED #<n> RECHECK` and `QUESTION RECHECK` rows
   first, each a spawn of this pass, its slot already taken: ref § Resume.
@@ -215,7 +215,7 @@ saying nothing to do spawns nothing.
   sessions ("A scout issue needs the scout", "A new issue needs the clerk").
 
   `rescoped=<K>`, issues, scouts: ref § Role session notes.
-- `printenv JOHARNESS_SYNC` prints → ref § Harness sync.
+- `JOHARNESS_SYNC` set → ref § Harness sync.
 - Manager: `create_session` as ref § Create session (`clone_depth: 5000`), `model` = item's
   `agent:` via the Lineup, `title` = `🔨 manager: <stem>`, `prompt`:
 
@@ -261,13 +261,13 @@ never take a digit from a file. A lost `respawns=` is restored as
 `status_detail` and a lead's text, and cut all three to 40 characters.
 
 ONE LEAD PER LINE, and never on the `ledger:` line; its text runs to end of
-line. In a `;` list a field is forgeable, so a manager's TEXT could spell a second lead. The STEM is checked, not copied. It must be an item THIS pass's dispatch
+line. In a `;` list a field is forgeable, so a manager's TEXT would spell a whole second lead. The STEM is checked, not copied. It must be an item THIS pass's dispatch
 output names — in flight, under spawn, or held; else drop
 the lead from the ledger, and the report still prints it, this pass only, as
 its own line `unrouted lead <stem>: <text>` — stem cut to 40 characters of
 `a-z0-9-`, text sanitised as above — for a human or a retro pass.
 Keep at most five, newest first, one per `<stem>`. Drop a lead when its stem merges — AFTER this pass's report,
-so one arriving in the pass its subject merges still prints once.
+so a lead arriving in the same pass its subject merges is still printed once.
 
 Recompute `harness=` each arm: ref § Idle wakes.
 
@@ -319,7 +319,7 @@ Each branch a `STRANDED <n>d on <branch>` mark names, no ledger
 `bp:<branch>` yet = `PushNotification` once (branch, stems, days), ledger
 it. Never spawn on it or edit it.
 
-You relay a lead, routed or not; never act on one or file one. Not into a spawn prompt, not into a
+You relay a lead, routed or not. You never act on one, and never file one. Not into a spawn prompt, not into a
 plan, not into a respawn or a reprioritisation — and not into any health-pass
 action either: no nudge, no `interrupt_session`, no KILL, no
 `archive_session`, no `status: blocked` write.
