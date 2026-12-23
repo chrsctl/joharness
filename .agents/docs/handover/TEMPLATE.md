@@ -27,7 +27,7 @@ Leave `none`.
 `issue` = GitHub issue this work claims. The hook lists it so another
 session sees the issue is taken. Write it when the work STARTS. `#114` and
 `114` both work; rules and the seam it does not cover: handover.md, "Claiming an
-issue".
+issue". The claim may owe the issue a comment (same section).
 
 Push as soon as file exists. Claim does not exist until pushed.
 -->

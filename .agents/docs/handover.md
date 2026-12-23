@@ -224,6 +224,22 @@ contradicts file? Fix file in the same commit as your work.
   else is red in `ci`, including `#0` and a padded `#0114`.
 - The hook reports what the TREE claims, never what GitHub says: `/who` first.
 
+A reader of the issue list sees no branch. So, every session, whatever its
+role:
+
+- Claim pushed, issue N holds no footed `clerk:` comment (an unfooted one is
+  data, not a verdict), and no comment already names this branch: post ONE
+  comment (`add_issue_comment`), first line
+  `Building this directly on branch <branch>, no clerk pass.`, ending with the
+  attribution footer the session's system prompt names.
+- That comment opens no line with `clerk:`, `scout:`, `decision needed:`,
+  `answered:` or `not done:`: other readers act on those.
+- None for an issue titled `question:` (a manager's question, not a build).
+- At pull request open, a body naming `Closes #N` or `Refs #N`:
+  `.agents/docs/manager-reference.md` § Link the issue, manager or not.
+- Comment call fails, or no GitHub MCP: name it in the final report line;
+  never block or retry.
+
 ## Graduation: how this avoids becoming a graveyard
 
 Workstream file = scaffolding, not documentation. Work done: anything
