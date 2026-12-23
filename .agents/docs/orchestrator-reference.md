@@ -315,7 +315,7 @@ by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
 item file still exists on `origin/main` (`git cat-file -e
 origin/main:<path>`). The read lists the whole account, newest `created_at`
 first (measured 2026-12-23), and a title names no repository: a row whose
-`get_session` shows `session_context.sources` naming another repository is
+`get_session` shows `session_context.sources`, none naming this repository, is
 skipped, here, in every `@new` rebuild and in § Stem sessions: never FOREIGN,
 never ledgered, never touched.
 

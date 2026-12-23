@@ -57,6 +57,13 @@ already has a live successor.
 - r24: (verifier) with no `list_sessions` a FOREIGN claimer reads as ours (fixed)
 - r25: (verifier) `@held` back to `@new` can pass the cap by one (fixed)
 - r26: (verifier) an aged edge respawn sits outside the cap until its push (no change: § Held by human accepts it, the edge slot rule is dispatch's)
+- r27: (verifier) pass over 31c01c18..ae9a3f1e: 6 findings (no change)
+- r28: (verifier) pass over ae9a3f1e..661f4ae9: 5 findings (no change)
+- r29: (verifier) pass over 661f4ae9..a6fa6c41: 5 findings (no change)
+- r30: (verifier) the spawn prompt named a commit (no change: a re-pass needs its range)
+- r31: (verifier) a session naming this repository and a second one is skipped (fixed: none naming this one)
+- r32: (verifier) no pass lines in this file (fixed: r27 to r29, r33)
+- r33: (verifier) pass over a6fa6c41..d253bf06: 3 findings (no change)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers

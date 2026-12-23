@@ -1415,7 +1415,7 @@ for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
   'becomes `<stem>@new`, `respawns`+1, `sid=` its id' \
   'the session is JUDGED, § Stem sessions): NUDGE "Orchestrator resumes' \
   'or in your ledger (never as `@held`, § Stem sessions)' \
-  'naming another repository is skipped, here, in every `@new` rebuild and in § Stem sessions' \
+  'shows `session_context.sources`, none naming this repository, is skipped, here, in every `@new` rebuild and in § Stem sessions' \
   "not another repository's (same section)" \
   'paged by `after_id` until `has_more` is false'; do
   expect "the reference carries a stem's session everywhere: ${needle}" "$needle" "$reffold"
