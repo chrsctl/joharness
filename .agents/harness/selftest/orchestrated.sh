@@ -853,6 +853,22 @@ for needle in 'read `git show origin/main:.claude/commands/keeper.md` WHOLE and 
   'Lineup, read in each wake that creates a session.'; do
   expect "keeper.md spells ${needle}" "$needle" "$keepfold"
 done
+# The harness sync is the orchestrator's: the keeper only alerted on a sync it
+# could not run (chrsctl/gx, 2026-12-21, Actions refused by billing).
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in '`local` = Local; anything else = Watch.' \
+  'once a UTC day (ledger `synced=<today>` = nothing), never under the pause.' \
+  '`JOHARNESS_CANONICAL=1` in `joharness.conf` = nothing, ever.' \
+  'Older = pushed already: report only.' \
+  'Then `./joharness.sh upgrade --dry-run`; it writes nothing.' \
+  '= a sync in flight: nothing, no ledger write.' \
+  '= synced today by an earlier orchestrator: ledger it, nothing.' \
+  '2, both 0 = only AHEAD files:' \
+  'Run one harness sync and no role command: you are not the orchestrator, a manager or the keeper,' \
+  'never edit a harness file to get a check green.'; do
+  expect "ref § Harness sync spells ${needle}" "$needle" "$reffold"
+done
+expect "orchestrator.md keeps the synced= ledger key" '[synced=<date>]' "$orcfold"
 # The update workflow check (issue 885): a consumer's update.yml failed for
 # weeks and nothing told anyone. Once per outage, and it never ends the turn.
 # shellcheck disable=SC2016 # literal backticks in the needles
