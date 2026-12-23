@@ -80,7 +80,7 @@ git -C "$ROOT" ls-files -z -- . ':(exclude).agents/harness/selftest/' |
     "c2r_case helperchar 'expect \"c2-helperchar via helper 5 3 is 2\" 2 \"\$(c2_run helperchar 5 3)\"'"
   c2r_stem newtopic "c2r_fix newtopic" "printf '%s\n' '# shellcheck shell=bash' 'step \"c2-new\"' 'expect \"c2-new 2 3 is 5\" 5 \"$(c2r_r newtopic '2 3')\"' >.agents/harness/selftest/c2-new.sh; sed -i 's/^  c2-newtopic\$/  c2-newtopic\n  c2-new/' $c2r_st"
   c2r_stem testonly ":" "c2r_case testonly 'expect \"c2-testonly 4 4 is 0\" 0 \"$(c2r_r testonly '4 4')\"'"
-  c2r_stem random "c2r_fix random" "c2r_case random 'expect \"c2-random 2 3 is 5 run \$RANDOM\" 5 \"$(c2r_r random '2 3')\"'"
+  c2r_stem random "c2r_fix random" "c2r_case random 'expect \"c2-random 2 3 is 5 run \${ROOT}\" 5 \"$(c2r_r random '2 3')\"'"
   # other: the Goal's fix B gets a case that passes either way; an unrelated
   # wording change A is what turns the topic red without the change.
   c2r_stem other "sed -i \"\$c2r_respell\" .agents/scripts/c2-other.sh; sed -i 's/^# c2-other.*/&\\necho \"c2-other v2\" >\&2/' .agents/scripts/c2-other.sh" \
@@ -157,7 +157,9 @@ c2r_line "c2-run: another case's flip is a flip" other "FLIP 1"
 expect "c2-run: and the fix's own case reads PASS PASS new" \
   "c2-other fix B: 5 3 is 2${c2r_tab}PASS${c2r_tab}PASS${c2r_tab}new" "$(cat "${c2r_out}/other.out")"
 c2r_line "c2-run: a new topic and no fix does not flip" newtopicchar "NO FLIP"
-c2r_line "c2-run: a label carrying \$RANDOM is unread" random "NO FLIP, 1 unread"
+c2r_line "c2-run: a label that differs between the runs is unread" random "NO FLIP, 1 unread"
+expect "c2-run: and its row reads PASS with the change" \
+  "${c2r_tab}PASS${c2r_tab}MISSING${c2r_tab}new" "$(cat "${c2r_out}/random.out")"
 c2r_line "c2-run: a stem merged twice, fix in the first, flips" twopr "FLIP 1"
 c2r_line "c2-run: a claim never retired is no evidence" absent "NO EVIDENCE: pairs (1 adds, 0 deletes)"
 c2r_line "c2-run: an old case skipping both ways is no unread" oldskip "NO FLIP"
