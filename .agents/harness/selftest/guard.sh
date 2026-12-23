@@ -21,6 +21,8 @@ gwork="${TMP}/guardwork"
 gother="${TMP}/guardother"
 gorigin="${TMP}/guardorigin.git"
 git init -q --bare "$gorigin"
+# Or the clone below has no main, and "main moves" never reaches origin.
+git -C "$gorigin" symbolic-ref HEAD refs/heads/main
 git init -q "$gwork"
 git -C "$gwork" symbolic-ref HEAD refs/heads/main
 mkdir -p "${gwork}/docs/handover" "${gwork}/.agents/env/none"

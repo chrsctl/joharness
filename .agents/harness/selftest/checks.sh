@@ -179,10 +179,11 @@ fi
 # does not exist fails the fetch at once; the remote-tracking refs stay, so
 # every other refusal reads as before.
 kc_um_rc() {
+  local rc=0
   CLAUDE_PROJECT_DIR="$kcwork" JOHARNESS_CONF="${kcwork}/joharness.conf" \
     GITHUB_ACTIONS='' HANDOVER_FETCH="${HANDOVER_FETCH:-1}" JOHARNESS_CHECKS=local \
-    "${kcwork}/joharness.sh" finish >/dev/null 2>&1
-  printf '%s' "$?"
+    "${kcwork}/joharness.sh" finish >/dev/null 2>&1 || rc=$?
+  printf '%s' "$rc"
 }
 kcgit="$(git -C "$kcwork" rev-parse --absolute-git-dir)"
 git -C "$kcwork" remote set-url origin "${TMP}/no-such-origin.git"
@@ -701,7 +702,7 @@ elif [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
 else
   fail "a child ignoring TERM dies with the bound"
 fi
-[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null || :
 rm -f "$kc_child"
 
 # Ctrl-C on finish reaches the terminal's group only; the check sits in its
@@ -719,14 +720,14 @@ if [ "$kc_ps" = 1 ]; then
   for _ in $(seq 1 600); do [ -s "$kc_child" ] && break; sleep 0.1; done
   sleep 0.5
   kill -INT -- "-${kc_fpid}" 2>/dev/null
-  wait "$kc_fpid" 2>/dev/null
+  wait "$kc_fpid" 2>/dev/null || :
   sleep 1
   if [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
     pass "Ctrl-C on finish takes the check down with it"
   else
     fail "Ctrl-C on finish takes the check down with it"
   fi
-  [ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+  [ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null || :
 else
   skip "Ctrl-C on finish takes the check down with it" "no ps -o stat= here"
 fi
@@ -774,7 +775,7 @@ else
   kc_pidlive=0
 fi
 kill -TERM "$kc_fpid" 2>/dev/null
-wait "$kc_fpid" 2>/dev/null
+wait "$kc_fpid" 2>/dev/null || :
 if [ "$kc_pidlive" = 1 ] && ! kill -0 "$kc_namedpid" 2>/dev/null; then
   pass "finish names its pid on the check-start line (live while it runs, dead after)"
 else
@@ -792,7 +793,7 @@ else
     fail "TERM to finish's pid alone takes the check down"
   fi
 fi
-[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null || :
 rm -f "$kc_child" "$kc_err"
 
 # A child that makes its own process group — timeout(1) does, as gx's
@@ -803,7 +804,7 @@ printf 'set -m\nsleep 30 &\necho $! >%q\nwait\n' "$kc_child" >"${kcwork}/local-c
 commit_all "$kcwork" "a check whose child leaves its group"
 git -C "$kcwork" push -qu origin kclcgrp 2>/dev/null
 rm -f "$kc_child"
-JOHARNESS_LOCAL_CHECK_MINUTES=0 JOHARNESS_CHECKS=local kc_rc
+JOHARNESS_LOCAL_CHECK_MINUTES=0 JOHARNESS_CHECKS=local kc_rc || :
 if [ "$kc_ps" != 1 ]; then
   skip "the bound takes down a child in a group of its own" "no ps -o stat= here"
 elif [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
@@ -811,7 +812,7 @@ elif [ -s "$kc_child" ] && ! kc_alive "$(cat "$kc_child")"; then
 else
   fail "the bound takes down a child in a group of its own"
 fi
-[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null
+[ ! -s "$kc_child" ] || kill -KILL "$(cat "$kc_child")" 2>/dev/null || :
 rm -f "$kc_child"
 
 # --- CATCH-UP: a certified head that only merged the base in ---------------
@@ -954,7 +955,7 @@ sed -i '1s/.*/one/' "${kcwork}/kccr.txt"
 commit_all "$kcwork" "kccr: own edit and a check that races the base"
 git -C "$kcwork" push -qu origin kccr 2>/dev/null
 : >"$kccu_ran"
-JOHARNESS_CHECKS=local HANDOVER_FETCH=0 kc_finish >/dev/null
+JOHARNESS_CHECKS=local HANDOVER_FETCH=0 kc_finish >/dev/null || :
 git -C "$kccr_clone" pull -q --no-rebase origin main 2>/dev/null
 printf 'd\n' >"${kccr_clone}/docs-d.txt"
 git -C "$kccr_clone" add docs-d.txt
@@ -1642,7 +1643,7 @@ refute "retest: rename v. and no RETEST" "RETEST       HEAD" "$out"
 
 git -C "$kcwork" checkout -q main
 git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
-git -C "$kcwork" rm -q kr-a.txt kr-b.txt kr-e.txt kr-c.txt kr-d.txt kr9.txt kr9-y.txt \
+git -C "$kcwork" rm -q kr-a.txt kr-b.txt kr-c.txt kr-d.txt kr9.txt kr9-y.txt \
   kr-0390-y.txt kr-0490-y.txt kr-0590-y.txt kr-0690-y.txt kr-0790-y.txt
 commit_all "$kcwork" "main: drop the retest fixture"
 git -C "$kcwork" push -q origin main 2>/dev/null
@@ -1723,7 +1724,7 @@ else
 fi
 
 # 3. Timeout with greens, then a new commit: another head, nothing handed.
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 printf 'x\n' >"${kcwork}/ku-new.txt"
 commit_all "$kcwork" "kcu: a new commit"
 git -C "$kcwork" push -q origin kcu 2>/dev/null
@@ -1800,7 +1801,7 @@ kv_r="${ku_gitdir}/joharness-resume-retest-greens"
 kv_p="${ku_gitdir}/joharness-resume-retest-paths"
 
 # A. CATCH-UP shape: the base moved on a path the branch never touched.
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 kv_main kv-a.txt a
 kv_sync
 out="$(ku_run pass)"
@@ -1815,7 +1816,7 @@ kv_cert "resume across: a carried green writes no certificate"
 # B. RETEST shape: the base changed a path the branch changed too, merged
 # clean. The check gets the retest pair, never JOHARNESS_RESUME_GREENS, and
 # a timeout keeps only what it reported green again.
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 kv_main kv-shared.txt eleven
 kv_sync
 out="$(ku_run slow2)"
@@ -1831,7 +1832,7 @@ expect "resume across: so the same head after it is handed that unit alone" \
 kv_cert "resume across: a retest-shape run writes no certificate"
 
 # C. Over the bound: dropped, said, and the full run is not SCOPED.
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 kv_main kv-b.txt b
 kv_main kv-c.txt c
 kv_sync
@@ -1845,7 +1846,7 @@ expect "resume across: the reason is the bound" \
 refute "resume across: and the run over the bound is not SCOPED" "SCOPED" "$out"
 
 # D. An own commit after the merge: another head, dropped, said.
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 kv_main kv-d.txt d
 kv_sync
 printf 'own\n' >"${kcwork}/kv-own.txt"
@@ -1859,10 +1860,10 @@ expect "resume across: and names the stray path" \
 
 # E. A chain: a run handed greens across one merge times out again; the
 # bound still counts from the base the oldest carried green stands on.
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 kv_main kv-e.txt e
 kv_sync
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 kv_main kv-f.txt f
 kv_sync
 out="$(JOHARNESS_CATCHUP_COMMITS=1 ku_run pass)"
@@ -1873,10 +1874,10 @@ expect "resume across: so the second merge of a chain over the bound hands nothi
 
 # F. A chain, then an own commit on a path the branch changed, the base
 # unmoved: no merge since the last run, so nothing crosses (verifier r19).
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 kv_main kv-g.txt g
 kv_sync
-ku_run slow >/dev/null
+ku_run slow >/dev/null || :
 sed -i '2s/.*/two/' "${kcwork}/kv-shared.txt"
 commit_all "$kcwork" "kcv: own commit, base unmoved"
 git -C "$kcwork" push -q origin kcv 2>/dev/null
@@ -2149,7 +2150,7 @@ EOF
 rm -f "$kb_cert"
 # shellcheck disable=SC2016  # the fixture's check expands it, not this shell
 JOHARNESS_LOCAL_CHECK_MINUTES=0 \
-  kb_run 'echo "green suite a" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30' >/dev/null
+  kb_run 'echo "green suite a" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30' >/dev/null || :
 out="$(kb_run "$kb_cover")"
 expect "covers: 10. a resumed run is handed greens" \
   "JOHARNESS_RESUME_GREENS ${kb_gitdir}/joharness-resume-greens" "$(cat "$kb_rec" 2>/dev/null)"
@@ -2160,7 +2161,7 @@ kb_nocert "10. a resumed run"
 # greens come as JOHARNESS_RESUME_RETEST_GREENS.
 # shellcheck disable=SC2016  # the fixture's check expands it, not this shell
 JOHARNESS_LOCAL_CHECK_MINUTES=0 \
-  kb_run 'echo "green suite a" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30' >/dev/null
+  kb_run 'echo "green suite a" >>"$JOHARNESS_LOCAL_CHECK_UNITS"; sleep 30' >/dev/null || :
 kb_on_main "the shared path under a kept run" 'sed -i "7s/.*/seven/" kb-shared.txt'
 kb_sync
 out="$(kb_run "$kb_cover")"
@@ -2256,10 +2257,10 @@ sleep 1
 kill -TERM "$kb_one" "$kb_lost" 2>/dev/null
 kill -TERM -- "-${kb_term}" 2>/dev/null
 kill -HUP -- "-${kb_hup}" 2>/dev/null
-wait "$kb_one" 2>/dev/null; kb_one=$?
-wait "$kb_term" 2>/dev/null; kb_term=$?
-wait "$kb_hup" 2>/dev/null; kb_hup=$?
-wait "$kb_lost" 2>/dev/null; kb_lost=$?
+if wait "$kb_one" 2>/dev/null; then kb_one=0; else kb_one=$?; fi
+if wait "$kb_term" 2>/dev/null; then kb_term=0; else kb_term=$?; fi
+if wait "$kb_hup" 2>/dev/null; then kb_hup=0; else kb_hup=$?; fi
+if wait "$kb_lost" 2>/dev/null; then kb_lost=0; else kb_lost=$?; fi
 sleep 3
 kb_left() { find "${TMP}/kb-abort-$1" -type f; }
 kb_is "bounded: an aborted run exits by its trap and leaves no file" \

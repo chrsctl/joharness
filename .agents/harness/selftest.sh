@@ -116,6 +116,94 @@ refute() {
 
 step() { printf '\n== %s\n' "$*"; }
 
+# --- the fixture gate --------------------------------------------------------
+# A fixture command that fails is a FAIL (#1002): an ERR trap, so a case
+# whose fixture was never written cannot pass. A topic that means a command to
+# fail says so where it stands: `if cmd`, `cmd || :`, `rc=0; cmd || rc=$?`.
+#
+# Not seen, by design or by bash: a command inside $( ) and the assignment
+# that captures it (`out="$(cmd)"; rc=$?` is how a case reads a refusal); one
+# in a ( ) that is not its last; one bash exempts (if, while, !, && and ||,
+# and every command of a function called there); a background job; and, right
+# after an assignment, a redirect that fails on a { } or a loop, where bash's
+# error line cannot be read: in this file's own cases (their output goes to no
+# file), or where the group's or a caller's stderr is redirected.
+#
+# selftest_level is the subshell depth the gate watches; selftest_gate_out the
+# file a topic's output goes to, appended to directly because the failing
+# command may stand in a function whose stdout is redirected.
+selftest_level=$BASH_SUBSHELL
+selftest_gate_out=""
+
+# <command>: assignments and nothing else, so its status is a substitution's.
+# `NAME=x cmd` is a command: one word is skipped at a time, quotes and nested
+# $( ) read as such.
+selftest_only_assigns() {
+  local s="$1" c st i
+  while [[ "$s" =~ ^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?\+?= ]]; do
+    s="${s#"${BASH_REMATCH[0]}"}"
+    st=""
+    for ((i = 0; i < ${#s}; i++)); do
+      c="${s:i:1}"
+      case "${st: -1}$c" in
+        "''") st="${st%?}" ;;
+        # `?`: with nothing open, the quote itself must reach the arms below.
+        "'"?) ;;
+        *\\) i=$((i + 1)) ;;
+        '""' | '()' | '{}' | '``') st="${st%?}" ;;
+        *\`) st="${st}\`" ;;
+        *\") st="${st}\"" ;;
+        '"('*) [ "${s:i-1:1}" != '$' ] || st="${st}(" ;;
+        *'(') st="${st}(" ;;
+        *'{') [ "${s:i-1:1}" != '$' ] || st="${st}{" ;;
+        "\"'") ;;
+        *"'") st="${st}'" ;;
+        [[:space:]]) break ;;
+      esac
+    done
+    s="${s:i}"
+  done
+  [[ "$s" =~ ^[[:space:]]*$ ]]
+}
+
+# <status> <line> <command>: the ERR trap's body.
+selftest_gate() {
+  local rc="$1" at="${BASH_SOURCE[1]##*/}:$2" cmd="$3" last=""
+  [ "$BASH_SUBSHELL" -eq "$selftest_level" ] || return 0
+  # Two commands to doubt. An assignment: a redirect that fails on a { } or a
+  # loop leaves the PREVIOUS command here. The unit's own `.`: its status is
+  # the topic's last command's, judged there already, or a file that is gone
+  # or does not parse. Bash's own error line, printed last, tells them apart;
+  # one left by a tolerated failure just above reads as this one: red, and
+  # the FAIL quotes it.
+  if [ "${FUNCNAME[1]-}" = selftest_unit ] || selftest_only_assigns "$cmd"; then
+    [ -z "$selftest_gate_out" ] || last="$(tail -n 1 "$selftest_gate_out")"
+    case "$last" in
+      "${BASH_SOURCE[1]}: line "* | "${selftest_topics_dir-}/"*": line "*) cmd="${last#*: line *: }" ;;
+      *) return 0 ;;
+    esac
+  fi
+  cmd="fixture command failed (exit ${rc}) at ${at}: ${cmd%%$'\n'*}"
+  if [ -n "$selftest_gate_out" ]; then
+    fail "$cmd" >>"$selftest_gate_out"
+  else
+    fail "$cmd"
+  fi
+}
+
+selftest_out="${TMP}/shards"
+mkdir -p "$selftest_out"
+SELFTEST_INLINE_FAILS="${selftest_out}/selftest.sh.out"
+
+# On for this file's own cases and fixtures, off for the runner below them,
+# on again in each unit.
+selftest_gate_on() {
+  selftest_level=$BASH_SUBSHELL
+  set -E
+  trap 'selftest_gate "$?" "$LINENO" "$BASH_COMMAND"' ERR
+}
+selftest_gate_on
+
 # Some cases ask questions a filesystem has to be able to answer. Git for
 # Windows cannot represent an exec bit, Windows needs elevation for symlinks,
 # and NTFS rejects backslash and newline in a filename outright - so those
@@ -249,10 +337,6 @@ layer_rule_scan() {
     done <<<"$(grep -rlwE -- "$n" "$hroot" 2>/dev/null || :)"
   done
 }
-
-selftest_out="${TMP}/shards"
-mkdir -p "$selftest_out"
-SELFTEST_INLINE_FAILS="${selftest_out}/selftest.sh.out"
 
 step "structure: .agents/harness/ names no environment layer"
 
@@ -535,8 +619,6 @@ else
   expect "a failing stub leaves failed 3" "failed 3" "$(cat "$bgstatus" 2>/dev/null)"
 fi
 
-SELFTEST_INLINE_FAILS=""
-
 # --- fixture: origin with main, a rival branch, and this session's branch ---
 origin="${TMP}/origin.git"
 git init -q --bare "$origin"
@@ -603,6 +685,10 @@ git -C "$work" checkout -q main
 # carries no workstream file, with an uncommitted overlap against rival.
 git -C "$work" checkout -qb feature main~1
 echo local >>"${work}/shared.txt"
+
+trap - ERR
+set +E
+SELFTEST_INLINE_FAILS=""
 
 # --- topics -----------------------------------------------------------------
 # One file per `step` topic under .agents/harness/selftest/, sourced here in
@@ -901,10 +987,15 @@ selftest_unit() {
     TMP="${_st_out}/u${_st_n}.tmp"
     # shellcheck disable=SC2030  # the unit's own counts, written below
     PASS=0 FAIL=0 SKIP=0
+    selftest_gate_on
     for _st_t in "$@"; do
+      selftest_gate_out="${_st_out}/${_st_t}.out"
+      : >"$selftest_gate_out"
+      # Never `|| :` here: bash would exempt the whole topic from the trap.
       # shellcheck source=/dev/null
-      . "${selftest_topics_dir}/${_st_t}.sh" >"${_st_out}/${_st_t}.out" 2>&1
+      . "${selftest_topics_dir}/${_st_t}.sh" >>"$selftest_gate_out" 2>&1
     done
+    trap - ERR
     printf '%s %s %s\n' "$PASS" "$FAIL" "$SKIP" >"${_st_out}/u${_st_n}.counts"
   ) >"${_st_out}/u${_st_n}.log" 2>&1
   printf '%s\n' "$?" >"${_st_out}/u${_st_n}.done"

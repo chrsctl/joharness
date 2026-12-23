@@ -13,8 +13,8 @@ pskg_err="${TMP}/pskg.err"
 pskg_rc=0
 pskg_msg=""
 pskg_run() {
-  printf '%s' "$2" | bash "${ROOT}/.agents/harness/${1}" 2>"$pskg_err" >/dev/null
-  pskg_rc=$?
+  pskg_rc=0
+  printf '%s' "$2" | bash "${ROOT}/.agents/harness/${1}" 2>"$pskg_err" >/dev/null || pskg_rc=$?
   pskg_msg="$(cat "$pskg_err" 2>/dev/null)"
 }
 pskg() { pskg_run pretool-self-kill-guard.sh "$1"; }
@@ -66,7 +66,8 @@ pskg_nopath() {
   printf '%s' "$1" | PATH="${TMP}/pskg-nopath" "$BASH" "${ROOT}/.agents/harness/pretool-self-kill-guard.sh" 2>/dev/null >/dev/null
 }
 mkdir -p "${TMP}/pskg-nopath"
-pskg_nopath "$pskg_incident"; pskg_rc=$?
+pskg_rc=0
+pskg_nopath "$pskg_incident" || pskg_rc=$?
 if [ "$pskg_rc" -eq 2 ]; then pass "a deny runs with 0 external commands"
 else fail "a deny runs with 0 external commands (exit ${pskg_rc})"; fi
 pskg_nopath '{"tool_name":"Bash","tool_input":{"command":"ls -l\ncat > /tmp/a <<EOF\nx\nEOF"}}'; pskg_rc=$?

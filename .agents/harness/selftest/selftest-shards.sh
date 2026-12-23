@@ -214,3 +214,137 @@ if grep -q sentinel "${st_dbl}/st-q.out" 2>/dev/null; then
 else
   fail "and the second start leaves the first's topic output untouched"
 fi
+
+# The fixture gate (#1002): a fixture command that fails outside an assertion
+# is a FAIL naming its topic, though every case in the topic passes.
+st_gate() { # <topic> <label> <text the FAIL line holds>
+  local out rc
+  # Not `|| rc=$?`: bash would exempt the whole nested run from the trap.
+  out="$(st_run 1 "${st_dir}/gate-$1" st-a "$1")"; rc=$?
+  if [ "$rc" -ne 0 ]; then pass "$2: the run is red"
+  else fail "$2: the run is red"; fi
+  out="$(sed -n '/^FAIL lines by topic:/,/^$/p' <<<"$out")"
+  if [ "$(sed -n 2p <<<"$out")" = "$1" ] && [ "$(wc -l <<<"$out")" -eq 3 ]; then
+    pass "$2: one FAIL line, under its topic"
+  else
+    fail "$2: one FAIL line, under its topic"
+    printf '%s\n' "$(indent "$out")"
+  fi
+  expect "$2: and it names the command" "$3" "$out"
+}
+cat >"${st_dir}/topics/st-redir.sh" <<'EOT'
+step st-redir
+printf 'x\n' >"${TMP}/missing/file"
+pass "st-redir asks"
+EOT
+st_gate st-redir "a printf into a missing directory" "at st-redir.sh:2: printf 'x"
+cat >"${st_dir}/topics/st-gitrm.sh" <<'EOT'
+step st-gitrm
+git init -q "${TMP}/r"
+git -C "${TMP}/r" rm -q no-such-file
+pass "st-gitrm asks"
+EOT
+st_gate st-gitrm "a git rm of a path that is not there" \
+  '(exit 128) at st-gitrm.sh:3: git -C "${TMP}/r" rm -q no-such-file'
+# Prints nothing, and stands in a function whose output is thrown away.
+cat >"${st_dir}/topics/st-quiet.sh" <<'EOT'
+step st-quiet
+st_q() { cp "${TMP}/none" "${TMP}/copy" 2>/dev/null; echo built; }
+st_q >/dev/null
+pass "st-quiet asks"
+EOT
+st_gate st-quiet "a silent failure in a redirected function" "at st-quiet.sh:2: cp"
+# An assignment is exempt; a command behind an assignment prefix is not.
+cat >"${st_dir}/topics/st-prefix.sh" <<'EOT'
+step st-prefix
+A="$(printf '%s' "x y")" B='c d' cp "${TMP}/none" "${TMP}/copy" 2>/dev/null
+pass "st-prefix asks"
+EOT
+st_gate st-prefix "a failing command behind an assignment prefix" "at st-prefix.sh:2: A="
+# Bash still names the assignment above when a redirect on { } fails.
+cat >"${st_dir}/topics/st-brace.sh" <<'EOT'
+step st-brace
+st_v="$(printf x)"
+{ printf '%s\n' "$st_v"; } >"${TMP}/missing/file"
+pass "st-brace asks"
+EOT
+st_gate st-brace "a redirect on a group, after an assignment" "missing/file: No such file"
+cat >"${st_dir}/topics/st-parse.sh" <<'EOT'
+step st-parse
+pass "st-parse asks"
+if true; then
+EOT
+st_gate st-parse "a topic that does not parse" "syntax error"
+
+# The gate's other side: a command meant to fail, spelled so, is no failure.
+# Green with no gate at all, so it proves nothing without the cases above.
+cat >"${st_dir}/topics/st-meant.sh" <<'EOT'
+step st-meant
+if cp "${TMP}/none" "${TMP}/copy" 2>/dev/null; then fail "st-meant if"; else pass "st-meant if"; fi
+st_out="$(cp "${TMP}/none" "${TMP}/copy" 2>&1)"; st_c=$?
+expect "st-meant captured" "none" "$st_out"
+expect "st-meant in the argument" "none" "$(cp "${TMP}/none" "${TMP}/copy" 2>&1)"
+st_c=0
+cp "${TMP}/none" "${TMP}/copy" 2>/dev/null || st_c=$?
+if [ "$st_c" -ne 0 ]; then pass "st-meant status"; else fail "st-meant status"; fi
+st_a="$(printf '%s' "a) \"b\"")" st_b="$(false "c d")"
+st_a=`false "e f"`
+EOT
+st_meant="$(st_run 1 "${st_dir}/meant" st-meant)"; st_rc=$?
+if [ "$st_rc" -eq 0 ]; then
+  pass "a command in an if, captured, or with its status read is no failed fixture"
+else
+  fail "a command in an if, captured, or with its status read is no failed fixture"
+  printf '%s\n' "$(indent "$st_meant")"
+fi
+expect "and every case of that topic counts" "4 passed, 0 failed" "$st_meant"
+# The word scanner behind the exemption, on each shape a quote can hide.
+st_scan() { # <y|n> <command>: is it assignments only
+  local got=n
+  if selftest_only_assigns "$2"; then got=y; fi
+  if [ "$got" = "$1" ]; then pass "assignments only ($1): $2"
+  else fail "assignments only (wanted $1): $2"; fi
+}
+st_scan y 'a="$(x "b c" (d) '"')'"')"'
+st_scan y "a='x y' b=\"\$(false)\""
+st_scan y "b=\"\$(false)\"'x y'"
+st_scan y 'a[1]+="${b:-"x y"}$(q \" z)"'
+st_scan y 'a=`false "e f"` c="`g h`"'
+st_scan y 'a=(b "$(c d)")'
+st_scan n "SEP='\`' cp a b"
+st_scan n "a='\"' cp a b"
+st_scan n "MSG='fix(partial' git commit -qm x"
+st_scan n "A='x y' B=\"@\${n} +0\" git commit"
+st_scan n 'a="$(x "b c")" cp a b'
+st_scan n 'cp a=b c'
+
+# The runner's own cases and shared fixtures, outside any unit: the runner's
+# head and report as they stand, the middle cut out, a failure planted on the
+# line before the gate goes off.
+st_self="${ROOT}/.agents/harness/selftest.sh"
+{
+  sed '/^step "structure: /,$d' "$st_self"
+  printf 'pass "st-inline asks"\nprintf x >"${TMP}/missing/file"\n'
+  sed -n '/^trap - ERR$/,/^SELFTEST_INLINE_FAILS=""$/p' "$st_self"
+  printf 'false\nSELFTEST_TOPICS=(st-none)\n'
+  sed -n '/^selftest_report() {/,/^}/p' "$st_self"
+  printf 'selftest_report "$selftest_out"\n'
+} >"${st_dir}/inline.sh"
+st_inline="$(bash "${st_dir}/inline.sh" 2>&1)"; st_rc=$?
+if [ "$st_rc" -ne 0 ]; then pass "a failed fixture command in the runner itself fails the run"
+else fail "a failed fixture command in the runner itself fails the run"; fi
+expect "and is the one failure" "1 passed, 1 failed" "$st_inline"
+st_block="$(sed -n '/^FAIL lines by topic:/,/^$/p' <<<"$st_inline")"
+if [ "$(sed -n 2p <<<"$st_block")" = selftest.sh ]; then
+  pass "and is grouped under selftest.sh"
+else
+  fail "and is grouped under selftest.sh"
+  printf '%s\n' "$(indent "$st_inline")"
+fi
+expect "and names the command" 'printf x > "${TMP}/missing/file"' "$st_block"
+# Where the gate goes off: below the last shared fixture, just above the topics.
+if [ "$(sed -n '/^trap - ERR$/,/^# --- topics ---/p' "$st_self" | wc -l)" -eq 5 ]; then
+  pass "the gate stays on through the shared fixtures, off just above the topics"
+else
+  fail "the gate stays on through the shared fixtures, off just above the topics"
+fi
