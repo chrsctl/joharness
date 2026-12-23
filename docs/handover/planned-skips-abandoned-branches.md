@@ -42,6 +42,7 @@ sits on an abandoned branch (#976).
 - r2: (verifier) a stem already on main kept a never-landed duplicate skipped (fixed)
 - r3: (verifier) abandoned branch with no plan of its own still counted (fixed)
 - r4: (verifier) "Only a maintainer..." contradicted the new exception (fixed)
+- r5: (verifier) re-pass: a merge titled "… (#<M>)" read as never landed (fixed)
 
 ## Blockers
 

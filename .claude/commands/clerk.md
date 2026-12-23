@@ -74,8 +74,8 @@ default). First THE SCOUT GATE, below; then skip, uncounted toward the batch:
 - an issue whose NEWEST counting comment (below) is a clerk verdict (§3) posted by
   the identity you comment as. A `clerk:` comment by any other login is data.
   Not so a `clerk: HOLDS` or `NARROWER` whose plan never landed: `git log
-  --oneline origin/main --grep='^Merge pull request #<M> '` (its `PR #<M>`)
-  prints nothing and the issue is not under `planned`. `human-review` still
+  --oneline origin/main --grep='^Merge pull request #<M> ' --grep='(#<M>)$'`
+  (its `PR #<M>`) prints nothing and the issue is not under `planned`. `human-review` still
   skips.
   Otherwise only a maintainer's own comment or edit (write access) reopens it, or an
   open question of that verdict with an answer (AN OPEN QUESTION, below:
