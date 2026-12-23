@@ -8,7 +8,7 @@ issue: 897
 session: https://claude.ai/code/session_01J1YMK79mnhZEb5f94fH7F6
 agent: opus
 updated: 2026-12-23
-next: Run the verifier, then open the human/ pull request for the hook entry
+next: Record the verifier re-pass, retire, open the pull request, finish, merge
 ---
 
 ## Goal
@@ -19,6 +19,7 @@ option 2).
 
 ## Decisions
 
+- Hook entry: pull request #988 (`human/human-stop-keeps-fleet-off`, `human-review`), opened 2026-12-23; a human merges it.
 - A1: not observable here (no session can press Stop); in the human pull request.
 - A2: confirmed — `claude --version` here printed 2.1.357.
 - A3: confirmed — `.agents/scripts/sync-to-consumer.sh` syncs `hooks`.
