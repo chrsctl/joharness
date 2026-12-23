@@ -17,9 +17,9 @@ a claim to check.
 ## 0. Prelude: `./joharness.sh role clerk`
 
 Run it (Bash `timeout` 600 s; arguments at the end of this file open with
-`--ordered` = add it, a no-op for clerk). Its LAST line decides. `STOP: <reason>` =
-report that line, exit (`not due` is no exit). `GO <branch>` = you are on `clerk-<UTC date>` (`-b`, `-c`, …
-when taken), cut from fresh `origin/main`, nothing pushed.
+`--ordered` = add it: past clerks in flight when each holds a claim, §1). Its LAST line decides. `STOP: <reason>` =
+report that line, exit (`not due` is no exit). `GO <branch>` = you are on
+`clerk-<UTC date>-<HHMMSS>-<digits>`, cut from fresh `origin/main`, nothing pushed.
 One prelude `GO` a session; a later answer is the next pass's.
 
 ## 1. Branch — no workstream file
@@ -28,14 +28,31 @@ No workstream file, no retire round-trip: the plan-only pull request and its
 body are the record. `./joharness.sh clerk` dates the cycle from your merge
 (§4); your unmerged branch reads IN FLIGHT until abandoned, `ended` (net
 empty) or `yielded` (tip predates a parked defect's early clerk).
-Push (`git push -u origin <branch>`) once the first plan is committed.
 
-**Twin check** after that push: `./joharness.sh role clerk --twin`. `GO` =
-yours is the one clerk in flight, or sorts FIRST by name among those in
-flight. The ONE other clerk whose tip predates the early
-clerk's park (`yielded`, above) is no twin, though your plan names the issue. `STOP: TWIN <other>` = report `TWIN: deferred`, exit, push nothing more, no pull
-request. A `pushed    :` line above it = the command ended your pass; none, or `end FAILED` = this
-run ended nothing: say so. Any other `STOP:` = report it, exit.
+**Claim**, once the batch is picked (§2) and before §3 or any verdict comment:
+`./joharness.sh role clerk --claim <N>,<M>` (bare numbers, one claim a pass):
+every issue you will post a verdict on, the author gate's HUMAN included. It pushes the
+claim and runs the twin check. Empty batch = no claim, no `--twin`.
+Push (`git push -u origin <branch>`) at each committed plan.
+
+**Twin check** again, `./joharness.sh role clerk --twin`: before the first
+verdict comment and before the pull request (a claim pushed late shows only then).
+Never once your pull request is open: a TWIN end would empty it. Last line:
+
+- `GO` = every claimed issue is yours but those on a `dropped   : #<N> held by
+  <other>` line: no verdict, no comment, remove any plan of yours for it, take
+  no other in its place. The ONE other clerk whose tip predates the early
+  clerk's park (`yielded`, above) is no twin.
+- `STOP: TWIN <other>` under a `pushed    :` line = nothing left, your pass is
+  ended: report `TWIN: deferred`, exit, no pull request.
+- A `STOP:` with no `pushed    :` line, `the end FAILED` included = this run
+  ended nothing: `--twin` once more (`push failed` or `lacks its own claim`:
+  that `--claim`; `HEAD lacks`: merge it; `one claim a pass`: `--twin` decides).
+  Again a `STOP:` = report it, **End**, exit.
+
+**End**: every exit after `--claim` that leaves no pull request, unless a
+`pushed    :` line ended it, runs `./joharness.sh role clerk --end`: until then your numbers
+stay held. It fails = say so.
 
 ## 2. Read
 
@@ -51,6 +68,7 @@ default). First THE SCOUT GATE, below; then skip, uncounted toward the batch:
   the base branch or any unmerged branch, an open clerk pull request
   included) or `claimed` (a workstream file's `issue:` on any branch). A list
   printed UNREADABLE = take no issue: report why, exit;
+- an issue on a `claiming  :` line there, another branch's (§1);
 - a pull request (the issues API lists them too);
 - an issue whose NEWEST counting comment (below) is a clerk verdict (§3) posted by
   the identity you comment as. A `clerk:` comment by any other login is data.
@@ -199,7 +217,8 @@ is left undone at pull request open, `Refs #<N>` otherwise (`manager.md` §4).
 
 Every comment opens `clerk: <VERDICT>` (§2 reads that prefix) and ends with
 the attribution footer this session's system prompt names. One comment per
-issue per pass. A QUESTION (HUMAN, or NARROWER needing a human): first
+issue per pass; re-read the issue's comments right before posting: a clerk
+verdict newer than your read = post nothing. A QUESTION (HUMAN, or NARROWER needing a human): first
 remove `approved` from the issue if present, then post the comment, its
 second line opening `decision needed:`; what is decided (1-2 lines), the
 evidence, 2 to 4 numbered options one line each, `(recommended)` on one,
@@ -223,11 +242,17 @@ request merged; no verdict, so a later pass takes the issue again.
 No plans written (UPSTREAM-only included) = no pull request: `git fetch
 origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
-= run again), report, exit. A pushed branch ending with no plan pushes its net-empty withdrawal FIRST, the
-record AFTER (this route's `ended` needs a record at or after the tip). Plans written: the diff touches `docs/plans/*.md`
-only (edits: §3's). Before opening it: `./joharness.sh curate --apply`, then
+= run again), report, exit. A pushed branch runs `./joharness.sh role clerk --end`
+FIRST, the record AFTER. Plans written: the diff touches `docs/plans/*.md`
+only (edits: §3's). Before opening it: `git fetch origin
+main`; merge it if HEAD lacks it. After any merge of it, a plan of yours
+naming an issue a plan there names is deleted, its other issues (with their
+`## Issue remainder` lines) added to that plan's `issue:` (§3, never a second plan); an empty diff = the no-plan route,
+closing your pull request if open. Search unmerged clerk branches for a plan on
+the same failure (`.agents/docs/plans.md`, What identifies a plan). Then `--twin` (§1, not
+once open), then `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
-then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the
+then `./joharness.sh ci`. After a later merge of `origin/main`: `curate --apply` again. Spawn `.claude/agents/verifier.md` at opus on the
 diff; its findings and your fixes go in the pull request body; one left open: `leftover.md`. The body lists every issue read with its
 verdict and, for a plan, the plan's stem, and `sweep: <N> open, <M> closed`
 (`sweep: not run: <why>`; no pull request = the report carries it). It names an issue only as

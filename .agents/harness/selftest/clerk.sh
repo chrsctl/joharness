@@ -409,6 +409,19 @@ expect "(i) and the row is named ended" "clerk-2026-02-06  tip-0h  ended" "$out"
 out="$(clerk_dsp)"
 refute "(i) dispatch counts no ended clerk in flight" "clerk     : IN FLIGHT" "$out"
 expect "(i) and reads the clock" "clerk     : not due — " "$out"
+# A claim-only branch (role clerk --claim) is empty from its first minute: a
+# later record is another pass's, and only its own trailer ends it.
+git -C "$clerk_work" checkout -qb clerk-2026-02-06-c main
+GIT_COMMITTER_DATE="$(clerk_ago 1)" GIT_AUTHOR_DATE="$(clerk_ago 1)" \
+  git -C "$clerk_work" commit -q --allow-empty -m "clerk: claim issues" -m "Issues: 33"
+git -C "$clerk_work" push -qu origin clerk-2026-02-06-c
+git -C "$clerk_work" checkout -q main
+out="$(clerk_run)"
+expect "(i) a claim-only branch holds beside a later no-op record" \
+  "clerk-2026-02-06-c  tip-1h  in-flight" "$out"
+expect "(i) and its claim is listed" "claiming  : #33 (clerk-2026-02-06-c)" "$out"
+git -C "$clerk_work" push -q origin --delete clerk-2026-02-06-c
+git -C "$clerk_work" fetch -q --prune origin
 # A net change is a pass with a plan to land: the later record proves nothing.
 clerk_branch clerk-2026-02-06-b docs/plans/kept.md "$(clerk_ago 1)"
 out="$(clerk_run)"
