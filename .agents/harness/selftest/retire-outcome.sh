@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -30,7 +30,8 @@ git -C "$rwork" remote add origin "$rorigin"
 git -C "$rwork" push -qu origin main
 
 rj() { CLAUDE_PROJECT_DIR="$rwork" JOHARNESS_CONF="${rwork}/joharness.conf" \
-  GITHUB_ACTIONS='' "${rwork}/joharness.sh" "$@" 2>&1; }
+  GITHUB_ACTIONS='' GITHUB_BASE_REF="${ROO_BASE_REF:-}" \
+  "${rwork}/joharness.sh" "$@" 2>&1; }
 roo_section() { sed -n '/== retire outcome/,/^$/p' <<<"$1"; }
 
 # <branch> <plan stem> <trailer lines, may be empty> <code path, may be empty>
@@ -217,9 +218,10 @@ refute "24: not the delete's no-op again" "no-op but the branch changes" "$out"
 
 # 25 to 28: a `pull_request` run checks out refs/pull/N/merge, detached, the
 # base as first parent: the branch's line is the second parent's (issue #975).
-# <branch>: check a detached --no-ff merge of it into main, then leave it.
+# <branch> [base branch]: check a detached --no-ff merge of it into the base,
+# then leave it.
 roo_merge_ref() {
-  git -C "$rwork" checkout -q --detach main
+  git -C "$rwork" checkout -q --detach "${2:-main}"
   git -C "$rwork" merge -q --no-ff --no-edit "$1"
   roo_section "$(rj ci -v)"
   git -C "$rwork" checkout -q "$1"
@@ -262,3 +264,155 @@ git -C "$rwork" checkout -q --detach
 out="$(roo_section "$(rj ci -v)")"
 git -C "$rwork" checkout -q c28
 refute "28: detached on a branch's own merge, its repair still stands in" "Outcome" "$out"
+
+# 29 to 31: a stacked pull request's merge ref has its own base as first
+# parent, and GITHUB_BASE_REF names that base (issue #983).
+# <base branch>: cut it off main with one commit, push it.
+roo_stack_base() {
+  git -C "$rwork" checkout -q main
+  git -C "$rwork" checkout -qb "$1"
+  git -C "$rwork" commit -q --allow-empty -m "base work on $1"
+  git -C "$rwork" push -q origin "$1"
+}
+# <branch> <base branch> <plan stem>: delete the plan with no trailer.
+roo_stacked() {
+  git -C "$rwork" checkout -qb "$1" "$2"
+  git -C "$rwork" rm -q "docs/plans/${3}.md"
+  printf 'x\n' >"${rwork}/src.txt"
+  git -C "$rwork" add -A
+  git -C "$rwork" commit -qm "retire $3"
+}
+roo_stack_base sb29
+roo_stacked c29 sb29 p30
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p30" -m "Outcome: shipped"
+out="$(ROO_BASE_REF=sb29 roo_merge_ref c29 sb29)"
+refute "29: on a stacked merge ref, the branch's repair stands in" "Outcome" "$out"
+
+roo_stack_base sb30
+roo_stacked c30 sb30 p31
+out="$(ROO_BASE_REF=sb30 roo_merge_ref c30 sb30)"
+expect "30: on a stacked merge ref, no repair is still red" "deletes docs/plans/p31.md with no Outcome: trailer" "$out"
+
+# 31: the base gains, after the stack is cut, a delete and its repair: they
+# are the base's, so the merge base must be the stacked base too.
+roo_stack_base sb31
+git -C "$rwork" checkout -qb c31
+printf 'x\n' >"${rwork}/src.txt"
+commit_all "$rwork" "stacked work, no plan"
+git -C "$rwork" checkout -q sb31
+git -C "$rwork" rm -q docs/plans/p32.md
+git -C "$rwork" commit -qm "retire p32"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p32" -m "Outcome: shipped"
+git -C "$rwork" push -q origin sb31
+out="$(ROO_BASE_REF=sb31 roo_merge_ref c31 sb31)"
+refute "31: the base's repaired delete is not the stacked branch's" "Outcome" "$out"
+
+# 32 to 34: main holds commits and files the stacked base lacks: a repaired
+# delete merged --no-ff (its repair is off any first parent the head walks) and
+# a code file. They are main's, never the stacked head's.
+roo_stack_base sb32
+git -C "$rwork" checkout -qb c32 sb32
+printf 'x\n' >"${rwork}/src.txt"
+commit_all "$rwork" "stacked work, no plan"
+git -C "$rwork" checkout -qb c34 sb32
+git -C "$rwork" rm -q docs/plans/p34.md
+git -C "$rwork" commit -qm "retire p34" -m "Outcome: no-op"
+git -C "$rwork" checkout -qb side32 main
+git -C "$rwork" rm -q docs/plans/p33.md
+printf 'm\n' >"${rwork}/main-code.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p33"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p33" -m "Outcome: shipped"
+git -C "$rwork" checkout -q main
+git -C "$rwork" merge -q --no-ff --no-edit side32
+git -C "$rwork" push -q origin main
+for _b in c32 c34; do
+  git -C "$rwork" checkout -q "$_b"
+  git -C "$rwork" merge -q --no-ff --no-edit main
+done
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c32 sb32)"
+refute "32: main merged into a stacked branch brings no delete to answer for" "Outcome" "$out"
+out="$(ROO_BASE_REF=sb32 roo_merge_ref main sb32)"
+refute "33: a promotion of main answers for no delete of main's" "Outcome" "$out"
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c34 sb32)"
+refute "34: main's code files do not turn a stacked no-op red" "Outcome" "$out"
+# 35: main edits the merged file again, the head not merging it.
+git -C "$rwork" checkout -q main
+printf 'm2\n' >"${rwork}/main-code.txt"
+commit_all "$rwork" "main moves on"
+git -C "$rwork" push -q origin main
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c34 sb32)"
+refute "35: main moving on changes nothing" "Outcome" "$out"
+# 36: a cherry-pick of main is the branch's own work.
+git -C "$rwork" checkout -qb c36 sb32
+git -C "$rwork" cherry-pick "$(git -C "$rwork" log -1 --format=%H main -- main-code.txt)" >/dev/null 2>&1 ||
+  { git -C "$rwork" add -A; git -C "$rwork" -c core.editor=true cherry-pick --continue >/dev/null; }
+git -C "$rwork" rm -q docs/plans/p35.md
+git -C "$rwork" commit -qm "retire p35" -m "Outcome: shipped"
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c36 sb32)"
+refute "36: a cherry-picked file of main ships" "Outcome" "$out"
+# 37: base and main both edit one file, merged cleanly: neither is the head's.
+git -C "$rwork" checkout -q main
+printf '1\n2\n3\n4\n5\n6\n7\n' >"${rwork}/both.txt"
+commit_all "$rwork" "a file of two editors"
+git -C "$rwork" push -q origin main
+roo_stack_base sb37
+sed -i.bak 's/^1$/base/' "${rwork}/both.txt" && rm "${rwork}/both.txt.bak"
+commit_all "$rwork" "base edits the top"
+git -C "$rwork" push -q origin sb37
+git -C "$rwork" checkout -qb c37
+git -C "$rwork" rm -q docs/plans/p36.md
+git -C "$rwork" commit -qm "retire p36" -m "Outcome: no-op"
+git -C "$rwork" checkout -q main
+sed -i.bak 's/^7$/main/' "${rwork}/both.txt" && rm "${rwork}/both.txt.bak"
+commit_all "$rwork" "main edits the bottom"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q c37
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(ROO_BASE_REF=sb37 roo_merge_ref c37 sb37)"
+refute "37: a clean merge of both sides' edits is not the head's" "Outcome" "$out"
+git -C "$rwork" checkout -q main
+
+# 38: the stack's lower branch lands on main after the head merged main: two
+# merge bases, and main's files are still not the head's.
+roo_stack_base sb38
+git -C "$rwork" checkout -q main
+printf 'w\n' >"${rwork}/main-38.txt"
+commit_all "$rwork" "main gains a code file"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -qb c38 sb38
+git -C "$rwork" rm -q docs/plans/p37.md
+git -C "$rwork" commit -qm "retire p37" -m "Outcome: no-op"
+git -C "$rwork" merge -q --no-ff --no-edit main
+git -C "$rwork" checkout -q main
+git -C "$rwork" merge -q --no-ff --no-edit sb38
+git -C "$rwork" push -q origin main
+out="$(ROO_BASE_REF=sb38 roo_merge_ref c38 sb38)"
+refute "38: the base landing on main charges the head with nothing" "Outcome" "$out"
+git -C "$rwork" checkout -q main
+
+# 39: a git with no `merge-tree --write-tree` charges main's files, and says so.
+_shim="${TMP}/rooshim"
+mkdir -p "$_shim"
+# shellcheck disable=SC2016 # written into the shim, expanded there
+printf '#!/usr/bin/env bash\nfor a in "$@"; do [ "$a" != merge-tree ] || exit 129; done\nexec "%s" "$@"\n' \
+  "$(command -v git)" >"${_shim}/git"
+chmod +x "${_shim}/git"
+git -C "$rwork" checkout -q --detach sb32
+git -C "$rwork" merge -q --no-ff --no-edit c32
+out="$(PATH="${_shim}:${PATH}" ROO_BASE_REF=sb32 rj ci -v)"
+expect "39: no automatic merge is said, not silent" "no automatic merge here" "$out"
+expect "39: once in each of the two stages" "2" \
+  "$(grep -c 'no automatic merge here' <<<"$out")"
+git -C "$rwork" checkout -q main
+
+# 40: a code file whose name git quotes is still the head's own.
+roo_stack_base sb40
+git -C "$rwork" checkout -qb c40
+git -C "$rwork" rm -q docs/plans/p38.md
+printf 'x\n' >"${rwork}/café.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p38" -m "Outcome: shipped"
+out="$(ROO_BASE_REF=sb40 roo_merge_ref c40 sb40)"
+refute "40: a quoted name ships" "Outcome" "$out"
+git -C "$rwork" checkout -q main
