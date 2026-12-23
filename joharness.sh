@@ -7413,9 +7413,12 @@ checks_bounded() {
   # start, so no Ctrl-C lands between them. It lives in run_check's
   # subshell, so a signal to finish's pid alone does not reach it — the
   # watcher's parent poll below does.
-  # The done file is the watcher's to remove here: this shell exits first.
+  # The done file is the watcher's to remove here: this shell exits first. A
+  # signal to the whole group (an outer timeout, a hangup) has ended the
+  # watcher already, so it comes before the slow tree read, and a watcher gone
+  # by the end of the trap leaves it to this shell.
   # shellcheck disable=SC2046 # word splitting of the pid list is the point
-  trap '[ -z "$pid" ] || checks_kill_tree KILL "$pid" $(checks_tree "$pid"); [ -z "$w" ] || { : >"$done_f"; kill -TERM "$w" 2>/dev/null; }; rm -f "$mark" "$log"; exit 130' INT TERM HUP
+  trap '[ -z "$w" ] || : >"$done_f"; [ -z "$pid" ] || checks_kill_tree KILL "$pid" $(checks_tree "$pid"); [ -z "$w" ] || { kill -TERM "$w" 2>/dev/null; checks_alive "$w" || rm -f "$done_f"; }; rm -f "$mark" "$log"; exit 130' INT TERM HUP
   set -m
   # 8>&-: fd 8 is finish's own stderr (cmd_finish); a daemon the check
   # leaves behind must not hold a caller's `finish 2>&1 | tee` open.

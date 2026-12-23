@@ -33,7 +33,8 @@ within about a second (one watcher tick) when it does not.
     present = remove it and exit 0, before `: >"$mark"`.
   - The `INT TERM HUP` trap, only when `$w` is set, creates `done_f` before its
     TERM of the watcher, so an abort cannot leave the watcher sleeping. It
-    does not remove it: a watcher that missed the TERM still needs it.
+    removes it only when the watcher is already dead (a signal to the whole
+    group ends it first): a watcher that missed the TERM still needs it.
   - The watcher's own TERM trap also does `rm -f "$done_f"`. Without this every
     abort leaves a `.done` file behind: the aborting shell exits before it can
     remove one.
@@ -53,7 +54,8 @@ within about a second (one watcher tick) when it does not.
   for it, give the watcher 3 s. Expect the `wait` status to be 130 (the trap's
   own exit; a shell that died before the trap was set reads 143) and no
   `*.done` file in that directory. It guards the new file: it passes on
-  `origin/main` too.
+  `origin/main` too. Beside it, the same abort by TERM and by HUP to the whole
+  process group, and one whose stop of the watcher is dropped.
 
 ## Assumptions
 

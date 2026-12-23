@@ -2224,21 +2224,52 @@ out="$(bash -c '. "$1" 2>/dev/null
 kb_is "bounded: a lost stop of the watcher leaves the command its own status" \
   "status 0, at once, dropped stop" "$out"
 
-# An abort leaves no done file behind: the aborting shell exits first, so the
-# watcher removes it. 130 = the trap ran; 143 = it died before it was set.
-mkdir "${TMP}/kb-abort"
-# shellcheck disable=SC2016  # the inner shells expand it
-TMPDIR="${TMP}/kb-abort" bash -c '. "$1" 2>/dev/null
-  set +eu
-  checks_bounded 20 "$2" bash -c "echo >\"\$1\"; exec sleep 30" _ "$3"' \
-  _ "${TMP}/kb-nomain.sh" "${TMP}/kb-abort.log" "${TMP}/kb-abort-ready" >/dev/null 2>&1 &
-kb_pid=$!
-for _ in $(seq 300); do [ ! -e "${TMP}/kb-abort-ready" ] || break; sleep 0.1; done
-kill -TERM "$kb_pid" 2>/dev/null
-wait "$kb_pid" 2>/dev/null; kb_rc=$?
+# An abort leaves no file behind, whoever ends the watcher: the trap's stop;
+# a signal to the whole group, which ends it before the trap gets there; or,
+# the stop dropped as above, the done file alone (without it the watcher ends
+# on its dead parent and leaves its timeout mark). 130 = the trap ran; 143 or
+# 129 = the shell died before it was set. All start first, so the waits are
+# shared; `set -m` gives each its own group.
+kb_abort() { # <name> <drop|keep>: start one; its pid in kb_pid
+  mkdir "${TMP}/kb-abort-$1"
+  set -m
+  # shellcheck disable=SC2016  # the inner shells expand it
+  TMPDIR="${TMP}/kb-abort-$1" bash -c '. "$1" 2>/dev/null
+    set +eu
+    if [ "$4" = drop ]; then
+      kill() { [ "$*" = "-TERM ${w:-}" ] || command kill "$@"; }
+    fi
+    checks_bounded 20 "$2" bash -c "echo >\"\$1\"; exec sleep 30" _ "$3"' \
+    _ "${TMP}/kb-nomain.sh" "${TMP}/kb-abort-$1.log" "${TMP}/kb-abort-$1.ready" "$2" >/dev/null 2>&1 &
+  kb_pid=$!
+  set +m
+}
+kb_abort one keep; kb_one=$kb_pid
+kb_abort term keep; kb_term=$kb_pid
+kb_abort hup keep; kb_hup=$kb_pid
+kb_abort lost drop; kb_lost=$kb_pid
+for kb_n in one term hup lost; do
+  for _ in $(seq 300); do [ ! -e "${TMP}/kb-abort-${kb_n}.ready" ] || break; sleep 0.1; done
+done
+# The check runs before its watcher is forked: give every fork a moment.
+sleep 1
+kill -TERM "$kb_one" "$kb_lost" 2>/dev/null
+kill -TERM -- "-${kb_term}" 2>/dev/null
+kill -HUP -- "-${kb_hup}" 2>/dev/null
+wait "$kb_one" 2>/dev/null; kb_one=$?
+wait "$kb_term" 2>/dev/null; kb_term=$?
+wait "$kb_hup" 2>/dev/null; kb_hup=$?
+wait "$kb_lost" 2>/dev/null; kb_lost=$?
 sleep 3
-kb_is "bounded: an aborted run exits by its trap and leaves no done file" \
-  "status 130, left: " "status ${kb_rc}, left: $(find "${TMP}/kb-abort" -name '*.done')"
+kb_left() { find "${TMP}/kb-abort-$1" -type f; }
+kb_is "bounded: an aborted run exits by its trap and leaves no file" \
+  "status 130, left: " "status ${kb_one}, left: $(kb_left one)"
+kb_is "bounded: a TERM to the whole group leaves no file" \
+  "status 130, left: " "status ${kb_term}, left: $(kb_left term)"
+kb_is "bounded: a HUP to the whole group leaves no file" \
+  "status 130, left: " "status ${kb_hup}, left: $(kb_left hup)"
+kb_is "bounded: an abort whose stop is lost still ends the watcher by its done file" \
+  "status 130, left: " "status ${kb_lost}, left: $(kb_left lost)"
 
 git -C "$kcwork" checkout -q main
 git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null

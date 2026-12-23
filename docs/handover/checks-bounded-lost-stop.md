@@ -8,7 +8,7 @@ issue: 929
 session: https://claude.ai/code/session_01J1YMK4V2LqeG6dwcpZ8cwJ
 agent: opus
 updated: 2026-12-23
-next: Run ci and verify on the head, then the verifier at opus, then finish
+next: Verifier re-pass over the r5-r6 fix, then retire, open the PR, finish
 ---
 
 ## Goal
@@ -22,7 +22,7 @@ A command that ended in time returns its own status, at once.
 - A1: confirmed — plan-checker, 12 loops of 100 forks: 2 of 1200 lost with a parent TERM trap, 0 without, 2026-12-23.
 - A2: confirmed — dropped `kill` on origin/main: `rc=124 el=5`, 2026-12-23.
 - A3: confirmed — 12 loops of 250 on origin/main: 8 of 3000 returned 124, 2026-12-23.
-- A4: not reproduced inside the suite, as the plan says; the code reading holds (1800 s both). `Refs #921`, not `Closes`.
+- A4: not reproduced inside the suite, as the plan says; the code reading holds (1800 s both). The clerk ruled 921 a duplicate of 929 and nothing of it is deferred: `Closes` both.
 - Entry confirmed: `7e652ac3`, merged by `bf5b9bfe` (PR #563).
 - Built here, no worker: two hunks in two files, spelled out by the plan.
 - Same loop with the change: 3000 calls, 0 non-zero, 21 s, 2026-12-23.
@@ -37,6 +37,9 @@ None yet.
 - r2: (plan-checker) the plan names retest-reader-shadow as queued, it is retired (fixed)
 - r3: (plan-checker) "at once" is up to one watcher tick when the TERM is lost (fixed: goal says so)
 - r4: (plan-checker) ci and verify items do not say what red looks like (fixed)
+- r5: (verifier) a TERM or HUP to the whole group ends the watcher before the trap creates the done file, which then stays (fixed: created before the tree read, removed when the watcher is dead)
+- r6: (verifier) the abort case misses r5, and nothing gates the trap's done file (fixed: group TERM, group HUP and lost-stop abort cases)
+- r7: (verifier) the plan's goal was loosened to about a second on a lost TERM (no change: deliberate, r3; the scope always implied the tick)
 
 ## Blockers
 
