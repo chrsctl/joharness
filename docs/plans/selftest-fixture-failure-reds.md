@@ -27,9 +27,13 @@ open.
   fails; (b) an `ERR` trap with `set -E` inside `selftest_unit` that records
   the failing command. Count what each fires on across the whole suite
   unchanged; take the one with the fewest intended failures to silence that
-  still catches both failures in Acceptance.
+  still catches both failures in Acceptance. (b) as written also fires on
+  `out="$(cmd)"; rc=$?` with a failing `cmd`, a common shape in the topics: it
+  needs an exemption for that before it is counted.
 - Topic files under `.agents/harness/selftest/` — only the lines the gate
   fires on. A real broken fixture found this way is fixed, never silenced.
+  Which files is unknown until measured: add each to this plan's `scope:` and
+  push before editing it.
 - `.agents/harness/selftest/selftest-shards.sh` — the cases below.
 
 ## Assumptions
@@ -42,6 +46,8 @@ open.
 
 - `set -e` over the runner: cases expect failing commands.
 - Assertions added fixture by fixture: the gate is the general one.
+- The cases `selftest.sh` runs inline, outside `selftest_unit`: issue 1002
+  names a topic fixture. Say so in the pull request body.
 
 ## Acceptance
 
@@ -51,11 +57,11 @@ open.
 - New case: the same for `git rm` of a path that does not exist.
 - New case: a topic whose only non-zero command is inside `if`, or captured
   into the string an `expect` reads, stays green.
-- No case is removed or skipped: the pass count is not below `origin/main`'s.
-  Put both counts in the pull request body.
+- No case is removed or skipped: every `PASS` and `SKIP` label of an
+  `origin/main` run of `.agents/harness/selftest.sh` appears in the branch's
+  run. Put both counts in the pull request body.
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
-- SHIPS: in a synced consumer, `./joharness.sh ci` passes.
 
 ## Where to look
 
