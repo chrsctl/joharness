@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 1007
-scope: shared:joharness.sh, shared:.agents/harness/selftest/
+scope: shared:joharness.sh, shared:.agents/harness/selftest.sh, .agents/harness/selftest/printf-grep-q.sh
 ---
 
 ## Goal
