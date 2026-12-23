@@ -1435,8 +1435,7 @@ for needle in "- the ledger's \`sid=\`, the id \`create_session\` returned;" \
   'Free = a plain spawn once dispatch lists the stem under `spawn`, within `slots`; at the limit FAILED SPAWN AT LIMIT.' \
   'JUDGED not `gone` = `<stem>@new sid=<its id>`, the count kept, judged as any unclaimed one, and one manager fewer than `slots` this pass (dispatch did not count it). Claimed in flight = `<stem>@<head>`. Item file gone from `origin/main` = drop.' \
   '`<stem>@held respawns=<n>`: no session of ours, no slot' \
-  "a RESPAWN, a plain spawn and \`orchestrator.md\` §3's first spawn alike" \
-  '`list_sessions` errored this pass = no manager spawned this pass'; do
+  'Errored = § Foreign managers: nothing is spawned.'; do
   expect "ref § Stem sessions spells ${needle}" "$needle" "$stemfold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needles
@@ -1460,10 +1459,11 @@ for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
   '3. `sources` not empty, every entry another repository: elsewhere. Skip the row: never FOREIGN, never ledgered, never touched.' \
   '4. `sources` empty, absent or unread: unproven = FOREIGN this pass, whatever its parent, so it holds the stem and is never touched or read as ours.' \
   'UNLEDGERED: any row not FOREIGN, parent or none, whose stem has no ledger entry, no `failed=` and no in-flight row, RUNNING, PENDING or in `REQUIRES_ACTION` = this turn spawns nothing on its stem, and one manager fewer than `slots` while its `created_at` is under twice `JOHARNESS_STALL_MINUTES` old.' \
-  'past that age, no ledger `foreign=<stem>` yet = also `PushNotification` it once' \
-  'a page that errors = the read errored = no manager spawned this turn, first spawns included' \
-  '§ Resume and § Relay RESPAWN a FAILED session: `archive_session` it first' \
-  'Never an IDLE one, never ledgered for it: a finished or released manager reads IDLE' \
+  'past that age, no ledger `unledgered=<stem>` yet = also `PushNotification` it once' \
+  'a page that errors = the read errored = no manager spawned this turn, a first spawn, a RESPAWN and a plain spawn alike' \
+  'FAILED session in this order: the GUARD push lands, `archive_session` it, read the table with it as just stopped. Push refused = archive nothing.' \
+  'is not FAILED there but alive: their NUDGE.' \
+  'Never an IDLE one, no `@new` entry for it: a finished or released manager reads IDLE' \
   'repository unproven` every pass, no push and no `foreign=` key.' \
   'A row with no `parent_session_id`, not unproven (4 above), is not FOREIGN' \
   "not another repository's (same section)" \

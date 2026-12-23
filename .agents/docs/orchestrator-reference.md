@@ -311,8 +311,10 @@ turn that runs `dispatch` (each pass, and an out-of-band order, § Relay,
 Control session), right after it: one `list_sessions` read, `mine` true,
 `limit` 100, paged by `after_id` until `has_more` is false or a whole page was
 created over 7 days ago; a page that errors = the read errored = no manager
-spawned this turn, first spawns included (on pass 1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
-item file still exists on `origin/main` (`git cat-file -e
+spawned this turn, a first spawn, a RESPAWN and a plain spawn alike, § Optional
+tools' refused-call rule notwithstanding: a live session may be unseen (on pass
+1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never by
+stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose item file still exists on `origin/main` (`git cat-file -e
 origin/main:<path>`). The read lists the whole account, newest `created_at`
 first (measured 2026-12-23), and a title names no repository.
 So which repository a row works in is read off evidence, here, in every `@new`
@@ -340,10 +342,12 @@ entry, no `failed=` and no in-flight row, RUNNING, PENDING or in
 `REQUIRES_ACTION` = this turn spawns nothing on its stem, and one manager
 fewer than `slots` while its `created_at` is under twice
 `JOHARNESS_STALL_MINUTES` old. Report every pass `unledgered manager <stem>:
-<session> holds it`; past that age, no ledger `foreign=<stem>` yet = also
-`PushNotification` it once and ledger that key: the human ends it. Never an IDLE one, never ledgered for it: a finished or
-released manager reads IDLE and must not hold its item. Accepted: one IDLE
-between turns before its claim is not held.
+<session> holds it`; past that age, no ledger
+`unledgered=<stem>` yet = also `PushNotification` it once and ledger that key:
+the human ends it; the ledger key `unledgered=<stem>[,<stem>]` is run-scoped.
+Never an IDLE one, no `@new` entry for it: a finished or released manager reads
+IDLE and must not hold its item. Accepted: one IDLE between turns before its
+claim is not held.
 
 Each FOREIGN session, claimed or not:
 
@@ -432,8 +436,10 @@ unclaimed one, and one manager fewer than `slots` this pass (dispatch did not
 count it). Claimed in flight = `<stem>@<head>`. Item file gone from
 `origin/main` = drop.
 
-§ Resume and § Relay RESPAWN a FAILED session: `archive_session` it first, then
-read the table with it as just stopped.
+§ Resume and § Relay RESPAWN a FAILED session in this order: the GUARD push
+lands, `archive_session` it, read the table with it as just stopped. Push
+refused = archive nothing. A usage or rate-limit `status_detail` is not FAILED
+there but alive: their NUDGE.
 
 HELD BY FOREIGN stops spawns, messages and stops only: a row that reads
 git or the ledger alone (merged, blocked, PARKED, a push to the human) still
@@ -441,11 +447,9 @@ acts. § Release reads a branch with a LIVE FOREIGN one as not gone. A RESPAWN's
 entry is `<stem>@new sid=<new id>`, `respawns`+1, none of
 the dropped keys above.
 
-`list_sessions` errored this pass = no manager spawned this pass, a
-RESPAWN, a plain spawn and `orchestrator.md` §3's first spawn alike,
-§ Optional tools' refused-call rule notwithstanding: a live session may be
-unseen. Never available = OURS is `sid=` and the URL's session, the parent
-test above still run on it; no other FOREIGN one is seen; say so once.
+`list_sessions` never available = OURS is `sid=` and the URL's session, the
+parent test above still run on it; no other FOREIGN one is seen; say so once.
+Errored = § Foreign managers: nothing is spawned.
 
 ## Held by human
 

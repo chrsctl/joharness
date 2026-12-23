@@ -28,6 +28,7 @@ already has a live successor.
 - Research step, the other-repository skip (r21, r31, r35): (1) another repository's manager never holds our stem; (2) a session that may be on our stem is never skipped. (3) an unproven row never reads as ours. One rule per kind of evidence: ledger and git put a session on the stem, a title needs proof both ways, unproven = FOREIGN (held, untouched, reported).
 
 - Research step, unledgered rows (r42, r46, r47): (1) no first spawn beside a manager not yet known; (2) a finished or released manager never holds its item. Resolved: state tells them apart, a finished one reads IDLE; a live one holds its stem, no ledger entry; the gate table is for replacements only.
+- Research step, § Resume's FAILED session (r58, r64): (1) archived before its successor; (2) no archive before the guarded record is pushed. Resolved by order: push, archive, RESPAWN.
 
 ## Rejected
 
@@ -97,6 +98,13 @@ already has a live successor.
 - r59: (verifier) an unledgered hold reaches no human (fixed: one push)
 - r60: (verifier) the hold's slot clause unpinned (fixed)
 - r61: (verifier) an IDLE unclaimed unledgered manager is not held (wontfix: a finished one reads the same, r46; the rule now says accepted)
+- r62: (verifier) pass over 6ba80cae..04323a2d: 6 findings (no change)
+- r63: (verifier) `ci` red on churn, `orchestrated.sh` in 10 commits (fixed: research step in Decisions, its trailer)
+- r64: (verifier) a FAILED session is archived before the guarded push (fixed: order spelled)
+- r65: (verifier) the unledgered push shares `foreign=` (fixed: its own key)
+- r66: (verifier) a limited IDLE session reads alive and FAILED at once (fixed: alive)
+- r67: (verifier) the unread-list stop has no override where it is read, and stands twice (fixed: once, there)
+- r68: (verifier) the prompt's base is no merge base (no change: a re-pass starts at the last pass)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers
