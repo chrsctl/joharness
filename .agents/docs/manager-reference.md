@@ -509,6 +509,13 @@ A planning pass's review is bounded on top of that:
 
 ## Plan issue
 
+An issue the work settles whole that the plan does not name, and that
+`./joharness.sh clerk` does not list under `planned`: add it to the plan's
+`issue:` (`issue: none` = replace), commit, push, as soon as the build shows
+it. `planned` = another plan's: not added, body `Refs #M`. `claimed` does not
+count: it lists this branch's own claim and those of sessions that died
+without releasing. Settled only in part = `Refs #M`, not added.
+
 Plan names `issue: N`? Decide at pull request open, not from the plan
 alone. Any part of issue N itself left undone — the plan's
 `## Issue remainder` or `## Out of scope` defers it, or the body or the
@@ -531,8 +538,14 @@ file marks it.
 
 ## Link the issue
 
+Every session whose pull request body names an issue and that built for it,
+manager or not. A clerk or retro plan-only pull request never runs this: a
+clerk's body lists every issue read as `Refs #N`, and its verdict comment is
+the one comment (`clerk.md` §3).
+
 Right after the pull request opens, for EACH issue its body names with
-`Closes #N` or `Refs #N`: post ONE comment on that issue (`add_issue_comment`):
+`Closes #N` or `Refs #N`, unless a comment there already names this pull
+request: post ONE comment on that issue (`add_issue_comment`):
 `PR #<M> <what it does for this issue, one line>: <PR url>`, then for a
 `Refs #N` under § Plan issue's undone rule one line per undone part,
 `not done: <part>`, ending with the
