@@ -400,29 +400,85 @@ git -C "$role_work" push -q -u origin "retro-audit-${role_today}-0000"
 expect "retro --audit --twin stops when the Clock no longer reads due" "STOP: TWIN Clock: not-due" \
   "$(role_last "$(role_run ./joharness.sh role retro --audit --twin)")"
 
+# --- clerk: a pass's name is its own (issue 907) ------------------------------
+role_uo="${TMP}/roleuniqueorigin.git"
+git clone -q --bare "$role_origin" "$role_uo"
+git clone -q -b main "$role_uo" "${TMP}/roleuniquea"
+git clone -q -b main "$role_uo" "${TMP}/roleuniqueb"
+# <a|b> <args...> — the command in that clone.
+role_u() {
+  local d="${TMP}/roleunique$1"
+  shift
+  ( cd "$d" && env JOHARNESS_CONF="${d}/joharness.conf" ./joharness.sh "$@" 2>&1 )
+}
+role_un() { local l; l="$(role_last "$(role_u "$1" role clerk --ordered)")"; printf '%s' "${l#GO }"; }
+role_na="$(role_un a)"
+role_nb="$(role_un b)"
+if [ -n "$role_na" ] && [ -n "$role_nb" ] && [ "$role_na" != "$role_nb" ]; then
+  pass "two clones, neither pushed: the two clerk names differ"
+else
+  fail "two clones, neither pushed: the two clerk names differ (${role_na} / ${role_nb})"
+fi
+# The shape, so a suffix lost is red even across a second boundary.
+if [[ "$role_na" =~ ^clerk-${role_today}-[0-9]{6}-[0-9]+$ ]]; then
+  pass "a clerk name is date, time and digits"
+else
+  fail "a clerk name is date, time and digits (${role_na})"
+fi
+# The later cut pushes first: both read GO, and only a second --twin catches it.
+for role_i in a b; do git -C "${TMP}/roleunique${role_i}" checkout -q main; done
+role_na="$(role_un a)"
+sleep 1
+role_nb="$(role_un b)"
+for role_i in a b; do
+  mkdir -p "${TMP}/roleunique${role_i}/docs/plans"
+  printf -- '---\nplan: role-u%s\n---\n' "$role_i" >"${TMP}/roleunique${role_i}/docs/plans/role-u${role_i}.md"
+  commit_all "${TMP}/roleunique${role_i}" "plan ${role_i}"
+done
+git -C "${TMP}/roleuniqueb" push -q -u origin "$role_nb"
+expect "the later cut, pushed first, reads GO" "GO ${role_nb}" "$(role_last "$(role_u b role clerk --twin)")"
+git -C "${TMP}/roleuniquea" push -q -u origin "$role_na"
+expect "the earlier cut, pushed second, reads GO" "GO ${role_na}" "$(role_last "$(role_u a role clerk --twin)")"
+expect "--twin again on the later cut stops it" "STOP: TWIN ${role_na}" \
+  "$(role_last "$(role_u b role clerk --twin)")"
+
+# The rules that bound the second --twin and the duplicate drop live in prose.
+role_cmd="$(tr '\n' ' ' <"${ROOT}/.claude/commands/clerk.md")"
+expect "clerk.md bounds the --twin re-run to before the pull request" \
+  "Never once your pull request is open" "$role_cmd"
+expect "clerk.md fetches the base before the duplicate drop" \
+  "Before opening it: \`git fetch origin main\`; merge it if HEAD lacks it" "$role_cmd"
+expect "clerk.md keeps the other issues of a dropped plan" \
+  "its other issues (with their \`## Issue remainder\` lines) added to that plan's" "$role_cmd"
+expect "clerk.md takes the no-plan route only on an empty diff" \
+  "an empty diff = the no-plan route, closing your pull request if open" "$role_cmd"
+
 # --- clerk: GO alone, then the name tiebreak ---------------------------------
 git -C "$role_work" checkout -q main
 out="$(role_run ./joharness.sh role clerk --ordered)"
 expect "clerk --ordered when not due: GO, as without it" "GO clerk-${role_today}" "$(role_last "$out")"
 expect "and its report did read not due" "cadence   : not due" "$out"
+role_cn="$(role_last "$out")"
 git -C "$role_work" checkout -q main
-git -C "$role_work" branch -q -D "clerk-${role_today}"
+git -C "$role_work" branch -q -D "${role_cn#GO }"
 out="$(role_run ./joharness.sh role clerk)"
-expect "a clerk cuts its dated branch and pushes nothing" "GO clerk-${role_today}" "$(role_last "$out")"
-if role_on_origin "refs/heads/clerk-${role_today}"; then
+expect "a clerk cuts its dated branch and pushes nothing" "GO clerk-${role_today}-" "$(role_last "$out")"
+role_cn="$(role_last "$out")"
+role_cn="${role_cn#GO }"
+if role_on_origin "refs/heads/${role_cn}"; then
   fail "the clerk claims by its first content push, not the command's"
 else
   pass "the clerk claims by its first content push, not the command's"
 fi
 printf -- '---\nplan: role-fixture\n---\n' >"${role_work}/docs/plans/role-fixture.md"
 commit_all "$role_work" "a plan"
-git -C "$role_work" push -q -u origin "clerk-${role_today}"
-expect "the one clerk in flight reads GO on --twin" "GO clerk-${role_today}" \
+git -C "$role_work" push -q -u origin "${role_cn}"
+expect "the one clerk in flight reads GO on --twin" "GO ${role_cn}" \
   "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
 # A clerk in flight holds audit, ordered or not: dispatch's `suppressed`.
 git -C "$role_work" push -q origin --delete "retro-audit-${role_today}-0000"
 expect "retro --audit --ordered with a clerk in flight stops suppressed" \
-  "STOP: suppressed — a clerk goes first: clerk-${role_today} in flight" \
+  "STOP: suppressed — a clerk goes first: ${role_cn} in flight" \
   "$(role_last "$(role_run ./joharness.sh role retro --audit --ordered)")"
 git -C "$role_twin" fetch -q origin
 git -C "$role_twin" checkout -qb "clerk-${role_today}-z" origin/main
@@ -430,7 +486,7 @@ mkdir -p "${role_twin}/docs/plans"
 printf -- '---\nplan: role-later\n---\n' >"${role_twin}/docs/plans/role-later.md"
 commit_all "$role_twin" "later sibling plan"
 git -C "$role_twin" push -q origin "clerk-${role_today}-z"
-expect "a sibling sorting after it leaves the clerk GO" "GO clerk-${role_today}" \
+expect "a sibling sorting after it leaves the clerk GO" "GO ${role_cn}" \
   "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
 git -C "$role_twin" checkout -qb clerk-1999-01-01 origin/main
 mkdir -p "${role_twin}/docs/plans"
@@ -442,7 +498,7 @@ printf '#!/bin/sh\nexit 1\n' >"${role_origin}/hooks/pre-receive"
 chmod +x "${role_origin}/hooks/pre-receive"
 out="$(role_run ./joharness.sh role clerk --twin)"
 expect "a refused end push says FAILED" \
-  "STOP: TWIN clerk-1999-01-01, and the end FAILED: clerk-${role_today} still reads in flight on origin" \
+  "STOP: TWIN clerk-1999-01-01, and the end FAILED: ${role_cn} still reads in flight on origin" \
   "$(role_last "$out")"
 rm -f "${role_origin}/hooks/pre-receive"
 role_local="$(git -C "$role_work" rev-parse HEAD)"
@@ -451,10 +507,10 @@ out="$(role_run ./joharness.sh role clerk --twin)"
 expect "a same-cycle sibling sorting first stops the clerk" "STOP: TWIN clerk-1999-01-01" \
   "$(role_last "$out")"
 expect "and names the commit it pushed" \
-  "pushed    : $(git -C "$role_origin" rev-parse "clerk-${role_today}") ends this pass on clerk-${role_today}" "$out"
+  "pushed    : $(git -C "$role_origin" rev-parse "${role_cn}") ends this pass on ${role_cn}" "$out"
 expect "the pushed tip carries the trailer" "Clerk-End: twin" \
-  "$(git -C "$role_origin" log -1 --format='%(trailers:key=Clerk-End)' "clerk-${role_today}")"
-if git -C "$role_origin" diff --quiet "main...clerk-${role_today}"; then
+  "$(git -C "$role_origin" log -1 --format='%(trailers:key=Clerk-End)' "${role_cn}")"
+if git -C "$role_origin" diff --quiet "main...${role_cn}"; then
   pass "and its net diff is empty"
 else
   fail "and its net diff is empty"
@@ -465,8 +521,8 @@ else
   fail "the local branch and its drafts are untouched"
 fi
 out="$(role_run ./joharness.sh clerk)"
-refute "the next clerk report lists it in flight no more" "clerk-${role_today}  tip-0h  in-flight" "$out"
-expect "and names it ended" "clerk-${role_today}  tip-0h  ended" "$out"
+refute "the next clerk report lists it in flight no more" "${role_cn}  tip-0h  in-flight" "$out"
+expect "and names it ended" "${role_cn}  tip-0h  ended" "$out"
 # No row of yours: the check stops and ends nothing. An unpushed branch, so a
 # push that should not happen would succeed and show.
 git -C "$role_work" checkout -q -b "clerk-${role_today}-q"
@@ -477,7 +533,7 @@ if role_on_origin "refs/heads/clerk-${role_today}-q"; then
 else
   pass "and pushes nothing"
 fi
-git -C "$role_work" checkout -q "clerk-${role_today}"
+git -C "$role_work" checkout -q "${role_cn}"
 git -C "$role_work" branch -q -D "clerk-${role_today}-q"
 rm -f "${role_work}/docs/plans/role-draft.md"
 
