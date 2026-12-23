@@ -419,6 +419,12 @@ if [ -n "$role_na" ] && [ -n "$role_nb" ] && [ "$role_na" != "$role_nb" ]; then
 else
   fail "two clones, neither pushed: the two clerk names differ (${role_na} / ${role_nb})"
 fi
+# The shape, so a suffix lost is red even across a second boundary.
+if [[ "$role_na" =~ ^clerk-${role_today}-[0-9]{6}-[0-9]+$ ]]; then
+  pass "a clerk name is date, time and digits"
+else
+  fail "a clerk name is date, time and digits (${role_na})"
+fi
 # The later cut pushes first: both read GO, and only a second --twin catches it.
 for role_i in a b; do git -C "${TMP}/roleunique${role_i}" checkout -q main; done
 role_na="$(role_un a)"

@@ -8,7 +8,7 @@ issue: 907
 session: https://claude.ai/code/session_01J1YMK32ugwZHSadtVzXAFr
 agent: sonnet
 updated: 2026-12-23
-next: Paired run, verify, verifier, finish
+next: Re-pass over the fix, then retire and finish
 ---
 
 ## Decisions
@@ -19,6 +19,13 @@ next: Paired run, verify, verifier, finish
 - clerk.md: 16674 bytes, under the 17831 bound (`wc -c`, 2026-12-23); reading-budget.sh not edited.
 
 ## Review
+
+- r1: (verifier) a --twin re-run with the pull request open empties it (fixed: never once open)
+- r2: (verifier) a re-run after the merge reads TWIN no row, losing verdict comments (fixed: same bound)
+- r3: (verifier) the duplicate-plan drop read a stale origin/main (fixed: fetch first)
+- r4: (verifier) no plan left with a pull request open closed nothing (fixed: close it)
+- r5: (verifier) dropping a whole multi-issue plan lost its other issue (fixed: drop the issue)
+- r6: (verifier) the two-names case needs one second to test the suffix (fixed: shape case)
 
 ## Blockers
 

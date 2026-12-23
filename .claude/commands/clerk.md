@@ -36,8 +36,9 @@ flight. The ONE other clerk whose tip predates the early
 clerk's park (`yielded`, above) is no twin, though your plan names the issue. `STOP: TWIN <other>` = report `TWIN: deferred`, exit, push nothing more, no pull
 request. A `pushed    :` line above it = the command ended your pass; none, or `end FAILED` = this
 run ended nothing: say so. Any other `STOP:` = report it, exit.
-Run it AGAIN before each later verdict comment and before the pull request
-(§4): names are unique, so a pass cut earlier can push after you read `GO`.
+Once pushed, run it AGAIN before the next verdict comment and before the pull
+request (§4): a pass cut earlier can push after you read `GO`. Never once your
+pull request is open: a TWIN end would empty it.
 
 ## 2. Read
 
@@ -227,10 +228,11 @@ origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
 = run again), report, exit. A pushed branch ending with no plan pushes its net-empty withdrawal FIRST, the
 record AFTER (this route's `ended` needs a record at or after the tip). Plans written: the diff touches `docs/plans/*.md`
-only (edits: §3's). Before opening it, and after any later merge of
-`origin/main`: drop each plan of yours whose issue a plan there already names
-(none left = the no-plan route) and run `--twin` again (§1). Then
-`./joharness.sh curate --apply`, then
+only (edits: §3's). Before opening it: `git fetch origin
+main`; merge it if it moved. After any merge of it, drop from your plans each
+issue a plan there already names, a plan with none left deleted (no plan left =
+the no-plan route, closing your pull request if open). Then `--twin` (§1, not
+once open), then `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
 then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the
 diff; its findings and your fixes go in the pull request body; one left open: `leftover.md`. The body lists every issue read with its
