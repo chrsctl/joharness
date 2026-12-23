@@ -8,7 +8,7 @@ issue: 934
 session: https://claude.ai/code/session_01J1YMK61SiG17B6VhzLaz7R
 agent: sonnet
 updated: 2026-12-23
-next: confirm the 906 case fails on 9ba46d56 joharness.sh, then finish, retire, PR
+next: waiting on the paired selftest of 9ba46d56 (case 906 must FAIL), then finish, retire, PR
 ---
 
 ## Goal
