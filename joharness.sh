@@ -1728,7 +1728,7 @@ lint_graph() {
     fm=0
     lint_frontmatter "$rel" first || fm=1
     if [ -z "$rstem" ] &&
-       ! printf '%s' "$rrefs" | grep -qxF -- "$fstem"; then
+       ! grep -qxF -- "$fstem" <<<"$rrefs"; then
       if ! grep -qE "^research:[[:space:]]*${fstem//./\\.}[[:space:]]*(#.*)?$" \
            "${ROOT}/${rel}" 2>/dev/null &&
          [ -n "$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --format=%H \
@@ -2410,7 +2410,7 @@ lint_retro_reads() {
     [ "$session" != session ] || continue
     printf '%s\n' "$line" | grep -Eq '^[[:space:]]*[|][[:space:]]*:?-+:?[[:space:]]*[|]' && continue
     case "$session" in concern:*) continue ;; esac
-    [ -z "$session" ] || ! printf '%s\n' "$gone" | grep -qxF -- "$session" || continue
+    [ -z "$session" ] || ! grep -qxF -- "$session" <<<"$gone" || continue
     seen=$((seen + 1))
     case "$outcome" in *'no transcript:'*) continue ;; esac
     n="$(printf '%s\n' "$outcome" | sed -n 's/.*(read \([0-9][0-9]*\)\(, start\)\{0,1\})$/\1/p')"
@@ -3976,7 +3976,9 @@ release_done_only() {
   paths="$(git -c core.quotePath=false -C "$ROOT" diff --no-renames --name-only \
     "$base" "$r" </dev/null 2>/dev/null)"
   [ -n "$paths" ] || return 1
-  ! printf '%s\n' "$paths" | grep -qv '^docs/handover/'
+  # A here-string, never a pipe: `grep -q` leaving early kills the writer,
+  # and `pipefail` under `!` reads that as no code path (#939).
+  ! grep -qv '^docs/handover/' <<<"$paths"
 }
 
 # Stale claims with no pull request: `<branch>\t<path>\t<reason>`, every one
@@ -6875,7 +6877,7 @@ role_twin_run() {
       rows="$(clerk_twin_rows "$cur" "$rows")"
       # Only a loss to a sibling or the base, on a row of yours, ends the
       # pass: an unreadable read or a missing own row ends nothing.
-      if ! printf '%s\n' "$rows" | grep -qxF -- "$cur"; then
+      if ! grep -qxF -- "$cur" <<<"$rows"; then
         other="${line:-no row of yours: ${cur}}"
       elif [ -n "$line" ]; then
         other="$line"
@@ -7299,8 +7301,9 @@ cmd_cleanup() {
     if [ -n "$rq" ] || printf '%s\n' "$cl_rrefs" | grep -qxF -- "$rstem"; then
       continue
     fi
-    if ! git -C "$ROOT" show "${ref}:${rf}" 2>/dev/null |
-         grep -qE "^research:[[:space:]]*${rstem//./\\.}[[:space:]]*(#.*)?$" &&
+    # A here-string, never a pipe: the same early `grep -q` (#939).
+    if ! grep -qE "^research:[[:space:]]*${rstem//./\\.}[[:space:]]*(#.*)?$" \
+           <<<"$(git -C "$ROOT" show "${ref}:${rf}" 2>/dev/null)" &&
        [ -n "$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --format=%H \
          -G"^research:[[:space:]]*${rstem//./\\.}[[:space:]]*$" "$ref" -- "$rf" \
          2>/dev/null)" ]; then
@@ -10577,7 +10580,7 @@ cmd_curate() {
       if [ "$plans_for" -le 1 ]; then
         n_declutter=$((n_declutter + 1))
         declutter="${declutter}  ${stem}: its requirement '${reqstem}' is gone and no other plan serves it — satisfied? confirm in merged history, then delete"$'\n'
-      elif ! printf '%s' "$reqseen" | grep -qxF "$reqstem"; then
+      elif ! grep -qxF "$reqstem" <<<"$reqseen"; then
         # Peers are not each offered for deletion (r5): one line per
         # requirement, naming the stragglers.
         reqseen="${reqseen}${reqstem}"$'\n'

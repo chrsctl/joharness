@@ -557,6 +557,23 @@ A planning pass's review is bounded on top of that:
 
 ## Plan issue
 
+An issue the work settles whole that the plan does not name: `timeout 120 git
+fetch --prune origin`, then `./joharness.sh clerk`. Add it to the plan's
+`issue:` (`issue: none` = replace), commit, push, as soon as the build shows
+it — only when the fetch passed, `clerk` printed a `planned` line, neither list
+reads `UNREADABLE`, and no other plan or live session holds it. Else not added,
+body `Refs #M`. A `planned` or `claimed` hit for M: see who carries it,
+
+```bash
+git grep -E '^(issue:.*\bM\b|status: *abandoned)' $(git for-each-ref \
+  --format='%(refname)' refs/remotes/origin) -- docs/plans docs/handover
+```
+
+Holds nothing: this branch, this plan's stem on another branch, a branch whose
+workstream file says `abandoned`, a dead session (`claimed` only). A claim by
+any other branch: `/who`, `RUNNING` = held. Settled only in part = `Refs #M`,
+not added.
+
 Plan names `issue: N`? Decide at pull request open, not from the plan
 alone. Any part of issue N itself left undone — the plan's
 `## Issue remainder` or `## Out of scope` defers it, or the body or the
@@ -579,8 +596,14 @@ file marks it.
 
 ## Link the issue
 
+Every session whose pull request body names an issue and that built for it,
+manager or not. A clerk or retro plan-only pull request never runs this: a
+clerk's body lists every issue read as `Refs #N`, and its verdict comment is
+the one comment (`clerk.md` §3).
+
 Right after the pull request opens, for EACH issue its body names with
-`Closes #N` or `Refs #N`: post ONE comment on that issue (`add_issue_comment`):
+`Closes #N` or `Refs #N`, unless a comment there already names this pull
+request: post ONE comment on that issue (`add_issue_comment`):
 `PR #<M> <what it does for this issue, one line>: <PR url>`, then for a
 `Refs #N` under § Plan issue's undone rule one line per undone part,
 `not done: <part>`, ending with the
