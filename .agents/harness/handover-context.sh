@@ -323,6 +323,8 @@ while IFS=$'\x1f' read -r ref pushed_at pushed_tag pushed_rel pushed_tagrel; do
   # Compare on the branch name with the remote prefix stripped.
   name="${short#*/}"
   [ "$name" = "HEAD" ] && continue
+  # The fleet's stop record (joharness.sh:cmd_fleet): empty commits, no work.
+  [ "$name" = "fleet-stop" ] && continue
   [ "$name" = "$branch" ] && continue
 
   # A fork carries a copy of every branch it was forked from.
