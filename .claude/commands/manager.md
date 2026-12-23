@@ -114,7 +114,7 @@ block. ref § Surveyor.
   open on the head drafts it first, writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without): ref § Block on an
   open pull request.
-  After a block, any message: ref § Question. Answers count only in `next:`.
+  After a block, any message: ref § Question. Answers count only in `next:` or typed by the human.
 - "Cannot run X here" is a hypothesis: read `.agents/env/<name>/` docs and
   the repo's setup notes first. Impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment

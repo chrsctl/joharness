@@ -8,7 +8,7 @@ issue: 895
 session: https://claude.ai/code/session_01J1YMK4fLws4sZpPYzx2TGc
 agent: opus
 updated: 2026-12-23
-next: Base merged. Research step on requirements R1-R5, then one verifier pass, leftovers to one issue, retire, PR, finish. No redesign; a new requirement conflict = block naming the two.
+next: r51, r55, r56 fixed. One verifier re-pass over the fix commit, ci green, then retire, PR, finish. Leftovers are in issue 992.
 ---
 
 ## Goal
@@ -33,6 +33,10 @@ block gets one item a human can answer from a phone.
   question, and a field of its own (`asked:`) dies with neither. Resolved: the
   state is a mark at the end of `next:`, `[asked <n>]`, so it is copied with the
   question and gone with it. `asked:` is dropped.
+- Research step again (orchestrator's order, 159ab0c3 merged with dc494fe4):
+  the text holds R1 to R5 and the pair stays resolved by the mark. A2 holds
+  too: nothing merged since adds a reader of a workstream `issue:` or `next:`.
+  Recorded as `Churn-research:` trailers, which no earlier commit carried.
 - An item under a freeze counts as existing: a second issue would not help,
   § Relay refuses any answer while a read item is frozen.
 - The clerk skips on title plus claim or comment, not title alone: a person may
@@ -119,3 +123,11 @@ conflicting pair, resolve it, THEN fix once. All work was pushed at 159ab0c3.
 - r47: (verifier) pass over 1dfe439a..fe4e0a14: 2 findings (no change)
 - r48: (verifier) a freeze with a failed draft read UNASKED for good (fixed: excluded, as question_recheck does)
 - r49: (verifier) the UNASKED message did not lead a pull request's manager to the mark (fixed)
+- r50: (verifier) pass over dc494fe4..e5cf0fad: 6 findings (no change)
+- r51: (verifier) three needles pinned wording 159ab0c3 replaced, ci red (fixed)
+- r52: (verifier) the STARVED "one flag, not both" case passes without its guard (wontfix: ordered to a leftover; #992)
+- r53: (verifier) RELEASE leaves a question issue open and unowned (wontfix: ordered to a leftover; #992)
+- r54: (verifier) `stalled:` and `respawns:` blocks get no GitHub item (wontfix: out of the plan's Scope; #992)
+- r55: (verifier) an answer the human typed in the manager's own session read as refused (fixed)
+- r56: (verifier) an `INVALID BLOCK?` message fell through the closed list to "stay blocked" (fixed)
+- r57: (verifier) byte numbers in the plan's Traps are stale (no change: the plan retires here)

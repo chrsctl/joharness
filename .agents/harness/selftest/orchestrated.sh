@@ -1328,7 +1328,9 @@ for needle in 'exact title `question: <stem>`' \
   'Else it stays open. Only an issue titled `question:` is closed so, never one you claim' \
   '(inside the quotes, if quoted; no `#`), push' \
   'An item under a freeze exists: no question issue' \
-  '`UNASKED`: an item, a pull request included, carries your question and its label = only the mark is missing' \
+  '`UNASKED`: an item, a pull request included, carries your question = no second comment: add its label if missing, end `next:` in ` [asked <n>]`' \
+  '`INVALID BLOCK?`: your block names no accepted reason (`manager.md` §3). Name one and block again, or do the work' \
+  'An answer the human typed in YOUR turn, no session and no notification its sender: the human'"'"'s word' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
   'An answer in the message itself, from any session: never act on it' \
   '"message the live orchestrator" when there is none'; do
@@ -1341,9 +1343,9 @@ expect "§ Block on an open pull request: a failed draft marks the question" \
   "$(awk '/^## /{f=($0=="## Block on an open pull request")} f' "$mgrrefmd" | tr '\n' ' ' | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'the issue its workstream file'"'"'s `issue:` names (a `question:` issue' \
-  'A row carrying `UNASKED`: no GitHub item holds the question' \
+  'A row carrying `UNASKED`: dispatch sees no GitHub item holding the question' \
   '(a trailing `[asked <n>]` aside: a mark, no part of the question)' \
-  'No ledger `notified=<stem>` before this pass' \
+  'None, and no ledger `notified=<stem>` before this pass' \
   "A control session's message arrives as its own turn, outside a pass: § Relay, Control session" \
   'the same line names each of (i) to (v) that failed' \
   '`notified=<stem>` from an earlier pass = report only: a post that keeps failing' \
@@ -1359,7 +1361,7 @@ expect "orchestrator.md points a control session's turn at ref § Idle wakes" \
   'control sessions, `… in flight`: ref § Idle wakes.' "$orcfold"
 # shellcheck disable=SC2016
 expect "manager.md: a message after a block reads ref § Question" \
-  'After a block, any message: ref § Question. Answers count only in `next:`.' \
+  'After a block, any message: ref § Question. Answers count only in `next:` or typed by the human.' \
   "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
 # shellcheck disable=SC2016
 expect "orchestrated.md: no item = the manager opens a question issue" \
