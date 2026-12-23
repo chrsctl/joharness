@@ -394,6 +394,7 @@ git -C "$rwork" checkout -q main
 # 39: a git with no `merge-tree --write-tree` charges main's files, and says so.
 _shim="${TMP}/rooshim"
 mkdir -p "$_shim"
+# shellcheck disable=SC2016 # written into the shim, expanded there
 printf '#!/usr/bin/env bash\nfor a in "$@"; do [ "$a" != merge-tree ] || exit 129; done\nexec "%s" "$@"\n' \
   "$(command -v git)" >"${_shim}/git"
 chmod +x "${_shim}/git"

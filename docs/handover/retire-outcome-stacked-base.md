@@ -8,7 +8,7 @@ issue: 983
 session: https://claude.ai/code/session_01J1YMK6rYCmVjTTxCNrnikQ
 agent: sonnet
 updated: 2026-12-23
-next: Verifier pass over the last fix commit, verify, retire and open the pull request
+next: Last verifier pass, verify, retire and open the pull request
 ---
 
 ## Goal
@@ -42,3 +42,6 @@ A stacked pull request's merge ref must not red `retire outcome` or `fast lane` 
 ## Blockers
 
 None.
+- r14: (verifier) the no-automatic-merge message had no test (fixed: case 39)
+- r15: (verifier) the fast lane printed that message twice (fixed)
+- r16: (verifier) the message named one cause for two (fixed: says what is missing)
