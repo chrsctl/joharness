@@ -27,7 +27,7 @@ Plan `docs/plans/dispatch-park-beside-case-tie.md`: stop the case "a park on ano
 
 ## Review
 
-- r1: (verifier) skewed-clock results not recorded here (fixed: this section). Code clean; no later case reads the park's age.
+- r1: (verifier) skewed-clock results not recorded here; code clean, no later case reads the park's age (fixed)
 - r2: /code-review (high) on the diff: no findings (no change)
 
 ## Blockers
