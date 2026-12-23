@@ -18,8 +18,8 @@ a claim to check.
 
 Run it (Bash `timeout` 600 s; arguments at the end of this file open with
 `--ordered` = add it, a no-op for clerk). Its LAST line decides. `STOP: <reason>` =
-report that line, exit (`not due` is no exit). `GO <branch>` = you are on `clerk-<UTC date>` (`-b`, `-c`, …
-when taken), cut from fresh `origin/main`, nothing pushed.
+report that line, exit (`not due` is no exit). `GO <branch>` = you are on
+`clerk-<UTC date>-<HHMMSS>-<digits>`, cut from fresh `origin/main`, nothing pushed.
 One prelude `GO` a session; a later answer is the next pass's.
 
 ## 1. Branch — no workstream file
@@ -36,6 +36,9 @@ flight. The ONE other clerk whose tip predates the early
 clerk's park (`yielded`, above) is no twin, though your plan names the issue. `STOP: TWIN <other>` = report `TWIN: deferred`, exit, push nothing more, no pull
 request. A `pushed    :` line above it = the command ended your pass; none, or `end FAILED` = this
 run ended nothing: say so. Any other `STOP:` = report it, exit.
+Once pushed, run it AGAIN before the next verdict comment and before the pull
+request (§4): a pass cut earlier can push after you read `GO`. Never once your
+pull request is open: a TWIN end would empty it.
 
 ## 2. Read
 
@@ -225,7 +228,12 @@ origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
 = run again), report, exit. A pushed branch ending with no plan pushes its net-empty withdrawal FIRST, the
 record AFTER (this route's `ended` needs a record at or after the tip). Plans written: the diff touches `docs/plans/*.md`
-only (edits: §3's). Before opening it: `./joharness.sh curate --apply`, then
+only (edits: §3's). Before opening it: `git fetch origin
+main`; merge it if HEAD lacks it. After any merge of it, a plan of yours
+naming an issue a plan there names is deleted, its other issues (with their
+`## Issue remainder` lines) added to that plan's `issue:` (§3, never a second plan); an empty diff = the no-plan route,
+closing your pull request if open. Then `--twin` (§1, not
+once open), then `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
 then `./joharness.sh ci`. Spawn `.claude/agents/verifier.md` at opus on the
 diff; its findings and your fixes go in the pull request body; one left open: `leftover.md`. The body lists every issue read with its
