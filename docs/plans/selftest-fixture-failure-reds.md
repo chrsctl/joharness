@@ -57,9 +57,11 @@ open.
 - New case: the same for `git rm` of a path that does not exist.
 - New case: a topic whose only non-zero command is inside `if`, or captured
   into the string an `expect` reads, stays green.
-- No case is removed or skipped: every `PASS` and `SKIP` label of an
-  `origin/main` run of `.agents/harness/selftest.sh` appears in the branch's
-  run. Put both counts in the pull request body.
+- No case is removed or skipped: the pass count is at least `origin/main`'s
+  plus the new assertions, the skip count is no higher, and
+  `git diff origin/main -- .agents/harness/selftest.sh .agents/harness/selftest`
+  removes no `expect`, `refute` or `pass` call. Put both runs' counts in the
+  pull request body.
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
 

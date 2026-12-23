@@ -39,7 +39,7 @@ only.
 
 ## Assumptions
 
-- A1: both functions use `origin/${HANDOVER_BASE_BRANCH:-main}` — evidence: `joharness.sh:lint_plans_in_diff`, `joharness.sh:review_report` (read at 17cf35fc) — confidence: high
+- A1: all three functions use `origin/${HANDOVER_BASE_BRANCH:-main}` — evidence: `joharness.sh:lint_plans_in_diff`, `joharness.sh:review_report`, `joharness.sh:review_repass_owed` (read at 17cf35fc) — confidence: high
 - A2: `lint_base_ref` and the three `lint_*` helpers land under those names — evidence: `git show origin/claude/retire-outcome-stacked-base:joharness.sh` (unmerged at planning time) — confidence: medium
 
 ## Issue remainder
@@ -67,6 +67,13 @@ only.
   `- r1: (verifier) x (fixed)`: on the merge ref with `JOHARNESS_REVIEW=on`,
   no `verifier re-pass owed` and `review` is not in the `ci: FAIL` list. The
   file is still listed. FAILS without the change.
+- New case: as the one above, the base's file instead `status: review` with an
+  empty `## Review`: the `review` step is green. FAILS without the change.
+  The same file inherited from `main` on a branch based on `main`: the step
+  reads as it does on `origin/main`.
+- New case: a stacked head that merged `main`, where `main` gained a
+  workstream file with `- r1: (verifier) x (fixed)`: no `verifier re-pass owed`
+  on the merge ref. FAILS with the base ref changed and no `lint_from_main`.
 - New case: a stacked head that merged `main`, where `main` gained a plan with
   no `## Assumptions` after the stack was cut: on the merge ref that plan is
   not reported. FAILS with the base ref changed and no `lint_from_main`.
