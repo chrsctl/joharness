@@ -360,8 +360,16 @@ OURS = these, each session once, a FOREIGN one (§ Foreign managers) never:
 - the ledger's `sid=`, the id `create_session` returned;
 - every `🔨 manager: <stem>` row of this pass's `list_sessions` (§ Foreign
   managers' read);
-- the session of the branch's `session:` URL. No row for it in that read and
-  not the `sid=` = its parent is unknown: FOREIGN.
+- the session of the branch's `session:` URL. No row for it in that read =
+  its parent is `parent_session_id` of its `get_session`, FOREIGN tested on it
+  the same way.
+
+The read lists the whole account, newest `created_at` first (measured
+2026-12-23), and a title names no repository: a row whose `get_session` shows
+`session_context.sources` naming another repository is on no stem here.
+
+Claimed, here and in `orchestrator.md` §1 = an in-flight row of any kind for
+the stem, a `retired, no claim file` edge row included.
 
 JUDGED = of OURS, the newest `created_at` not ARCHIVED, COMPLETED or not
 found; none = `gone`. `get_session` on it is §2's per-manager read. Ledger its
@@ -397,7 +405,9 @@ the STARTING window too: the stall rows judge that one.
 `JOHARNESS_PENDING_SPAWNS`), the count kept. Judged by the table above every pass,
 never by § Unclaimed spawn rows. Free = a plain spawn once dispatch lists the
 stem under `spawn`, within `slots`; at the limit FAILED SPAWN AT LIMIT.
-Claimed in flight = `<stem>@<head>`. Item file gone from `origin/main` = drop.
+JUDGED not `gone` = `<stem>@new sid=<its id>`, the count kept, judged as any
+unclaimed one. Claimed in flight = `<stem>@<head>`. Item file gone from
+`origin/main` = drop.
 
 HELD BY FOREIGN stops spawns, messages and stops only: a row that reads
 git or the ledger alone (merged, blocked, PARKED, a push to the human) still

@@ -46,6 +46,12 @@ already has a live successor.
 - r13: (verifier) dropping the entry resets `respawns=` (fixed: `@held`)
 - r14: (verifier) one gate row and three `sid=` edits unpinned (fixed)
 - r15: (verifier) "ours gone" is false when ours never existed (fixed)
+- r16: (verifier) ours, older than the paging cut, reads FOREIGN (fixed: `get_session` carries `parent_session_id`, read on this session 2026-12-23)
+- r17: (verifier) `@held` beside a live one of ours has no exit (fixed: back to `@new`)
+- r18: (verifier) "claimed" undefined for a retired edge branch (fixed)
+- r19: (verifier) `(sid= too)`, the `@held` slot clause and exits unpinned (fixed)
+- r20: (verifier) paging assumes newest first (no change: measured, `list_sessions` 2026-12-23, `created_at` descending)
+- r21: that same read lists other repositories' managers, a same-stem one would hold ours (fixed: on no stem here)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers
