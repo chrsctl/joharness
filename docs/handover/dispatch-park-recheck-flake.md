@@ -8,7 +8,7 @@ issue: 970
 session: https://claude.ai/code/session_01J1YMK41yeUpc4MiYB6zK45
 agent: sonnet
 updated: 2026-12-23
-next: running 40m: 10x ci loop under load, output /tmp/claude-0/s/770635782920/scratchpad/logs/summary; then record counts, restart for missing runs
+next: running 80m: ci loop runs 7-10 under load, output /tmp/claude-0/s/770635782920/scratchpad/logs/summary; then record counts, review, retire, PR
 ---
 
 ## Goal
@@ -21,7 +21,7 @@ failed once under ci; stop the topic's three clones hiding their failure.
 - A1: confirmed — each clone now runs through `dfstep`; broken URL (`.gone`) per clone, topic-only selftest, 2026-12-23: one FAIL naming the clone with git's stderr, no PASS for its cases (dfshallow 454 passed 1 failed; qrshallow+qrcut 451 passed 2 failed).
 - A2: confirmed — `qrhuman` expects `BLOCKED: the human's`, so empty output fails it first.
 - A3: confirmed — `selftest.sh:refute` prints `got:`; `run_check` prints a red stage whole.
-- Load loop: detached worktree of origin/main, `nproc` (4) `while :; do :; done` beside `./joharness.sh ci`, one log per run. About 20 min a run, so 10 runs need more than one 2 h background task. So far: runs 1-4 exit 0 (10:27, 10:46, 11:02, 11:20 UTC), 17-20 min each.
+- Load loop: detached worktree of origin/main, `nproc` (4) `while :; do :; done` beside `./joharness.sh ci`, one log per run. About 20 min a run, so 10 runs need more than one 2 h background task. Runs 1-6 exit 0 (10:27 to 11:54 UTC), 17-20 min each; runs 7-10 restarted 11:55 UTC with fresh busy loops.
 
 ## Rejected
 
