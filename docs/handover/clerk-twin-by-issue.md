@@ -77,6 +77,8 @@ issue numbers, and loses only those another pass holds.
 - r34: (verifier) --twin names a --claim that refuses once HEAD or origin moved on (fixed: only when origin's tip sits on HEAD, else merge)
 - r35: (verifier) pass over 8b4be2b5..371fc018: 2 findings (no change)
 
+- r36: merging clerk-unique-branch-name conflicted in clerk.md and left branches in the role fixture (fixed: both rule sets kept, --twin never once the pull request is open; the fixture clears every clerk ref)
+
 ## Blockers
 
 None.

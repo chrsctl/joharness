@@ -60,10 +60,10 @@ rb_bound AGENTS.md 862 "${ROOT}"
 # has to live there (bcddf133).
 rb_bound verifier.md 6211 "${ROOT}/.claude/agents"
 # clerk.md 14415 bytes, 2026-10-23; 16210 on 2026-12-22: the verdict-per-counted-
-# issue check (issue 892) has to sit in the one file the clerk reads. 17623 on
+# issue check (issue 892) has to sit in the one file the clerk reads. 17927 on
 # 2026-12-23: which issues a pass claims, drops and gives back (issue 907) are the
 # clerk's own steps, read nowhere else.
-rb_bound clerk.md 17623 "${ROOT}/.claude/commands"
+rb_bound clerk.md 17927 "${ROOT}/.claude/commands"
 # scout.md 12432 bytes, 2026-10-23.
 rb_bound scout.md 12432 "${ROOT}/.claude/commands"
 # keeper.md 5134 bytes, 2026-10-23; 6949 on 2026-11-08: the Source check,

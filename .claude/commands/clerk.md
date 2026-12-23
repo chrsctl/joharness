@@ -18,8 +18,8 @@ a claim to check.
 
 Run it (Bash `timeout` 600 s; arguments at the end of this file open with
 `--ordered` = add it: past clerks in flight when each holds a claim, §1). Its LAST line decides. `STOP: <reason>` =
-report that line, exit (`not due` is no exit). `GO <branch>` = you are on `clerk-<UTC date>` (`-b`, `-c`, …
-when taken), cut from fresh `origin/main`, nothing pushed.
+report that line, exit (`not due` is no exit). `GO <branch>` = you are on
+`clerk-<UTC date>-<HHMMSS>-<digits>`, cut from fresh `origin/main`, nothing pushed.
 One prelude `GO` a session; a later answer is the next pass's.
 
 ## 1. Branch — no workstream file
@@ -36,15 +36,15 @@ claim and runs the twin check. Empty batch = no claim, no `--twin`.
 Push (`git push -u origin <branch>`) at each committed plan.
 
 **Twin check** again, `./joharness.sh role clerk --twin`: before the first
-verdict comment and before the pull request (a claim pushed late shows only then). Last line:
+verdict comment and before the pull request (a claim pushed late shows only then).
+Never once your pull request is open: a TWIN end would empty it. Last line:
 
 - `GO` = every claimed issue is yours but those on a `dropped   : #<N> held by
   <other>` line: no verdict, no comment, remove any plan of yours for it, take
-  no other in its place; a pull request already open: correct its body. The ONE other clerk whose tip predates the early
+  no other in its place. The ONE other clerk whose tip predates the early
   clerk's park (`yielded`, above) is no twin.
 - `STOP: TWIN <other>` under a `pushed    :` line = nothing left, your pass is
-  ended: report `TWIN: deferred`, exit, no pull request; one already open:
-  close it, naming `<other>`.
+  ended: report `TWIN: deferred`, exit, no pull request.
 - A `STOP:` with no `pushed    :` line, `the end FAILED` included = this run
   ended nothing: `--twin` once more (`push failed` or `lacks its own claim`:
   that `--claim`; `HEAD lacks`: merge it; `one claim a pass`: `--twin` decides).
@@ -244,11 +244,15 @@ origin main && git push origin
 "origin/main:refs/heads/clerk-noop-$(date -u +%Y%m%dT%H%M%SZ)"` (name taken
 = run again), report, exit. A pushed branch runs `./joharness.sh role clerk --end`
 FIRST, the record AFTER. Plans written: the diff touches `docs/plans/*.md`
-only (edits: §3's). Before opening it: `./joharness.sh curate --apply`, then
+only (edits: §3's). Before opening it: `git fetch origin
+main`; merge it if HEAD lacks it. After any merge of it, a plan of yours
+naming an issue a plan there names is deleted, its other issues (with their
+`## Issue remainder` lines) added to that plan's `issue:` (§3, never a second plan); an empty diff = the no-plan route,
+closing your pull request if open. Search unmerged clerk branches for a plan on
+the same failure (`.agents/docs/plans.md`, What identifies a plan). Then `--twin` (§1, not
+once open), then `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,
-then `./joharness.sh ci`. After merging `origin/main` in: `curate --apply` again,
-and search unmerged clerk branches for a plan on the same failure
-(`.agents/docs/plans.md`, What identifies a plan); then `--twin` (§1). Spawn `.claude/agents/verifier.md` at opus on the
+then `./joharness.sh ci`. After a later merge of `origin/main`: `curate --apply` again. Spawn `.claude/agents/verifier.md` at opus on the
 diff; its findings and your fixes go in the pull request body; one left open: `leftover.md`. The body lists every issue read with its
 verdict and, for a plan, the plan's stem. It names an issue only as
 `Refs #N` or `#N` bare: no GitHub closing keyword (`close`, `fix`,
