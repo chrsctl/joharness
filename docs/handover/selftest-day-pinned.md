@@ -8,7 +8,7 @@ issue: 955
 session: https://claude.ai/code/session_01J1YMK7jS6QHdPjb5CqXyRR
 agent: sonnet
 updated: 2026-12-23
-next: Run ci and verify, verifier, then finish
+next: Re-pass over the fix commit, then retire, PR, finish
 ---
 
 ## Goal
@@ -23,3 +23,8 @@ ci must not red because a run crossed UTC midnight (issue 955).
 - Time of day is noon + elapsed, not the plan's `now % 86400`: that wraps at
   midnight and reverses clerk branch names' %H%M%S order.
 - Built without workers: two files, one identical block.
+
+## Review
+
+- r1: (verifier) no case noticed the pin ceasing to work (fixed: one T12 case per topic, each red with the wrapper off)
+- r2: (verifier) a plain-date clerk-noop stamp in these topics would age wrong against +%s; no case writes one (no change)
