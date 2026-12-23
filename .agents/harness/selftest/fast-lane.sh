@@ -33,7 +33,8 @@ git -C "$fwork" remote add origin "$forigin"
 git -C "$fwork" push -qu origin main
 
 fj() { CLAUDE_PROJECT_DIR="$fwork" JOHARNESS_CONF="${fwork}/joharness.conf" \
-  GITHUB_ACTIONS='' "${fwork}/joharness.sh" "$@" 2>&1; }
+  GITHUB_ACTIONS='' GITHUB_BASE_REF="${FAST_BASE_REF:-}" \
+  "${fwork}/joharness.sh" "$@" 2>&1; }
 # `-v` prints every stage, so the green case is read and not inferred.
 fast_section() { sed -n '/== fast lane/,/^$/p' <<<"$1"; }
 graph_section() { sed -n '/== graph lint/,/^$/p' <<<"$1"; }
@@ -316,9 +317,10 @@ git -C "$fwork" checkout -q main
 
 # A `pull_request` run checks out refs/pull/N/merge, detached, the base as
 # first parent: the branch's line is the second parent's (issue #982).
-# <branch>: check a detached --no-ff merge of it into main, then leave it.
+# <branch> [base branch]: check a detached --no-ff merge of it into the base,
+# then leave it.
 fast_merge_ref() {
-  git -C "$fwork" checkout -q --detach main
+  git -C "$fwork" checkout -q --detach "${2:-main}"
   git -C "$fwork" merge -q --no-ff --no-edit "$1"
   fast_section "$(fj ci -v)"
   git -C "$fwork" checkout -q "$1"
@@ -363,4 +365,134 @@ commit_all "$fwork" "main drops the stale claim"
 git -C "$fwork" push -q origin main
 expect "a stale claim the base held and dropped binds no merge ref" \
   "no plan: fast workstream file on this branch" "$(fast_merge_ref carried)"
+git -C "$fwork" checkout -q main
+
+# A stacked pull request's merge ref: its own base is first parent and
+# GITHUB_BASE_REF names it (issue #983). The base gains 3 files after the cut.
+git -C "$fwork" checkout -qb fsbase
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase
+git -C "$fwork" checkout -qb stacked
+fast_ws stacked fast
+printf 'q\n' >"${fwork}/q1.txt"
+commit_all "$fwork" "stacked: claim and one file"
+git -C "$fwork" rm -q docs/handover/stacked.md
+commit_all "$fwork" "stacked: retire"
+git -C "$fwork" checkout -q fsbase
+for _f in r1 r2 r3; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+commit_all "$fwork" "base gains three files"
+git -C "$fwork" push -q origin fsbase
+expect "on a stacked merge ref, only the branch's own files count" \
+  "docs/handover/stacked.md: plan: fast, 1 of 3 files" \
+  "$(FAST_BASE_REF=fsbase fast_merge_ref stacked fsbase)"
+git -C "$fwork" checkout -q main
+
+# The same stacked head after merging main: main's 4 files, its added plan and
+# its own fast claim are not the branch's.
+git -C "$fwork" checkout -qb fsbase2
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase2
+git -C "$fwork" checkout -qb stacked2
+fast_ws stacked2 fast
+printf 'q\n' >"${fwork}/q2.txt"
+commit_all "$fwork" "stacked2: claim and one file"
+git -C "$fwork" rm -q docs/handover/stacked2.md
+commit_all "$fwork" "stacked2: retire"
+git -C "$fwork" checkout -q main
+fast_ws mainfast fast
+for _f in s1 s2 s3 s4; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+fast_plan frommain
+commit_all "$fwork" "main gains four files, a plan and a fast claim"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -q stacked2
+git -C "$fwork" merge -q --no-ff --no-edit main
+out="$(FAST_BASE_REF=fsbase2 fast_merge_ref stacked2 fsbase2)"
+expect "on a stacked merge ref, main's files are not the branch's" \
+  "docs/handover/stacked2.md: plan: fast, 1 of 3 files" "$out"
+git -C "$fwork" checkout -q main
+
+# A cherry-pick of main onto a stacked branch is counted, core path included.
+git -C "$fwork" checkout -qb fsbase3
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase3
+git -C "$fwork" checkout -q main
+mkdir -p "${fwork}/.github"
+printf 'u\n' >"${fwork}/.github/u.yml"
+for _f in u1 u2 u3; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+commit_all "$fwork" "main gains a core path and three files"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb picked fsbase3
+fast_ws picked fast
+commit_all "$fwork" "picked: claim"
+git -C "$fwork" cherry-pick main >/dev/null
+out="$(FAST_BASE_REF=fsbase3 fast_merge_ref picked fsbase3)"
+expect "a cherry-picked core path of main is still a breach" \
+  ".github/u.yml: core path" "$out"
+expect "and its files still count" "4 files touched besides docs/handover/picked.md" "$out"
+
+# A claim of main's that a stacked head merged in and main later dropped.
+git -C "$fwork" checkout -qb dropped fsbase3
+printf 'v\n' >"${fwork}/v.txt"
+commit_all "$fwork" "dropped: one file"
+git -C "$fwork" checkout -q main
+fast_ws shortlived fast
+commit_all "$fwork" "a claim lands on main"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -q dropped
+git -C "$fwork" merge -q --no-ff --no-edit main
+git -C "$fwork" checkout -q main
+git -C "$fwork" rm -q docs/handover/shortlived.md
+commit_all "$fwork" "main drops it"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -q dropped
+git -C "$fwork" merge -q --no-ff --no-edit main
+expect "main's dropped claim binds no stacked head" \
+  "no plan: fast workstream file on this branch" \
+  "$(FAST_BASE_REF=fsbase3 fast_merge_ref dropped fsbase3)"
+git -C "$fwork" checkout -q main
+
+# The same two merge bases, fast lane: the base lands after the head merged main.
+git -C "$fwork" checkout -qb fsbase4
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase4
+git -C "$fwork" checkout -q main
+for _f in t1 t2 t3 t4; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+commit_all "$fwork" "main gains four files"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb upper fsbase4
+fast_ws upper fast
+printf 'q\n' >"${fwork}/q4.txt"
+commit_all "$fwork" "upper: claim and one file"
+git -C "$fwork" merge -q --no-ff --no-edit main
+git -C "$fwork" checkout -q main
+git -C "$fwork" merge -q --no-ff --no-edit fsbase4
+git -C "$fwork" push -q origin main
+expect "the base landing on main leaves main's files not the head's" \
+  "docs/handover/upper.md: plan: fast, 1 of 3 files" \
+  "$(FAST_BASE_REF=fsbase4 fast_merge_ref upper fsbase4)"
+
+# A modify/delete conflict the head resolved by keeping main's file is its own
+# work, though the file is main's byte for byte.
+git -C "$fwork" checkout -q main
+mkdir -p "${fwork}/.github"
+printf 'one\n' >"${fwork}/.github/w.yml"
+commit_all "$fwork" "main has a core file"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb fsbase5
+git -C "$fwork" rm -q .github/w.yml
+git -C "$fwork" commit -qm "base deletes it"
+git -C "$fwork" push -q origin fsbase5
+git -C "$fwork" checkout -q main
+printf 'two\n' >"${fwork}/.github/w.yml"
+commit_all "$fwork" "main edits it"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb resolved fsbase5
+fast_ws resolved fast
+commit_all "$fwork" "resolved: claim"
+git -C "$fwork" merge -q --no-ff --no-edit main >/dev/null 2>&1 || true
+git -C "$fwork" add .github/w.yml
+git -C "$fwork" commit -qm "merge main, keep its file"
+expect "a resolved conflict is the head's, core path and all" \
+  ".github/w.yml: core path" \
+  "$(FAST_BASE_REF=fsbase5 fast_merge_ref resolved fsbase5)"
 git -C "$fwork" checkout -q main
