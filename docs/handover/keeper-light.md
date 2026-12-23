@@ -27,6 +27,9 @@ workflow check (step 1b) now has an owner, the orchestrator
 
 ## Review
 
+- r1: (verifier) the roles table still gave the keeper the update-workflow read (fixed)
+- r2: (verifier) reading-budget.sh would let the keeper grow back to 10126 bytes (fixed: a tighter pin beside the keeper's own cases, the lane holds three paths)
+
 ## Blockers
 
 None.

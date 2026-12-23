@@ -875,6 +875,13 @@ expect "orchestrator.md keeps the synced= ledger key" '[synced=<date>]' "$orcfol
 for needle in 'update.yml' 'actions_list' 'harness update'; do
   refute "keeper.md holds no update check: ${needle}" "$needle" "$keepfold"
 done
+# 7360 bytes on 2026-12-23 (`wc -c`), plus a tenth: read whole every hour, so
+# tighter than reading-budget.sh's bound, which predates the check's move.
+if [ "$(wc -c <"$keepmd")" -le 8096 ]; then
+  pass "keeper.md stays at most 8096 bytes"
+else
+  fail "keeper.md stays at most 8096 bytes (is $(wc -c <"$keepmd"))"
+fi
 refute "keeper.md no longer follows origin/main only when it differs" \
   'differs from the one you hold' "$keepfold"
 # shellcheck disable=SC2016 # literal backticks in the pattern
