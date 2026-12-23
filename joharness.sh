@@ -6782,6 +6782,10 @@ cmd_role() {
   case "$role" in
     audit) name="$(retro_branch_name audit)" ;;
     retro) name="$(retro_branch_name trace)" ;;
+    # Its own name, not the first free one: a deleted branch, or a pass that
+    # has not pushed yet, holds no ref. Time first, so --twin's name order is
+    # cut order; pid and RANDOM split one second (issue 907).
+    clerk) name="${role}-$(date -u +%Y-%m-%d-%H%M%S)-$$${RANDOM}" ;;
     *)     name="${role}-${today}" ;;
   esac
   name="$(role_free_name "$name")" || { printf 'STOP: every %s name is taken\n' "$name"; return 1; }
