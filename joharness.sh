@@ -7193,8 +7193,9 @@ cmd_cleanup() {
     if [ -n "$rq" ] || printf '%s\n' "$cl_rrefs" | grep -qxF -- "$rstem"; then
       continue
     fi
-    if ! git -C "$ROOT" show "${ref}:${rf}" 2>/dev/null |
-         grep -qE "^research:[[:space:]]*${rstem//./\\.}[[:space:]]*(#.*)?$" &&
+    # A here-string, never a pipe: the same early `grep -q` (#939).
+    if ! grep -qE "^research:[[:space:]]*${rstem//./\\.}[[:space:]]*(#.*)?$" \
+           <<<"$(git -C "$ROOT" show "${ref}:${rf}" 2>/dev/null)" &&
        [ -n "$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --format=%H \
          -G"^research:[[:space:]]*${rstem//./\\.}[[:space:]]*$" "$ref" -- "$rf" \
          2>/dev/null)" ]; then
