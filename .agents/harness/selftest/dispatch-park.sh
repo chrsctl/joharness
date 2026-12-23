@@ -1773,13 +1773,15 @@ dfstarve() {
   git -C "$dfwork" checkout -q main
 }
 dfplan own-s none; dfplan own-t none; dfplan own-q none; dfplan own-r none
-dfpush 0 "own-s, own-t, own-q, own-r"
+dfplan own-u none
+dfpush 0 "own-s, own-t, own-q, own-r, own-u"
 # Blocks 2 hours old: the base (0 hours) moved past them. own-t blocks an
 # hour from now: no base commit is newer.
 dfstarve park-s own-s 2 1 901
 dfstarve park-t own-t -1 1 902
 dfstarve park-q own-q 2 3 903
 dfstarve park-r own-r 2 2 904
+dfstarve park-u own-u 2 3 ''   # past the bound, no drafted:
 out="$(dfx)"
 expect "STARVED under the bound, base moved: offered as a RESUME, no human" \
   "PARKED #901 RESUME — STARVED, the base moved past the block (resume 1/2, JOHARNESS_STARVED_RESUMES)" "$out"
@@ -1863,6 +1865,8 @@ for s in has-pr has-draft has-plan waits edge gh stall resp word freeze asked as
   refute "una-${s}: never UNASKED" "UNASKED: no GitHub item" "$(dfrow "una-$s")"
 done
 refute "a STARVED UNASKED row carries one flag, not both" "UNASKED: no GitHub item" "$(dfrow own-q)"
+expect "with no drafted: too, the row is STARVED UNASKED" "STARVED UNASKED" "$(dfrow own-u)"
+refute "and not UNASKED as well (the guard, not drafted:, keeps it off)" "UNASKED: no GitHub item" "$(dfrow own-u)"
 
 # --- a product: or interface: question whose files the base changed --------
 # Its own scratch repo: the slots line is asserted, and no other claim may

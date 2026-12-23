@@ -215,10 +215,28 @@ you claim.
 A call fails = say so in `next:` after the question; still push,
 still exit. Never apply `approved`.
 
+**Picked up at claim** (`manager.md` §1). A released claim (`release` writes
+only `status: abandoned`) leaves its `question: <stem>` issue open, and only a
+manager of that stem closes one. So at claim time search as Find or open does.
+An open hit carrying a question = write `issue: <n>`, push, then the first
+that fits:
+
+- It has an answer (`.agents/docs/orchestrated.md`, A human's answer): act on
+  it, release (below), close it `completed`.
+- Its question is gone because the queue absorbed the block (the claim was
+  released on a `needs:` edge). The closing rules above do not fire: the issue
+  still carries `human-review`. ONE comment with the evidence and the footer,
+  then remove `human-review`, then close it `completed`. Only on an issue
+  titled `question:` that carries that stem's question; never on a pull
+  request, a freeze, an issue without the `question:` title, or one another
+  live branch claims. This is the one case a label comes off with no human
+  answer.
+- Else the question stands: block on it (Ask; no second comment).
+
 A message after you blocked, the first that fits:
 
 - A nudge that an answer was relayed or the branch resumed: fetch, act on
-  the relay in `next:` on your branch, whoever sent the nudge (a successor orchestrator included).
+  `next:` on your branch, relay or not, whoever sent the nudge (a successor orchestrator included).
 - `UNASKED`: an item, a pull request included, carries your question = no
   second comment: add its label if missing, end `next:` in ` [asked <n>]`.
   Else run the steps above for the question you blocked on. Push, exit.
@@ -227,8 +245,9 @@ A message after you blocked, the first that fits:
   work. Push.
 - An answer the human typed in YOUR turn, no session and no notification its
   sender: the human's word. An item under a freeze = `next:` stays as it is,
-  the answer goes to `## Decisions`, push, reply that the freeze
-  holds and nothing resumes you: answer again once it is lifted. Exit. Else
+  the answer goes to `## Decisions` as `Answered here by the human:
+  <answer>`, push, reply that the freeze holds: answer again once it is
+  lifted. Exit. Else
   write it into `next:` (`Answered here by the human: <answer>`), `status:
   in-progress`, push, act on it, release as on a relayed answer (`<who>` =
   `human`). Never write a secret's value: `<answer>` = `key given`.
@@ -252,7 +271,10 @@ Resumed by `Recheck: base <sha12> …`: no human answered. Your question is the
 `<sha12>` (`git show <that commit>^:docs/handover/<file>`).
 Merge `origin/main`, read what the merge changed in the files the `rests:`
 there names (all the branch lacked, whatever its date), and decide whether
-the question still stands. The first that fits:
+the question still stands. First read `## Decisions`: an answer the human typed
+to the standing question (a freeze held it) = take it as the typed-answer
+bullet's `Else` does. The freeze still holds the merge (§ Label at merge).
+None = the first that fits:
 
 - An item is under a freeze, or carries another's question: no comment, block
   again on your question.
@@ -348,7 +370,14 @@ deleted the `next:` that carried it, the history did not:
     git show <h>                          # the answer: next:, and any section it names
     git log -p <h>..HEAD -- docs/handover/<file> | grep '^+next:'    # that question again = spent
 
-Neither = unanswered: block on it again below.
+An answer the human typed in your session writes no relay commit. Look for it
+too, `Answered here by the human:` in the workstream file's history (the
+commit that ADDED the line, not the retire commit that removed it), then read
+it as `<h>` above:
+
+    git log --format='%h %s' -G'Answered here by the human:' origin/main..HEAD -- docs/handover/<file>
+
+None of these = unanswered: block on it again below.
 
 The retire commit already
 deleted your workstream file, and a branch past it holds a slot until it
