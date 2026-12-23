@@ -66,8 +66,9 @@ rb_bound clerk.md 16210 "${ROOT}/.claude/commands"
 rb_bound scout.md 12432 "${ROOT}/.claude/commands"
 # keeper.md 5134 bytes, 2026-10-23; 6949 on 2026-11-08: the Source check,
 # the binding NOT LIVE and the did-not-start push have to live in the one
-# file the keeper reads.
-rb_bound keeper.md 6949 "${ROOT}/.claude/commands"
+# file the keeper reads. 8116 on 2026-12-22: step 1b's second read and stale
+# push (issue 915), for the same reason.
+rb_bound keeper.md 8116 "${ROOT}/.claude/commands"
 # retro-audit.md 6399 bytes, 2026-10-28 (C2 added); the bound is conduct.md's, moved with it.
 rb_bound retro-audit.md 6668 "${ROOT}/.claude/commands"
 # upstream-report.md 5671 bytes, 2026-10-23.
