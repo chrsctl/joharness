@@ -64,6 +64,19 @@ if [ "$rc" -ne 0 ]; then pass "and ci exits non-zero"; else fail "and ci exits n
 if coci --bogus >/dev/null 2>&1; then fail "an unknown argument is refused"
 else pass "an unknown argument is refused"; fi
 
+# A passing check's report prints whatever its size: under pipefail a pipe
+# into grep -q lost the match once the output outran the pipe buffer (#972).
+bigfn="$(sed -n '/^run_check() {/,/^}/p' "${ROOT}/joharness.sh")"
+out="$(bash -c 'set -uo pipefail; eval "$1"
+  CHECK_VERBOSE=0 CHECK_SKIPPED=0 CHECK_UNMEASURED=0 CHECK_FAILS=0
+  check_call() { echo "shallow history"; head -c 200000 /dev/zero | tr "\0" x | fold; return 0; }
+  dropped=0
+  for i in $(seq 20); do
+    [ -n "$(run_check probe x)" ] || dropped=$((dropped + 1))
+  done
+  echo "report dropped ${dropped}/20"' _ "$bigfn" 2>&1)"
+expect "a large passing report is printed every time" "report dropped 0/20" "$out"
+
 # A run is immune to an edit of its own script: bash reads on from its old
 # byte offset after `main` returns, and a rewrite that moved the bytes lands
 # it mid-`case`. The fixture's `sleepy` subcommand sleeps; the script is
