@@ -44,8 +44,8 @@ h_path="$PATH"
 h_date="$(command -v date)"
 h_start="$("$h_date" +%s)"
 h_pin=$((h_start - h_start % 86400))
-h_at='-d "@$t"'
-"$h_date" -d @0 +%s >/dev/null 2>&1 || h_at='-r "$t"'
+h_at="-d \"@\$t\""
+"$h_date" -d @0 +%s >/dev/null 2>&1 || h_at="-r \"\$t\""
 mkdir -p "${TMP}/hpin"
 cat >"${TMP}/hpin/date" <<PIN
 #!/bin/sh

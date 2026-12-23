@@ -27,8 +27,8 @@ role_path="$PATH"
 role_date="$(command -v date)"
 role_start="$("$role_date" +%s)"
 role_pin=$((role_start - role_start % 86400))
-role_at='-d "@$t"'
-"$role_date" -d @0 +%s >/dev/null 2>&1 || role_at='-r "$t"'
+role_at="-d \"@\$t\""
+"$role_date" -d @0 +%s >/dev/null 2>&1 || role_at="-r \"\$t\""
 mkdir -p "${TMP}/rolepin"
 cat >"${TMP}/rolepin/date" <<PIN
 #!/bin/sh
