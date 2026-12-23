@@ -20,6 +20,18 @@
         ]
       }
     ],
+    "Interrupt": [
+      {
+        "matcher": "user",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if bash -n \"$CLAUDE_PROJECT_DIR\"/joharness.sh 2>/dev/null; then bash \"$CLAUDE_PROJECT_DIR\"/joharness.sh fleet interrupted >/dev/null 2>&1; fi; exit 0",
+            "timeout": 25
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write|NotebookEdit",
