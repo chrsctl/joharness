@@ -8,7 +8,7 @@ issue: 895
 session: https://claude.ai/code/session_01J1YMK4fLws4sZpPYzx2TGc
 agent: opus
 updated: 2026-12-23
-next: r51, r55, r56 fixed. One verifier re-pass over the fix commit, ci green, then retire, PR, finish. Leftovers are in issue 992.
+next: Review done. Retire this file and the plan, open the pull request, finish, merge.
 ---
 
 ## Goal
@@ -140,3 +140,7 @@ conflicting pair, resolve it, THEN fix once. All work was pushed at 159ab0c3.
 - r64: (verifier) an answer typed under a freeze is stored where nothing reads it, the human not told (fixed)
 - r65: (verifier) a resume nudge fits no line of the message list (fixed)
 - r66: (verifier) § Label at merge does not find an answer typed to the manager, may ask twice (wontfix: ordered to a leftover; #992)
+- r67: (verifier) pass over a21d25e5..43303a48: 3 findings, all low (no change)
+- r68: (verifier) a resumed manager reads "act on the relay", its `next:` holds no relay (wontfix: the nudge itself says continue; #992)
+- r69: (verifier) "nothing resumes you" is untrue when a recheck fires under a freeze (wontfix: costs one wake; #992)
+- r70: (verifier) this file's `next:` was stale (fixed)
