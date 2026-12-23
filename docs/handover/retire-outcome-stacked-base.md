@@ -38,10 +38,12 @@ A stacked pull request's merge ref must not red `retire outcome` or `fast lane` 
 - r11: (verifier) the stack's lower branch landing on main made two merge bases and main's files counted again (fixed)
 - r12: (verifier) a git with no `merge-tree --write-tree` charged main's files silently (fixed: it says so)
 - r13: (verifier) a modify/delete conflict resolved to main's file went uncharged, core path included (fixed)
+- r14: (verifier) the no-automatic-merge message had no test (fixed: case 39)
+- r15: (verifier) the fast lane printed that message twice (fixed)
+- r16: (verifier) the message named one cause for two (fixed: says what is missing)
+- r17: (verifier) a code file with a name git quotes was skipped as main's (fixed: case 40)
+- r18: (verifier) nothing tested that the message prints once (fixed: case 39 counts it)
 
 ## Blockers
 
 None.
-- r14: (verifier) the no-automatic-merge message had no test (fixed: case 39)
-- r15: (verifier) the fast lane printed that message twice (fixed)
-- r16: (verifier) the message named one cause for two (fixed: says what is missing)

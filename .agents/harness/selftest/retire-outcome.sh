@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -402,4 +402,17 @@ git -C "$rwork" checkout -q --detach sb32
 git -C "$rwork" merge -q --no-ff --no-edit c32
 out="$(PATH="${_shim}:${PATH}" ROO_BASE_REF=sb32 rj ci -v)"
 expect "39: no automatic merge is said, not silent" "no automatic merge here" "$out"
+expect "39: once in each of the two stages" "2" \
+  "$(grep -c 'no automatic merge here' <<<"$out")"
+git -C "$rwork" checkout -q main
+
+# 40: a code file whose name git quotes is still the head's own.
+roo_stack_base sb40
+git -C "$rwork" checkout -qb c40
+git -C "$rwork" rm -q docs/plans/p38.md
+printf 'x\n' >"${rwork}/café.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p38" -m "Outcome: shipped"
+out="$(ROO_BASE_REF=sb40 roo_merge_ref c40 sb40)"
+refute "40: a quoted name ships" "Outcome" "$out"
 git -C "$rwork" checkout -q main

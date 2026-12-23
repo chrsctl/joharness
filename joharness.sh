@@ -10955,12 +10955,14 @@ lint_retire_outcome() {
     return 0
   fi
   merged="$(lint_merged_tree "$main" "$base")"
+  # NUL: a quoted name matches no path, and lint_from_main would read it as
+  # main's.
   code=""
-  while IFS= read -r f; do
+  while IFS= read -r -d '' f; do
+    case "$f" in docs/handover/* | docs/plans/* | docs/research/* | docs/product/*) continue ;; esac
     lint_from_main "$merged" "$f" && continue
     code="$f"; break
-  done < <(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
-    grep -Ev '^docs/(handover|plans|research|product)/')
+  done < <(git -C "$ROOT" diff -z --name-only "$base" HEAD 2>/dev/null)
   tip="$(merge_ref_tip "$over")"
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
