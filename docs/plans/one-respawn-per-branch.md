@@ -31,9 +31,12 @@ leaves that URL naming its predecessor, so the next pass can match
      claimed the branch itself can still be respawned.
 - `.claude/commands/orchestrator.md` §2 — the IDLE/PENDING
   `nudged, unchanged = gone` row: the old session does not stay able to act
-  beside its successor.
-- `.agents/docs/orchestrator-reference.md` — § Foreign managers and
-  § Unclaimed spawn rows, only as the design needs.
+  beside its successor. Our own sessions only: a FOREIGN one is never
+  stopped (case 2).
+- `.claude/commands/orchestrator.md` §1 (the `@new` conversion) and §4 (the
+  ledger line), and `.agents/docs/orchestrator-reference.md` § 0. Start (the
+  `@new` rebuild), § Foreign managers, § Unclaimed spawn rows — as the design
+  needs. A ledger `<stem>@<head>` holds no session id today.
 - `.agents/harness/selftest/orchestrated.sh` — a check that the rule text
   spells each of the four.
 
@@ -41,7 +44,7 @@ leaves that URL naming its predecessor, so the next pass can match
 
 - A1: §2 reads `get_session` on the `session:` URL and uses the title only when there is no URL — evidence: `.claude/commands/orchestrator.md`, "## 2. Health pass" — confidence: high
 - A2: after a respawn and before the successor's first push that URL names the old session — evidence: issue 942, read from the rule text, not reproduced — confidence: medium
-- A3: three one-line fixes each opened another case — evidence: issue 942; `git log origin/main --grep=foreign` — confidence: medium
+- A3: three one-line fixes each opened another case — evidence: issue 942; `git show 9d0f6fee` (the revert) and `git show 9d0f6fee^:docs/handover/stop-and-limit-recovery.md` (r24, r33, r37), read both before designing — confidence: medium
 
 ## Out of scope
 
@@ -51,8 +54,14 @@ leaves that URL naming its predecessor, so the next pass can match
 
 ## Acceptance
 
-- The pull request body walks each of the four cases through the new rows,
-  naming the row each one matches.
+- The pull request body walks these through the new rows, naming the row each
+  matches and getting the result stated:
+  - old session ARCHIVED, our successor RUNNING and unpushed: no spawn;
+  - ours gone, a FOREIGN one on the stem in `REQUIRES_ACTION`: no spawn;
+  - a FOREIGN one with our title: never nudged or archived, ours still judged;
+  - only a dead FOREIGN session on the stem: spawn;
+  - our session IDLE, nudged, unchanged: it is stopped before its successor is
+    spawned.
 - The new checks in `orchestrated.sh` FAIL with the rule change reverted.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - A consumer's check: `./joharness.sh ci` in a synced consumer is `ci: pass`.
@@ -65,8 +74,10 @@ leaves that URL naming its predecessor, so the next pass can match
 
 ## Traps
 
-- The reading budget: the file loads every pass. Add words only with room
-  (`.agents/harness/selftest/reading-budget.sh`); long reasoning goes to the reference.
+- The reading budget: `orchestrator.md` was 23583 bytes of 23628 allowed
+  (`wc -c`, 2026-12-23; `.agents/harness/selftest/reading-budget.sh`). Trim or
+  move reasoning to the reference first; raise the bound only with the reason
+  in its comment.
 - `docs/plans/human-stop-keeps-fleet-off.md`, `docs/plans/blocked-question-has-an-item.md`
   and `docs/plans/retired-before-fetch.md` edit the same file: reconcile.
 - No rule reads a manager as dead from IDLE or PENDING alone.

@@ -21,14 +21,18 @@ path, `printf` dies of SIGPIPE, and `!` turns that into "handover files only".
 
 - `joharness.sh:release_done_only` — read the path list from a here-string
   (`grep -qv '^docs/handover/' <<<"$paths"`), never a pipe.
-- `joharness.sh` — the two other negated pipes into `grep -q`, same wrong
-  direction: find them with `grep -n '! printf.*| grep -q' joharness.sh`
-  (the graph lint's `rrefs` test and the retro ledger's `gone` test). Same
-  here-string form.
+- `joharness.sh` — the four other negated pipes into `grep -q`, same wrong
+  direction: the graph lint's `rrefs` test, the retro ledger's `gone` test,
+  the clerk twin check's `! … grep -qxF -- "$cur"` and curate declutter's
+  `reqseen` test. `grep -n '! printf.*| grep -q' joharness.sh` lists all five
+  sites. Same here-string form, `! grep -q … <<<"$var"`, never another pipe.
 - `.agents/harness/selftest/release.sh` — one case: a done claim whose branch
   diff is one code path sorting first (`aaa/a`) plus enough long
-  `docs/handover/` paths to pass 64 KiB of path text is NOT listed as
-  `done, no pull request`. It must fail without the fix.
+  `docs/handover/` paths to make 200 KiB of path text or more is NOT listed
+  as `done, no pull request`. Near 64 KiB the unfixed pipe usually answers
+  right. Filler files are `.txt`, never `.md` (each `.md` there reads as a
+  claim); one real `.md` claim. Place the case late in the file or delete its
+  branch after it: the fixture repo is shared.
 
 ## Assumptions
 
@@ -37,18 +41,18 @@ path, `printf` dies of SIGPIPE, and `!` turns that into "handover files only".
 
 ## Out of scope
 
-- The `| grep -q` pipes that are not negated: a lost match there reads the
-  other way, and no failure of one is measured.
+- The `| grep -q` pipes that are not negated: they can lose a match the same
+  way, but no failure of one is measured (issue 939's words).
 - Any change to what `release` lists or writes otherwise.
 
 ## Acceptance
 
-- `grep -c '! printf.*| grep -q' joharness.sh` — `0`.
+- `grep -c '! printf.*| grep -q' joharness.sh` — `0`, and the diff of each of
+  the five sites is a here-string.
 - The new case in `release.sh` FAILS with the `joharness.sh` change reverted,
   passes with it.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
-- A consumer's check: `./joharness.sh release` (report only) still runs and
-  lists no branch carrying code as `done, no pull request`.
+- A consumer's check: `./joharness.sh ci` in a synced consumer is `ci: pass`.
 
 ## Escape
 

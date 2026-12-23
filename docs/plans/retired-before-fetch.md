@@ -23,7 +23,10 @@ copies.
   first, before the fetch; the fetch and the two wake fields follow, ahead of
   every other check (Cover, superseded, Duplicate, Heartbeat, Harness).
 - `.agents/harness/selftest/orchestrated.sh` — the order: Retired before the
-  fetch, the fetch before Cover.
+  fetch, the fetch before Cover. Compare positions in the text: `pe_order`
+  reads bullet labels and cannot see a fetch written in prose. An existing
+  assertion requires the literal `Run Retired first, then Cover, the
+  superseded check`: keep that wording or update the assertion with it.
 
 ## Assumptions
 
@@ -51,7 +54,8 @@ copies.
 
 ## Traps
 
-- The reading budget: the file loads every pass
-  (`.agents/harness/selftest/reading-budget.sh`); move words, add few.
+- The reading budget: `orchestrator.md` was 23583 bytes of 23628 allowed
+  (`wc -c`, 2026-12-23; `.agents/harness/selftest/reading-budget.sh`). Move
+  words, add few; raise the bound only with the reason in its comment.
 - `docs/plans/one-respawn-per-branch.md`, `docs/plans/human-stop-keeps-fleet-off.md`
   and `docs/plans/blocked-question-has-an-item.md` edit the same file: reconcile.
