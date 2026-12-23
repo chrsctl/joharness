@@ -1192,7 +1192,8 @@ git -C "$ckwork" push -q origin main
 ckpark park-r own-r 'defect: #31: the build breaks too' 2
 out="$(ckx)"
 refute "a second park on #31 is no second issue" "too" "$(printf '%s\n' "$out" | grep '^clerk     :')"
-ckpark park-s own-s 'defect: #32: the lint breaks' 2
+# 1h, younger than #31's: equal ages can reorder across a minute rollover.
+ckpark park-s own-s 'defect: #32: the lint breaks' 1
 out="$(ckx)"
 expect "a park on another issue is named beside it" "and #32 too" "$out"
 for b in park-r park-s; do
