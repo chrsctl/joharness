@@ -8,7 +8,7 @@ issue: 934
 session: https://claude.ai/code/session_01J1YMK61SiG17B6VhzLaz7R
 agent: sonnet
 updated: 2026-12-23
-next: ci and verify green on the fix commit, verifier re-pass, merge origin/main, finish, retire, PR
+next: read ci, verify and verifier re-pass results on 84f70c81, then finish, retire, PR
 ---
 
 ## Goal
