@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -415,4 +415,20 @@ git -C "$rwork" add -A
 git -C "$rwork" commit -qm "retire p38" -m "Outcome: shipped"
 out="$(ROO_BASE_REF=sb40 roo_merge_ref c40 sb40)"
 refute "40: a quoted name ships" "Outcome" "$out"
+git -C "$rwork" checkout -q main
+
+# 41: a stray line in a very large message is still named (issue #994): through
+# a pipe into grep -q, pipefail read git's SIGPIPE as "no match". A file, not
+# -m: an argument that long can exceed the limit.
+git -C "$rwork" checkout -qb c41 main
+git -C "$rwork" rm -q docs/plans/p39.md
+printf 'x\n' >"${rwork}/src.txt"
+git -C "$rwork" add -A
+{
+  printf 'retire p39\n\nOutcome: shipped\n\n'
+  awk 'BEGIN { for (i = 0; i < 5000; i++) printf "%059d\n", i }'
+} >"${TMP}/roo-big-message"
+git -C "$rwork" commit -qF "${TMP}/roo-big-message"
+out="$(roo_section "$(rj ci -v)")"
+expect "41: a stray line ahead of 300 KB is named" "not in the final trailer paragraph" "$out"
 git -C "$rwork" checkout -q main

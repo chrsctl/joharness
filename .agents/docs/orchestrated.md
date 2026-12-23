@@ -345,7 +345,8 @@ The rules that bind every session.
   already there.
   It stops the clerk planning that issue and any session merging that pull
   request. An agent removes it only from an item carrying its own open
-  question that has an answer (A human's answer, Release); with no open
+  question that has an answer (A human's answer, Release; one exception,
+  `manager-reference.md` § Question, Picked up at claim); with no open
   question it is a FREEZE, and only a human removes it.
 - **A human's answer.** One gesture answers any agent's question, on
   GitHub (requester, 2026-11-10: `human-review` stays the one hold label,
