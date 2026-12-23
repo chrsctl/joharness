@@ -70,7 +70,22 @@ first hourly wake runs the check.
    `harness update unchecked: <why>`, once until a read succeeds.
    Each note ends whatever line this wake reports, step 2's or 3's. This step
    never ends the turn: go on to step 2.
-2. `list_triggers`, `enabled` true, `recurring` false, `limit` 100 (fired
+2. A human's Stop first (`orchestrator-reference.md` § Fleet stop), git alone,
+   never `joharness.sh` (your checkout is old): `git ls-remote --exit-code
+   origin refs/heads/fleet-stop` exit 2 = running. Else `git fetch origin
+   fleet-stop`, `git log --format=%s -20 FETCH_HEAD`, newest first: records
+   read `fleet: <held|released|stopped|notified> session_<letters, digits>
+   <UTC>`; skip any other line. The newest not `notified` is `stopped <id>
+   <UTC>` = stopped, else running. A read that fails = running. Stopped, no
+   `notified` above it = `c=$(git commit-tree
+   'FETCH_HEAD^{tree}' -p FETCH_HEAD -m "fleet: notified <id> $(date -u
+   +%FT%T.%NZ)") && git push origin "$c:refs/heads/fleet-stop"` (the `&&`
+   stays: an empty `$c` deletes the branch); only when it succeeds,
+   `PushNotification` `fleet stopped: you stopped orchestrator <id> at <UTC>;
+   no successor. To resume: type "resume" in that session, or start a new
+   /orchestrator session.` Stopped, notified or not = report `fleet stopped:
+   <id>`, end the turn: no step 3, no message to it. Running = go on:
+   `list_triggers`, `enabled` true, `recurring` false, `limit` 100 (fired
    one-shots stay hidden). Candidates:
    `enabled` true, `run_once_at` set, `persistent_session_id` set,
    `derived_state.prompt` starting `/orchestrator pass`. `list_triggers` is

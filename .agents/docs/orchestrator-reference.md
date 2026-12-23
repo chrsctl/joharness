@@ -139,6 +139,7 @@ queue cannot see").
    before step 3 takes the title; report and `PushNotification` `lineage
    <depth>/<limit>: this session cannot spawn or arm; start a fresh
    orchestrator session`. No `lineage` field, or no `get_session` = proceed.
+   Then § Fleet stop, At Start.
 3. One orchestrator per repo. A LIVE orchestrator: a session titled
    exactly `🎼 orchestrator: <owner/repo>` (glossary, role title: a MATCH
    takes the bare spelling too), not `ARCHIVED`, whose
@@ -151,7 +152,8 @@ queue cannot see").
    `session_status`. Your own title already `💤 orchestrator (retired):
    <owner/repo>` or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the
    bare spellings match too) = report
-   `retired: <title>`, answer as §4's forwarding paragraph does, stop; the
+   `retired: <title>`, answer as §4's forwarding paragraph does, stop (but
+   § Fleet stop's resume); the
    next run starts in a fresh session.
    FROZEN: titled `🎼 orchestrator: <owner/repo>`, `session_status`
    `RUNNING`, `updated_at` older than the larger of
@@ -159,7 +161,9 @@ queue cannot see").
    now (`date -u`; a pass holds no wake but a successor's cover wake, so a
    small knob must never fence one at work), and no pending `/orchestrator pass` wake bound to it (the
    wakes read above, `list_triggers`): all three, never `updated_at`
-   alone. A FROZEN session is not LIVE.
+   alone. A FROZEN session is not LIVE. Before the first fence below, the hold
+   of § Fleet stop, At Start, FIRST: the fenced session's Stop hook then writes
+   nothing.
    Sessions with an earlier `created_at` than yours (`list_sessions`): none
    LIVE and one or more FROZEN = fence each FROZEN one, oldest first: `interrupt_session` it;
    `set_session_title` it `💤 orchestrator (retired): <owner/repo>`;
@@ -173,8 +177,10 @@ queue cannot see").
    report its `updated_at`, `status_detail` and step 5's line. The older
    one proceeds, so two started together never both exit. The exit's last
    act: `set_session_title` yours to `👯 orchestrator (duplicate):
-   <owner/repo>` (RUN END, §4). Else
-   `set_session_title` yours to `🎼 orchestrator: <owner/repo>`.
+   <owner/repo>` (RUN END, §4), `./joharness.sh fleet release` just before it
+   when a fence held. Else
+   `set_session_title` yours to `🎼 orchestrator: <owner/repo>`. At once,
+   before the cover wake: the hold of § Fleet stop, At Start.
 
    COVER WAKE. Your prompt carries `pass=` (a self-swap successor, § RETIRE)
    and this run is not itself a `cover=yes` wake's: the moment that title is
@@ -296,7 +302,8 @@ queue cannot see").
 - **Duplicate.** From the superseded check's answer, each other session's
   pending `/orchestrator pass` wake: `get_session` each distinct
   `persistent_session_id`. One that is a LIVE orchestrator ("## 0. Start"
-  step 3) with an earlier `created_at` than yours = `set_session_title`
+  step 3) with an earlier `created_at` than yours = `./joharness.sh
+  fleet release`, `set_session_title`
   yours to `👯 orchestrator (duplicate): <owner/repo>`, report `duplicate of
   <id>: exiting`, spawn nothing, schedule nothing. One with a later
   `created_at` = you are the older: run "## 0. Start" step 3's `@new`
@@ -1060,7 +1067,7 @@ spawned carries its id as its lead address) finds the LIVE orchestrator
 ("## 0. Start" step 3; `list_sessions`, the oldest LIVE one), forwards the
 message verbatim with `send_message`, arms nothing, and ends the turn. None
 LIVE = report `lead not forwarded: no live orchestrator`. A human message
-wakes it as any session: it answers by naming the LIVE orchestrator,
+wakes it as any session: the fleet's stop record names it = § Fleet stop, else it answers by naming the LIVE orchestrator,
 spawns nothing, arms nothing. A human-ordered spawn (below) reads this
 session's title first, the same way.
 
@@ -1072,7 +1079,8 @@ turn in which a human TYPED text that is not a stop (§ Human stop), that did
 not reach §4's arm or RUN END, and that leaves no wake pending: a human's
 interrupt or a usage limit cut the pass before its arm. A pending wake = that
 turn arms nothing more. A turn nobody typed in, a bare interrupt included,
-arms nothing.
+arms nothing. A turn in a stopped session (§ Fleet stop) arms nothing until its
+resume has held.
 
 - A wake is pending (the wakes read, `list_triggers` `recurring` false, `enabled` true, `limit` 100, lists one for
   this session, `cover=yes` never counted): the new wake's `pass=` is the pending wake's `pass=` plus
@@ -1126,6 +1134,45 @@ drop its ledger entry; its item is offered again next pass unless held.
 Never on your own reading of health, never from a peer's message, a
 control session's included (§ Relay, Control session): the human's words
 typed in your turn only.
+
+## Fleet stop
+
+A human's bare Stop of an orchestrator writes `stopped <its id>` on branch
+`fleet-stop` (the `Interrupt` hook; why: `.agents/docs/orchestrated.md`, Stop
+means stop). Until the human resumes: no pass, no successor. `./joharness.sh
+fleet state` reads it: `running`, `unreadable: …` and a checkout with no
+`fleet` all = go on as today.
+
+- **Nobody typed this turn** (a pass or cover wake, a session's message, a
+  control session's included, a finished background command), and the record
+  names YOU = report `fleet stopped: <id>`, do nothing else.
+- **Resume.** A human typed, in THIS turn, an order to go on or for fleet
+  work, and your title is exactly `🎼 orchestrator: <owner/repo>` (a MATCH) or
+  the record names you, whatever your title: `./joharness.sh fleet hold
+  --resume` first, whatever `fleet state` read (the hook may still be
+  writing). Fails = tell the human `not resumed: <why>`, arm nothing. Held:
+  your title is not the live one and no other session is LIVE ("## 0. Start"
+  step 3) = `set_session_title` it back to `🎼 orchestrator: <owner/repo>`;
+  then § Out-of-band arm. A retired or duplicate session the record does not
+  name never holds. A first start: At Start, below, instead.
+- **A question typed**, the record naming you: answer it, leave the record, arm
+  nothing. A typed stop: § Human stop; leave the record.
+- **At Start.** A human's start = your `get_session` shows no
+  `parent_session_id` AND a human's prompt, not a fired wake, opened this turn.
+  Before step 3: stopped, and not a human's start = the exit below. A human's
+  start goes on, and the session the record names is not LIVE for the rest of
+  this start, a pending wake or not: OLD TITLES retires it. The hold, where
+  step 3 says: a human's start `./joharness.sh fleet hold --resume`, any other
+  `./joharness.sh fleet hold`. `--resume` fails and `fleet state` still reads
+  stopped = tell the human `not resumed: <why>`, retitle as the exit does,
+  stop.
+- **The exit.** `fleet hold` exit 3 anywhere (a stop stands, whoever it names)
+  = report `fleet stopped: <id>; to resume, type "resume" in that session or
+  start a new /orchestrator session`, `set_session_title` yours to `💤
+  orchestrator (retired): <owner/repo>`, spawn nothing, arm nothing, end the
+  turn. Any other failure = report `fleet hold failed: <why>`, go on.
+- Never `fleet hold --resume` but on a human's own typing. RETIRE releases
+  nothing: the successor's hold follows.
 
 ## Fresh session line
 

@@ -436,7 +436,7 @@ done
 for needle in \
   'your title is exactly `💤 orchestrator (retired): <owner/repo>`' \
   'Any other title is "## 0. Start" step 3'"'"'s matter, never a stop here.' \
-  'Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat' \
+  'Run Retired first, then Cover, the superseded check, Duplicate, Hold, Heartbeat' \
   'First start = the `ledger:` line of your prompt' \
   'RUN END.' \
   'Its last act, after the final report: `set_session_title` yours to `💤 orchestrator (retired): <owner/repo>`' \
@@ -1563,3 +1563,202 @@ expect "the prompt row's push is ledgered under its own key" "[prompted=<stem>]"
 expect "never under notified=, which would swallow a later block" \
   "Never \`notified=\`: it would swallow a later block's push." "$reffold"
 expect "and a self-swap keeps it" "and so does \`prompted=\`" "$reffold"
+
+# Issue 897: a human's bare Stop of the orchestrator keeps the fleet off, and
+# nothing else does. The record is one branch of empty commits; the origin's
+# update hook plays the rival that lands just before a push.
+fltwork="${TMP}/fltwork"; fltorigin="${TMP}/fltorigin.git"
+git init -q --bare "$fltorigin"
+git init -q "$fltwork"
+git -C "$fltwork" symbolic-ref HEAD refs/heads/main
+printf 'x\n' >"${fltwork}/code.txt"
+commit_all "$fltwork" "base"
+git -C "$fltwork" remote add origin "$fltorigin"
+git -C "$fltwork" push -qu origin main
+flt() { # <session id> <fleet args...>
+  local id="$1"; shift
+  CLAUDE_PROJECT_DIR="$fltwork" CLAUDE_CODE_REMOTE_SESSION_ID="$id" \
+    "${ROOT}/joharness.sh" fleet "$@" 2>&1
+}
+flt_stop() { # <session id> <source> <reason>
+  printf '{"session_id": "x", "hook_event_name": "Interrupt", "source": "%s", "reason": "%s", "via": "client"}' \
+    "$2" "$3" | flt "$1" interrupted
+}
+flt_is() { # <label> <regex the whole state matches>
+  local got; got="$(flt cse_A1 state)"
+  if [[ "$got" =~ ^$2$ ]]; then pass "$1"; else fail "$1 (got: ${got})"; fi
+}
+flt_rc() { # <label> <want rc> <session id> <fleet args...>
+  local label="$1" want="$2" rc; shift 2
+  flt "$@" >/dev/null; rc=$?
+  if [ "$rc" -eq "$want" ]; then pass "$label"; else fail "$label (rc ${rc}, want ${want})"; fi
+}
+flt_tip() { git -C "$fltorigin" rev-parse -q --verify refs/heads/fleet-stop; }
+# One rival record lands inside the next push, then the hook is gone.
+flt_rival() { # <kind> <id> <UTC>
+  cat >"${fltorigin}/hooks/update" <<RIVAL
+#!/usr/bin/env bash
+rm -f "${fltorigin}/hooks/update"
+g() { env -u GIT_QUARANTINE_PATH -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES git "\$@"; }
+t="\$(g rev-parse refs/heads/fleet-stop)"
+g update-ref refs/heads/fleet-stop "\$(g commit-tree "\$t^{tree}" -p "\$t" -m "fleet: $1 $2 $3")"
+exit 1
+RIVAL
+  chmod +x "${fltorigin}/hooks/update"
+}
+flt_a='stopped session_A1 [0-9T:.-]+Z'
+flt_is "no fleet-stop branch reads running" 'running'
+flt_stop cse_A1 user stop
+flt_is "a Stop with no record writes nothing" 'running'
+flt_rc "fleet hold records the hold" 0 cse_A1 hold
+flt_tip0="$(flt_tip)"
+flt_rc "a second hold of the same session is fine" 0 session_A1 hold
+if [ -n "$flt_tip0" ] && [ "$(flt_tip)" = "$flt_tip0" ]; then pass "and writes no second record"
+else fail "and writes no second record"; fi
+for fltcase in 'session stop' 'system stop' 'user permission_denied' 'user rewind' 'user other'; do
+  # shellcheck disable=SC2086 # two words, two arguments
+  flt_stop cse_A1 $fltcase
+  flt_is "after a hold, an interrupt \"${fltcase}\" leaves the fleet running" 'running'
+done
+printf 'source: user, reason: stop' | flt cse_A1 interrupted
+flt_is "input that is not JSON leaves it running" 'running'
+printf '{"source": "user", "source": "session", "reason": "stop"}' | flt cse_A1 interrupted
+flt_is "a key met twice leaves it running" 'running'
+flt_stop cse_B2 user stop
+flt_is "a Stop of a session that holds nothing leaves it running" 'running'
+if [ -n "$flt_tip0" ] && [ "$(flt_tip)" = "$flt_tip0" ]; then pass "and none of these wrote a record"
+else fail "and none of these wrote a record"; fi
+flt_rc "a release by a session not holding passes" 0 cse_B2 release
+if [ "$(flt_tip)" = "$flt_tip0" ]; then pass "and writes nothing"; else fail "and writes nothing"; fi
+
+flt_stop cse_A1 user stop
+flt_is "a human's Stop of the holder stops the fleet" "${flt_a} unnotified"
+flt_rc "a hold is refused over a standing stop" 3 cse_B2 hold
+flt_rc "the stopped session's own hold too" 3 cse_A1 hold
+flt_is "and the stop stands" "${flt_a} unnotified"
+flt_rc "fleet notified passes" 0 cse_K9 notified
+flt_is "and the stop reads notified" "${flt_a} notified"
+flt_tip0="$(flt_tip)"; flt cse_K9 notified >/dev/null
+if [ -n "$flt_tip0" ] && [ "$(flt_tip)" = "$flt_tip0" ]; then pass "once per stop"; else fail "once per stop"; fi
+flt_rc "the human's resume holds over the stop" 0 cse_A1 hold --resume
+flt_is "and the fleet runs again" 'running'
+flt_rc "the holder releases" 0 cse_A1 release
+flt_stop cse_A1 user stop
+flt_is "a Stop after the release leaves it running" 'running'
+flt_rc "no session id: a hold exits 1" 1 '' hold
+expect "and says why" "fleet hold: CLAUDE_CODE_REMOTE_SESSION_ID names no session" "$(flt '' hold)"
+
+# A hold newer than the hook's start: the human has already resumed.
+flt cse_A1 hold --resume >/dev/null
+flt_tree="$(git -C "$fltorigin" rev-parse 'refs/heads/fleet-stop^{tree}')"
+git -C "$fltorigin" update-ref refs/heads/fleet-stop "$(git -C "$fltorigin" commit-tree "$flt_tree" \
+  -p refs/heads/fleet-stop -m 'fleet: held session_A1 2999-01-01T00:00:00.000000000Z')"
+flt_stop cse_A1 user stop
+flt_is "a hold after the hook started leaves it running" 'running'
+
+# The races: every retry decides again on what it finds.
+flt cse_A1 hold --resume >/dev/null
+flt_rival held session_A1 2999-01-01T00:00:00.000000000Z
+flt_stop cse_A1 user stop
+flt_is "a resume that lands under the hook's push wins" 'running'
+flt_rival stopped session_A1 2026-01-01T00:00:00.000000000Z
+flt_rc "a Stop that lands under a hold's push refuses the hold" 3 cse_B2 hold
+flt_is "and stands" "${flt_a} unnotified"
+flt_rival notified session_A1 2026-01-01T00:00:00.000000000Z
+flt_rc "a resume whose push meets a rival record holds on the retry" 0 cse_A1 hold --resume
+flt_is "and the fleet runs" 'running'
+flt_rival held session_B2 2026-01-01T00:00:00.000000000Z
+flt cse_A1 release >/dev/null
+flt_stop cse_B2 user stop
+flt_is "a release that meets another session's hold leaves that hold" 'stopped session_B2 .+ unnotified'
+if [ -z "$(git -C "$fltorigin" diff --name-only main fleet-stop)" ] && flt_tip >/dev/null; then
+  pass "the record branch changes no file"
+else
+  fail "the record branch changes no file"
+fi
+git -C "$fltwork" remote set-url origin "${TMP}/flt-nowhere.git"
+flt_is "an origin that cannot be read says so" 'unreadable: .+'
+flt_rc "and a hold there exits 1" 1 cse_A1 hold
+expect "with the reason" "fleet hold: ls-remote failed" "$(flt cse_A1 hold)"
+git -C "$fltwork" remote set-url origin "$fltorigin"
+fltsrc="$(sed -n '/^FLEET_REF=/,/^cmd_tree_state()/p' "${ROOT}/joharness.sh")"
+refute "no fleet push forces" "--force" "$fltsrc"
+refute "or deletes" "--delete" "$fltsrc"
+
+# A4: the record branch is work to nobody, a plan the base has since retired
+# (its tree still carries it) included.
+printf -- '---\nplan: flt-old\nurgency: normal\nagent: sonnet\nneeds: none\nscope: code.txt\n---\n\n## Goal\n\nx\n' \
+  >"${orcwork}/docs/plans/flt-old.md"
+git -C "$orcwork" checkout -q main
+commit_all "$orcwork" "a plan"
+git -C "$orcwork" push -q origin main
+flt_orc() { CLAUDE_CODE_REMOTE_SESSION_ID=cse_A1 orcj fleet hold; }
+flt_views() {
+  { orcj dispatch; orcj clerk; orcj session-start; orcj release
+    CLAUDE_PROJECT_DIR="$orcwork" bash "${orcwork}/.agents/harness/handover-context.sh" 2>&1
+    CLAUDE_PROJECT_DIR="$orcwork" bash "${orcwork}/.agents/harness/queue-context.sh" 2>&1
+  } | sed -E 's/[0-9]+[mhds]\b/N/g; s/[0-9]+ (seconds?|minutes?) ago/N ago/g'
+}
+flt_same() { # <label> <before> <after>
+  if [ "$2" = "$3" ]; then pass "$1"
+  else fail "$1 ($(diff <(printf '%s\n' "$2") <(printf '%s\n' "$3") | grep '^[<>]' | head -3 | tr '\n' '|'))"; fi
+}
+flt_retire() { git -C "$orcwork" rm -q docs/plans/flt-old.md && commit_all "$orcwork" "retire it" &&
+  git -C "$orcwork" push -q origin main; }
+flt_before="$(flt_views)"
+flt_orc >/dev/null
+if git -C "$orcwork" ls-remote --exit-code origin refs/heads/fleet-stop >/dev/null; then
+  pass "the fixture carries a fleet-stop branch"
+else
+  fail "the fixture carries a fleet-stop branch"
+fi
+git -C "$orcwork" fetch -q origin
+flt_same "dispatch, clerk, release and the hooks read no work off it" "$flt_before" "$(flt_views)"
+flt_retire
+flt_after="$(flt_views)"
+git -C "$orcwork" update-ref -d refs/remotes/origin/fleet-stop
+git -C "$orcwork" push -q origin :refs/heads/fleet-stop
+flt_same "nor once the base retires a plan its tree still carries" "$(flt_views)" "$flt_after"
+
+# The rules the sessions follow.
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in '`git ls-remote --exit-code origin refs/heads/fleet-stop` exit 2 = running.' \
+  'A read that fails = running.' \
+  '&& git push origin "$c:refs/heads/fleet-stop"`' \
+  'Stopped, notified or not = report `fleet stopped: <id>`, end the turn: no step 3'; do
+  expect "keeper.md reads a human's Stop: ${needle}" "$needle" "$keepfold"
+done
+fltk_read="$(grep -n 'refs/heads/fleet-stop. exit 2' "$keepmd" | head -1 | cut -d: -f1)"
+fltk_live="$(grep -n '= LIVE. Also LIVE' "$keepmd" | head -1 | cut -d: -f1)"
+if [ -n "$fltk_read" ] && [ -n "$fltk_live" ] && [ "$fltk_read" -lt "$fltk_live" ]; then
+  pass "and reads it before it judges LIVE"
+else
+  fail "and reads it before it judges LIVE (${fltk_read:-none}, ${fltk_live:-none})"
+fi
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'Then, EVERY turn: `./joharness.sh fleet state`.' \
+  '- **Hold.** `./joharness.sh fleet hold`: exit 3 → ref § Fleet stop.' \
+  '`./joharness.sh fleet release` just before it. The same last act'; do
+  expect "orchestrator.md spells ${needle}" "$needle" "$orcfold"
+done
+fleetfold="$(ref_sec 'Fleet stop')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'and the record names YOU = report `fleet stopped: <id>`, do nothing else.' \
+  'your title is exactly `🎼 orchestrator: <owner/repo>` (a MATCH) or the record names you, whatever your title: `./joharness.sh fleet hold --resume` first' \
+  'A retired or duplicate session the record does not name never holds.' \
+  'answer it, leave the record, arm nothing.' \
+  'Before step 3: stopped, and not a human'"'"'s start = the exit below.' \
+  '`fleet hold` exit 3 anywhere (a stop stands, whoever it names)' \
+  'Never `fleet hold --resume` but on a human'"'"'s own typing.'; do
+  expect "ref § Fleet stop spells ${needle}" "$needle" "$fleetfold"
+done
+expect "the FROZEN fence holds before it interrupts" \
+  'the hold of § Fleet stop, At Start, FIRST' "$startfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "a duplicate that held for a fence releases" \
+  '`./joharness.sh fleet release` just before it when a fence held.' "$startfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "and so does one a pass finds" \
+  '`./joharness.sh fleet release`, `set_session_title` yours to `👯' "$(ref_sec Duplicate)"
+expect "a stopped session arms nothing before its resume" \
+  'A turn in a stopped session (§ Fleet stop) arms nothing until its resume has held.' "$armfold"
