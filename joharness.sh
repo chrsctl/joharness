@@ -10870,10 +10870,11 @@ lint_plans_in_diff() {
 }
 
 # True when a commit's message has an Outcome: line that git reads as no
-# trailer (in the subject, or outside the final paragraph).
+# trailer (in the subject, or outside the final paragraph). A here-string,
+# never a pipe into grep -q: pipefail reads git's SIGPIPE as "no match" (#994).
 retire_outcome_stray() {
   [ -z "$(git -C "$ROOT" log -1 --format='%(trailers:key=Outcome)' "$1" | tr -d '[:space:]')" ] &&
-    git -C "$ROOT" log -1 --format=%B "$1" | grep -qi '^Outcome:'
+    grep -qi '^Outcome:' <<<"$(git -C "$ROOT" log -1 --format=%B "$1")"
 }
 
 # <plan path> <first code path, may be empty>: the repair, one command.
