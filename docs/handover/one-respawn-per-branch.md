@@ -8,7 +8,7 @@ issue: 942
 session: https://claude.ai/code/session_01J1YMK5ZQnfuUamaRVvPLPp
 agent: opus
 updated: 2026-12-23
-next: Verifier pass, ./joharness.sh verify, then finish
+next: Verifier re-pass over the fix commit, then finish
 ---
 
 ## Goal
@@ -28,7 +28,7 @@ already has a live successor.
 ## Rejected
 
 - Title lookup alone: with no `list_sessions` the successor is unseen; hence `sid=`.
-- Keeping an unclaimed `@new` beside a live FOREIGN: holds a slot with no exit; the entry is dropped.
+- Keeping an unclaimed `@new` beside a live FOREIGN: holds a slot with no exit. Dropping it: loses `respawns=` and the gate. Hence `@held`.
 
 ## Review
 
@@ -40,6 +40,12 @@ already has a live successor.
 - r6: (plan-checker) two clauses with no walked case (fixed)
 - r7: (plan-checker) § Resume respawns off the same read (fixed)
 - r8: (plan-checker) `ci`/consumer items state no failure (no change: any other output is red)
+- r10: (verifier) an IDLE unpushed successor is killed on its predecessor's `LOOP?` (fixed)
+- r11: (verifier) a failed `list_sessions` leaves the first spawn ungated (fixed)
+- r12: (verifier) a truncated list read as complete; a URL-only FOREIGN claimer read as ours (fixed: paged to 7 days, no row = FOREIGN)
+- r13: (verifier) dropping the entry resets `respawns=` (fixed: `@held`)
+- r14: (verifier) one gate row and three `sid=` edits unpinned (fixed)
+- r15: (verifier) "ours gone" is false when ours never existed (fixed)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers

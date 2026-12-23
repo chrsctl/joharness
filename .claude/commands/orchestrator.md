@@ -51,7 +51,7 @@ First: ref § 0. Start, steps 1 to 5.
 
 The ledger comes from your wake message (step 4), never from memory. First
 start = the `ledger:` line of your prompt (a self-swap successor's, ref §
-RETIRE), else empty.
+RETIRE), else ref § REROOT.
 
 ## Pass entry (every pass, before "## 1. Read")
 
@@ -61,7 +61,7 @@ mismatch (report `<old>` as `none`), `pass=1`.
 First start = `pass=1`. Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat: a
 retired, superseded or duplicate pass does nothing.
 
-- **Retired.** `get_session` (no `session_id`): your title is exactly
+- **Retired.** `reroot=yes` on the wake → ref § REROOT, never the rest here. Else `get_session` (no `session_id`): your title is exactly
   `💤 orchestrator (retired): <owner/repo>` (your own §4
   RETIRE or RUN END) or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare
   spellings match too) = report
@@ -86,9 +86,7 @@ retired, superseded or duplicate pass does nothing.
   does, drop ledger keys the new text no longer defines, report `harness
   moved: <old> to <new>`.
 - **Superseded.** Wakes read = `list_triggers` `recurring` false,
-  `enabled` true, `limit` 100 (fired wakes are
-  not needed). It lists pending `send_later` wakes account-wide with their
-  stored prompts; take this
+  `enabled` true, `limit` 100. Account-wide; take this
   session's (`persistent_session_id` = your id). Another of THOSE
   carrying a higher `pass=` than yours = report `superseded by pass <m>`, do
   nothing, schedule nothing. Another session's wake never supersedes you,
@@ -232,7 +230,7 @@ or command that says nothing to do spawns nothing.
   else.
 
 Ledger every spawn as `<stem>@new sid=<id>` the moment it passes the Source check
-(ref § Create session); a spawn it finds with no checkout never holds a slot.
+(ref § Create session); one with no checkout never holds a slot.
 
 ## 4. Schedule the next pass, then end the turn
 
@@ -241,11 +239,11 @@ Ledger every spawn as `<stem>@new sid=<id>` the moment it passes the Source chec
 ```
 /orchestrator pass
 harness=<first 12 chars of git hash-object of origin/main:.claude/commands/orchestrator.md> pass=<this pass's number plus one> [retire=yes]
-ledger: <stem>@<head|new> [sid=<id>] next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [throttled=<head>[+told]] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
+ledger: <stem>@<head|new|held> [sid=<id>] next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [throttled=<head>[+told]] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>] [rerooted=<pass>]; bp:<branch>; ...
 lead <stem>: <40 chars, to the end of this line>
 ```
 
-The ledger keeps IN-FLIGHT items only (and unclaimed `@new` spawns) — git
+The ledger keeps IN-FLIGHT items only (and `@new`, `@held` ones) — git
 holds what merged; never list merged items. Run-scoped keys stay. `bp:<branch>`
 stays while dispatch marks that branch `STRANDED`. `<head|new>`: `new` = spawned, not
 claimed, written `next=new same=0`. `same` = last plus one when the head
@@ -282,7 +280,7 @@ closes a human's stop (below); "## 0. Start" step 3's exit spells it
 `👯 orchestrator (duplicate): <owner/repo>`. No `set_session_title`, or it is
 refused = report `not retitled: no set_session_title`, end the turn. A
 retired title is final: nothing in this file sets `🎼 orchestrator: <owner/repo>` on
-it again but ref § RETIRE's rollback.
+it again but ref § RETIRE's rollback and § REROOT.
 
 A retired or duplicate title woken by a message → ref § Retired session
 woken.

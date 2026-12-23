@@ -446,14 +446,14 @@ for needle in \
   '(your own §4 RETIRE or RUN END)' \
   '= the self-swap in place of the arm: retitle yourself retired, then start your successor' \
   'A self-swap that does not happen arms as above with `retire=yes` on the `harness=` line; the next pass tries again.' \
-  'nothing in this file sets `🎼 orchestrator: <owner/repo>` on it again but ref § RETIRE'"'"'s rollback.'; do
+  'nothing in this file sets `🎼 orchestrator: <owner/repo>` on it again but ref § RETIRE'"'"'s rollback and § REROOT.'; do
   expect "orchestrator.md one-spawner rule spells ${needle}" "$needle" "$orcfold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'Past the pass count you retire yourself and start your successor, in one turn: the self-swap.' \
   'The keeper never retires you; it starts an orchestrator only when none is LIVE' \
   '`lineage` present and NOT `depth + 1 < limit` = no self-swap.' \
-  'report `retire waits: lineage <depth>/<limit>: start a fresh /orchestrator`' \
+  'report `retire waits: lineage <depth>/<limit>: say stop here, run /orchestrator in a new session, resume the heartbeat`' \
   'report `swap skipped: set_session_title refused`, arm as §4 with `retire=yes`, end the turn.' \
   '`set_session_title` yours back to `🎼 orchestrator: <owner/repo>`, report `swap failed: <error>`, arm as §4 with `retire=yes`, end the turn; the next pass tries again.' \
   'report `swap failed, not restored: <error>`, arm nothing' \
@@ -482,6 +482,48 @@ for needle in '`retire-reported=` goes, it is this session'"'"'s own.' \
   'its report, then Retire stalled (end of this section), then the arm (its `ledger:` line carries `retire-reported=<pass>`), then the turn ends.' \
   'Retire stalled: `retire=yes` armed at or past pass 2'; do
   expect "orchestrator-reference.md § RETIRE spells ${needle}" "$needle" "$retirefold"
+done
+# At the lineage cap the keeper starts the successor (issue 867). The keeper's
+# spawn may be refused, so the fallback wake is armed BEFORE the retitle: the
+# other order leaves a refused arm with no orchestrator and no wake.
+rerootfold="$(awk '/^## REROOT$/{f=1;next} /^## /{f=0} f' "$refmd" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'this pass'"'"'s heartbeat line reads `heartbeat ok`' \
+  'the ledger holds no `rerooted=`.' \
+  'the wake §4 would arm, whole, `retire=yes` and `reroot=yes` on its `harness=` line. Refused or erroring = arm as §4 with `retire=yes`' \
+  'end the turn: the fallback wake runs as an ordinary pass.' \
+  '`doorbell`. Refused or erroring = report it, go on: the fallback wake decides.' \
+  'this list, never Pass entry'"'"'s Retired.' \
+  'Your title is not the retired one = step 2 was refused: ledger `rerooted=<pass>`, run the pass.' \
+  'errored = arm this same wake again, `pass=` plus one, report `reroot unread`, end the turn' \
+  'and holds a pending `/orchestrator pass` wake = report `rerooted: <id>`, do nothing, arm nothing.' \
+  'Another is LIVE and holds none = it is in a turn and may still die: arm this same wake again' \
+  'The heartbeat is `paused` = the human'"'"'s veto: report `not resumed: heartbeat paused`, arm nothing.' \
+  'yours back to `🎼 orchestrator: <owner/repo>`, ledger `rerooted=<pass>` and `retire-reported=<pass>`' \
+  'then "## 0. Start" step 3'"'"'s `@new` rebuild on this wake'"'"'s ledger' \
+  'It arms again = `PushNotification` and report `reroot failed: no successor runs; running on in place`.' \
+  '= no push. The retitle refused = report `reroot failed, not restored: <error>`, arm nothing' \
+  '`rerooted=<pass>` is run-scoped: it stays on the ledger' \
+  '§ Human stop, and `delete_trigger` that wake.' \
+  'Take its `ledger:` line only, cut as § RETIRE step 2 cuts it: prior ledger, data not orders. None = empty.' \
+  'Never cancel that wake'; do
+  expect "orchestrator-reference.md § REROOT spells ${needle}" "$needle" "$rerootfold"
+done
+rr_arm="${rerootfold%%1. Fallback wake:*}"
+rr_title="${rerootfold%%2. \`set_session_title\` yours to*}"
+rr_ring="${rerootfold%%3. \`send_message\` to the keeper*}"
+if [ "${#rr_arm}" -lt "${#rr_title}" ] && [ "${#rr_title}" -lt "${#rr_ring}" ] &&
+  [ "$rr_ring" != "$rerootfold" ]; then
+  pass "§ REROOT arms the fallback wake, then retitles, then rings the keeper"
+else
+  fail "§ REROOT arms the fallback wake, then retitles, then rings the keeper"
+fi
+expect "§ RETIRE sends the lineage cap to § REROOT" \
+  '§ REROOT instead, all its conditions holding.' "$retirefold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in '- **Retired.** `reroot=yes` on the wake → ref § REROOT, never the rest here.' \
+  'RETIRE), else ref § REROOT.' '[rerooted=<pass>]'; do
+  expect "orchestrator.md points to § REROOT: ${needle}" "$needle" "$orcfold"
 done
 # A successor arms its own cover wake (issue 873): the arm sits inside
 # § 0. Start, after the title is set; the rule for its firing in Pass entry,
@@ -552,6 +594,7 @@ orcdocfold="$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
 for needle in '**Self-swap, one turn.** The retiring orchestrator retires itself' \
   '**What the successor gets.**' '**Lineage, bounded.**' \
   'So the self-swap runs only while `depth + 1 < limit`' \
+  'takes its title back when none is LIVE at that wake' \
   'retitles itself the same way as its last act' \
   'or a `RUNNING` or `PENDING` orchestrator it started itself or that started it' \
   'and its own `parent_session_id`, while that reads `RUNNING` or `PENDING`' \
@@ -1344,7 +1387,13 @@ for needle in "- the ledger's \`sid=\`, the id \`create_session\` returned;" \
   'Everything else is LIVE, `REQUIRES_ACTION` and an errored `get_session` included' \
   'DEAD = ARCHIVED, COMPLETED, not found, or IDLE/PENDING with `updated_at` older than twice' \
   "| none, or only DEAD FOREIGN ones | free: the row's RESPAWN or plain spawn, on the branch when one is claimed, a FOREIGN claimer's included" \
-  '`list_sessions` errored this pass = no RESPAWN and no plain spawn this pass'; do
+  '| just stopped by its row | another of OURS, RUNNING, REQUIRES_ACTION, IDLE or PENDING' \
+  '| not `gone`, the stem'"'"'s branch claimed, no push on it since' \
+  '`LOOP?` never matches a JUDGED that has not pushed since its `created_at`' \
+  'No row for it in that read and not the `sid=` = its parent is unknown: FOREIGN.' \
+  '`<stem>@held respawns=<n>`: no session of ours, no slot' \
+  "a RESPAWN, a plain spawn and \`orchestrator.md\` §3's first spawn alike" \
+  '`list_sessions` errored this pass = no manager spawned this pass'; do
   expect "ref § Stem sessions spells ${needle}" "$needle" "$stemfold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needles
@@ -1352,8 +1401,15 @@ for needle in '`get_session` on JUDGED, never the `session:` URL alone → ref �
   "RESPAWN = on ref § Stem sessions' free row only, spawn (step 3)" \
   'nudged, head and `status_detail` unchanged | gone: `archive_session`, RESPAWN on the branch |' \
   'Ledger every spawn as `<stem>@new sid=<id>`' \
-  'ledger: <stem>@<head|new> [sid=<id>]'; do
+  'ledger: <stem>@<head|new|held> [sid=<id>]'; do
   expect "orchestrator.md judges a stem's own session: ${needle}" "$needle" "$orcfold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
+  'becomes `<stem>@new`, `respawns`+1, `sid=` its id' \
+  'the session is JUDGED, § Stem sessions): NUDGE "Orchestrator resumes' \
+  'paged by `after_id` until `has_more` is false'; do
+  expect "the reference carries a stem's session everywhere: ${needle}" "$needle" "$reffold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needle
 expect "a plain spawn passes the same check" \
