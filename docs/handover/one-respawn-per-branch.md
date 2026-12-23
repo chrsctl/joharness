@@ -91,6 +91,12 @@ already has a live successor.
 - r53: (verifier) `REQUIRES_ACTION` and old RUNNING rows are not held (fixed: state alone decides)
 - r54: (verifier) the hold is silent (fixed: a report line)
 - r55: (verifier) a `failed=` stem costs a slot (fixed)
+- r56: (verifier) pass over 766d1398..6ba80cae: 5 findings (no change)
+- r57: (verifier) a first-spawn-only pass never reads the errored-list stop (fixed: stated at the read, § Foreign managers)
+- r58: (verifier) § Resume's and § Relay's FAILED session matches no free row (fixed: archived first)
+- r59: (verifier) an unledgered hold reaches no human (fixed: one push)
+- r60: (verifier) the hold's slot clause unpinned (fixed)
+- r61: (verifier) an IDLE unclaimed unledgered manager is not held (wontfix: a finished one reads the same, r46; the rule now says accepted)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers

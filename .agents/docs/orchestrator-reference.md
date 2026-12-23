@@ -310,8 +310,8 @@ session) may spawn managers itself; you see them, never stop them. Every
 turn that runs `dispatch` (each pass, and an out-of-band order, § Relay,
 Control session), right after it: one `list_sessions` read, `mine` true,
 `limit` 100, paged by `after_id` until `has_more` is false or a whole page was
-created over 7 days ago; a page that errors = the read errored (on pass 1 the
-same read serves "## 0. Start" step 3). Walk it by SESSION, never by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
+created over 7 days ago; a page that errors = the read errored = no manager
+spawned this turn, first spawns included (on pass 1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
 item file still exists on `origin/main` (`git cat-file -e
 origin/main:<path>`). The read lists the whole account, newest `created_at`
 first (measured 2026-12-23), and a title names no repository.
@@ -340,8 +340,10 @@ entry, no `failed=` and no in-flight row, RUNNING, PENDING or in
 `REQUIRES_ACTION` = this turn spawns nothing on its stem, and one manager
 fewer than `slots` while its `created_at` is under twice
 `JOHARNESS_STALL_MINUTES` old. Report every pass `unledgered manager <stem>:
-<session> holds it`. Never an IDLE one, never ledgered for it: a finished or
-released manager reads IDLE and must not hold its item.
+<session> holds it`; past that age, no ledger `foreign=<stem>` yet = also
+`PushNotification` it once and ledger that key: the human ends it. Never an IDLE one, never ledgered for it: a finished or
+released manager reads IDLE and must not hold its item. Accepted: one IDLE
+between turns before its claim is not held.
 
 Each FOREIGN session, claimed or not:
 
@@ -429,6 +431,9 @@ JUDGED not `gone` = `<stem>@new sid=<its id>`, the count kept, judged as any
 unclaimed one, and one manager fewer than `slots` this pass (dispatch did not
 count it). Claimed in flight = `<stem>@<head>`. Item file gone from
 `origin/main` = drop.
+
+§ Resume and § Relay RESPAWN a FAILED session: `archive_session` it first, then
+read the table with it as just stopped.
 
 HELD BY FOREIGN stops spawns, messages and stops only: a row that reads
 git or the ledger alone (merged, blocked, PARKED, a push to the human) still

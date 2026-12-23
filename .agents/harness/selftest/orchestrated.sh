@@ -1459,8 +1459,10 @@ for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
   '2. Its parent is an orchestrator of THIS repo (below), or its `get_session` `session_context.sources` names this repository: this one.' \
   '3. `sources` not empty, every entry another repository: elsewhere. Skip the row: never FOREIGN, never ledgered, never touched.' \
   '4. `sources` empty, absent or unread: unproven = FOREIGN this pass, whatever its parent, so it holds the stem and is never touched or read as ours.' \
-  'UNLEDGERED: any row not FOREIGN, parent or none, whose stem has no ledger entry, no `failed=` and no in-flight row, RUNNING, PENDING or in `REQUIRES_ACTION` = this turn spawns nothing on its stem' \
-  'Report every pass `unledgered manager <stem>: <session> holds it`.' \
+  'UNLEDGERED: any row not FOREIGN, parent or none, whose stem has no ledger entry, no `failed=` and no in-flight row, RUNNING, PENDING or in `REQUIRES_ACTION` = this turn spawns nothing on its stem, and one manager fewer than `slots` while its `created_at` is under twice `JOHARNESS_STALL_MINUTES` old.' \
+  'past that age, no ledger `foreign=<stem>` yet = also `PushNotification` it once' \
+  'a page that errors = the read errored = no manager spawned this turn, first spawns included' \
+  '§ Resume and § Relay RESPAWN a FAILED session: `archive_session` it first' \
   'Never an IDLE one, never ledgered for it: a finished or released manager reads IDLE' \
   'repository unproven` every pass, no push and no `foreign=` key.' \
   'A row with no `parent_session_id`, not unproven (4 above), is not FOREIGN' \
