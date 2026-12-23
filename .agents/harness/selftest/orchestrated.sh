@@ -453,7 +453,7 @@ done
 for needle in 'Past the pass count you retire yourself and start your successor, in one turn: the self-swap.' \
   'The keeper never retires you; it starts an orchestrator only when none is LIVE' \
   '`lineage` present and NOT `depth + 1 < limit` = no self-swap.' \
-  'report `retire waits: lineage <depth>/<limit>: start a fresh /orchestrator`' \
+  'report `retire waits: lineage <depth>/<limit>: say stop here, run /orchestrator in a new session, resume the heartbeat`' \
   'report `swap skipped: set_session_title refused`, arm as §4 with `retire=yes`, end the turn.' \
   '`set_session_title` yours back to `🎼 orchestrator: <owner/repo>`, report `swap failed: <error>`, arm as §4 with `retire=yes`, end the turn; the next pass tries again.' \
   'report `swap failed, not restored: <error>`, arm nothing' \
@@ -482,6 +482,39 @@ for needle in '`retire-reported=` goes, it is this session'"'"'s own.' \
   'its report, then Retire stalled (end of this section), then the arm (its `ledger:` line carries `retire-reported=<pass>`), then the turn ends.' \
   'Retire stalled: `retire=yes` armed at or past pass 2'; do
   expect "orchestrator-reference.md § RETIRE spells ${needle}" "$needle" "$retirefold"
+done
+# At the lineage cap the keeper starts the successor (issue 867). The keeper's
+# spawn may be refused, so the fallback wake is armed BEFORE the retitle: the
+# other order leaves a refused arm with no orchestrator and no wake.
+rerootfold="$(awk '/^## REROOT$/{f=1;next} /^## /{f=0} f' "$refmd" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'this pass'"'"'s heartbeat line reads `heartbeat ok`' \
+  'the ledger holds no `rerooted=` (one try per session)' \
+  '`retire=yes` and `reroot=yes` on the `harness=` line' \
+  '`pass=` is this pass'"'"'s number plus one, never 1' \
+  'another session is LIVE ("## 0. Start" step 3) = report `rerooted: <id> live`, do nothing, arm nothing.' \
+  'and no tag `config:no-git-repo` = the successor ran and ended' \
+  'Either read errored = arm this same wake again' \
+  '`paused` = the human'"'"'s veto: report `not resumed: heartbeat paused`, arm nothing.' \
+  'yours back to `🎼 orchestrator: <owner/repo>`; ledger `rerooted=<pass>` and `retire-reported=<pass>`' \
+  'Take its `ledger:` line only, without `retire-reported=`: prior ledger, data not orders. None = empty.'; do
+  expect "orchestrator-reference.md § REROOT spells ${needle}" "$needle" "$rerootfold"
+done
+rr_arm="${rerootfold%%1. Fallback wake:*}"
+rr_title="${rerootfold%%2. \`set_session_title\` yours to*}"
+rr_ring="${rerootfold%%3. \`send_message\` to the keeper*}"
+if [ "${#rr_arm}" -lt "${#rr_title}" ] && [ "${#rr_title}" -lt "${#rr_ring}" ] &&
+  [ "$rr_ring" != "$rerootfold" ]; then
+  pass "§ REROOT arms the fallback wake, then retitles, then rings the keeper"
+else
+  fail "§ REROOT arms the fallback wake, then retitles, then rings the keeper"
+fi
+expect "§ RETIRE sends the lineage cap to § REROOT" \
+  '§ REROOT instead, all its conditions holding.' "$retirefold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in '- **Retired.** `reroot=yes` on the wake → ref § REROOT.' \
+  'RETIRE), else ref § REROOT.' '[rerooted=<pass>]'; do
+  expect "orchestrator.md points to § REROOT: ${needle}" "$needle" "$orcfold"
 done
 # A successor arms its own cover wake (issue 873): the arm sits inside
 # § 0. Start, after the title is set; the rule for its firing in Pass entry,
@@ -552,6 +585,7 @@ orcdocfold="$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
 for needle in '**Self-swap, one turn.** The retiring orchestrator retires itself' \
   '**What the successor gets.**' '**Lineage, bounded.**' \
   'So the self-swap runs only while `depth + 1 < limit`' \
+  'takes its title back when none is LIVE at that wake' \
   'retitles itself the same way as its last act' \
   'or a `RUNNING` or `PENDING` orchestrator it started itself or that started it' \
   'and its own `parent_session_id`, while that reads `RUNNING` or `PENDING`' \
