@@ -52,5 +52,5 @@ Shape). Entry: `git log -S'retire_outcome_stray' -- joharness.sh`.
 
 ## Traps
 
-- `retire-outcome-stacked-base` also edits `joharness.sh` and the same selftest file.
+- `retire-outcome-stacked-base` also edits `joharness.sh` and the same selftest file, and declares that file unmarked: the two do not run in one wave. Merge `origin/main` first if it landed.
 - A message passed as an argument can exceed the argument limit: use `git commit -F`.

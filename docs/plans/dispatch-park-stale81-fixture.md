@@ -35,7 +35,7 @@ swept" never writes its fixture, so it asserts nothing and still passes
 
 ## Acceptance
 
-- `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`, and its output holds no `stale81.md: No such file or directory`.
+- `JOHARNESS_SELFTEST=always ./joharness.sh ci -v` — `ci: pass`, and its output (only `-v` prints a green stage's) holds no `stale81.md: No such file or directory`.
 - The new case FAILS with the `mkdir -p` taken out; say so in `## Review`.
 - `./joharness.sh verify` — `0 failed`.
 
