@@ -1024,7 +1024,7 @@ ckfly clerk-20260107 9000
 out="$(ckx)"
 expect "a clerk whose tip predates the park: DUE all the same" \
   "clerk     : DUE — PARKED #31 unplanned" "$out"
-expect "naming the clerk it yields to" "yielded   : holds nothing — its tip predates the first park on #31" "$out"
+expect "naming the clerk it yields to" "yielded   : holds no clerk back — its tip predates the first park on #31" "$out"
 expect "and the tail line spawns the park-called clerk" "clerk DUE (PARKED #31 unplanned" "$out"
 out="$(ckc)"
 expect "clerk reads it the same: DUE" "cadence   : DUE — PARKED #31 unplanned" "$out"
@@ -1035,7 +1035,7 @@ expect "JOHARNESS_DEFECT_CLERK_HOURS=0: in flight, as before" \
   "clerk     : IN FLIGHT, so none is due" "$out"
 out="$(ckx env JOHARNESS_CLERK_HOURS=2)"
 expect "the cadence due: it yields all the same" \
-  "yielded   : holds nothing — its tip predates the first park on #31" "$out"
+  "yielded   : holds no clerk back — its tip predates the first park on #31" "$out"
 expect "and the clerk is DUE" "clerk     : DUE — 3h since the last clerk landed" "$out"
 ckgone clerk-20260107
 # A tip a second after the park, in its own minute: in flight, never yielded.
@@ -1070,6 +1070,21 @@ expect "JOHARNESS_DEFECT_CLERK_HOURS=0: the twin rule as before" "STOP: TWIN cle
 git -C "$ckwork" checkout -q main
 ckgone clerk-20260109
 ckgone clerk-20260107
+# A yielded clerk holding a claim (role clerk --claim): its other issues are
+# still listed, so the park-called clerk skips them; the parked one is not. Its
+# own twin check finds its row: a park since its claim ends no pass.
+git -C "$ckwork" checkout -qb clerk-20260114 main
+GIT_AUTHOR_DATE="@$((cknow - 9000)) +0000" GIT_COMMITTER_DATE="@$((cknow - 9000)) +0000" \
+  git -C "$ckwork" commit -q --allow-empty -m "clerk: claim issues" -m "Issues: 31, 50"
+git -C "$ckwork" push -qu origin clerk-20260114
+out="$(ckc)"
+expect "a claimed clerk yields too" "clerk-20260114  tip-2h  yielded" "$out"
+expect "its other claim is still listed" "claiming  : #50 (clerk-20260114)" "$out"
+refute "the parked issue is free for the clerk it called" "claiming  : #31" "$out"
+out="$( cd "$ckwork" && JOHARNESS_CONF="$ckconf" ./joharness.sh role clerk --twin 2>&1 )"
+expect "its own twin check still finds its row" "GO clerk-20260114" "$out"
+git -C "$ckwork" checkout -q main
+ckgone clerk-20260114
 # Two parks: #31 planned on a live branch, #32 not. The yield reads #32's
 # park, and so does the park-called clerk's twin check.
 git -C "$ckwork" checkout -qb plan-31b main
@@ -1085,7 +1100,7 @@ ckpark park-t own-t 'defect: #32: the lint breaks' 1
 ckfly clerk-20260111 5400
 out="$(ckc)"
 expect "two parks: the clerk yields on the unplanned one" \
-  "yielded   : holds nothing — its tip predates the first park on #32" "$out"
+  "yielded   : holds no clerk back — its tip predates the first park on #32" "$out"
 git -C "$ckwork" checkout -qb clerk-20260112 main
 ckplan fix32 32
 git -C "$ckwork" add -A; git -C "$ckwork" commit -qm "park-called clerk plans #32"
@@ -1093,7 +1108,19 @@ git -C "$ckwork" push -qu origin clerk-20260112
 out="$( cd "$ckwork" && JOHARNESS_CONF="$ckconf" ./joharness.sh role clerk --twin 2>&1 )"
 expect "its twin check reads the same park: GO" "GO clerk-20260112" "$out"
 git -C "$ckwork" checkout -q main
-for b in clerk-20260112 clerk-20260111 park-t plan-31b; do ckgone "$b"; done
+# Both parks unplanned, one yielded clerk claiming both: both are free.
+for b in clerk-20260112 clerk-20260111 plan-31b; do ckgone "$b"; done
+git -C "$ckwork" checkout -qb clerk-20260115 main
+GIT_AUTHOR_DATE="@$((cknow - 9000)) +0000" GIT_COMMITTER_DATE="@$((cknow - 9000)) +0000" \
+  git -C "$ckwork" commit -q --allow-empty -m "clerk: claim issues" -m "Issues: 31, 32, 50"
+git -C "$ckwork" push -qu origin clerk-20260115
+git -C "$ckwork" checkout -q main
+out="$(ckc)"
+expect "two parks, one clerk due for both" "and #32 too" "$out"
+expect "its claim on neither is listed" "claiming  : #50 (clerk-20260115)" "$out"
+refute "the older parked issue is free" "claiming  : #31" "$out"
+refute "and so is the newer" "claiming  : #32" "$out"
+for b in clerk-20260115 park-t; do ckgone "$b"; done
 git -C "$ckwork" reset -q --hard "$cksha2"
 git -C "$ckorigin" update-ref refs/heads/main "$cksha2"
 

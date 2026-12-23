@@ -4838,6 +4838,30 @@ clerk_stale_s() {
   printf '%s' $((h * 3600))
 }
 
+# The issues a clerk branch claims: the `Issues:` trailers on its own commits
+# since the merge base (role clerk --claim writes one). arg: a commit. Sets
+# CLERK_CLAIM (`907 911`, empty = no claim) and CLERK_CLAIM_TS (the first
+# claim's commit time). rc 1 = git could not read it, never "no claim".
+CLERK_CLAIM=""
+CLERK_CLAIM_TS=""
+clerk_claim() {
+  local base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" out ct v n
+  CLERK_CLAIM=""; CLERK_CLAIM_TS=""
+  out="$(git -C "$ROOT" log --reverse \
+    --format='%ct%x09%(trailers:key=Issues,valueonly,separator=%x2C)' \
+    "${base}..${1}" -- </dev/null 2>/dev/null)" || return 1
+  while IFS=$'\t' read -r ct v; do
+    case "$ct" in '' | *[!0-9]*) continue ;; esac
+    v="${v//,/ }"
+    for n in ${v//#/ }; do
+      case "$n" in *[!0-9]* | 0*) continue ;; esac
+      case " ${CLERK_CLAIM} " in *" ${n} "*) continue ;; esac
+      CLERK_CLAIM="${CLERK_CLAIM:+${CLERK_CLAIM} }${n}"
+      [ -n "$CLERK_CLAIM_TS" ] || CLERK_CLAIM_TS="$ct"
+    done
+  done <<<"$out"
+}
+
 # Every unmerged `clerk-<digit>…` branch, one row each in scout_walk's shape:
 # `<branch>\ttip-<N>h\t<in-flight|ended|abandoned>` (clerk_yield adds
 # `yielded`). A tip older than
@@ -4847,11 +4871,13 @@ clerk_stale_s() {
 # JOHARNESS_CLERK_HOURS: a live clerk may wait longer than the cadence on checks.
 # A fresh tip is `ended`, holding nothing either, only on proof the pass is
 # over: no net change against its merge base AND one of two proofs — the tip
-# itself carries a `Clerk-End:` trailer (clerk_twin_end: a twin's pass), or a
+# itself carries a `Clerk-End:` trailer (clerk_end: the pass's own), or a
 # merged no-op record (clerk_noop) is stamped at or after the tip, and not
 # ahead of now. A pass that drops its plan and may write another has an empty
-# diff too: trailer or later record is the proof. Any git error is no proof:
-# in-flight.
+# diff too: trailer or later record is the proof. A branch holding an `Issues:`
+# claim has an empty diff from its first minute, so another pass's record
+# proves nothing about it: only its own trailer ends it. Any git error is no
+# proof: in-flight.
 clerk_walk() {
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" base_id stale now ct oid r age st refs rc
   local noop_ts="" mb
@@ -4884,7 +4910,8 @@ clerk_walk() {
         noop_ts="$(clerk_noop)"; noop_ts="${noop_ts%%$'\t'*}"; noop_ts="${noop_ts:-0}"
       fi
       # A stamp ahead of now is a broken clock: it proves nothing.
-      if { [ "$noop_ts" -gt 0 ] && [ "$noop_ts" -ge "$ct" ] && [ "$noop_ts" -le "$now" ]; } ||
+      if { [ "$noop_ts" -gt 0 ] && [ "$noop_ts" -ge "$ct" ] && [ "$noop_ts" -le "$now" ] &&
+           clerk_claim "$oid" && [ -z "$CLERK_CLAIM" ]; } ||
          git -C "$ROOT" log -1 --format='%(trailers:key=Clerk-End)' "$oid" \
            </dev/null 2>/dev/null | grep '^Clerk-End:' >/dev/null; then
         mb="$(git -C "$ROOT" merge-base "$base_id" "$oid" </dev/null 2>/dev/null)"
@@ -4996,9 +5023,10 @@ clerk_yield() {
 # Fails closed: any read that fails makes nothing due early.
 # args: <newest no-op record time, unix; empty = none> [<branch>: its own
 # plans count as unplanned — the twin check, whose own plan names it]. Sets CLERK_EARLY
-# (`#<n>`, the oldest such park), CLERK_EARLY_WHY and CLERK_EARLY_AGE (its
-# minutes since the first park), or leaves all three empty.
+# (`#<n>`, the oldest such park), CLERK_EARLY_ALL (` <n> <n> `), CLERK_EARLY_WHY and CLERK_EARLY_AGE (its
+# minutes since the first park), or leaves all four empty.
 CLERK_EARLY=""
+CLERK_EARLY_ALL=""
 CLERK_EARLY_WHY=""
 CLERK_EARLY_AGE=""
 clerk_park_early() {
@@ -5006,7 +5034,7 @@ clerk_park_early() {
   local refs=() r out rc hit ref ws doc st nx planned="" b now own="${2:-}"
   local dst dn dplan dage best="" bage=-1 seen=" "
   case "$last" in '' | *[!0-9]*) last=0 ;; esac
-  CLERK_EARLY=""; CLERK_EARLY_WHY=""; CLERK_EARLY_AGE=""
+  CLERK_EARLY=""; CLERK_EARLY_ALL=""; CLERK_EARLY_WHY=""; CLERK_EARLY_AGE=""
   knob="$(num_knob JOHARNESS_DEFECT_CLERK_HOURS)"
   [ "$knob" -gt 0 ] || return 0
   base_id="$(git -C "$ROOT" rev-parse --verify -q \
@@ -5060,6 +5088,7 @@ clerk_park_early() {
     if [ "$dage" -gt "$bage" ]; then best="$dn"; bage="$dage"; fi
   done <<<"$out"
   [ -n "$best" ] || return 0
+  CLERK_EARLY_ALL="$seen"
   seen="${seen// ${best} / }"; seen="${seen# }"; seen="${seen% }"
   CLERK_EARLY="#${best}"
   CLERK_EARLY_AGE="$bage"
@@ -5239,7 +5268,7 @@ clerk_yield_lines() {
   local b w st
   while IFS=$'\t' read -r b w st; do
     [ "$st" = yielded ] || continue
-    printf 'yielded   : holds nothing — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two\n' "$CLERK_EARLY"
+    printf 'yielded   : holds no clerk back — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two. The issues it claimed, the parked ones aside, are still its own (./joharness.sh clerk)\n' "$CLERK_EARLY"
     printf '            %s  %s  %s\n' "$b" "$w" "$st"
   done <<<"$1"
 }
@@ -5338,6 +5367,22 @@ cmd_clerk() {
   printf 'claimed   : %s\n' "$(clerk_issue_nums docs/handover all | clerk_issue_line)"
   printf '            (a workstream file'"'"'s issue: on %s or any unmerged branch, status: abandoned aside)\n' \
     "${HANDOVER_BASE_BRANCH:-main}"
+  # Last, one line a number: role_rows ends at the first line that is no row.
+  # A `yielded` clerk's claims are listed too, but not the parked issues
+  # the next clerk was called for.
+  while IFS=$'\t' read -r b w st; do
+    [ -n "$b" ] || continue
+    if ! clerk_claim "refs/remotes/origin/${b}"; then
+      printf 'claiming  : UNREADABLE (%s)\n' "$b"
+      continue
+    fi
+    for w in $CLERK_CLAIM; do
+      if [ "$st" = yielded ]; then
+        case "$CLERK_EARLY_ALL" in *" ${w} "*) continue ;; esac
+      fi
+      printf 'claiming  : #%s (%s)\n' "$w" "$b"
+    done
+  done < <(printf '%s\n' "$rows" | grep -E $'\t(in-flight|yielded)$')
 }
 
 # --- The retro role, two modes (plan retro-audit-and-trace). Audit (once the
@@ -6490,24 +6535,196 @@ role_retire_run() {
   while IFS= read -r f; do printf 'retired   : %s on %s\n' "$f" "$cur"; done <<<"$files"
 }
 
-# <cur> — end a stopped clerk's own pass: one commit on HEAD whose tree is the
-# merge base's, so the net diff is empty, pushed to <cur>. Never a force; the
-# working tree and the local ref stay, so drafts survive. No no-op record: this
-# pass read nothing to a verdict, and a record would mark issues as read.
-clerk_twin_end() {
-  local cur="$1" base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" mb sha
-  mb="$(git -C "$ROOT" merge-base HEAD "$base" </dev/null 2>/dev/null)" || return 1
+# <cur> <why> — end a clerk's own pass (clerk_mine, asked by the caller): one
+# commit on origin's tip whose tree is the merge base's, so the net diff is
+# empty, pushed to <cur>. On origin's tip, so never refused for what HEAD lacks
+# and never a force; the working tree and the local ref stay, so drafts
+# survive. No no-op record: a twin read nothing to a verdict, §4 pushes its own.
+clerk_end() {
+  local cur="$1" why="$2" base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" p mb sha
+  p="refs/remotes/origin/${cur}"
+  mb="$(git -C "$ROOT" merge-base "$p" "$base" </dev/null 2>/dev/null)" || return 1
   [ -n "$mb" ] || return 1
-  sha="$(git -C "$ROOT" commit-tree "${mb}^{tree}" -p HEAD \
-    -m "clerk: end the pass on ${cur}: twin" -m "Clerk-End: twin" </dev/null)" || return 1
+  sha="$(git -C "$ROOT" commit-tree "${mb}^{tree}" -p "$p" \
+    -m "clerk: end the pass on ${cur}: ${why}" -m "Clerk-End: ${why}" </dev/null)" || return 1
   role_push "${sha}:refs/heads/${cur}" >/dev/null || return 1
   printf 'pushed    : %s ends this pass on %s\n' "$sha" "$cur"
 }
 
+# <word> — the clerk branch this checkout is on, or a STOP line and rc 1:
+# --claim and --end push, and never to a branch that is not a pass's own.
+clerk_own_branch() {
+  local cur
+  cur="$(role_branch)" || { printf 'STOP: %s: not on a branch\n' "$1"; return 1; }
+  case "$cur" in
+    clerk-[0-9]*) printf '%s' "$cur" ;;
+    *) printf 'STOP: %s: %s is no clerk branch (clerk-<date>…)\n' "$1" "$cur"; return 1 ;;
+  esac
+}
+
+# This clone's own mark, made once and kept in its git directory: every claim
+# commit it makes carries it (`Clerk-Pass:`), so two clones claiming the same
+# numbers in the same second still make two commits, each known to its maker.
+clerk_mark() {
+  local f
+  f="$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null)" || return 1
+  f="${f}/joharness-clerk-pass"
+  [ -s "$f" ] || printf '%s-%s\n' "$$" "${RANDOM}${RANDOM}${RANDOM}" >"$f" 2>/dev/null || return 1
+  cat "$f"
+}
+
+# <cur> — origin's copy of this branch is this clone's own pass: HEAD holds
+# it, or a claim on it carries this clone's mark (a push that landed unseen).
+# Two passes cut before either pushed share one name; one's is not the other's.
+clerk_mine() {
+  local r="refs/remotes/origin/${1}" m
+  git -C "$ROOT" merge-base --is-ancestor "$r" HEAD </dev/null 2>/dev/null && return 0
+  m="$(clerk_mark)" && [ -n "$m" ] || return 1
+  m="$(git -C "$ROOT" log --format='%(trailers:key=Clerk-Pass,valueonly)' \
+    "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}..${r}" -- </dev/null 2>/dev/null |
+    grep -cxF -- "$m")"
+  [ "${m:-0}" -gt 0 ]
+}
+
+# --end: a pass that finishes with no pull request.
+role_end_run() {
+  local cur
+  cur="$(clerk_own_branch end)" || { printf '%s\n' "$cur"; return 1; }
+  role_fetch_all || { printf 'STOP: end: fetch failed\n'; return 1; }
+  if ! git -C "$ROOT" rev-parse -q --verify "refs/remotes/origin/${cur}" >/dev/null 2>&1; then
+    printf 'STOP: end: %s is not on origin: nothing to end\n' "$cur"
+    return 1
+  fi
+  if git -C "$ROOT" log -1 --format='%(trailers:key=Clerk-End)' "refs/remotes/origin/${cur}" \
+       </dev/null 2>/dev/null | grep '^Clerk-End:' >/dev/null; then
+    printf 'GO %s (ended already)\n' "$cur"
+    return 0
+  fi
+  if ! clerk_mine "$cur"; then
+    printf 'STOP: end: %s on origin is another pass: nothing of yours to end\n' "$cur"
+    return 1
+  fi
+  if ! clerk_end "$cur" 'no pull request'; then
+    printf 'STOP: end FAILED: %s still reads in flight on origin\n' "$cur"
+    return 1
+  fi
+  printf 'GO %s (ended)\n' "$cur"
+}
+
+# --claim <N,...>: the issues this pass takes, an empty commit on its own
+# branch, then the twin check. The local ref moves only once origin holds it:
+# a refused push leaves no claim, and the next --claim, same numbers or
+# others, is a first one. A push that landed unseen is on origin under this
+# clone's mark (clerk_mine): the same numbers again take it up.
+role_claim_run() {
+  local v cur n nums="" sha="" r m err
+  cur="$(clerk_own_branch claim)" || { printf '%s\n' "$cur"; return 1; }
+  v="$(issue_list_verdict "$1")"
+  case "$v" in
+    'ok '*) v="${v#ok }" ;;
+    none) printf 'STOP: claim: no issue number given\n'; return 1 ;;
+    *) printf 'STOP: claim: %s\n' "${v#bad }"; return 1 ;;
+  esac
+  for n in $v; do
+    case ", ${nums}," in *", ${n},"*) ;; *) nums="${nums:+${nums}, }${n}" ;; esac
+  done
+  role_fetch_all || { printf 'STOP: fetch failed — on stale refs a twin is invisible\n'; return 1; }
+  r="refs/remotes/origin/${cur}"
+  clerk_claim HEAD || { printf 'STOP: claim: the commits of HEAD could not be read\n'; return 1; }
+  if [ -z "$CLERK_CLAIM" ] && git -C "$ROOT" rev-parse -q --verify "$r" >/dev/null 2>&1; then
+    if ! clerk_mine "$cur"; then
+      printf 'STOP: claim: %s on origin is another pass\n' "$cur"
+      return 1
+    fi
+    clerk_claim "$r" || { printf 'STOP: claim: the commits of %s could not be read\n' "$r"; return 1; }
+    if [ "$CLERK_CLAIM" = "${nums//,/}" ] &&
+       [ "$(git -C "$ROOT" rev-parse "${r}^")" = "$(git -C "$ROOT" rev-parse HEAD)" ]; then
+      sha="$(git -C "$ROOT" rev-parse "$r")"
+      CLERK_CLAIM=""
+    fi
+  fi
+  if [ -n "$CLERK_CLAIM" ]; then
+    printf 'STOP: claim: %s already claims #%s — one claim a pass; --twin checks it\n' \
+      "$cur" "${CLERK_CLAIM// /, #}"
+    return 1
+  fi
+  if [ -z "$sha" ]; then
+    if ! m="$(clerk_mark)" || [ -z "$m" ] ||
+       ! sha="$(git -C "$ROOT" commit-tree 'HEAD^{tree}' -p HEAD -m "clerk: claim issues on ${cur}" \
+         -m "Issues: ${nums}"$'\n'"Clerk-Pass: ${m}" </dev/null)"; then
+      printf 'STOP: claim: commit failed\n'
+      return 1
+    fi
+    if ! err="$(role_push "${sha}:refs/heads/${cur}")"; then
+      printf 'STOP: claim: push failed: %s\n' "$(printf '%s' "$err" | tr '\n' ' ')"
+      return 1
+    fi
+  fi
+  # Same tree: the index and the working tree stay as they are.
+  git -C "$ROOT" update-ref "refs/heads/${cur}" "$sha" ||
+    { printf 'STOP: claim: pushed %s, but the local branch did not move\n' "$sha"; return 1; }
+  printf 'claimed   : #%s on %s\n\n' "${nums//, /, #}" "$cur"
+  role_twin_run clerk
+}
+
+# <cur> <rows> — who stops this pass, over the rows in flight. One total
+# order: claimed before unclaimed; claimed by claim time, then name; unclaimed
+# by name. A claimed pass loses single numbers — to the base (a pass that
+# merged is no row any more), then to each earlier claim — and stops only when
+# none is left. Either side unclaimed: the later stops whole. Prints one
+# `dropped` line a lost number. Sets CLERK_LOST_TO (empty = GO); rc 1 = a read
+# failed, CLERK_LOST_TO names it: a stop that ends nothing.
+CLERK_LOST_TO=""
+clerk_weigh() {
+  local cur="$1" base_branch="${HANDOVER_BASE_BRANCH:-main}" r tbl="" k ts b nums n
+  local mine="" based left="" by=""
+  CLERK_LOST_TO=""
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    if ! clerk_claim "refs/remotes/origin/${r}"; then
+      CLERK_LOST_TO="claim of ${r} UNREADABLE"
+      return 1
+    fi
+    [ "$r" != "$cur" ] || mine="$CLERK_CLAIM"
+    if [ -n "$CLERK_CLAIM" ]; then k=0; else k=1; fi
+    tbl="${tbl}${k}"$'\t'"${CLERK_CLAIM_TS:-0}"$'\t'"${r}"$'\t'"${CLERK_CLAIM}"$'\n'
+  done <<<"$2"
+  tbl="$(printf '%s' "$tbl" | LC_ALL=C sort -t $'\t' -k1,1n -k2,2n -k3,3)"
+  if [ -z "$mine" ]; then
+    b="$(printf '%s\n' "$tbl" | head -1 | cut -f3)"
+    [ "$b" = "$cur" ] || CLERK_LOST_TO="$b"
+    return 0
+  fi
+  based=" $(clerk_issue_nums docs/plans base | tr '\n' ' ')"
+  case "$based" in
+    *'?'*) CLERK_LOST_TO="plans on origin/${base_branch} UNREADABLE"; return 1 ;;
+  esac
+  for n in $mine; do
+    case "$based" in
+      *" ${n} "*)
+        printf 'dropped   : #%s held by origin/%s\n' "$n" "$base_branch" ;;
+      *) left="${left} ${n}" ;;
+    esac
+  done
+  while IFS=$'\t' read -r k ts b nums; do
+    [ "$b" != "$cur" ] || break
+    mine="$left"; left=""
+    for n in $mine; do
+      case " ${nums} " in
+        *" ${n} "*)
+          printf 'dropped   : #%s held by %s\n' "$n" "$b"
+          by="${by:-$b}" ;;
+        *) left="${left} ${n}" ;;
+      esac
+    done
+  done <<<"$tbl"
+  [ -n "$left" ] || CLERK_LOST_TO="${by:-origin/${base_branch}}"
+}
+
 # The twin check, after the role's first push. Scout: exactly one row in
-# flight and it is yours. Clerk: yours sorts first by name among those in
-# flight; one that does not, its own row in flight, is ended here
-# (clerk_twin_end). Retro, either mode: the one row is yours and its Clock still
+# flight and it is yours. Clerk: issue by issue among those in flight
+# (clerk_weigh); a pass left with nothing, its own row in flight, is ended
+# here (clerk_end). Retro, either mode: the one row is yours and its Clock still
 # reads due, or (--ordered) its ledger on the base is the one it was cut from.
 role_twin_run() {
   local role="$1" ordered="${2:-}" cur rows other line clock
@@ -6542,21 +6759,38 @@ role_twin_run() {
       fi
       ;;
     clerk)
-      rows="$(clerk_twin_rows "$cur" "$rows")"
-      other="$(printf '%s\n' "$rows" | grep -vxF -- "$cur" | LC_ALL=C sort | head -1)"
-      if [ -z "$line" ] && printf '%s\n' "$rows" | grep -qxF -- "$cur" &&
-         [ "$(printf '%s\n' "$rows" | LC_ALL=C sort | head -1)" = "$cur" ]; then
-        printf 'GO %s\n' "$cur"; return 0
+      # Your own row `yielded` (clerk_yield) is still your pass: the check
+      # runs long after a claim's push, and a park may have come since.
+      if grep -qE "^            ${cur}  tip-[0-9]+h  yielded$" <<<"$ROLE_OUT"; then
+        rows="${rows:+${rows}"$'\n'"}${cur}"
       fi
-      # Only a sibling ahead of a row of yours ends the pass: an unreadable
-      # cadence or a missing own row ends nothing.
+      rows="$(clerk_twin_rows "$cur" "$rows")"
+      # Only a loss to a sibling or the base, on a row of yours, ends the
+      # pass: an unreadable read or a missing own row ends nothing.
       if ! printf '%s\n' "$rows" | grep -qxF -- "$cur"; then
         other="${line:-no row of yours: ${cur}}"
       elif [ -n "$line" ]; then
-        other="${other:-$line}"
-      elif ! clerk_twin_end "$cur"; then
-        printf 'STOP: TWIN %s, and the end FAILED: %s still reads in flight on origin\n' "$other" "$cur"
-        return 1
+        other="$line"
+      elif ! clerk_mine "$cur"; then
+        other="${cur} on origin is another pass"
+      elif ! git -C "$ROOT" merge-base --is-ancestor "refs/remotes/origin/${cur}" HEAD </dev/null 2>/dev/null; then
+        # A GO here would strand the next push.
+        other="${cur} on origin holds commits HEAD lacks: merge it in"
+        if clerk_claim HEAD && [ -z "$CLERK_CLAIM" ] &&
+           clerk_claim "refs/remotes/origin/${cur}" && [ -n "$CLERK_CLAIM" ] &&
+           [ "$(git -C "$ROOT" rev-parse "refs/remotes/origin/${cur}^")" = "$(git -C "$ROOT" rev-parse HEAD)" ]; then
+          other="${cur} lacks its own claim locally: run --claim ${CLERK_CLAIM// /,} again"
+        fi
+      elif ! clerk_weigh "$cur" "$rows"; then
+        other="$CLERK_LOST_TO"
+      elif [ -z "$CLERK_LOST_TO" ]; then
+        printf 'GO %s\n' "$cur"; return 0
+      else
+        other="$CLERK_LOST_TO"
+        if ! clerk_end "$cur" twin; then
+          printf 'STOP: TWIN %s, and the end FAILED: %s still reads in flight on origin\n' "$other" "$cur"
+          return 1
+        fi
       fi
       ;;
     audit|retro)
@@ -6654,11 +6888,26 @@ role_suppressed() {
   fi
 }
 
+# Every clerk the report lists in flight has a `claiming` line (cmd_clerk).
+clerk_all_claimed() {
+  local b
+  while IFS= read -r b; do
+    [ -z "$b" ] || grep -qE "^claiming  : #[0-9]+ \(${b}\)$" <<<"$ROLE_OUT" || return 1
+  done <<<"$(role_rows)"
+}
+
 # Which report lines are a plain exit before the branch is cut, per role's
 # §0 as its command file reads. <ordered> non-empty (`--ordered`): the clock
 # alone is no exit; off, the pause, suppressed and an empty sample still are.
+# An ordered clerk also passes clerks in flight that ALL hold a claim: its own
+# claim settles who takes which issue (clerk_weigh).
 role_start_stop() {
   local role="$1" ordered="${2:-}" l s
+  if [ "$role" = clerk ] && [ -n "$ordered" ] && clerk_all_claimed; then
+    l="$(role_line '^[a-z]+ +: UNREADABLE')"
+    [ -z "$l" ] || printf '%s' "$l"
+    return 0
+  fi
   l="$(role_line '^[a-z]+ +: (UNREADABLE|IN FLIGHT)')"
   [ -z "$l" ] || { printf '%s' "$l"; return 0; }
   case "$role" in
@@ -6711,14 +6960,14 @@ role_claim_write() {
 }
 
 cmd_role() {
-  local role="${1:-}" mode=start session="" agent="" a out verdict line cur name stem today ordered=""
+  local role="${1:-}" mode=start session="" agent="" claim="" a out verdict line cur name stem today ordered=""
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" err title
   case "$role" in
     clerk|scout|retro) shift ;;
     # The old name of retro's audit mode: a consumer's stale conduct.md runs it.
     conduct) role=audit; shift ;;
     curate) printf 'STOP: the curator role was removed; run ./joharness.sh curate\n'; return 0 ;;
-    *) die "usage: $0 role <clerk|scout|retro [--audit]|conduct> [--ordered: clerk, retro] [--session <url>] [--agent <tier>] [--twin|--retire]" ;;
+    *) die "usage: $0 role <clerk|scout|retro [--audit]|conduct> [--ordered: clerk, retro] [--session <url>] [--agent <tier>] [--twin|--retire|clerk: --claim <N,...>, --end]" ;;
   esac
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -6728,10 +6977,14 @@ cmd_role() {
         esac ;;
       --twin)    mode=twin ;;
       --retire)  mode=retire ;;
+      --claim | --end)
+        [ "$role" = clerk ] || die "$1 is role clerk's only"
+        mode="${1#--}"
+        if [ "$mode" = claim ]; then claim="${2:-}"; shift; fi ;;
       --ordered) ordered=1 ;;
       --session) session="${2:-}"; shift ;;
       --agent)   agent="${2:-}"; shift ;;
-      *) die "unknown option '$1' (try: $0 role ${role} [--ordered: clerk, retro] [--session <url>] [--agent <tier>] [--twin|--retire])" ;;
+      *) die "unknown option '$1' (try: $0 role ${role} [--ordered: clerk, retro] [--session <url>] [--agent <tier>] [--twin|--retire|clerk: --claim <N,...>, --end])" ;;
     esac
     shift
   done
@@ -6745,6 +6998,8 @@ cmd_role() {
   fi
   case "$mode" in
     twin) role_twin_run "$role" "$ordered"; return ;;
+    claim) role_claim_run "$claim"; return ;;
+    end) role_end_run; return ;;
     retire)
       case "$role" in clerk|audit|retro)
         printf 'STOP: %s writes no claim file: nothing to retire\n' "$title"; return 1 ;;
