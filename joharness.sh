@@ -5024,7 +5024,7 @@ clerk_yield() {
 # args: <newest no-op record time, unix; empty = none> [<branch>: its own
 # plans count as unplanned — the twin check, whose own plan names it]. Sets CLERK_EARLY
 # (`#<n>`, the oldest such park), CLERK_EARLY_ALL (` <n> <n> `), CLERK_EARLY_WHY and CLERK_EARLY_AGE (its
-# minutes since the first park), or leaves all three empty.
+# minutes since the first park), or leaves all four empty.
 CLERK_EARLY=""
 CLERK_EARLY_ALL=""
 CLERK_EARLY_WHY=""
@@ -5268,7 +5268,7 @@ clerk_yield_lines() {
   local b w st
   while IFS=$'\t' read -r b w st; do
     [ "$st" = yielded ] || continue
-    printf 'yielded   : holds nothing — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two. An issue still on its claiming line is skipped\n' "$CLERK_EARLY"
+    printf 'yielded   : holds nothing — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two. ./joharness.sh clerk lists the issues it still holds\n' "$CLERK_EARLY"
     printf '            %s  %s  %s\n' "$b" "$w" "$st"
   done <<<"$1"
 }
@@ -6535,16 +6535,14 @@ role_retire_run() {
   while IFS= read -r f; do printf 'retired   : %s on %s\n' "$f" "$cur"; done <<<"$files"
 }
 
-# <cur> <why> — end a clerk's own pass: one commit whose tree is the merge
-# base's, so the net diff is empty, pushed to <cur>. Its parent is HEAD, or
-# origin's copy when that holds HEAD (a claim or an end pushed already). Never
-# a force; the working tree and the local ref stay, so drafts survive. No no-op
-# record: a twin read nothing to a verdict, and §4 pushes its own.
+# <cur> <why> — end a clerk's own pass (clerk_mine, asked by the caller): one
+# commit on origin's tip whose tree is the merge base's, so the net diff is
+# empty, pushed to <cur>. On origin's tip, so never refused for what HEAD lacks
+# and never a force; the working tree and the local ref stay, so drafts
+# survive. No no-op record: a twin read nothing to a verdict, §4 pushes its own.
 clerk_end() {
-  local cur="$1" why="$2" base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" p=HEAD mb sha
-  if git -C "$ROOT" merge-base --is-ancestor HEAD "refs/remotes/origin/${cur}" </dev/null 2>/dev/null; then
-    p="refs/remotes/origin/${cur}"
-  fi
+  local cur="$1" why="$2" base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" p mb sha
+  p="refs/remotes/origin/${cur}"
   mb="$(git -C "$ROOT" merge-base "$p" "$base" </dev/null 2>/dev/null)" || return 1
   [ -n "$mb" ] || return 1
   sha="$(git -C "$ROOT" commit-tree "${mb}^{tree}" -p "$p" \
@@ -6582,6 +6580,11 @@ role_end_run() {
     printf 'STOP: end: %s is not on origin: nothing to end\n' "$cur"
     return 1
   fi
+  if git -C "$ROOT" log -1 --format='%(trailers:key=Clerk-End)' "refs/remotes/origin/${cur}" \
+       </dev/null 2>/dev/null | grep '^Clerk-End:' >/dev/null; then
+    printf 'GO %s (ended already)\n' "$cur"
+    return 0
+  fi
   if ! clerk_mine "$cur"; then
     printf 'STOP: end: %s on origin is another pass: nothing of yours to end\n' "$cur"
     return 1
@@ -6594,10 +6597,14 @@ role_end_run() {
 }
 
 # --claim <N,...>: the issues this pass takes, an empty commit on its own
-# branch, then the twin check. Pushed before the local ref moves: a refused
-# push leaves no claim behind, so a retry is a first claim again.
+# branch, then the twin check. ONE commit a clone and branch, recorded under
+# refs/joharness/claim/ before its first push and pushed again by every retry:
+# whether an earlier push was refused or landed unseen, the retry ends in the
+# same place. The Clerk-Pass: value is what keeps two clones that claim the
+# same numbers in the same second from making the same commit. The local ref
+# moves only once origin holds it.
 role_claim_run() {
-  local v cur r n nums="" sha="" err
+  local v cur n nums="" sha own r err
   cur="$(clerk_own_branch claim)" || { printf '%s\n' "$cur"; return 1; }
   v="$(issue_list_verdict "$1")"
   case "$v" in
@@ -6609,39 +6616,38 @@ role_claim_run() {
     case ", ${nums}," in *", ${n},"*) ;; *) nums="${nums:+${nums}, }${n}" ;; esac
   done
   role_fetch_all || { printf 'STOP: fetch failed — on stale refs a twin is invisible\n'; return 1; }
-  for r in HEAD "refs/remotes/origin/${cur}"; do
-    git -C "$ROOT" rev-parse -q --verify "$r" >/dev/null 2>&1 || continue
-    clerk_claim "$r" || { printf 'STOP: claim: the commits of %s could not be read\n' "$r"; return 1; }
-    [ -n "$CLERK_CLAIM" ] || continue
-    if [ "$r" != HEAD ]; then
-      if ! clerk_mine "$cur"; then
-        printf 'STOP: claim: %s on origin is another pass, claiming #%s\n' "$cur" "${CLERK_CLAIM// /, #}"
-        return 1
-      fi
-      # A push that landed and was read as failed: origin's tip is the claim
-      # this clone recorded, on top of HEAD. The local ref catches up.
-      sha="$(git -C "$ROOT" rev-parse "$r")"
-      if [ "$CLERK_CLAIM" = "${nums//,/}" ] &&
-         [ "$sha" = "$(git -C "$ROOT" rev-parse -q --verify "refs/joharness/claim/${cur}")" ] &&
-         [ "$(git -C "$ROOT" rev-parse "${sha}^")" = "$(git -C "$ROOT" rev-parse HEAD)" ]; then
-        continue
-      fi
+  r="refs/remotes/origin/${cur}"; own="refs/joharness/claim/${cur}"
+  if git -C "$ROOT" rev-parse -q --verify "$r" >/dev/null 2>&1 && ! clerk_mine "$cur"; then
+    printf 'STOP: claim: %s on origin is another pass\n' "$cur"
+    return 1
+  fi
+  clerk_claim HEAD || { printf 'STOP: claim: the commits of HEAD could not be read\n'; return 1; }
+  if [ -z "$CLERK_CLAIM" ] && sha="$(git -C "$ROOT" rev-parse -q --verify "$own" 2>/dev/null)"; then
+    clerk_claim "$own" || { printf 'STOP: claim: the recorded claim could not be read\n'; return 1; }
+    # The recorded claim again, still on top of HEAD: the retry.
+    if [ "$CLERK_CLAIM" = "${nums//,/}" ] &&
+       [ "$(git -C "$ROOT" rev-parse "${sha}^")" = "$(git -C "$ROOT" rev-parse HEAD)" ]; then
+      CLERK_CLAIM=""
     fi
+  else
+    sha=""
+  fi
+  if [ -n "$CLERK_CLAIM" ]; then
     printf 'STOP: claim: %s already claims #%s — one claim a pass; --twin checks it\n' \
       "$cur" "${CLERK_CLAIM// /, #}"
     return 1
-  done
+  fi
   if [ -z "$sha" ]; then
-    sha="$(git -C "$ROOT" commit-tree 'HEAD^{tree}' -p HEAD \
-      -m "clerk: claim issues on ${cur}" -m "Issues: ${nums}" </dev/null)" ||
-      { printf 'STOP: claim: commit failed\n'; return 1; }
-    # Recorded before the push: only this clone can call that commit its own.
-    git -C "$ROOT" update-ref "refs/joharness/claim/${cur}" "$sha" ||
-      { printf 'STOP: claim: the claim could not be recorded\n'; return 1; }
-    if ! err="$(role_push "${sha}:refs/heads/${cur}")"; then
-      printf 'STOP: claim: push failed: %s\n' "$(printf '%s' "$err" | tr '\n' ' ')"
+    if ! sha="$(git -C "$ROOT" commit-tree 'HEAD^{tree}' -p HEAD -m "clerk: claim issues on ${cur}" \
+         -m "Issues: ${nums}"$'\n'"Clerk-Pass: $$-${RANDOM}${RANDOM}${RANDOM}" </dev/null)" ||
+       ! git -C "$ROOT" update-ref "$own" "$sha"; then
+      printf 'STOP: claim: commit failed\n'
       return 1
     fi
+  fi
+  if ! err="$(role_push "${sha}:refs/heads/${cur}")"; then
+    printf 'STOP: claim: push failed: %s\n' "$(printf '%s' "$err" | tr '\n' ' ')"
+    return 1
   fi
   # Same tree: the index and the working tree stay as they are.
   git -C "$ROOT" update-ref "refs/heads/${cur}" "$sha" ||
@@ -6756,6 +6762,10 @@ role_twin_run() {
         other="$line"
       elif ! clerk_mine "$cur"; then
         other="${cur} on origin is another pass"
+      elif ! git -C "$ROOT" merge-base --is-ancestor "refs/remotes/origin/${cur}" HEAD </dev/null 2>/dev/null; then
+        # Its claim landed unseen: a GO here would strand the next push.
+        clerk_claim "refs/remotes/origin/${cur}" || :
+        other="${cur} lacks its own claim locally: run --claim ${CLERK_CLAIM// /,} again"
       elif ! clerk_weigh "$cur" "$rows"; then
         other="$CLERK_LOST_TO"
       elif [ -z "$CLERK_LOST_TO" ]; then

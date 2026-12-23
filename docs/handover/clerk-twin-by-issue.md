@@ -27,7 +27,11 @@ issue numbers, and loses only those another pass holds.
 - Own row reading `yielded` counts as in flight in the twin check: the check now runs long after the last push, so a park meanwhile would STOP a pass holding its claim.
 - The claim commit is pushed before the local ref moves, so a refused push leaves no claim.
 
+- Research step on the claim push (r16, r18, r19 and round three all churned it). It must: retry after a refused push; pick up a push that landed unseen; never take another clone's claim; end whatever counts as its own. The pair in conflict was "make a new commit on retry" against "know my commit by its sha". Settled: one recorded commit a clone and branch, unique by Clerk-Pass:, every retry pushes that one, the end commit sits on origin's tip.
+
 ## Rejected
+
+- Adopting origin's claim by comparing numbers, parent or tree: another clone's looks the same.
 
 ## Review
 
@@ -55,6 +59,13 @@ issue numbers, and loses only those another pass holds.
 - r20: (verifier) only the oldest parked issue of a yielded clerk is freed (fixed: CLERK_EARLY_ALL)
 - r21: (verifier) `holds nothing` contradicts its listed claims (fixed: the line and orchestrated.md say what stays skipped)
 - r22: (verifier) adoption guards untested (fixed: replaced by the recorded sha on top of HEAD, cases for both)
+
+- r23: (verifier) two clones in one second make the same claim commit (fixed: Clerk-Pass: trailer)
+- r24: (verifier) a retry overwrites the recorded sha and locks the pass out (fixed: the retry pushes the recorded commit)
+- r25: (verifier) a pass counted as own could not be ended when its local branch strayed (fixed: the end commit sits on origin's tip; --twin names the claim to run again instead of GO)
+- r26: (verifier) the yielded line names a list dispatch does not print (fixed: names ./joharness.sh clerk)
+- r27: (verifier) a second --end on an unclaimed pass says another pass (fixed: ended already)
+- r28: (verifier) an untested redundant condition, a stale comment, a wrong date (fixed: condition gone, both texts corrected)
 
 ## Blockers
 

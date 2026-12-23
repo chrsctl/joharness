@@ -557,12 +557,14 @@ expect "--claim is the clerk's only" "--claim is role clerk's only" \
 printf '#!/bin/sh\nexit 1\n' >"${role_origin}/hooks/pre-receive"
 chmod +x "${role_origin}/hooks/pre-receive"
 expect "a refused claim push stops" "STOP: claim: push failed" \
-  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811)")"
+  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
+role_tried="$(git -C "$role_work" rev-parse refs/joharness/claim/clerk-1999-01-05)"
 rm -f "${role_origin}/hooks/pre-receive"
 
 # Different issues: both GO, though this branch sorts FIRST and claims later.
 printf 'draft\n' >"${role_work}/docs/plans/role-draft.md"
 out="$(role_run ./joharness.sh role clerk --claim 811,812)"
+expect "the retry pushes the commit first made" "$role_tried" "$(git -C "$role_origin" rev-parse clerk-1999-01-05)"
 expect "different issues: the later claim reads GO" "GO clerk-1999-01-05" "$(role_last "$out")"
 refute "and drops nothing" "dropped   :" "$out"
 expect "the claim is on origin" "Issues: 811, 812" \
@@ -584,10 +586,13 @@ if role_has_end clerk-1999-01-05; then fail "and ends nothing"; else pass "and e
 # A claim push that landed and was read as failed: the local ref never moved.
 role_claimed="$(git -C "$role_work" rev-parse HEAD)"
 git -C "$role_work" reset -q --hard HEAD~1
-expect "other numbers than origin's claim still stop" "already claims #811, #812" \
+expect "--twin names the claim to run again, never GO" \
+  "STOP: TWIN clerk-1999-01-05 lacks its own claim locally: run --claim 811,812 again" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
+expect "other numbers than that claim still stop" "already claims #811, #812" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811)")"
 printf 'x\n' >"${role_work}/role-own.txt"
-commit_all "$role_work" "own work, not under origin's claim"
+commit_all "$role_work" "own work, not under the claim"
 expect "a HEAD with work of its own is not moved" "already claims #811, #812" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
 git -C "$role_work" reset -q --hard HEAD~1
@@ -595,7 +600,7 @@ git -C "$role_work" reset -q --hard HEAD~1
 git -C "$role_work" update-ref refs/joharness/keep refs/joharness/claim/clerk-1999-01-05
 git -C "$role_work" update-ref -d refs/joharness/claim/clerk-1999-01-05
 expect "another clone's claim on this name is not taken up" \
-  "STOP: claim: clerk-1999-01-05 on origin is another pass, claiming #811, #812" \
+  "STOP: claim: clerk-1999-01-05 on origin is another pass" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
 expect "nor read GO by --twin" "STOP: TWIN clerk-1999-01-05 on origin is another pass" \
   "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
@@ -603,9 +608,11 @@ expect "nor ended by --end" "STOP: end: clerk-1999-01-05 on origin is another pa
   "$(role_last "$(role_run ./joharness.sh role clerk --end)")"
 expect "origin's claim stands" "$role_claimed" "$(git -C "$role_origin" rev-parse clerk-1999-01-05)"
 git -C "$role_work" update-ref refs/joharness/claim/clerk-1999-01-05 refs/joharness/keep
-expect "the same claim again picks origin's up" "GO clerk-1999-01-05" \
+expect "the same claim again picks its own up" "GO clerk-1999-01-05" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
 expect "and the local branch holds it" "$role_claimed" "$(git -C "$role_work" rev-parse HEAD)"
+expect "a claim carries its clone's own mark" "Clerk-Pass: " \
+  "$(git -C "$role_work" log -1 --format='%(trailers:key=Clerk-Pass)')"
 
 # An unclaimed pass sorting first by name stops no claimed one.
 role_clerk_at clerk-1999-01-01 '' 5000
@@ -634,14 +641,29 @@ expect "the earlier keeps it" "GO clerk-1999-02-02" "$(role_last "$out")"
 refute "and drops nothing itself" "dropped   :" "$out"
 role_clerk_gone clerk-1999-01-06
 
+# A pass whose local branch went another way than its claim can still end.
+role_clerk_here clerk-1999-01-11
+role_run ./joharness.sh role clerk --claim 841 >/dev/null
+git -C "$role_work" reset -q --hard HEAD~1
+printf 'x\n' >"${role_work}/role-astray.txt"
+commit_all "$role_work" "a plan beside the claim"
+expect "--end on a strayed local branch ends the pass" "GO clerk-1999-01-11 (ended)" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --end)")"
+# An unclaimed pushed pass: --end twice.
+role_clerk_here clerk-1999-01-12
+git -C "$role_work" commit -q --allow-empty -m "unclaimed"
+git -C "$role_work" push -q origin clerk-1999-01-12
+role_run ./joharness.sh role clerk --end >/dev/null
+expect "--end again on an unclaimed pass is no other pass" "GO clerk-1999-01-12 (ended already)" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --end)")"
+
 # Every number shared: the later ends.
 role_clerk_here clerk-1999-01-07
 out="$(role_run ./joharness.sh role clerk --claim 801)"
 expect "every number shared: the later stops" "STOP: TWIN clerk-1999-02-02" "$(role_last "$out")"
 if role_has_end clerk-1999-01-07; then pass "and its pass is ended on origin"; else fail "and its pass is ended on origin"; fi
 expect "and reads ended" "clerk-1999-01-07  tip-0h  ended" "$(role_run ./joharness.sh clerk)"
-# --end once more, the local ref behind origin's end commit: no force needed.
-expect "--end on an ended pass is harmless" "GO clerk-1999-01-07 (ended)" \
+expect "--end on an ended pass is harmless" "GO clerk-1999-01-07 (ended already)" \
   "$(role_last "$(role_run ./joharness.sh role clerk --end)")"
 
 # A number a plan on the base names is dropped: a merged pass is no row.
