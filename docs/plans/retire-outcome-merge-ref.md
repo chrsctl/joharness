@@ -22,14 +22,18 @@ head it prints 4 commits).
 ## Scope
 
 - `joharness.sh` — `lint_retire_outcome`: pick the branch's tip before the
-  walk. `HEAD` has two parents, `HEAD^1` is an ancestor of the base ref
-  (`$over`) and `HEAD^2` is not: the tip is `HEAD^2`. Otherwise the tip is
-  `HEAD`. Walk `--first-parent --no-merges <delete>..<tip>`. Keep the comment
+  walk. `HEAD` is detached (`git symbolic-ref -q HEAD` fails) AND has two
+  parents AND `HEAD^1` is an ancestor of the base ref (`$over`) AND `HEAD^2`
+  is not: the tip is `HEAD^2`. Otherwise the tip is `HEAD`. Walk `--first-parent --no-merges <delete>..<tip>`. Keep the comment
   above the loop true.
 - `.agents/harness/selftest/retire-outcome.sh` — cases: (a) a branch with a
   trailer-less delete and an empty repair commit, checked at a detached
   `--no-ff` merge of that branch into `main` (the pull request merge ref
-  shape), is green; (b) the same shape with no repair is still red. Leave the
+  shape), is green; (b) the same shape with no repair is still red; (c) a
+  branch cut from `main` with no commit of its own, on which a `--no-ff`
+  merge of a side branch brings a trailer-less delete and an empty repair,
+  checked while ON the branch, is red. Add three plan stems (`p26 p27 p28`) to
+  the fixture's setup loop, one per case: all of p1 to p25 are used. Leave the
   scratch repository checked out on a branch for later cases.
 
 ## Assumptions
@@ -42,17 +46,23 @@ head it prints 4 commits).
   a merge ref, its `HEAD^1` being a branch commit the base does not hold —
   evidence: git parent order; case 15 and case 21 of the selftest —
   confidence: high
+- A3: parents alone cannot tell a merge ref from a branch with no own commit
+  that merged a side branch; the detached `HEAD` can, a session working on a
+  branch — evidence: verifier reproduction on the plan's pull request —
+  confidence: medium (refute by reading what `actions/checkout` leaves checked
+  out on a `pull_request` run)
 
 ## Out of scope
 
 - Other `--first-parent` readers in `joharness.sh`. Not named by the issue.
 - `.github/workflows/ci.yml`: a core path, and the fix is in the lint.
+- A pull request whose base is not `main`: its merge ref stays as today.
 - Letting a side branch's or a base commit's trailer stand in (cases 15, 21).
 
 ## Acceptance
 
 - New case (a) FAILS with the old `lint_retire_outcome` and passes with the
-  new; case (b) passes.
+  new; cases (b) and (c) pass.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed, cases
   12 to 24 of `retire-outcome.sh` unchanged and green.
 - SHIPS: in a consumer after sync, `./joharness.sh ci` — `ci: pass`.

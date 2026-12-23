@@ -45,7 +45,8 @@ whatever its size. Today `joharness.sh:run_check` pipes the output into
 - `bash -c 'set -uo pipefail; eval "$(sed -n "/^run_check() {/,/^}/p" joharness.sh)"; CHECK_VERBOSE=0; CHECK_SKIPPED=0; CHECK_UNMEASURED=0; CHECK_FAILS=0; check_call() { echo "shallow history"; head -c 200000 /dev/zero | tr "\0" x | fold; return 0; }; m=0; for i in $(seq 100); do [ -n "$(run_check probe x)" ] || m=$((m+1)); done; echo "report dropped $m/100"'` — `report dropped 0/100`.
 - The new selftest case FAILS with the old `run_check` and passes with the new.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
-- SHIPS: in a consumer after sync, `./joharness.sh ci` — `ci: pass`.
+- SHIPS: in a consumer after sync, the first command above — `report dropped
+  0/100` (run after the merge; not a gate on the pull request).
 
 ## Escape
 
