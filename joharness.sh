@@ -5268,7 +5268,7 @@ clerk_yield_lines() {
   local b w st
   while IFS=$'\t' read -r b w st; do
     [ "$st" = yielded ] || continue
-    printf 'yielded   : holds no clerk back — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two. An issue it claimed is still its own (./joharness.sh clerk)\n' "$CLERK_EARLY"
+    printf 'yielded   : holds no clerk back — its tip predates the first park on %s, unplanned JOHARNESS_DEFECT_CLERK_HOURS since: a clerk that cannot merge; one more clerk, at most two. The issues it claimed, the parked ones aside, are still its own (./joharness.sh clerk)\n' "$CLERK_EARLY"
     printf '            %s  %s  %s\n' "$b" "$w" "$st"
   done <<<"$1"
 }
@@ -6777,7 +6777,8 @@ role_twin_run() {
         # A GO here would strand the next push.
         other="${cur} on origin holds commits HEAD lacks: merge it in"
         if clerk_claim HEAD && [ -z "$CLERK_CLAIM" ] &&
-           clerk_claim "refs/remotes/origin/${cur}" && [ -n "$CLERK_CLAIM" ]; then
+           clerk_claim "refs/remotes/origin/${cur}" && [ -n "$CLERK_CLAIM" ] &&
+           [ "$(git -C "$ROOT" rev-parse "refs/remotes/origin/${cur}^")" = "$(git -C "$ROOT" rev-parse HEAD)" ]; then
           other="${cur} lacks its own claim locally: run --claim ${CLERK_CLAIM// /,} again"
         fi
       elif ! clerk_weigh "$cur" "$rows"; then

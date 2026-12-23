@@ -593,6 +593,9 @@ printf 'x\n' >"${role_work}/role-own.txt"
 commit_all "$role_work" "own work, not under the claim"
 expect "a HEAD with work of its own is not moved" "already claims #811, #812" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
+expect "and --twin says merge, the claim it would refuse unsaid" \
+  "STOP: TWIN clerk-1999-01-05 on origin holds commits HEAD lacks: merge it in" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
 git -C "$role_work" reset -q --hard HEAD~1
 # The same name in another clone: two passes cut before either pushed.
 role_mark="$(cat "${role_work}/.git/joharness-clerk-pass")"

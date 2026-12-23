@@ -73,6 +73,10 @@ issue numbers, and loses only those another pass holds.
 - r31: (verifier) origin ahead of HEAD reads as a missing claim (fixed: its own reason and remedy)
 - r32: (verifier) the yielded line contradicts itself (fixed: reworded)
 
+- r33: (verifier) the yielded line claims the parked issue is still the yielded clerk's (fixed: the parked ones aside)
+- r34: (verifier) --twin names a --claim that refuses once HEAD or origin moved on (fixed: only when origin's tip sits on HEAD, else merge)
+- r35: (verifier) pass over 8b4be2b5..371fc018: 2 findings (no change)
+
 ## Blockers
 
 None.
