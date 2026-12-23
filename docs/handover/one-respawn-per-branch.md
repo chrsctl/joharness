@@ -8,7 +8,7 @@ issue: 942
 session: https://claude.ai/code/session_01J1YMK5ZQnfuUamaRVvPLPp
 agent: opus
 updated: 2026-12-23
-next: Verifier re-pass over the fix commit, then finish
+next: Retire, open the pull request, finish
 ---
 
 ## Goal
@@ -110,6 +110,9 @@ already has a live successor.
 - r71: (verifier) `orchestrator-reference.md` is at the ceiling too (fixed: same commit)
 - r72: (verifier) § Out-of-band arm drops `unledgered=` (fixed)
 - r73: (verifier) the key's once-only half unpinned (fixed)
+- r74: (verifier) pass over 7e008c89..3b69720b: 2 findings (no change)
+- r75: (verifier) an arm with no wake pending drops `unledgered=` and `foreign=` (wontfix: one repeated notification, never a spawn, the hold is recomputed each turn)
+- r76: (verifier) the Churn-research trailers sit after their fix commits (wontfix: the originals do not parse and a pushed branch is not rewritten; no red is hidden, ceiling 10)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers
