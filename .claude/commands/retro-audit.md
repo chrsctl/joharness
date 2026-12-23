@@ -88,8 +88,8 @@ Verdict:
 - `NO EVIDENCE` — runner `NO EVIDENCE`/`NO TEST`, `NO FLIP, <n> unread`,
   or no label can be tied to the Goal. Never a guessed FINE.
 
-Exempt: a PASS/PASS case of a `(fixed)` row whose defect the branch itself
-added, shown only by `git grep -c '<text of the wrong thing>' <commit> --
+Exempt: a PASS/PASS case of a `(fixed)` row whose defect the
+branch itself added, shown only by `git grep -c '<text of the wrong thing>' <commit> --
 <path>`: nothing at the runner's `code from:` commit, a count at `${retire}^`.
 Not shown, or the case asserts what the Goal names = not exempt. An exempt
 case counts neither way. Only new case exempt and `NO FLIP` = `N/A`, never
