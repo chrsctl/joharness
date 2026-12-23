@@ -450,3 +450,49 @@ expect "main's dropped claim binds no stacked head" \
   "no plan: fast workstream file on this branch" \
   "$(FAST_BASE_REF=fsbase3 fast_merge_ref dropped fsbase3)"
 git -C "$fwork" checkout -q main
+
+# The same two merge bases, fast lane: the base lands after the head merged main.
+git -C "$fwork" checkout -qb fsbase4
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase4
+git -C "$fwork" checkout -q main
+for _f in t1 t2 t3 t4; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+commit_all "$fwork" "main gains four files"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb upper fsbase4
+fast_ws upper fast
+printf 'q\n' >"${fwork}/q4.txt"
+commit_all "$fwork" "upper: claim and one file"
+git -C "$fwork" merge -q --no-ff --no-edit main
+git -C "$fwork" checkout -q main
+git -C "$fwork" merge -q --no-ff --no-edit fsbase4
+git -C "$fwork" push -q origin main
+expect "the base landing on main leaves main's files not the head's" \
+  "docs/handover/upper.md: plan: fast, 1 of 3 files" \
+  "$(FAST_BASE_REF=fsbase4 fast_merge_ref upper fsbase4)"
+
+# A modify/delete conflict the head resolved by keeping main's file is its own
+# work, though the file is main's byte for byte.
+git -C "$fwork" checkout -q main
+mkdir -p "${fwork}/.github"
+printf 'one\n' >"${fwork}/.github/w.yml"
+commit_all "$fwork" "main has a core file"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb fsbase5
+git -C "$fwork" rm -q .github/w.yml
+git -C "$fwork" commit -qm "base deletes it"
+git -C "$fwork" push -q origin fsbase5
+git -C "$fwork" checkout -q main
+printf 'two\n' >"${fwork}/.github/w.yml"
+commit_all "$fwork" "main edits it"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb resolved fsbase5
+fast_ws resolved fast
+commit_all "$fwork" "resolved: claim"
+git -C "$fwork" merge -q --no-ff --no-edit main >/dev/null 2>&1 || true
+git -C "$fwork" add .github/w.yml
+git -C "$fwork" commit -qm "merge main, keep its file"
+expect "a resolved conflict is the head's, core path and all" \
+  ".github/w.yml: core path" \
+  "$(FAST_BASE_REF=fsbase5 fast_merge_ref resolved fsbase5)"
+git -C "$fwork" checkout -q main

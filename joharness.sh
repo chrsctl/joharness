@@ -10905,21 +10905,38 @@ lint_stacked_main() {
 }
 
 # <lint_stacked_main output> <base>: the tree an automatic merge of the base
-# with the main commit HEAD merged gives. History, not main's content, says
-# what main brought: a cherry-pick stays the branch's, main moving on changes
-# nothing, and HEAD merged with no main leaves this the base's own tree.
+# with every main commit HEAD merged gives, then one line per path that merge
+# conflicted on. History, not main's content, says what main brought: a
+# cherry-pick stays the branch's and main moving on changes nothing. EVERY
+# merge base: a stack's lower branch landing on main makes two, and one alone
+# is the base itself. Without `merge-tree --write-tree`, nothing is main's.
 lint_merged_tree() {
-  local mm
+  local mm at="$2" out tree="" conflicted=""
   [ -n "$1" ] || return 0
-  mm="$(git -C "$ROOT" merge-base HEAD "$1" 2>/dev/null)" || return 0
-  git -C "$ROOT" merge-tree --write-tree "$2" "$mm" 2>/dev/null | head -n 1
+  while IFS= read -r mm; do
+    [ -n "$mm" ] || continue
+    out="$(git -C "$ROOT" merge-tree --write-tree --name-only -z "$at" "$mm" 2>/dev/null |
+      tr '\0' '\n' | awk '$0 == "" { exit } 1')" || true
+    tree="${out%%$'\n'*}"
+    at="$(GIT_AUTHOR_NAME=lint GIT_AUTHOR_EMAIL=lint@localhost \
+      GIT_COMMITTER_NAME=lint GIT_COMMITTER_EMAIL=lint@localhost \
+      git -C "$ROOT" commit-tree "$tree" -p "$at" -p "$mm" -m lint 2>/dev/null)" || {
+      printf '  this git has no merge-tree --write-tree: files a merge of main brought count\n' >&2
+      return 0
+    }
+    [ "$out" = "$tree" ] || conflicted="${conflicted}"$'\n'"${out#*$'\n'}"
+  done < <(git -C "$ROOT" merge-base --all HEAD "$1" 2>/dev/null)
+  [ -z "$tree" ] || printf '%s%s\n' "$tree" "$conflicted"
 }
 
 # <lint_merged_tree output> <path>: HEAD and the checkout hold just what that
-# merge gives, so a changed path is main's and none of the branch's.
+# merge gives, with no conflict for the head to have resolved, so a changed
+# path is main's and none of the branch's.
 lint_from_main() {
-  [ -n "$1" ] &&
-    git -C "$ROOT" diff --quiet "$1" HEAD -- ":(literal)$2" 2>/dev/null &&
+  local tree="${1%%$'\n'*}"
+  [ -n "$tree" ] || return 1
+  case "${1#"$tree"}"$'\n' in *$'\n'"$2"$'\n'*) return 1 ;; esac
+  git -C "$ROOT" diff --quiet "$tree" HEAD -- ":(literal)$2" 2>/dev/null &&
     git -C "$ROOT" diff --quiet HEAD -- ":(literal)$2" 2>/dev/null &&
     [ -z "$(git -C "$ROOT" ls-files --others --exclude-standard -- ":(literal)$2")" ]
 }

@@ -8,7 +8,7 @@ issue: 983
 session: https://claude.ai/code/session_01J1YMK6rYCmVjTTxCNrnikQ
 agent: sonnet
 updated: 2026-12-23
-next: Run verify, then retire and open the pull request
+next: Verifier pass over the last fix commit, verify, retire and open the pull request
 ---
 
 ## Goal
@@ -20,7 +20,8 @@ A stacked pull request's merge ref must not red `retire outcome` or `fast lane` 
 - A1: confirmed — cases 29 and the fast-lane stacked case fail on origin/main's joharness.sh.
 - A2: confirmed by GitHub's documented variable, unobserved here — `.github/workflows/ci.yml` sets `fetch-depth: 0`.
 - The plan's base choice alone reds a stacked head that merged main: main's commits and files are excluded too (`lint_stacked_main`, `lint_merged_tree`, `lint_from_main`), only when the chosen base is not main.
-- Review churn (r5 to r8 rework r1 to r3's fix): requirements are main's merged content not charged, own work charged (cherry-picks, conflict resolutions), stable when main moves, clean two-sided merges not charged. Comparing content with main cannot tell merged from copied; only history can, so the comparison is against an automatic merge of the base and the merged main commit.
+- Review churn (r5 to r8 rework r1 to r3's fix): requirements are main's merged content not charged, own work charged (cherry-picks, conflict resolutions), stable when main moves, clean two-sided merges not charged. Comparing content with main cannot tell merged from copied; only history can, so the comparison is against an automatic merge of the base and every merged main commit.
+- Research step (r11 to r13): the conflicting pair is "matching the automatic merge is not charged" against "a resolved conflict is charged" (modify/delete keeping main's file is both). One rule per case: a conflicted path is always charged. Done in place at this session's tier: a session cannot switch its model.
 
 ## Review
 
@@ -34,6 +35,9 @@ A stacked pull request's merge ref must not red `retire outcome` or `fast lane` 
 - r8: (verifier) no case covered main in the fast lane's `--find-object` (fixed: case added; it passes on the previous commit too)
 - r9: /code-review: `plans on this branch` and `review_report` still measure against main on a stacked merge ref (wontfix: the plan names two checks, #1000)
 - r10: /code-review: a local run on a stacked branch measures against main (wontfix: the plan covers the merge ref, #1000)
+- r11: (verifier) the stack's lower branch landing on main made two merge bases and main's files counted again (fixed)
+- r12: (verifier) a git with no `merge-tree --write-tree` charged main's files silently (fixed: it says so)
+- r13: (verifier) a modify/delete conflict resolved to main's file went uncharged, core path included (fixed)
 
 ## Blockers
 

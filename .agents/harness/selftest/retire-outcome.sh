@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -371,4 +371,22 @@ git -C "$rwork" checkout -q c37
 git -C "$rwork" merge -q --no-ff --no-edit main
 out="$(ROO_BASE_REF=sb37 roo_merge_ref c37 sb37)"
 refute "37: a clean merge of both sides' edits is not the head's" "Outcome" "$out"
+git -C "$rwork" checkout -q main
+
+# 38: the stack's lower branch lands on main after the head merged main: two
+# merge bases, and main's files are still not the head's.
+roo_stack_base sb38
+git -C "$rwork" checkout -q main
+printf 'w\n' >"${rwork}/main-38.txt"
+commit_all "$rwork" "main gains a code file"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -qb c38 sb38
+git -C "$rwork" rm -q docs/plans/p37.md
+git -C "$rwork" commit -qm "retire p37" -m "Outcome: no-op"
+git -C "$rwork" merge -q --no-ff --no-edit main
+git -C "$rwork" checkout -q main
+git -C "$rwork" merge -q --no-ff --no-edit sb38
+git -C "$rwork" push -q origin main
+out="$(ROO_BASE_REF=sb38 roo_merge_ref c38 sb38)"
+refute "38: the base landing on main charges the head with nothing" "Outcome" "$out"
 git -C "$rwork" checkout -q main
