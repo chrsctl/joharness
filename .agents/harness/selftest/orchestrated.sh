@@ -1251,7 +1251,9 @@ expect "§ Question: a relay before a re-block on that question is spent" \
 for needle in 'exact title `question: <stem>`' \
   'Write `issue: <n>` and `asked: none` in the workstream file and push BEFORE the comment' \
   'line `asked: <n>` naming it, never `issue: <n>`' \
-  '`asked:` goes on every resume, with `rests:`' \
+  'in the same commit as the work, deleting `asked:`, whichever item it names' \
+  'A recheck that blocks again on the same question keeps both lines' \
+  'word for word = no second comment, only the label if it is missing. ' \
   'An item under a freeze exists: no question issue' \
   '`state_reason: completed`) and write `issue: none` in the same commit' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
@@ -1262,9 +1264,10 @@ done
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'the issue its workstream file'"'"'s `issue:` names (a `question:` issue' \
   'A row carrying `UNASKED`: no GitHub item holds the question' \
+  'No ledger `notified=<stem>` before this pass' \
   "A control session's message arrives as its own turn, outside a pass: § Relay, Control session" \
   'the same line names each of (i) to (v) that failed' \
-  '`notified=<stem>` there = report only: a post that keeps failing' \
+  '`notified=<stem>` from an earlier pass = report only: a post that keeps failing' \
   "not a manager's \`question:\` issue (\`clerk.md\` §2);" \
   "a manager's \`question:\` issue (\`clerk.md\` §2) never."; do
   expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"

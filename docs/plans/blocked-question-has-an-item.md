@@ -50,7 +50,9 @@ session, a stray session) is acted on or refused with a reason, never dropped.
   manager-reference.md § Question, order nothing`. Not on a `STARVED
   UNASKED` or `INVALID BLOCK?` row. `stalled:` and `respawns:` never print
   it: the orchestrator writes those. Nor does `<reason>: waits on plans …`,
-  which asks nothing.
+  which asks nothing. A frontmatter `asked:` outranks these reads: a number =
+  asked there, never flagged; `none` = item opened, comment or label missing,
+  flagged.
 - A control session's message arrives as its own turn, outside a pass:
   point to § Relay, Control session from where that turn is handled
   (`.claude/commands/orchestrator.md` "Never sleep, never poll" line and

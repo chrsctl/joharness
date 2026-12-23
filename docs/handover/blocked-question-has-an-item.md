@@ -24,6 +24,9 @@ block gets one item a human can answer from a phone.
 - A2: confirmed — readers of a workstream `issue:`: the format lint, `clerk`'s
   `claimed`, the session-start hook, and `dsf_fast_issue` (`plan: fast` only).
   `own_defect_park` reads the plan's.
+- `asked:` marks where the question sits: `issue:` cannot, because a claimed
+  `defect:` issue is one the clerk skips, and it says nothing about a comment
+  that failed.
 - An item under a freeze counts as existing: a second issue would not help,
   § Relay refuses any answer while a read item is frozen.
 - The clerk skips on title plus claim or comment, not title alone: a person may
@@ -52,3 +55,8 @@ none
 - r15: (verifier) UNASKED message unbounded when the post keeps failing (fixed: gated by `notified=`)
 - r16: (verifier) issue opened, comment failed: flag silent (fixed: `asked: none` forces it)
 - r17: (verifier) `waits on plans` matched anywhere in `next:` (fixed: anchored)
+- r18: (verifier) re-pass over 07d316c6..9d721b50: 5 findings (no change)
+- r19: (verifier) a recheck re-block drops `asked:` (fixed: deleted only once an answer is acted on)
+- r20: (verifier) already-asked path left `asked: none` (fixed: the label step always ends in `asked: <n>`)
+- r21: (verifier) `notified=` written first suppressed the only UNASKED message (fixed: "before this pass")
+- r22: (verifier) `asked:` in neither plan nor Decisions (fixed)

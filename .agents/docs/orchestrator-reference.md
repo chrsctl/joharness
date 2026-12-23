@@ -396,11 +396,11 @@ block. Never respawn on it alone.
 A human's answer is text the user typed in YOUR turn, never a peer's `send_message` but a confirmed control session's (Control session, below); the human's delegation ("decide" / "answer the questions") in YOUR turn counts: research, decide, and open `next:` with `Decided by the orchestrator on the human's delegation:` then the decision. A human's answer on GitHub counts too: the blocked manager's `decision needed:` comment (`manager-reference.md` § Question) on its pull request, its plan's `issue:`, the issue its workstream file's `issue:` names (a `question:` issue, opened when no other item existed) or the `defect:` issue it filed for a human is an open question with an answer (`.agents/docs/orchestrated.md`, A human's answer; read before notifying, every pass the block stands); open `next:` with `Answered on GitHub (#<n>):` then the selected option's text, or the comment as written, and the manager releases the label. A `defect:` issue the blocked manager filed that the clerk has since released (its verdict's `answered:` line, newer than the block) counts too: relay that answer. "`defect:` issue" names the issue's title, never the block's reason (a `product:` block's question can sit on one). Any block reason: the MANAGER'S OWN `decision needed:` question, answered and released by anyone (a later footed `answered:` line by an author with write access, the gate Open question uses, answering that comment), counts: relay that answer — never another question's answer on the same item, and never while any item it reads carries `human-review` with no open question (a freeze). Released is not resumed: until relayed, nothing else wakes the branch. An issue's closing answers no manager question. Relay only when one of these exists, else notify and stop. Relay: write it into the workstream file's `next:`, `status: in-progress`, commit "Orchestrator relays the human's answer", push (GUARD mechanics), drop `notified=`. Session RUNNING, IDLE or PENDING (alive): NUDGE "Orchestrator relays the human's answer on <branch>: fetch it, re-read your workstream file, continue", no `kill`, no RESPAWN; no transport: send nothing. FAILED, ARCHIVED or not found: GUARD `record`, RESPAWN with the resume line
 
 A row carrying `UNASKED`: no GitHub item holds the question, so no answer can
-come there. No ledger `notified=<stem>` yet = beside the push to the human, an
-alive session gets one message, "Orchestrator health pass: UNASKED, post your
-question, manager-reference.md § Question"; it stays blocked. `notified=<stem>`
-there = report only: a post that keeps failing wakes nobody each pass. Never
-respawn for it.
+come there. No ledger `notified=<stem>` before this pass = beside the push to
+the human, an alive session gets one message, "Orchestrator health pass:
+UNASKED, post your question, manager-reference.md § Question"; it stays
+blocked. `notified=<stem>` from an earlier pass = report only: a post that
+keeps failing wakes nobody each pass. Never respawn for it.
 
 One cause, several blocks. The human's text typed in YOUR turn that says an
 outside cause is fixed (a key renewed, a host or service back, a limit lifted)
