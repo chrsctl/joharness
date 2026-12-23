@@ -65,6 +65,10 @@ option 2).
 - r24: (verifier) an unrelated Tools rule was trimmed away (fixed: restored)
 - r25: (verifier) two exit-1 checks passed on the base, one race step asserted nothing (fixed)
 - r26: (verifier) Pass entry's order sentence lacked Hold (fixed)
+- r27: (verifier) re-pass on a detached worktree of the fix commit, base = its parent; reported as not the merge base (no change: the re-pass covers fix commits)
+- r28: (verifier) orchestrator.md's bound was not the least that admits the file (fixed)
+- r29: (verifier) the duplicate exits' release had no needle (fixed)
+- r30: (verifier) two rc-1 checks alone pass on the base (wontfix: the message check beside each fails there)
 
 ## Blockers
 

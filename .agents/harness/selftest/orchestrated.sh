@@ -1754,5 +1754,11 @@ for needle in 'and the record names YOU = report `fleet stopped: <id>`, do nothi
 done
 expect "the FROZEN fence holds before it interrupts" \
   'the hold of § Fleet stop, At Start, FIRST' "$startfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "a duplicate that held for a fence releases" \
+  '`./joharness.sh fleet release` just before it when a fence held.' "$startfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "and so does one a pass finds" \
+  '`./joharness.sh fleet release`, `set_session_title` yours to `👯' "$(ref_sec Duplicate)"
 expect "a stopped session arms nothing before its resume" \
   'A turn in a stopped session (§ Fleet stop) arms nothing until its resume has held.' "$armfold"

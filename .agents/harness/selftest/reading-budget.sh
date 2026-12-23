@@ -50,10 +50,10 @@ rb_bound consumer-repos.md 24986
 rb_bound manager.md 9345 "${ROOT}/.claude/commands"
 # The orchestrator's command file, counted 21480 on origin/main after the
 # split into orchestrator-reference.md: it stays a table of pointers.
-# Raised on 2026-12-23 to 21712, no count: the least whose bound admits the file
+# Raised on 2026-12-23 to 21707, no count: the least whose bound admits the file
 # (`wc -c` 23877). The read of a human's Stop (issue 897) has to sit in the file
 # every turn follows; its rules are in the reference.
-rb_bound orchestrator.md 21712 "${ROOT}/.claude/commands"
+rb_bound orchestrator.md 21707 "${ROOT}/.claude/commands"
 # Always-loaded files with no bound before 2026-10-23; counted `wc -c` that day.
 # harness AGENTS.md 6571 bytes, 2026-10-23.
 rb_bound .agents/harness/AGENTS.md 6571 "${ROOT}"
