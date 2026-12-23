@@ -177,6 +177,35 @@ out="$(clerk_run GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=grep.lineNumber GIT_CONFIG_
   GIT_CONFIG_KEY_1=grep.column GIT_CONFIG_VALUE_1=true)"
 expect "grep.lineNumber and grep.column change nothing: planned" "planned   : #12 #14" "$out"
 expect "nor claimed" "claimed   : #13" "$out"
+# An abandoned claim is released: its branch, never deleted, hides nothing. The
+# live claim on #13 stands beside it, also when an abandoned file names #13 too.
+git -C "$clerk_work" checkout -qb mgr-gave-up main
+clerk_ws gave-up gave-up in-progress mgr-gave-up 16
+clerk_ws gave-up-twin gave-up-twin 'abandoned   # overlap' mgr-gave-up 13
+clerk_ws parked parked blocked mgr-gave-up 17
+printf 'status: abandoned\n' >>"${clerk_work}/docs/handover/parked.md"
+# No status in the frontmatter, one in the body: still a claim.
+clerk_ws no-status no-status DROP mgr-gave-up 18
+sed '/^status: DROP$/d' "${clerk_work}/docs/handover/no-status.md" >"${TMP}/clerk-no-status"
+cp "${TMP}/clerk-no-status" "${clerk_work}/docs/handover/no-status.md"
+printf 'status: abandoned\n' >>"${clerk_work}/docs/handover/no-status.md"
+# No frontmatter at all: a rule in the body opens none.
+printf '# note\n---\nstatus: abandoned\nissue: 19\n' >"${clerk_work}/docs/handover/no-fm.md"
+clerk_commit "claims" '2026-01-01T04:10:00Z'
+git -C "$clerk_work" push -qu origin mgr-gave-up
+out="$(clerk_run)"
+expect "an in-progress and a blocked claim both list; a body line is no status" \
+  "claimed   : #13 #16 #17 #18 #19" "$out"
+clerk_ws gave-up gave-up abandoned mgr-gave-up 16
+clerk_commit "gives up" '2026-01-01T04:20:00Z'
+git -C "$clerk_work" push -q origin mgr-gave-up
+out="$(clerk_run)"
+expect "status: abandoned releases #16, and #13's live claim on another branch stands" \
+  "claimed   : #13 #17 #18 #19" "$out"
+refute "the abandoned claim is gone" "#16" "$out"
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" push -q origin --delete mgr-gave-up
+git -C "$clerk_work" branch -qD mgr-gave-up
 # A plan on a branch is not on the base: not PLANNED until it merges.
 git -C "$clerk_work" checkout -qb unmerged-plan
 clerk_plan later '21'
