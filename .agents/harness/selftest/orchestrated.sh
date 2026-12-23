@@ -585,8 +585,10 @@ if [ "$pe_cover" != "$pefold" ] && [ "$pe_fetch" != "$pefold" ] &&
 else
   fail "Pass entry fetches after Retired, before § REROOT and Cover (retired ${#pe_retired}, fetch ${#pe_fetch}, fields ${#pe_fields}, reroot ${#pe_reroot}, cover ${#pe_cover})"
 fi
+# shellcheck disable=SC2016 # literal backticks in the needle
 expect "Pass entry, a stopped pass does not reach the fetch" \
   'never a stop here. Not stopped above: `git fetch origin main`' "$pefold"
+# shellcheck disable=SC2016 # literal backticks in the needle
 expect "Pass entry, a reroot wake skips only the title check" \
   'A `reroot=yes` wake skips this check.' "$pefold"
 # A run that ends on its own retitles itself as its last act, after RETIRE

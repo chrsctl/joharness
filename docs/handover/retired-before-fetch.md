@@ -31,3 +31,4 @@ next: ci and verify, retire, PR, merge
 - r8: (verifier) "never the rest here" covered all of Pass entry, which § REROOT returns into (fixed: "go on only as it says")
 - r9: (verifier) fields could move after the § REROOT exit unseen (fixed: position fetch < fields < § REROOT)
 - r10: issue 944 r1 and r2 not built (wontfix: plan Out of scope, the clerk judged neither a defect; #944)
+- r11: (verifier) pass over 5f2997d2..2abeef68: 2 findings, r8 and r9 (no change)
