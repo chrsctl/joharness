@@ -8,7 +8,7 @@ issue: 1002
 session: https://claude.ai/code/session_01J1YMK3fhGL4M4dGwEG7qqC
 agent: opus
 updated: 2026-12-23
-next: Verifier pass over 64beafad..baa9ecb2 is running (ci green there, 5757 passed); record it, then retire commit, PR (Closes #1002), finish, merge
+next: Retire commit, PR (Closes #1002, Refs #1014), finish, merge
 ---
 
 ## Goal
@@ -66,6 +66,11 @@ the run red (issue 1002).
 - r19: (verifier) no case could see r17 or r18 (fixed: the scanner has a table of its own)
 - r20: (verifier) the "Not seen" comment understated where the error line is lost (fixed)
 - r21: (verifier) the measured counts had no command beside them (fixed)
+- r22: (verifier) pass over 64beafad..baa9ecb2: 4 findings (no change)
+- r23: (verifier) a failed group redirect after an assignment is silent when the output before it has no trailing newline (wontfix: no topic line has it, #1014)
+- r24: (verifier) a lone apostrophe in a heredoc inside a prefix's `$( )` hides the command (wontfix: no topic line has it, #1014)
+- r25: (verifier) an unquoted `$(case ... x) ...)` capture is a false red (wontfix: loud, no topic line has it, #1014)
+- r26: (verifier) the 69 FAILs at 38 file:line read 70 at 39 in another run (no change: kill and wait sites depend on timing, the choice stands)
 
 ## Blockers
 
