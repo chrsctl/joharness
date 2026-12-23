@@ -8,7 +8,7 @@ issue: 895
 session: https://claude.ai/code/session_01J1YMK45ZTHWWaxSGdEteQ8
 agent: opus
 updated: 2026-12-23
-next: ci and verify green, verifier re-pass over the fix commit, retire, PR
+next: Verifier re-pass over the last fix commit, ci green, retire, PR
 ---
 
 ## Goal
@@ -27,6 +27,11 @@ block gets one item a human can answer from a phone.
 - `asked:` marks where the question sits: `issue:` cannot, because a claimed
   `defect:` issue is one the clerk skips, and it says nothing about a comment
   that failed.
+- `asked:` churned (r13, r16, r19, r25, r26): each fix named an event (resume,
+  recheck, answer). Requirements: a block never re-posts, an unposted question
+  is always flagged, no stale line hides a later block. The first and third
+  conflict only when tied to resumes; tied to what the commit does next (block
+  same, block other, go on) all three hold. So the rule is by outcome.
 - An item under a freeze counts as existing: a second issue would not help,
   § Relay refuses any answer while a read item is frozen.
 - The clerk skips on title plus claim or comment, not title alone: a person may
@@ -55,8 +60,14 @@ none
 - r15: (verifier) UNASKED message unbounded when the post keeps failing (fixed: gated by `notified=`)
 - r16: (verifier) issue opened, comment failed: flag silent (fixed: `asked: none` forces it)
 - r17: (verifier) `waits on plans` matched anywhere in `next:` (fixed: anchored)
-- r18: (verifier) re-pass over 07d316c6..9d721b50: 5 findings (no change)
+- r18: (verifier) pass over 07d316c6..9d721b50: 5 findings (no change)
 - r19: (verifier) a recheck re-block drops `asked:` (fixed: deleted only once an answer is acted on)
 - r20: (verifier) already-asked path left `asked: none` (fixed: the label step always ends in `asked: <n>`)
 - r21: (verifier) `notified=` written first suppressed the only UNASKED message (fixed: "before this pass")
 - r22: (verifier) `asked:` in neither plan nor Decisions (fixed)
+- r23: (verifier) `ci` red once on `two rechecks past a shallow clone's cut`, never again in 16 runs of the topic, 12 of them on `origin/main` (wontfix: no reproduction, functions outside the diff; #970)
+- r24: (verifier) pass over 9d721b50..e759a1e4: 5 findings (no change)
+- r25: (verifier) a recheck re-block kept `asked: none`, question never posted (fixed: the Ask step runs first)
+- r26: (verifier) going on without an answer left `asked:` and the issue behind (fixed: cleared whenever work goes on)
+- r27: (verifier) r18's form was unreadable to the gate, its count lacked r23 (fixed)
+- r28: (verifier) needle pinned the wording behind r25 (fixed)

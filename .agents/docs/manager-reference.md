@@ -193,13 +193,19 @@ would wait on that freeze anyway. In this order:
   `asked: <n>`, push. A comment or label that failed leaves `asked: none`, so
   dispatch still says `UNASKED`.
 
-After acting on the answer: release as below, then close the `question:`
-issue (`issue_write` `update`, `state: closed`, `state_reason: completed`)
-and write `issue: none` in the same commit as the work, deleting `asked:`,
-whichever item it names. Either number left there hides your next block from
-dispatch's `UNASKED` flag. A recheck that blocks again on the same question
-keeps both lines as they are. Only an issue titled `question:` is closed so,
-never one you claim.
+`asked:` and the `question:` issue are true at EVERY commit, whatever woke you:
+
+- You block again on the same question: both lines stay. `asked: none` = run
+  the Ask step first; "no second comment" holds only for a posted one.
+- You block on another question: ask it on the same issue, below the first;
+  the Ask step sets `asked:` again.
+- You go on (answered and released as below, or the question is gone): in the
+  commit of the work delete `asked:`, whichever item it names, close the
+  `question:` issue (`issue_write` `update`, `state: closed`, `state_reason:
+  completed`) and write `issue: none`. Only an issue titled `question:` is
+  closed so, never one you claim.
+
+A line left false hides your next block from dispatch's `UNASKED` flag.
 
 A call fails = say so in `next:` after the question; still push,
 still exit. Never apply `approved`.
