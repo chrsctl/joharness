@@ -11024,13 +11024,15 @@ fast_lane_ws() {
     mode="$(git -C "$ROOT" ls-tree -z "$c" -- "$tok" 2>/dev/null | cut -d' ' -f1)"
     [ "$mode" != 120000 ] || continue
     blob="$(git -C "$ROOT" rev-parse -q --verify "${c}:${tok}" 2>/dev/null)" || continue
-    [ "$blob" != "$(git -C "$ROOT" rev-parse -q --verify "${base}:${tok}" 2>/dev/null)" ] ||
+    [ "$(lint_stem "$(git -C "$ROOT" cat-file blob "$blob" 2>/dev/null | gr_field plan)")" = \
+      "$FAST_LANE" ] || continue
+    # Content the base ever held at this path is the base's claim, not this
+    # branch's: carried in by a merge of the base, since dropped there.
+    [ -z "$(git -C "$ROOT" -c log.diffMerges=first-parent log --full-history -m \
+      --no-renames --format=%H --find-object="$blob" "$base" -- "$tok" 2>/dev/null)" ] ||
       continue
-    if [ "$(lint_stem "$(git -C "$ROOT" cat-file blob "$blob" 2>/dev/null | gr_field plan)")" = \
-       "$FAST_LANE" ]; then
-      printf '%s\n' "$tok"
-      return 0
-    fi
+    printf '%s\n' "$tok"
+    return 0
   # The config pins what `-m` means: a caller's log.diffMerges of combined or
   # remerge would hide a merge's first-parent adds.
   done < <(git -C "$ROOT" -c log.diffMerges=first-parent log --first-parent -m \

@@ -345,3 +345,22 @@ expect "on the merge ref, 3 files are green and the retired file is named" \
   "docs/handover/mergethree.md: plan: fast, 3 of 3 files" "$out"
 refute "no breach on the 3-file merge ref" "breach" "$out"
 git -C "$fwork" checkout -q main
+
+# A fast file the base held, merged in and later deleted on the base, is the
+# base's: on the merge ref it is absent, and it is still no claim.
+git -C "$fwork" checkout -qb carried
+for _f in o1 o2 o3 o4; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+commit_all "$fwork" "planned: four files"
+git -C "$fwork" checkout -q main
+fast_ws leftover fast
+commit_all "$fwork" "a stale fast claim lands on main"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -q carried
+git -C "$fwork" merge -q --no-ff -m "merge main" main
+git -C "$fwork" checkout -q main
+git -C "$fwork" rm -q docs/handover/leftover.md
+commit_all "$fwork" "main drops the stale claim"
+git -C "$fwork" push -q origin main
+expect "a stale claim the base held and dropped binds no merge ref" \
+  "no plan: fast workstream file on this branch" "$(fast_merge_ref carried)"
+git -C "$fwork" checkout -q main
