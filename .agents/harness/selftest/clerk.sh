@@ -868,6 +868,9 @@ for n in 916 917 918; do clerk_plan "sweep-ab${n}" "$n"; done
 clerk_commit "plans for the abandoned shapes" '2026-02-28T01:00:00Z'
 git -C "$clerk_work" rm -q docs/plans/sweep-ab916.md docs/plans/sweep-ab917.md docs/plans/sweep-ab918.md
 clerk_commit "retire them" '2026-02-28T02:00:00Z'
+# A live claim the base carries is no branch's own.
+clerk_ws sweep-leftover sweep-leftover in-progress main
+clerk_commit "a claim left on main" '2026-02-28T02:30:00Z'
 git -C "$clerk_work" push -q origin main
 # <branch> <issue> <date> [<claim status>...] — a branch adding a plan naming it.
 clerk_replan_branch() {
@@ -891,6 +894,16 @@ out="$(clerk_sweep_run)"
 expect "a stale clerk branch's plan hides no issue" $'#916\t' "$out"
 expect "nor does a branch whose claims are all abandoned" $'#917\t' "$out"
 refute "one live claim beside an abandoned one still counts" $'#918\t' "$out"
+clerk_blob="$(git -C "$clerk_work" rev-parse sweep-dropped:docs/handover/sweep-dropped-1.md)"
+clerk_obj="${clerk_work}/.git/objects/${clerk_blob:0:2}/${clerk_blob:2}"
+mv "$clerk_obj" "${TMP}/clerk-claim-obj"
+out="$(clerk_sweep_run)"
+mv "${TMP}/clerk-claim-obj" "$clerk_obj"
+expect "an unreadable claim file is a ?, never abandoned" "?" "$(printf '%s\n' "$out" | grep -x '?')"
+refute "and leaves no listing" $'#916\t' "$out"
+git -C "$clerk_work" rm -q docs/handover/sweep-leftover.md
+clerk_commit "the leftover claim goes" '2026-02-28T04:00:00Z'
+git -C "$clerk_work" push -q origin main
 
 # A branch with no merge base: harmless without a plan, else the listing is `?`.
 clerk_orphan() { # <file under docs/plans>

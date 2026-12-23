@@ -10,9 +10,10 @@ plan retires by deleting its file on the base branch; the deleted blob carries
 `issue:`. No row: an issue a plan on the base branch names, or one an unmerged
 branch ADDS to a plan (an inherited number, or a new file whose stem the base
 deleted, is a stale copy). An abandoned
-branch does not count: a `clerk-` branch past
-`JOHARNESS_CLERK_STALE_HOURS`, or one whose own workstream files all say
-`status: abandoned`. A lone `?` = something was unreadable, the listing is not one.
+branch does not count: a `clerk-<digit>` branch past
+`JOHARNESS_CLERK_STALE_HOURS`, or one that added or changed workstream files
+and all of them say `status: abandoned`. A lone `?` = something was
+unreadable, the listing is not one.
 
 Intersect the listing with the open issues (`list_issues`, every page) before
 reading any issue. For each open one, skip `human-review`, the label `human`
