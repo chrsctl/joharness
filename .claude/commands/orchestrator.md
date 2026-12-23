@@ -55,18 +55,21 @@ RETIRE), else ref § REROOT.
 
 ## Pass entry (every pass, before "## 1. Read")
 
-`git fetch origin main`, then read two fields off the wake message, like the
-ledger — never from memory: `harness=` and `pass=`. Missing = `harness`
-mismatch (report `<old>` as `none`), `pass=1`.
-First start = `pass=1`. Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat: a
+Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat: a
 retired, superseded or duplicate pass does nothing.
 
-- **Retired.** `reroot=yes` on the wake → ref § REROOT, never the rest here. Else `get_session` (no `session_id`): your title is exactly
+- **Retired.** A `reroot=yes` wake skips this check. Else `get_session` (no `session_id`): your title is exactly
   `💤 orchestrator (retired): <owner/repo>` (your own §4
   RETIRE or RUN END) or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare
   spellings match too) = report
   `retired: <title>`, do nothing, schedule nothing. Any other title is
   "## 0. Start" step 3's matter, never a stop here.
+
+Not stopped above: `git fetch origin main`, then read `harness=` and `pass=` off the
+wake — never from memory. Missing = `harness` mismatch
+(report `<old>` as `none`), `pass=1`. First start = `pass=1`.
+Then `reroot=yes` on the wake → ref § REROOT; go on only as it says.
+
 - **Cover.** Only a wake carrying `cover=yes`: look for this session's other
   `/orchestrator pass` wakes, none `cover=yes`. Pending: `list_triggers` as
   Superseded reads. None = the fired: `enabled` unset, `include_completed`
