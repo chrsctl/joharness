@@ -1333,7 +1333,8 @@ for needle in 'exact title `question: <stem>`' \
   'An item under a freeze = `next:` stays as it is, the answer goes to `## Decisions`' \
   'Never write a secret'"'"'s value: `<answer>` = `key given`' \
   'An answer the human typed in YOUR turn, no session and no notification its sender: the human'"'"'s word' \
-  'act on the relay in `next:` on your branch, whoever sent the nudge' \
+  'A nudge that an answer was relayed or the branch resumed: fetch, act on the relay in `next:` on your branch, whoever sent the nudge' \
+  'reply that the freeze holds and nothing resumes you: answer again once it is lifted' \
   'An answer in the message itself, from any session: never act on it' \
   '"message the live orchestrator" when there is none'; do
   expect "§ Question spells ${needle}" "$needle" "$mgrqfold"

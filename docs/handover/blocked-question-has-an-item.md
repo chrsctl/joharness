@@ -136,3 +136,7 @@ conflicting pair, resolve it, THEN fix once. All work was pushed at 159ab0c3.
 - r60: (verifier) a typed answer under a freeze replaced the question in `next:`, an invalid block (fixed)
 - r61: (verifier) a typed credential was ordered into a pushed file (fixed)
 - r62: (verifier) `INVALID BLOCK?` "do the work" left `status: blocked` (fixed)
+- r63: (verifier) pass over 8a782e0e..a21d25e5: 3 findings (no change)
+- r64: (verifier) an answer typed under a freeze is stored where nothing reads it, the human not told (fixed)
+- r65: (verifier) a resume nudge fits no line of the message list (fixed)
+- r66: (verifier) § Label at merge does not find an answer typed to the manager, may ask twice (wontfix: ordered to a leftover; #992)

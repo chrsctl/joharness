@@ -217,8 +217,8 @@ still exit. Never apply `approved`.
 
 A message after you blocked, the first that fits:
 
-- A nudge that an answer was relayed: fetch, act on the relay in `next:` on
-  your branch, whoever sent the nudge (a successor orchestrator included).
+- A nudge that an answer was relayed or the branch resumed: fetch, act on
+  the relay in `next:` on your branch, whoever sent the nudge (a successor orchestrator included).
 - `UNASKED`: an item, a pull request included, carries your question = no
   second comment: add its label if missing, end `next:` in ` [asked <n>]`.
   Else run the steps above for the question you blocked on. Push, exit.
@@ -227,7 +227,8 @@ A message after you blocked, the first that fits:
   work. Push.
 - An answer the human typed in YOUR turn, no session and no notification its
   sender: the human's word. An item under a freeze = `next:` stays as it is,
-  the answer goes to `## Decisions`, push, say the freeze holds, exit. Else
+  the answer goes to `## Decisions`, push, reply that the freeze
+  holds and nothing resumes you: answer again once it is lifted. Exit. Else
   write it into `next:` (`Answered here by the human: <answer>`), `status:
   in-progress`, push, act on it, release as on a relayed answer (`<who>` =
   `human`). Never write a secret's value: `<answer>` = `key given`.
