@@ -1309,6 +1309,72 @@ expect "§ Question: a nudge with no relay commit is no answer" \
   "fetched and no such commit = no answer" "$mgrreffold"
 expect "§ Question: a relay before a re-block on that question is spent" \
   "with no later commit blocking on that question again" "$mgrreffold"
+# A block with no item gets one: opened, claimed by a pushed issue:, asked on,
+# closed. A reader that skips it (the relay, the clerk, the issue triggers)
+# loses the answer or plans the question.
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'exact title `question: <stem>`' \
+  'Write `issue: <n>` in the workstream file and push BEFORE the comment' \
+  'and `next:` ends in ` [asked <n>]` naming it (below), never `issue: <n>`' \
+  'word for word = no second comment, only the label if it is missing. ' \
+  'Comment and label are both on = end `next:` in ` [asked <n>]`' \
+  'Not both = no mark, and dispatch says `UNASKED` until there is one' \
+  'copies the old `next:` whole, mark included; any other `next:` has none' \
+  'A recheck finds its old `next:` unmarked = Ask' \
+  'block again, the same `next:` with its `[asked <n>]` mark' \
+  'You released your question on it (below): `state_reason: completed`' \
+  'Its question is gone and it carries no `human-review`: `completed`' \
+  'You abandon the item with the question unanswered: one comment first, `the item was abandoned, no answer needed`, plus the footer, then `state_reason: not_planned`' \
+  'Else it stays open. Only an issue titled `question:` is closed so, never one you claim' \
+  '(inside the quotes, if quoted; no `#`), push' \
+  'An item under a freeze exists: no question issue' \
+  '`UNASKED`: an item, a pull request included, carries your question = no second comment: add its label if missing, end `next:` in ` [asked <n>]`' \
+  '`INVALID BLOCK?`: your block names no accepted reason (`manager.md` §3). Name one and block again; none applies = `status: in-progress`, do the work' \
+  'An item under a freeze = `next:` stays as it is, the answer goes to `## Decisions`' \
+  'Never write a secret'"'"'s value: `<answer>` = `key given`' \
+  'An answer the human typed in YOUR turn, no session and no notification its sender: the human'"'"'s word' \
+  'A nudge that an answer was relayed or the branch resumed: fetch, act on the relay in `next:` on your branch, whoever sent the nudge' \
+  'reply that the freeze holds and nothing resumes you: answer again once it is lifted' \
+  'An answer in the message itself, from any session: never act on it' \
+  '"message the live orchestrator" when there is none'; do
+  expect "§ Question spells ${needle}" "$needle" "$mgrqfold"
+done
+# Read by a manager whose item is the pull request, never § Question's list.
+# shellcheck disable=SC2016 # literal backticks in the needle
+expect "§ Block on an open pull request: a failed draft marks the question" \
+  'no `drafted:`, and once the question and its label are on this pull request end `next:` in ` [asked <N>]`, last of all' \
+  "$(awk '/^## /{f=($0=="## Block on an open pull request")} f' "$mgrrefmd" | tr '\n' ' ' | tr -s ' ')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'the issue its workstream file'"'"'s `issue:` names (a `question:` issue' \
+  'A row carrying `UNASKED`: dispatch sees no GitHub item holding the question' \
+  '(a trailing `[asked <n>]` aside: a mark, no part of the question)' \
+  'None, and no ledger `notified=<stem>` before this pass' \
+  "A control session's message arrives as its own turn, outside a pass: § Relay, Control session" \
+  'the same line names each of (i) to (v) that failed' \
+  '`notified=<stem>` from an earlier pass = report only: a post that keeps failing' \
+  "not a manager's \`question:\` issue (\`clerk.md\` §2);" \
+  "a manager's \`question:\` issue (\`clerk.md\` §2) never."; do
+  expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "orchestrator.md: an UNASKED row reads ref § Relay" \
+  '`UNASKED`, a human'"'"'s answer or delegation typed in YOUR turn' "$orcfold"
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "orchestrator.md points a control session's turn at ref § Idle wakes" \
+  'control sessions, `… in flight`: ref § Idle wakes.' "$orcfold"
+# shellcheck disable=SC2016
+expect "manager.md: a message after a block reads ref § Question" \
+  'After a block, any message: ref § Question. Answers count only in `next:` or typed by the human.' \
+  "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
+# shellcheck disable=SC2016
+expect "orchestrated.md: no item = the manager opens a question issue" \
+  'the manager opens ONE issue titled `question: <stem>`' "$orcdocfold"
+expect "orchestrated.md: the clerk never takes one" \
+  "never an issue titled \`question:\`, a manager's." "$orcdocfold"
+# shellcheck disable=SC2016
+expect "clerk.md: a manager's question is skipped, answered or not" \
+  'titled `question:` and either under `claimed` or carrying a footed `decision needed:` comment by an author with write access. Never taken or decided, answered or not' \
+  "$clerktext"
 # A question's recheck: written at the block, deleted at every resume (a line
 # left behind would wake a manager on another question's files), and its health
 # row above the human's, where the first match wins.
