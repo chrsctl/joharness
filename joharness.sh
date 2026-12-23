@@ -1138,7 +1138,7 @@ lint_serves_norm() {
   if ! gr_has_field serves <<<"$doc"; then
     printf 'all\n'; return 0
   fi
-  v="$(printf '%s\n' "$doc" | gr_field serves)"
+  v="$(gr_field serves <<<"$doc")"
   read -ra tl <<<"${v//,/ }"
   for t in ${tl[@]+"${tl[@]}"}; do
     case "$t" in

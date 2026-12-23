@@ -1252,7 +1252,7 @@ if [ "$rc" -ne 0 ]; then pass "the partial deletion fails ci"; else fail "the pa
 # reader that exits at the key, under pipefail it read as `serves: all`, and
 # the deletion passed. Written by redirection: 1 MiB fits no argument.
 git -C "$lwork" reset -q --hard origin/main
-awk 'BEGIN { for (i = 0; i < 20000; i++) print "Filler line of a long plan body, padding it." }' \
+awk 'BEGIN { for (i = 0; i < 24000; i++) print "Filler line of a long plan body, padding it." }' \
   >>"${lwork}/docs/plans/serves-one.md"
 commit_all "$lwork" "serves-one grows past 1 MiB"
 fixture_rm "$lwork" "retire the large serves-one and the requirement" \
