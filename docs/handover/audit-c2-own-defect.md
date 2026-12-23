@@ -40,6 +40,7 @@ defect the same branch added and then fixed (issue #966, plan
 - r12: (verifier) the search shows the string is new, not the defect, so a reviewer can pick an unrelated message (wontfix: the plan leaves "lack shown" to the reviewer; text is now tied to row or label and the note cites the row)
 - r13: (verifier) "asserts what the Goal names" could be read to keep case 11 a CONCERN (no change: the plan's own words; case 11 limits the naming, is not the naming; PR body says so)
 - r14: (verifier) .agents/docs prose counts as a lack shown with no product code (fixed: every docs/ directory excluded)
+- r15: (verifier) pass over a20060ac..6ea1234b: 4 findings (no change)
 
 ## Blockers
 
