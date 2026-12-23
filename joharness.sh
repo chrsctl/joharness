@@ -5280,8 +5280,8 @@ clerk_yield_lines() {
 # The sweep's candidates: open-issue numbers a RETIRED plan named. A plan
 # retires by deleting its file on the base branch (RETIRED.md lines only name
 # the stem; the deleted file is what carries `issue:`). Git only. No candidate:
-# an issue a plan on the base branch names, or one an unmerged branch ADDS to a
-# plan since its merge base (a re-plan in flight; an inherited number, or a new
+# an issue a plan on the base branch names, or one an unmerged branch that is
+# not abandoned (clerk_replan_nums) ADDS to a plan since its merge base (a re-plan in flight; an inherited number, or a new
 # file whose stem the base branch deleted, is a stale copy and hides nothing). A lone `?` = something could not be read. One row an
 # issue: `#<N>\t<newest retiring merge>\t<its date>\t<that plan>\t<stem>@
 # <deleting commit>,...`, every retired plan of the issue. Closing is the
@@ -5294,18 +5294,48 @@ clerk_plan_issues() {
   issue_list_verdict "${line%$'\r'}"
 }
 
+# args: <base commit> <a branch's commit>. rc 0 = the branch added or modified
+# workstream files since its merge base and every one says `status:
+# abandoned`; 1 = not so (one live claim, no file, or no merge base: the plan
+# read decides that one); 2 = git could not read it.
+clerk_claims_abandoned() {
+  local files f body st n=0
+  git -C "$ROOT" merge-base "$1" "$2" </dev/null >/dev/null 2>&1 || return 1
+  files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
+    -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
+    "${1}...${2}" -- 'docs/handover/*.md' </dev/null 2>/dev/null)" || return 2
+  while IFS= read -r f; do
+    case "${f#docs/handover/}" in '' | */* | TEMPLATE.md | README.md | INDEX.md) continue ;; esac
+    body="$(git -C "$ROOT" cat-file blob "${2}:${f}" </dev/null 2>/dev/null)" || return 2
+    st="$(printf '%s\n' "${body//$'\r'/}" | gr_fields status)"
+    [ "$st" = abandoned ] || return 1
+    n=$((n + 1))
+  done <<<"$files"
+  [ "$n" -gt 0 ]
+}
+
 # args: <base commit> <the stems the base deleted, space-padded>. Issue numbers
-# each unmerged branch adds to a plan file since its merge base, or `?`.
+# each unmerged branch adds to a plan file since its merge base, or `?`. An
+# abandoned branch is skipped: a `clerk-<digit>…` one clerk_walk reads
+# `abandoned`, or one whose own claims all are (clerk_claims_abandoned).
 clerk_replan_nums() {
   local base_id="$1" gone="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
-  local refs r name files f stem body old had mb v n
+  local refs r name files f stem body old had mb v n rc walk b w st stale=" "
   refs="$(git -C "$ROOT" for-each-ref --no-merged="$base_id" \
     --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)" ||
     { printf '?\n'; return 0; }
+  walk="$(clerk_walk)"
+  while IFS=$'\t' read -r b w st; do
+    case "$st" in
+      unreadable) printf '?\n'; return 0 ;;
+      abandoned) stale="${stale}refs/remotes/origin/${b} " ;;
+    esac
+  done <<<"$walk"
   while IFS=$'\t' read -r r name; do
     case "$name" in
       '' | refs/remotes/origin/HEAD | "refs/remotes/origin/${base_branch}") continue ;;
     esac
+    case "$stale" in *" ${name} "*) continue ;; esac
     if ! files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
       -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
       "${base_id}...${r}" -- 'docs/plans/*.md' </dev/null 2>/dev/null)"; then
@@ -5318,6 +5348,12 @@ clerk_replan_nums() {
       return 0
     fi
     [ -n "$files" ] || continue
+    clerk_claims_abandoned "$base_id" "$r"; rc=$?
+    case "$rc" in
+      0) continue ;;
+      1) ;;
+      *) printf '?\n'; return 0 ;;
+    esac
     mb="$(git -C "$ROOT" merge-base "$base_id" "$r" </dev/null 2>/dev/null)" ||
       { printf '?\n'; return 0; }
     while IFS= read -r f; do
