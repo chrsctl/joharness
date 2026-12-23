@@ -40,7 +40,7 @@ commit `649b832` — docs only, no text reproduced (`.agents/NOTICE`).
 | manager | the item's `agent:`; fable at high for an unplanned requirement | a session with its own branch, claim and merge | worker subagents (`Agent`) | one item, until its file retires | its pull request merges, or it blocks on a human |
 | worker | at or below the plan's tier, lower by default | a subagent in the manager's container | nothing | the files its sub-task names | it returns |
 | surveyor | sonnet | a session, on the `OVERLAP-BOUND` verdict | nothing (declarations, not code) | the held plans' and holders' `scope:` lines for one holder key | its pull request merges, or `done` with nothing to change |
-| clerk | sonnet, opus verifier | a session, on the `clerk DUE` tail line, or on the human's order (`--ordered`); prelude `./joharness.sh role clerk` | nothing | one plan-only pull request, no workstream file; closes an issue only on DOES NOT HOLD, DUPLICATE or UPSTREAM, opens none but UPSTREAM's on canonical, never writes code, never a core-path-only plan, never plans a scout issue without the reviewer's `approved` label | its pull request merges, no plan to write (pushes `clerk-noop-<UTC stamp>` at `origin/main`), or `TWIN: deferred` (`role clerk --twin` ends the pass: a net-empty tip with a `Clerk-End:` trailer reads `ended`, no record) |
+| clerk | sonnet, opus verifier | a session, on the `clerk DUE` tail line, or on the human's order (`--ordered`); prelude `./joharness.sh role clerk` | nothing | one plan-only pull request, no workstream file; closes an issue only on DOES NOT HOLD, DUPLICATE or UPSTREAM, opens none but UPSTREAM's on canonical, never writes code, never a core-path-only plan, never plans a scout issue without the reviewer's `approved` label | its pull request merges, no plan to write (pushes `clerk-noop-<UTC stamp>` at `origin/main`), or `TWIN: deferred` (every issue it claimed is held by another pass or a plan on the base: `role clerk --twin` ends the pass; `--end` ends one with no pull request: a net-empty tip with a `Clerk-End:` trailer reads `ended`) |
 | scout | fable | a session, on the reviewer's order or a `scout` issue waiting on the scout, while `scout :` reads `none in flight`; prelude `./joharness.sh role scout` | nothing | proposal issues on this repository, typed Feature, labelled scout; a research request's answer | its claim retires: NOTHING TO PROPOSE, or the pass's issues filed and replies posted |
 | retro (audit) | sonnet | a session on `retro audit DUE`, or on the human's order (`--ordered`), beyond the cap; prelude `./joharness.sh role retro --audit` | nothing | one pull request appending ledger rows to `docs/conduct-log.md`, no workstream file; never acts on a CONCERN | its pull request merges, or `TWIN: deferred` |
 | retro (trace) | sonnet | a session on `retro DUE`, or on the human's order (`--ordered`), beyond the cap; prelude `./joharness.sh role retro` | nothing (it files plans, fixes nothing) | one pull request: ledger rows in `docs/retro-log.md` and new plans for mechanisms, no workstream file; never a rule-only fix | its pull request merges, or `TWIN: deferred` |
@@ -56,8 +56,11 @@ The clerk, scout and retro reviewer open with `./joharness.sh role
 `--twin` and `--retire` after), which prints `GO <branch>` or `STOP: <reason>`
 last; the command file keeps only the judgement (selftest `role.sh`).
 `--ordered` (clerk and retro, either mode; scout has no clock and refuses
-it) is an ordered pass. Clerk: a no-op, its clock was never an exit.
-Retro: the clock alone is no exit. In flight, unreadable, off and nothing
+it) is an ordered pass. Clerk: its clock was never an exit; it also passes
+clerks in flight when each holds a claim (`role clerk --claim <N,...>`: the
+issues that pass takes, an `Issues:` trailer on its branch;
+`joharness.sh:clerk_weigh` settles a shared one, the earlier claim first).
+Retro: the clock alone is no exit. In flight (but that clerk case), unreadable, off and nothing
 to review still are. So are the human's pause (`JOHARNESS_MAX_MANAGERS=0`)
 and dispatch's `suppressed` (a clerk in flight holds audit; a clerk or an
 audit holds trace), for a bare pass too. Its `--twin` defers once the ledger
@@ -488,7 +491,8 @@ after its first park and no clerk having read the issues since, makes the clerk 
 flight holds that due only while it can still push: the ONE in flight whose
 tip predates the first park, nothing pushed in the
 `JOHARNESS_DEFECT_CLERK_HOURS` since, reads `yielded` and holds nothing
-(`joharness.sh:clerk_yield`), so one more clerk is due, at most two. The
+(`joharness.sh:clerk_yield`; the issues it claimed, the parked ones aside, are still
+skipped), so one more clerk is due, at most two. The
 park-called clerk pushes after the park, so it never yields to a third; its
 twin check reads the same park, its own plans not counted, and passes over
 that one clerk (`joharness.sh:clerk_twin_rows`). A due cadence yields alike.
