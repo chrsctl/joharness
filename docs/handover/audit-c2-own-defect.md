@@ -36,6 +36,10 @@ defect the same branch added and then fixed (issue #966, plan
 - r8: (verifier) a string only the new test holds passes the search, so a lack is shown with no product code (fixed: selftest paths excluded)
 - r9: (verifier) pass over f68a8e45..8bb8773e: 6 findings (no change)
 - r10: (verifier) pass over 8bb8773e..a20060ac: 2 findings (no change)
+- r11: (verifier) no permitted source for the search text, row words alone miss and case 11 stays CONCERN (fixed: text from the row or a case label)
+- r12: (verifier) the search shows the string is new, not the defect, so a reviewer can pick an unrelated message (wontfix: the plan leaves "lack shown" to the reviewer; text is now tied to row or label and the note cites the row)
+- r13: (verifier) "asserts what the Goal names" could be read to keep case 11 a CONCERN (no change: the plan's own words; case 11 limits the naming, is not the naming; PR body says so)
+- r14: (verifier) .agents/docs prose counts as a lack shown with no product code (fixed: every docs/ directory excluded)
 
 ## Blockers
 
