@@ -222,16 +222,18 @@ An open hit carrying a question = write `issue: <n>`, push, then the first
 that fits:
 
 - It has an answer (`.agents/docs/orchestrated.md`, A human's answer): act on
-  it, release (below), close it `completed`.
+  it, release (below), close it `completed`, `issue: none` in your next push.
 - Its question is gone because the queue absorbed the block (the claim was
   released on a `needs:` edge). The closing rules above do not fire: the issue
   still carries `human-review`. ONE comment with the evidence and the footer,
-  then remove `human-review`, then close it `completed`. Only on an issue
+  then remove `human-review`, then close it `completed`, `issue: none` in your
+  next push. Only on an issue
   titled `question:` that carries that stem's question; never on a pull
   request, a freeze, an issue without the `question:` title, or one another
   live branch claims. This is the one case a label comes off with no human
   answer.
-- Else the question stands: block on it (Ask; no second comment).
+- Else decide whether it still stands, as a recheck does (the list under
+  `Recheck:` below), and take that outcome; it stands = Ask, no second comment.
 
 A message after you blocked, the first that fits:
 
@@ -273,7 +275,8 @@ Merge `origin/main`, read what the merge changed in the files the `rests:`
 there names (all the branch lacked, whatever its date), and decide whether
 the question still stands. First read `## Decisions`: an answer the human typed
 to the standing question (a freeze held it) = take it as the typed-answer
-bullet's `Else` does. The freeze still holds the merge (§ Label at merge).
+bullet's `Else` does. Only a line added after your last block commit on that
+question answers it; an older one answered an earlier ask. The freeze still holds the merge (§ Label at merge).
 None = the first that fits:
 
 - An item is under a freeze, or carries another's question: no comment, block
@@ -371,9 +374,10 @@ deleted the `next:` that carried it, the history did not:
     git log -p <h>..HEAD -- docs/handover/<file> | grep '^+next:'    # that question again = spent
 
 An answer the human typed in your session writes no relay commit. Look for it
-too, `Answered here by the human:` in the workstream file's history (the
-commit that ADDED the line, not the retire commit that removed it), then read
-it as `<h>` above:
+too, `Answered here by the human:` in the workstream file's history. `<h>` =
+the commit that ADDED the line and whose parent's `next:` holds your question
+(not a later copy into `next:` after a recheck, not the retire commit that
+removed it); read it as above:
 
     git log --format='%h %s' -G'Answered here by the human:' origin/main..HEAD -- docs/handover/<file>
 

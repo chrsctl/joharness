@@ -1332,7 +1332,7 @@ for needle in 'exact title `question: <stem>`' \
   'An item under a freeze exists: no question issue' \
   '`UNASKED`: an item, a pull request included, carries your question = no second comment: add its label if missing, end `next:` in ` [asked <n>]`' \
   '`INVALID BLOCK?`: your block names no accepted reason (`manager.md` §3). Name one and block again; none applies = `status: in-progress`, do the work' \
-  'An item under a freeze = `next:` stays as it is, the answer goes to `## Decisions`' \
+  'An item under a freeze = `next:` stays as it is, the answer goes to `## Decisions` as `Answered here by the human: <answer>`' \
   'Never write a secret'"'"'s value: `<answer>` = `key given`' \
   'An answer the human typed in YOUR turn, no session and no notification its sender: the human'"'"'s word' \
   'A nudge that an answer was relayed or the branch resumed: fetch, act on `next:` on your branch, relay or not, whoever sent the nudge' \
