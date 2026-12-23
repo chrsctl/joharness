@@ -1120,6 +1120,12 @@ expect "not added on a failed fetch or an unread list" \
 expect "an abandoned branch holds no issue" \
   "a branch whose workstream file says \`abandoned\`, a dead session" \
   "$(dbfold .agents/docs/manager-reference.md)"
+expect "this plan's own stem elsewhere holds no issue" \
+  "this plan's stem on another branch" "$(dbfold .agents/docs/manager-reference.md)"
+expect "nor is one added on an unreadable list" \
+  "neither list reads \`UNREADABLE\`" "$(dbfold .agents/docs/manager-reference.md)"
+expect "and the command that shows who holds a hit is given" \
+  "git grep -E '^(issue:" "$(dbfold .agents/docs/manager-reference.md)"
 expect "a live claim holds one" \
   "\`/who\`, \`RUNNING\` = held" "$(dbfold .agents/docs/manager-reference.md)"
 expect "and the manager is pointed there while building" \
