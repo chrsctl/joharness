@@ -333,12 +333,11 @@ parent finds it not found, or titled other than `🎼 orchestrator:
 (duplicate): <owner/repo>` of THIS repo (glossary, role title; a MATCH);
 that `get_session` errors = report `foreign parent unread: <stem>` and
 treat it as FOREIGN. A row with no `parent_session_id`, not unproven (4
-above), is not FOREIGN.
-
-ADOPT, every pass: a row not FOREIGN, its stem neither in your ledger, on
-`failed=` nor claimed = step 3's `@new` entry for it, now, and one manager
-fewer than `slots` this turn (dispatch did not count it). So a row unproven on
-one pass and proven on a later one is judged from then on.
+above), is not FOREIGN: step 3's rebuild and the ledger handle it as today. One
+neither ledgered nor claimed, RUNNING or PENDING, `created_at` under twice
+`JOHARNESS_STALL_MINUTES` old = this turn spawns nothing on its stem and one
+manager fewer than `slots`. Never an IDLE one, never ledgered for it: a
+finished or released manager looks the same and must not hold its item.
 
 Each FOREIGN session, claimed or not:
 
@@ -403,8 +402,9 @@ Everything else is LIVE, `REQUIRES_ACTION` and an errored `get_session`
 included, however old: report it, the human ends it.
 
 The first row that matches, before the health table (§2) or § Unclaimed
-spawn rows act on the stem, and again right before every RESPAWN, plain
-spawn and first spawn (`orchestrator.md` §3), after the stop its row names:
+spawn rows act on the stem, and again right before every RESPAWN and plain
+spawn, after the stop its row names (a first spawn is held by § Foreign
+managers alone):
 
 | JUDGED | also on the stem | do |
 | --- | --- | --- |
