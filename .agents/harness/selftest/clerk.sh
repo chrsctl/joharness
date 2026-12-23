@@ -672,3 +672,74 @@ git -C "$clerk_work" push -q origin clerk-9-follow
 git -C "$clerk_work" checkout -q main
 out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 )"
 refute "an issue a plan on an unmerged branch names is no candidate" $'#901\t' "$out"
+
+# Plan clerk-sweep-lists-retired (issue 934).
+clerk_sweep_run() { ( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 ); }
+clerk_sweep_row() { printf '%s\n' "$out" | grep "^#$1"$'\t'; }
+expect "an issue two retired plans name is one row naming both" \
+  "sweep-two@" "$(clerk_sweep_row 904)"
+expect "the second beside it" ",sweep-two2@" "$(clerk_sweep_row 904)"
+
+# A copy an unmerged branch inherited from the base hides nothing, nor does a
+# branch re-adding a stem the base deleted.
+clerk_plan sweep-stale 905
+clerk_commit "plan sweep-stale" '2026-02-07T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" checkout -q -b sweep-stale-branch
+printf 'x\n' >"${clerk_work}/stale.txt"
+clerk_commit "stale branch moves on" '2026-02-07T01:00:00Z'
+git -C "$clerk_work" push -q origin sweep-stale-branch
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" rm -q docs/plans/sweep-stale.md
+clerk_commit "retire sweep-stale" '2026-02-08T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "a retired plan surviving on a stale unmerged branch is listed" $'#905\t' "$out"
+git -C "$clerk_work" checkout -q -b sweep-readd
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-stale 905
+clerk_commit "re-add the retired stem" '2026-02-08T01:00:00Z'
+git -C "$clerk_work" push -q origin sweep-readd
+git -C "$clerk_work" checkout -q main
+out="$(clerk_sweep_run)"
+expect "and a re-added retired stem hides nothing either" $'#905\t' "$out"
+
+# A plan added and deleted inside one branch: history simplification drops it.
+git -C "$clerk_work" checkout -q -b sweep-inside
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-inside 906
+clerk_commit "add inside" '2026-02-09T00:00:00Z'
+git -C "$clerk_work" rm -q docs/plans/sweep-inside.md
+printf 'y\n' >"${clerk_work}/inside.txt"
+clerk_commit "delete inside" '2026-02-09T01:00:00Z'
+clerk_inside="$(git -C "$clerk_work" rev-parse --short HEAD)"
+git -C "$clerk_work" checkout -q main
+GIT_COMMITTER_DATE='2026-02-10T00:00:00Z' git -C "$clerk_work" merge -q --no-ff -m "Merge sweep-inside" sweep-inside
+git -C "$clerk_work" push -q origin main
+refute "fixture: plain git log does not show the inside deletion" "sweep-inside" \
+  "$(git -C "$clerk_work" log --no-merges --diff-filter=D --name-only --format= main -- 'docs/plans/*.md')"
+expect "fixture: --full-history does" "sweep-inside" \
+  "$(git -C "$clerk_work" log --full-history --no-merges --diff-filter=D --name-only --format= main -- 'docs/plans/*.md')"
+out="$(clerk_sweep_run)"
+expect "a deletion only --full-history shows is listed" $'#906\t' "$out"
+expect "naming the deleting commit, not the merge" \
+  "sweep-inside@${clerk_inside}" "$(clerk_sweep_row 906)"
+
+# Two branches each delete one plan: one deletion, counted once.
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-again 907
+clerk_commit "plan sweep-again" '2026-02-11T00:00:00Z'
+for b in sweep-again-a sweep-again-b; do
+  git -C "$clerk_work" checkout -q -b "$b" main
+  git -C "$clerk_work" rm -q docs/plans/sweep-again.md
+  printf '%s\n' "$b" >"${clerk_work}/${b}.txt"
+  clerk_commit "retire on ${b}" '2026-02-12T00:00:00Z'
+done
+git -C "$clerk_work" checkout -q main
+for b in sweep-again-a sweep-again-b; do
+  GIT_COMMITTER_DATE='2026-02-13T00:00:00Z' git -C "$clerk_work" merge -q --no-ff -m "Merge ${b}" "$b"
+done
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "one deletion reached twice counts once" "1" \
+  "$(clerk_sweep_row 907 | grep -o 'sweep-again@' | grep -c .)"

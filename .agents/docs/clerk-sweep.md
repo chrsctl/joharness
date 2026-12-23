@@ -3,13 +3,28 @@
 The issue walk reads only issues newer than `last read`, so an issue whose
 plan retired is never read again and stays open. The sweep closes it.
 
-`./joharness.sh clerk sweep` (git only) lists candidates, one row each:
-`#<N>`, the retiring merge, its date, the plan stem. A plan retires by
-deleting its file on the base branch; the deleted blob carries `issue:`. An
-issue a live plan still names is no row; an issue several plans retired gets its newest retiring merge; a `?` row is unreadable.
+`./joharness.sh clerk sweep` (git only) lists candidates, one row an issue:
+`#<N>`, the newest retiring merge, its date, that plan's stem, and every
+retired plan of the issue as `<stem>@<deleting commit>`, comma-separated. A
+plan retires by deleting its file on the base branch; the deleted blob carries
+`issue:`. No row: an issue a plan on the base branch names, or a plan an
+unmerged branch ADDED (never a stem the base deleted: a stale copy). A lone
+`?` = something was unreadable, the listing is not one.
 
-For each row still OPEN (`issue_read`), skip `human-review`, the label
-`human`, a scout issue and a `defect:` whose body opens `blocking:`:
+Intersect the listing with the open issues (one `list_issues` read) before
+reading any issue. For each open one, skip `human-review`, the label `human`
+and a scout issue. A `defect:` whose body opens `blocking:` is swept like any
+other only when both hold, else skip it: every branch those lines name that
+still resolves is an ancestor of `origin/main`; no workstream file on any
+unmerged remote branch has a `next:` opening `defect: #<N>:` (a second parker
+is never added to the body).
+
+Before closing, read the issue's comments for `not done:` lines and, for
+EVERY `<stem>@<commit>` in the row, `git show
+<commit>^:docs/plans/<stem>.md` for `## Issue remainder`, and the body of the
+pull request that retired it. A part with no route of its own (an open issue,
+a live plan) = leave the issue open and comment which part. A read that fails
+= leave it.
 
 - A counting comment dated after the merge, or a `## Review` line of a
   workstream file on an unmerged branch, citing it still red (failing again,
@@ -21,4 +36,4 @@ For each row still OPEN (`issue_read`), skip `human-review`, the label
   in <merge> (<date>); nothing cites it red since`.
 - Unreadable: leave it, name it in the report.
 
-The listing does not filter closed issues (`issue_read` does); a closed issue is skipped; a sweep verdict counts against no batch.
+A sweep verdict counts against no batch.
