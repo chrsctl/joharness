@@ -409,6 +409,19 @@ expect "(i) and the row is named ended" "clerk-2026-02-06  tip-0h  ended" "$out"
 out="$(clerk_dsp)"
 refute "(i) dispatch counts no ended clerk in flight" "clerk     : IN FLIGHT" "$out"
 expect "(i) and reads the clock" "clerk     : not due — " "$out"
+# A claim-only branch (role clerk --claim) is empty from its first minute: a
+# later record is another pass's, and only its own trailer ends it.
+git -C "$clerk_work" checkout -qb clerk-2026-02-06-c main
+GIT_COMMITTER_DATE="$(clerk_ago 1)" GIT_AUTHOR_DATE="$(clerk_ago 1)" \
+  git -C "$clerk_work" commit -q --allow-empty -m "clerk: claim issues" -m "Issues: 33"
+git -C "$clerk_work" push -qu origin clerk-2026-02-06-c
+git -C "$clerk_work" checkout -q main
+out="$(clerk_run)"
+expect "(i) a claim-only branch holds beside a later no-op record" \
+  "clerk-2026-02-06-c  tip-1h  in-flight" "$out"
+expect "(i) and its claim is listed" "claiming  : #33 (clerk-2026-02-06-c)" "$out"
+git -C "$clerk_work" push -q origin --delete clerk-2026-02-06-c
+git -C "$clerk_work" fetch -q --prune origin
 # A net change is a pass with a plan to land: the later record proves nothing.
 clerk_branch clerk-2026-02-06-b docs/plans/kept.md "$(clerk_ago 1)"
 out="$(clerk_run)"
@@ -672,3 +685,200 @@ git -C "$clerk_work" push -q origin clerk-9-follow
 git -C "$clerk_work" checkout -q main
 out="$( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 )"
 refute "an issue a plan on an unmerged branch names is no candidate" $'#901\t' "$out"
+
+# Plan clerk-sweep-lists-retired (issue 934).
+clerk_sweep_run() { ( cd "$clerk_work" && env JOHARNESS_CONF="$clerk_conf" ./joharness.sh clerk sweep 2>&1 ); }
+clerk_sweep_row() { printf '%s\n' "$out" | grep "^#$1"$'\t'; }
+expect "an issue two retired plans name is one row naming both" \
+  "sweep-two@" "$(clerk_sweep_row 904)"
+expect "the second beside it" ",sweep-two2@" "$(clerk_sweep_row 904)"
+
+# A copy an unmerged branch inherited from the base hides nothing, nor does a
+# branch re-adding a stem the base deleted.
+clerk_plan sweep-stale 905
+clerk_commit "plan sweep-stale" '2026-02-07T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" checkout -q -b sweep-stale-branch
+printf 'x\n' >"${clerk_work}/stale.txt"
+clerk_commit "stale branch moves on" '2026-02-07T01:00:00Z'
+git -C "$clerk_work" push -q origin sweep-stale-branch
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" rm -q docs/plans/sweep-stale.md
+clerk_commit "retire sweep-stale" '2026-02-08T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "a retired plan surviving on a stale unmerged branch is listed" $'#905\t' "$out"
+git -C "$clerk_work" checkout -q -b sweep-readd
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-stale 905
+clerk_commit "re-add the retired stem" '2026-02-08T01:00:00Z'
+git -C "$clerk_work" push -q origin sweep-readd
+git -C "$clerk_work" checkout -q main
+out="$(clerk_sweep_run)"
+expect "and a re-added retired stem hides nothing either" $'#905\t' "$out"
+
+# A plan added and deleted inside one branch: history simplification drops it.
+git -C "$clerk_work" checkout -q -b sweep-inside
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-inside 906
+clerk_commit "add inside" '2026-02-09T00:00:00Z'
+git -C "$clerk_work" rm -q docs/plans/sweep-inside.md
+printf 'y\n' >"${clerk_work}/inside.txt"
+clerk_commit "delete inside" '2026-02-09T01:00:00Z'
+clerk_inside="$(git -C "$clerk_work" rev-parse --short HEAD)"
+# The branch takes main in before it merges, as real ones do: the shape where
+# `log --first-parent --ancestry-path` prints nothing.
+git -C "$clerk_work" checkout -q main
+printf 'z\n' >"${clerk_work}/later.txt"
+clerk_commit "main moves on" '2026-02-09T02:00:00Z'
+git -C "$clerk_work" checkout -q sweep-inside
+GIT_COMMITTER_DATE='2026-02-09T03:00:00Z' git -C "$clerk_work" merge -q --no-ff -m "Merge main" main
+git -C "$clerk_work" checkout -q main
+clerk_merge() { # <branch> <date>
+  GIT_COMMITTER_DATE="$2" git -C "$clerk_work" merge -q --no-ff -m "Merge $1" "$1"
+}
+clerk_merge sweep-inside '2026-02-10T00:00:00Z'
+clerk_inside_merge="$(git -C "$clerk_work" rev-parse --short HEAD)"
+git -C "$clerk_work" push -q origin main
+refute "fixture: plain git log does not show the inside deletion" "sweep-inside" \
+  "$(git -C "$clerk_work" log --no-merges --diff-filter=D --name-only --format= main -- 'docs/plans/*.md')"
+expect "fixture: --full-history does" "sweep-inside" \
+  "$(git -C "$clerk_work" log --full-history --no-merges --diff-filter=D --name-only --format= main -- 'docs/plans/*.md')"
+out="$(clerk_sweep_run)"
+expect "a deletion only --full-history shows is listed" $'#906\t' "$out"
+expect "naming the deleting commit, not the merge" \
+  "sweep-inside@${clerk_inside}" "$(clerk_sweep_row 906)"
+expect "beside the merge that retired it" \
+  $'#906\t'"${clerk_inside_merge}"$'\t2026-02-10' "$out"
+
+# Two branches each delete one plan: one deletion, counted once.
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-again 907
+clerk_commit "plan sweep-again" '2026-02-11T00:00:00Z'
+for b in sweep-again-a sweep-again-b; do
+  git -C "$clerk_work" checkout -q -b "$b" main
+  git -C "$clerk_work" rm -q docs/plans/sweep-again.md
+  printf '%s\n' "$b" >"${clerk_work}/${b}.txt"
+  clerk_commit "retire on ${b}" '2026-02-12T00:00:00Z'
+done
+git -C "$clerk_work" checkout -q main
+for b in sweep-again-a sweep-again-b; do
+  GIT_COMMITTER_DATE='2026-02-13T00:00:00Z' git -C "$clerk_work" merge -q --no-ff -m "Merge ${b}" "$b"
+done
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "one deletion reached twice counts once" "1" \
+  "$(clerk_sweep_row 907 | grep -o 'sweep-again@' | grep -c .)"
+
+# Retired, the retire reverted, retired again: the newest merge dates the row.
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-veto 908
+clerk_commit "plan sweep-veto" '2026-02-14T00:00:00Z'
+for d in 15 17; do
+  git -C "$clerk_work" checkout -q -b "sweep-veto-${d}" main
+  git -C "$clerk_work" rm -q docs/plans/sweep-veto.md
+  clerk_commit "retire sweep-veto ${d}" "2026-02-${d}T00:00:00Z"
+  git -C "$clerk_work" checkout -q main
+  GIT_COMMITTER_DATE="2026-02-${d}T01:00:00Z" git -C "$clerk_work" merge -q --no-ff -m "Merge veto ${d}" "sweep-veto-${d}"
+  [ "$d" = 17 ] || GIT_COMMITTER_DATE='2026-02-16T00:00:00Z' GIT_AUTHOR_DATE='2026-02-16T00:00:00Z' \
+    git -C "$clerk_work" revert -m 1 --no-edit HEAD >/dev/null
+done
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "a re-retire after a revert dates the row" "2026-02-17" "$(clerk_sweep_row 908)"
+
+# An unmerged branch adding a number to a queued plan is a re-plan in flight.
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-queued 909
+clerk_commit "plan sweep-queued" '2026-02-18T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" checkout -q -b sweep-fold
+clerk_plan sweep-queued '909, 908'
+clerk_commit "fold 908 into a queued plan" '2026-02-18T01:00:00Z'
+git -C "$clerk_work" push -q origin sweep-fold
+git -C "$clerk_work" checkout -q main
+out="$(clerk_sweep_run)"
+refute "an issue an unmerged branch adds to a plan's list is not listed" $'#908\t' "$out"
+git -C "$clerk_work" push -q origin --delete sweep-fold
+
+# Two branches retire one plan; the first is merged and reverted: the second
+# merge is the one that retired it.
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-va 911
+clerk_commit "plan sweep-va" '2026-02-19T00:00:00Z'
+for b in va vb; do
+  git -C "$clerk_work" checkout -q -b "sweep-${b}" main
+  git -C "$clerk_work" rm -q docs/plans/sweep-va.md
+  printf '%s\n' "$b" >"${clerk_work}/sweep-${b}.txt"
+  clerk_commit "retire on sweep-${b}" '2026-02-19T01:00:00Z'
+  git -C "$clerk_work" checkout -q main
+done
+clerk_merge sweep-va '2026-02-20T00:00:00Z'
+GIT_COMMITTER_DATE='2026-02-21T00:00:00Z' git -C "$clerk_work" revert -m 1 --no-edit HEAD >/dev/null
+clerk_merge sweep-vb '2026-02-22T00:00:00Z'
+
+# A direct-commit deletion is not credited to a branch cut after it.
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-direct 912
+clerk_commit "plan sweep-direct" '2026-02-23T00:00:00Z'
+git -C "$clerk_work" rm -q docs/plans/sweep-direct.md
+clerk_commit "retire sweep-direct" '2026-02-24T00:00:00Z'
+git -C "$clerk_work" checkout -q -b sweep-after
+printf 'a\n' >"${clerk_work}/after.txt"
+clerk_commit "after work" '2026-02-25T00:00:00Z'
+git -C "$clerk_work" checkout -q main
+clerk_merge sweep-after '2026-02-26T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "a retire after a vetoed twin dates the row" "2026-02-22" "$(clerk_sweep_row 911)"
+expect "a direct deletion keeps its own date" "2026-02-24" "$(clerk_sweep_row 912)"
+
+# A stale branch editing a queued plan hides none of the numbers it inherited;
+# a number added to a plan whose stem was once retired and planned again does.
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-old 913
+clerk_commit "plan sweep-old" '2026-02-27T00:00:00Z'
+git -C "$clerk_work" rm -q docs/plans/sweep-old.md
+clerk_commit "retire sweep-old" '2026-02-27T01:00:00Z'
+mkdir -p "${clerk_work}/docs/plans"
+clerk_plan sweep-old 914
+clerk_plan sweep-held 915
+clerk_commit "plan the stem again" '2026-02-27T02:00:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" checkout -q -b sweep-edit
+printf 'more\n' >>"${clerk_work}/docs/plans/sweep-held.md"
+clerk_commit "edit a queued plan" '2026-02-27T03:00:00Z'
+git -C "$clerk_work" push -q origin sweep-edit
+git -C "$clerk_work" checkout -q -b sweep-refold main
+clerk_plan sweep-old '914, 913'
+clerk_commit "fold 913" '2026-02-27T04:00:00Z'
+git -C "$clerk_work" push -q origin sweep-refold
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" rm -q docs/plans/sweep-held.md
+clerk_commit "retire sweep-held" '2026-02-28T00:00:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "a number a stale branch only inherited is listed" $'#915\t' "$out"
+refute "a number added to a re-planned stem is not" $'#913\t' "$out"
+
+# A branch with no merge base: harmless without a plan, else the listing is `?`.
+clerk_orphan() { # <file under docs/plans>
+  git -C "$clerk_work" checkout -q --orphan sweep-orphan
+  git -C "$clerk_work" rm -rqf .
+  mkdir -p "${clerk_work}/docs/plans"
+  printf -- '---\nissue: 910\n---\n' >"${clerk_work}/docs/plans/$1"
+  git -C "$clerk_work" add "docs/plans/$1"
+  git -C "$clerk_work" commit -qm orphan
+  git -C "$clerk_work" push -qf origin sweep-orphan
+  git -C "$clerk_work" checkout -qf main
+  git -C "$clerk_work" branch -qD sweep-orphan
+}
+clerk_orphan TEMPLATE.md
+out="$(clerk_sweep_run)"
+expect "an orphan branch with no plan is skipped" $'#905\t' "$out"
+clerk_orphan lost.md
+out="$(clerk_sweep_run)"
+refute "an orphan branch with a plan leaves no listing" $'#905\t' "$out"
+expect "and prints a ? row" "?" "$(printf '%s\n' "$out" | grep -x '?')"
+expect "naming the branch" "unreadable branch refs/remotes/origin/sweep-orphan" "$out"
+git -C "$clerk_work" push -q origin --delete sweep-orphan
