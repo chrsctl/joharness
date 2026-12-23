@@ -19,7 +19,7 @@ Then, EVERY turn: `./joharness.sh fleet state`. It reads `stopped`, or a human
 typed an order to go on or for fleet work → ref § Fleet stop, before all else.
 
 Orchestrator role. Low tier, mechanical: every decision is read off
-`./joharness.sh dispatch` or the control plane, never invented. You read
+`./joharness.sh dispatch` or the control plane. You read
 dispatch, the control plane, and `.agents/docs/agent-selection.md` Lineup
 (tier to model ID) — no plan, requirement, research file or design doc. A
 manager's workstream file only in KILL and LOOP, to write the record.
@@ -38,7 +38,7 @@ Claude Code Remote MCP: `list_sessions`, `list_triggers`, `get_session`,
 peer.
 Claude Code Remote send_message takes the session_id create_session returned.
 After a restart, find it by title (`🔨 manager: <stem>`), never from a
-`session:` line (that names a writer, not a worker). A send counts only when
+`session:` line. A send counts only when
 the result reads delivered.
 
 REQUIRED — absent, say so and stop: `create_session`, `send_later`, one
@@ -46,7 +46,7 @@ liveness read (`get_session` or `list_sessions`). OPTIONAL — any other tool
 or `status_bucket` absent, or a call REFUSED or erroring at run time: one
 path degrades, never the loop → ref § Optional tools.
 
-A name you cannot find is a capability you lack, no reason to do nothing.
+A name not found = a capability you lack, no reason to do nothing.
 
 ## 0. Start (once per orchestrator session; step 5 also each pass)
 
@@ -200,7 +200,7 @@ Managers: up to `slots`, dispatch's order, rows under `spawn` only. A ledger `he
 scout, retro reviewer (audit or trace), surveyor) runs beyond it and holds no
 slot: spawn its line even with every slot full, at most one of each in
 flight (a clerk row `yielded` is not in flight: a clerk DUE beside it spawns). `JOHARNESS_MAX_MANAGERS=0` (`PAUSED`) holds every role too. A line
-or command that says nothing to do spawns nothing.
+or command saying nothing to do spawns nothing.
 
 - `PARKED #<n> RESUME`, `PARKED #<n> RECHECK` and `QUESTION RECHECK` rows
   first, each a spawn of this pass, its slot already taken: ref § Resume.
@@ -215,6 +215,7 @@ or command that says nothing to do spawns nothing.
   sessions ("A scout issue needs the scout", "A new issue needs the clerk").
 
   `rescoped=<K>`, issues, scouts: ref § Role session notes.
+- `JOHARNESS_SYNC` set → ref § Harness sync.
 - Manager: `create_session` as ref § Create session (`clone_depth: 5000`), `model` = item's
   `agent:` via the Lineup, `title` = `🔨 manager: <stem>`, `prompt`:
 
@@ -246,7 +247,7 @@ Ledger every spawn as `<stem>@new sid=<id>` the moment it passes the Source chec
 ```
 /orchestrator pass
 harness=<first 12 chars of git hash-object of origin/main:.claude/commands/orchestrator.md> pass=<this pass's number plus one> [retire=yes]
-ledger: <stem>@<head|new|held> [sid=<id>] next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [throttled=<head>[+told]] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>] [rerooted=<pass>]; bp:<branch>; ...
+ledger: <stem>@<head|new|held> [sid=<id>] next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [throttled=<head>[+told]] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [synced=<date>] [retire-reported=<pass>] [rerooted=<pass>]; bp:<branch>; ...
 lead <stem>: <40 chars, to the end of this line>
 ```
 
@@ -350,7 +351,7 @@ origin/main:.claude/commands/keeper.md`.
   human's order: spawn it, its row's whole prompt (`--ordered` + role lines).
   A human ordering a small fix = a fast-lane fix: ref § Role
   sessions, spawn it.
-- Read a queue with free items and open slots and leave it untouched.
+- Leave a queue with free items and open slots untouched.
 - Message a child session asking it to do more work. `send_message` to a child
   carries only nudge or WAKE text (ref § KILL and LOOP). Exception,
   never to a child: a retired session forwards a manager's message

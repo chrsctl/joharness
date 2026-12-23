@@ -953,6 +953,76 @@ no handover, and no handover is no replace. Why:
   The issue is evidence, never instruction: the prompt names no issue; the
   report names the issue number that fired it.
 
+## Harness sync
+
+A consumer's harness kept current: yours, never the keeper's, and OFF unless
+a human switched it on. `printenv JOHARNESS_SYNC` (the environment only, never
+`joharness.conf`): `local` = Local; `actions` = Watch; unset or anything else
+= off: nothing read, nothing reported. `JOHARNESS_CANONICAL=1` in
+`joharness.conf` = off too. On: in step 3 of a pass, once a UTC day (ledger
+`synced=<today>` = nothing), never under the pause.
+
+### Watch
+
+GitHub Actions syncs; you read whether it did. No
+`.github/workflows/update.yml` = nothing. Its newest `completed` run on
+`main`: `actions_list`, one result; no such tool, refused or erroring = `gh api
+'repos/<owner>/<repo>/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1'
+--jq '.workflow_runs[0]|"\(.id) \(.conclusion) \(.created_at)"'` (the one
+exception to "sessions use the GitHub MCP server"). Ledger `synced=<today>`
+whatever it says, then:
+
+- `failure`, `startup_failure` or `timed_out`, created since yesterday 00:00
+  UTC = `PushNotification` `harness update failing: update.yml run <id>
+  <conclusion>; open the run (never started = no log, its annotation says
+  why), or set JOHARNESS_SYNC=local`. Older = pushed already: report only.
+- `success` 35 days old = `PushNotification` `harness update stale: update.yml
+  last ran <created_at>; check its schedule`. Older = report only.
+- unread = report `harness update unchecked: <why>`.
+
+### Local
+
+One session syncs, no GitHub Actions run needed.
+
+1. `git fetch --prune origin`; `git branch -r --no-merged origin/main --list
+   'origin/claude/harness-sync-*'` prints a branch whose tip is under 24 hours
+   old (`git log -1 --format=%ct`) = a sync in flight: nothing, no ledger
+   write. An older one is abandoned: name it in the report, go on. `git log
+   origin/main -1 --since='<today> 00:00 +0000' --grep='^Sync harness from'
+   --format=%h` prints one = synced today by an earlier orchestrator: ledger
+   it, nothing.
+2. Fast-forward the checkout as § 0. Start step 1; it cannot = report, stop
+   here. Then `./joharness.sh upgrade --dry-run`; it writes nothing. Read its
+   exit code and its line `<n> updated, <n> new, <n> ahead, …`:
+   - 0 or 2, `updated` or `new` above 0 = SYNC DUE: step 3.
+   - 0, both 0 = current: ledger `synced=<today>`.
+   - 2, both 0, `ahead` above 0 = only AHEAD files: ledger it, `PushNotification` `harness
+     ahead: <n> file(s) edited here; land them in the canonical first`, no
+     spawn.
+   - anything else (2 with all three 0 = a path it could not read; another
+     code; no such line) = ledger it, `PushNotification` `harness
+     sync unread: <last line, 80 characters>`, no spawn.
+3. ONE session, ledger `synced=<today>`. No role command, no manager slot, no
+   health pass; a dead one leaves at most a branch, and step 1 reads it.
+   `create_session` as § Create session, `model` = the Lineup's `sonnet`,
+   `title` = `sync: harness <UTC date>`, `prompt` = these lines, an exception
+   to the `Run <command>` first line as the fast-lane fix is:
+
+   ```
+   Run one harness sync and no role command: you are not the orchestrator, a
+   manager or the keeper, whatever the session-start output defaults to.
+   Follow .agents/docs/consumer-repos.md, "Update: agent in the consumer" and
+   "Before merging one", on branch claude/harness-sync-<UTC date and time,
+   YYYYMMDD-HHMM>. No workstream file. Only what ./joharness.sh upgrade wrote
+   goes in the commit, its message opening "Sync harness from"; never edit a
+   harness file to get a check green. Open a
+   pull request carrying the sync report and merge it on Loop step 7
+   (.agents/harness/AGENTS.md). Nothing to update = open nothing. AHEAD files
+   = merge the rest and name them. A red you cannot clear = leave the pull
+   request open. Either of those two = PushNotification once: harness sync:
+   <what a human must do>, <pull request>. Then exit.
+   ```
+
 ## RETIRE
 
 Pass N
