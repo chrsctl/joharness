@@ -726,18 +726,19 @@ git -C "$clerk_work" rm -q docs/plans/sweep-inside.md
 printf 'y\n' >"${clerk_work}/inside.txt"
 clerk_commit "delete inside" '2026-02-09T01:00:00Z'
 clerk_inside="$(git -C "$clerk_work" rev-parse --short HEAD)"
+# The branch takes main in before it merges, as real ones do: the shape where
+# `log --first-parent --ancestry-path` prints nothing.
 git -C "$clerk_work" checkout -q main
-GIT_COMMITTER_DATE='2026-02-10T00:00:00Z' git -C "$clerk_work" merge -q --no-ff -m "Merge sweep-inside" sweep-inside
+printf 'z\n' >"${clerk_work}/later.txt"
+clerk_commit "main moves on" '2026-02-09T02:00:00Z'
+git -C "$clerk_work" checkout -q sweep-inside
+GIT_COMMITTER_DATE='2026-02-09T03:00:00Z' git -C "$clerk_work" merge -q --no-ff -m "Merge main" main
+git -C "$clerk_work" checkout -q main
 clerk_merge() { # <branch> <date>
   GIT_COMMITTER_DATE="$2" git -C "$clerk_work" merge -q --no-ff -m "Merge $1" "$1"
 }
+clerk_merge sweep-inside '2026-02-10T00:00:00Z'
 clerk_inside_merge="$(git -C "$clerk_work" rev-parse --short HEAD)"
-# A later merge on top: the merge column must still be the one that retired it.
-git -C "$clerk_work" checkout -q -b sweep-later
-printf 'z\n' >"${clerk_work}/later.txt"
-clerk_commit "later work" '2026-02-10T01:00:00Z'
-git -C "$clerk_work" checkout -q main
-clerk_merge sweep-later '2026-02-10T02:00:00Z'
 git -C "$clerk_work" push -q origin main
 refute "fixture: plain git log does not show the inside deletion" "sweep-inside" \
   "$(git -C "$clerk_work" log --no-merges --diff-filter=D --name-only --format= main -- 'docs/plans/*.md')"
