@@ -21,12 +21,16 @@ such a run and passed after midnight.
 - `.agents/harness/selftest/role.sh` — the script under test and the
   assertions read ONE day. Put a `date` wrapper first on `PATH` for this
   topic only (restore `PATH` at the topic's end): a format containing `%Y`
-  is answered for one pinned instant (`-d @<pin>` on the real `date`); every
-  other call, `+%s` and a call that already passes `-d` included, goes to the
-  real `date` unchanged. `role_today` is derived from the same pin.
+  is answered for ONE pinned day, the time of day still advancing (`-d
+  @<pin day's midnight + now % 86400>` on the real `date`); every other call,
+  `+%s` and a call that already passes `-d` included, goes to the real `date`
+  unchanged. `role_today` is derived from the same pin. A frozen instant
+  would freeze `%H%M%S` in clerk branch names, whose order a case relies on.
 - `.agents/harness/selftest/release-halt.sh` — same treatment for `htoday`:
   `joharness.sh release` writes its own `date -u +%Y-%m-%d`, and two cases
-  compare it with `htoday`.
+  compare it with `htoday`. `hnow` there dates fixture commits that
+  `dispatch` ages against the real clock: it stays on the real `date` (read it
+  before the wrapper goes on `PATH`).
 
 ## Assumptions
 
@@ -42,10 +46,17 @@ such a run and passed after midnight.
 ## Acceptance
 
 - With the pin set by hand to a day other than the real one, every case of
-  both topics passes; with the wrapper removed and that day kept, the dated
-  `GO` cases FAIL. Put both outputs' counts in the pull request body.
+  both topics passes (try three days back and three ahead); with the wrapper
+  removed and that day kept, the dated `GO` cases of `role.sh` and the two
+  `htoday` cases of `release-halt.sh` (`next: Halted by a human`, the commit
+  subject) FAIL. Put both outputs' counts in the pull request body.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - A consumer's check: `./joharness.sh ci` in a synced consumer is `ci: pass`.
+
+## Escape
+
+Entry, Gate, Route: answer in the pull request body
+(`.agents/docs/plans.md`, Shape).
 
 ## Where to look
 

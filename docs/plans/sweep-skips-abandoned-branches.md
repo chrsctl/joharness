@@ -26,15 +26,19 @@ a human, so today such an issue stays hidden and open.
      workstream file = still counted.
 - `.agents/harness/selftest/clerk.sh` — beside the sweep cases: each of the two
   abandoned shapes above IS listed; a fresh `clerk-` branch and a branch with
-  an `in-progress` claim, each adding such a plan, are NOT listed.
+  an `in-progress` claim, each adding such a plan, are NOT listed. The
+  existing `clerk-9-follow` case commits dated 2026-02-06, so it reads
+  abandoned and would be listed: give that fixture commit a fresh date, which
+  makes it the fresh-`clerk-` case. Its assertion stays.
 - `.agents/docs/clerk-sweep.md` — say in the "No row" sentence that an
-  abandoned branch does not count.
+  abandoned branch does not count. Under "Before closing" add: an open pull
+  request that adds a plan naming the issue = leave the issue open.
 
 ## Assumptions
 
 - A1: every unmerged remote branch counts today, live or not — evidence: `joharness.sh:clerk_replan_nums`, its `for-each-ref --no-merged` — confidence: high
 - A2: a stale clerk branch "holds nothing" already — evidence: the comment above `joharness.sh:clerk_walk` — confidence: high
-- A3: a stale clerk branch whose pull request is still open may be listed; the sweep reads the issue's comments before it closes — evidence: `.agents/docs/clerk-sweep.md` — confidence: medium; the manager says in the pull request body whether the doc needs a line for it
+- A3: a stale clerk branch whose pull request is still open gets listed, and nothing in the doc today stops the close (a footed `clerk:` comment is no citation) — evidence: `.agents/docs/clerk-sweep.md`; the comment above `joharness.sh:clerk_walk` names that state — confidence: high; the doc line in Scope covers it
 
 ## Out of scope
 
@@ -54,7 +58,7 @@ a human, so today such an issue stays hidden and open.
 
 - `joharness.sh:clerk_replan_nums` — the walk to narrow.
 - `joharness.sh:clerk_issue_nums` — how `status: abandoned` is read from frontmatter today.
-- `.agents/harness/selftest/clerk.sh:sweep-done` — the fixture to copy.
+- `.agents/harness/selftest/clerk.sh:clerk-9-follow` and `sweep-fold` — plans added on unmerged branches, the fixtures to copy.
 
 ## Traps
 
