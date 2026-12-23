@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -30,7 +30,8 @@ git -C "$rwork" remote add origin "$rorigin"
 git -C "$rwork" push -qu origin main
 
 rj() { CLAUDE_PROJECT_DIR="$rwork" JOHARNESS_CONF="${rwork}/joharness.conf" \
-  GITHUB_ACTIONS='' "${rwork}/joharness.sh" "$@" 2>&1; }
+  GITHUB_ACTIONS='' GITHUB_BASE_REF="${ROO_BASE_REF:-}" \
+  "${rwork}/joharness.sh" "$@" 2>&1; }
 roo_section() { sed -n '/== retire outcome/,/^$/p' <<<"$1"; }
 
 # <branch> <plan stem> <trailer lines, may be empty> <code path, may be empty>
@@ -217,9 +218,10 @@ refute "24: not the delete's no-op again" "no-op but the branch changes" "$out"
 
 # 25 to 28: a `pull_request` run checks out refs/pull/N/merge, detached, the
 # base as first parent: the branch's line is the second parent's (issue #975).
-# <branch>: check a detached --no-ff merge of it into main, then leave it.
+# <branch> [base branch]: check a detached --no-ff merge of it into the base,
+# then leave it.
 roo_merge_ref() {
-  git -C "$rwork" checkout -q --detach main
+  git -C "$rwork" checkout -q --detach "${2:-main}"
   git -C "$rwork" merge -q --no-ff --no-edit "$1"
   roo_section "$(rj ci -v)"
   git -C "$rwork" checkout -q "$1"
@@ -262,3 +264,45 @@ git -C "$rwork" checkout -q --detach
 out="$(roo_section "$(rj ci -v)")"
 git -C "$rwork" checkout -q c28
 refute "28: detached on a branch's own merge, its repair still stands in" "Outcome" "$out"
+
+# 29 to 31: a stacked pull request's merge ref has its own base as first
+# parent, and GITHUB_BASE_REF names that base (issue #983).
+# <base branch>: cut it off main with one commit, push it.
+roo_stack_base() {
+  git -C "$rwork" checkout -q main
+  git -C "$rwork" checkout -qb "$1"
+  git -C "$rwork" commit -q --allow-empty -m "base work on $1"
+  git -C "$rwork" push -q origin "$1"
+}
+# <branch> <base branch> <plan stem>: delete the plan with no trailer.
+roo_stacked() {
+  git -C "$rwork" checkout -qb "$1" "$2"
+  git -C "$rwork" rm -q "docs/plans/${3}.md"
+  printf 'x\n' >"${rwork}/src.txt"
+  git -C "$rwork" add -A
+  git -C "$rwork" commit -qm "retire $3"
+}
+roo_stack_base sb29
+roo_stacked c29 sb29 p30
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p30" -m "Outcome: shipped"
+out="$(ROO_BASE_REF=sb29 roo_merge_ref c29 sb29)"
+refute "29: on a stacked merge ref, the branch's repair stands in" "Outcome" "$out"
+
+roo_stack_base sb30
+roo_stacked c30 sb30 p31
+out="$(ROO_BASE_REF=sb30 roo_merge_ref c30 sb30)"
+expect "30: on a stacked merge ref, no repair is still red" "deletes docs/plans/p31.md with no Outcome: trailer" "$out"
+
+# 31: the base gains, after the stack is cut, a delete and its repair: they
+# are the base's, so the merge base must be the stacked base too.
+roo_stack_base sb31
+git -C "$rwork" checkout -qb c31
+printf 'x\n' >"${rwork}/src.txt"
+commit_all "$rwork" "stacked work, no plan"
+git -C "$rwork" checkout -q sb31
+git -C "$rwork" rm -q docs/plans/p32.md
+git -C "$rwork" commit -qm "retire p32"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p32" -m "Outcome: shipped"
+git -C "$rwork" push -q origin sb31
+out="$(ROO_BASE_REF=sb31 roo_merge_ref c31 sb31)"
+refute "31: the base's repaired delete is not the stacked branch's" "Outcome" "$out"

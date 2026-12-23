@@ -10879,11 +10879,27 @@ merge_ref_tip() {
   fi
 }
 
+# The base `retire outcome` and `fast lane` measure against. A stacked pull
+# request's merge ref has its own base as first parent, not main (issue #983):
+# that base, only when HEAD is a merge ref of it. It serves the merge base too:
+# main there would keep the base's commits in the range and off the walk.
+lint_base_ref() {
+  local stacked="origin/${GITHUB_BASE_REF:-}"
+  if [ -n "${GITHUB_BASE_REF:-}" ] &&
+    git -C "$ROOT" rev-parse -q --verify "${stacked}^{commit}" >/dev/null 2>&1 &&
+    [ "$(merge_ref_tip "$stacked")" = 'HEAD^2' ]; then
+    printf '%s\n' "$stacked"
+  else
+    printf 'origin/%s\n' "${HANDOVER_BASE_BRANCH:-main}"
+  fi
+}
+
 # Every commit on this branch that deletes a plan file carries one
 # `Outcome: shipped|no-op` trailer, or a later empty commit carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
+  local over base sha short rel
+  over="$(lint_base_ref)"
   local vals lvals v n code later stray tip bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
@@ -11011,7 +11027,7 @@ fast_lane_ws() {
     printf '%s\n' "$ws"; found=1
   done < <(fast_lane_paths "$base")
   [ "$found" -eq 0 ] || return 0
-  tip="$(merge_ref_tip "origin/${HANDOVER_BASE_BRANCH:-main}")"
+  tip="$(merge_ref_tip "$(lint_base_ref)")"
   while IFS= read -r -d '' tok; do
     case "$tok" in
       $'\001'*) c="${tok#$'\001'}"; first=1; continue ;;
@@ -11060,8 +11076,9 @@ fast_lane_show() { printf '%s' "$1" | tr '\000-\037\177' '?'; }
 # files included, so ci catches a breach before the commit does.
 FAST_LANE_FILES=3
 lint_fast_lane() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base fast f c w n=0 bad=0
+  local over base fast f c w n=0 bad=0
   local core nfast skip
+  over="$(lint_base_ref)"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"

@@ -33,7 +33,8 @@ git -C "$fwork" remote add origin "$forigin"
 git -C "$fwork" push -qu origin main
 
 fj() { CLAUDE_PROJECT_DIR="$fwork" JOHARNESS_CONF="${fwork}/joharness.conf" \
-  GITHUB_ACTIONS='' "${fwork}/joharness.sh" "$@" 2>&1; }
+  GITHUB_ACTIONS='' GITHUB_BASE_REF="${FAST_BASE_REF:-}" \
+  "${fwork}/joharness.sh" "$@" 2>&1; }
 # `-v` prints every stage, so the green case is read and not inferred.
 fast_section() { sed -n '/== fast lane/,/^$/p' <<<"$1"; }
 graph_section() { sed -n '/== graph lint/,/^$/p' <<<"$1"; }
@@ -316,9 +317,10 @@ git -C "$fwork" checkout -q main
 
 # A `pull_request` run checks out refs/pull/N/merge, detached, the base as
 # first parent: the branch's line is the second parent's (issue #982).
-# <branch>: check a detached --no-ff merge of it into main, then leave it.
+# <branch> [base branch]: check a detached --no-ff merge of it into the base,
+# then leave it.
 fast_merge_ref() {
-  git -C "$fwork" checkout -q --detach main
+  git -C "$fwork" checkout -q --detach "${2:-main}"
   git -C "$fwork" merge -q --no-ff --no-edit "$1"
   fast_section "$(fj ci -v)"
   git -C "$fwork" checkout -q "$1"
@@ -363,4 +365,24 @@ commit_all "$fwork" "main drops the stale claim"
 git -C "$fwork" push -q origin main
 expect "a stale claim the base held and dropped binds no merge ref" \
   "no plan: fast workstream file on this branch" "$(fast_merge_ref carried)"
+git -C "$fwork" checkout -q main
+
+# A stacked pull request's merge ref: its own base is first parent and
+# GITHUB_BASE_REF names it (issue #983). The base gains 3 files after the cut.
+git -C "$fwork" checkout -qb fsbase
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase
+git -C "$fwork" checkout -qb stacked
+fast_ws stacked fast
+printf 'q\n' >"${fwork}/q1.txt"
+commit_all "$fwork" "stacked: claim and one file"
+git -C "$fwork" rm -q docs/handover/stacked.md
+commit_all "$fwork" "stacked: retire"
+git -C "$fwork" checkout -q fsbase
+for _f in r1 r2 r3; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+commit_all "$fwork" "base gains three files"
+git -C "$fwork" push -q origin fsbase
+expect "on a stacked merge ref, only the branch's own files count" \
+  "docs/handover/stacked.md: plan: fast, 1 of 3 files" \
+  "$(FAST_BASE_REF=fsbase fast_merge_ref stacked fsbase)"
 git -C "$fwork" checkout -q main
