@@ -672,8 +672,15 @@ parent; a session reads its `lineage` (`depth`, `limit`) only from
 changes this limit"). An orchestrator the keeper
 starts sits at the keeper's depth plus one; each self-swap sits one level
 below its predecessor. So the self-swap runs only while `depth + 1 < limit`;
-past it the orchestrator keeps arming in the same session and reports
-`retire waits: lineage`, and a fresh `/orchestrator` re-roots the chain.
+past it the keeper starts the successor, at the keeper's depth plus one, so
+the chain re-roots with nobody's help (`orchestrator-reference.md` § REROOT;
+#867). The keeper's spawn may be refused (#866): the old orchestrator arms a
+fallback wake before it steps down, and takes its title back when none is LIVE
+at that wake and the heartbeat is not paused, so a refusal, or a successor
+that dies in its first turn, costs one pass interval, never the fleet. One try a
+session; after it, or with no healthy heartbeat, the orchestrator keeps arming
+in place and reports `retire waits: lineage`: a human's stop, then a fresh
+`/orchestrator`, re-roots it.
 "## 0. Start" stops one at the cap with the reason in its push. Managers sit one level below their orchestrator; only
 `orchestrator.md` and `keeper.md` call `create_session` or `send_later`
 (`grep -ln 'send_later\|create_session' .claude/commands/*.md`). Managers:
