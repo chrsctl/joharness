@@ -8,7 +8,7 @@ issue: 948
 session: https://claude.ai/code/session_01J1YMK6nbKjGW8yjV3HPYWz
 agent: sonnet
 updated: 2026-12-23
-next: Verify, verifier at sonnet, then retire and open the PR
+next: Third verifier pass (base 3da7136e) running; record pass lines, merge origin/main, retire, open the PR
 ---
 
 ## Goal
