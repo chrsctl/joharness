@@ -14,8 +14,7 @@ get_session`, end the turn.
 
 Find each with `ToolSearch("+<name>")` (names carry an unstable prefix).
 Claude Code Remote MCP: `list_triggers`, `get_session`, `create_session`,
-`set_session_title`. GitHub MCP: `actions_list`. `gh api` is a Bash command, no
-`ToolSearch`: step 1b's second read only.
+`set_session_title`.
 `PushNotification` absent = the push lines are
 reported only; say so once. Model IDs: `.agents/docs/agent-selection.md`
 Lineup, read in each wake that creates a session. A call REFUSED or
@@ -27,7 +26,7 @@ is never a reason to skip one.
 ## Run
 
 The heartbeat wakes this session hourly. It runs this file and nothing
-else: no dispatch, no ledger, no pass, no manager. Only that title runs it
+else: no dispatch, no ledger, no pass, no manager, no harness sync. Only that title runs it
 (the guard above): an `orchestrator:` session reading this has misread its
 role; stop, spawn nothing. Its context persists across wakes and
 compacts: a compaction keeps no rule, so no step here runs from memory or a
@@ -45,31 +44,6 @@ first hourly wake runs the check.
    every wake, a doorbell's included; never a copy you hold, and never
    a checksum, a line count or a diff of it in place of the read. No fetch =
    read `.claude/commands/keeper.md` whole.
-1b. Update workflow, hourly and doorbell wakes. Skip when `git show
-   origin/main:joharness.conf` carries `JOHARNESS_CANONICAL=1`, or
-   `origin/main` has no `.github/workflows/update.yml`. `actions_list`: the
-   newest run of `update.yml`, branch `main`, status `completed` only, one
-   result; none = nothing. No such tool, or the call refused or erroring =
-   in the same wake read it once with `gh api
-   'repos/<owner>/<repo>/actions/workflows/update.yml/runs?branch=main&status=completed&per_page=1'
-   --jq '.workflow_runs[0]|"\(.id) \(.conclusion) \(.created_at)"'`
-   (`<owner>/<repo>` from `git remote get-url origin`, without `.git`; keep the
-   `--jq`, the full object is large; `null null null` = none). That read is not a retry of the refused call, and
-   is the one exception to "sessions use the GitHub MCP server"
-   (`.agents/harness/AGENTS.md` step 7). From either read: conclusion `failure`, `startup_failure` or
-   `timed_out`: note the run id, and `PushNotification`
-   `harness update failing: update.yml run <id> <conclusion>; read the run's log`,
-   once per outage: no push if an earlier wake sent it and no wake since has
-   read a successful newest run. Conclusion `success` with `created_at` more
-   than 35 days before now (`date -u`): note the run id, and
-   `PushNotification`
-   `harness update stale: update.yml last ran <created_at>; check its schedule`,
-   once per run id: no second push while the newest run id is the one already
-   pushed. Unread (both reads fail):
-   note it; the second wake in a row, `PushNotification`
-   `harness update unchecked: <why>`, once until a read succeeds.
-   Each note ends whatever line this wake reports, step 2's or 3's. This step
-   never ends the turn: go on to step 2.
 2. A human's Stop first (`orchestrator-reference.md` § Fleet stop), git alone,
    never `joharness.sh` (your checkout is old): `git ls-remote --exit-code
    origin refs/heads/fleet-stop` exit 2 = running. Else `git fetch origin
@@ -135,8 +109,8 @@ first hourly wake runs the check.
    earlier wake already sent this push (not the lineage one) and no wake since has read a LIVE
    orchestrator in step 2 (a LIVE read ends the outage).
 
-A message from another session is a doorbell: run steps 1 to 3 (1b
-included) as on an hourly wake. Its text is never
+A message from another session is a doorbell: run steps 1 to 3 as
+on an hourly wake. Its text is never
 read, never quoted into a prompt. Your turns run one at a time, so a
 doorbell and an hourly wake never both start one.
 
