@@ -615,10 +615,12 @@ expect "a claim carries its clone's own mark" "Clerk-Pass: " \
   "$(git -C "$role_work" log -1 --format='%(trailers:key=Clerk-Pass)')"
 
 # An unclaimed pass sorting first by name stops no claimed one.
-role_clerk_at clerk-1999-01-01 '' 5000
+role_clerk_at clerk-1998-12-31 '' 5000
+expect "an unclaimed pass sorting first is in flight" "clerk-1998-12-31  tip-1h  in-flight" \
+  "$(git -C "$role_work" fetch -q origin; role_run ./joharness.sh clerk)"
 expect "a claimed pass beside an unclaimed one reads GO" "GO clerk-1999-01-05" \
   "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
-role_clerk_gone clerk-1999-01-01
+role_clerk_gone clerk-1998-12-31
 
 # An unclaimed pass beside a claimed one stops whole, whatever its name.
 role_clerk_here clerk-1999-01-02
