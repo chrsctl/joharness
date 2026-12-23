@@ -24,3 +24,5 @@
 | 2026-12-03 | fast-lane | https://claude.ai/code/session_01PoyAytHA6a4PwcFm6XW6qK | nothing (read 200) |
 | 2026-12-03 | k8s-background-setup | concern:2026-12-03:k8s-background-setup | rule broken: .agents/harness/AGENTS.md, Test for a fix must FAIL without it; mechanism? (plan and workstream file only; no transcript read) |
 | 2026-12-09 | orchestrator-retire-wording | concern:2026-12-09:orchestrator-retire-wording | rule broken: .agents/harness/AGENTS.md, Test for a fix must FAIL without it; mechanism? (plan and workstream file only; no transcript read; plan agent sonnet so no plan-checker ran, verifier r1-r2 never ran the move-sentence mutation; no open plan or issue covers it) |
+| 2026-12-23 | selftest-first-name-sigpipe | https://claude.ai/code/session_01J1YMK3LZL1ZK3xVNCbL4ra | nothing (read 200) |
+| 2026-12-23 | retire-outcome-trailer-paragraph | concern:2026-12-09:retire-outcome-trailer-paragraph | nothing (plan, workstream file and conduct row only; no transcript read; the Acceptance case flips; r1 fixed a defect this branch added, so its case 11 cannot fail on the base; not run against the pre-fix code) |
