@@ -1248,6 +1248,19 @@ expect "deleting a requirement its plans served in part is red" \
   "docs/product/three-clause.md: deleted with clause(s) 2, 3 of 3 served by no plan's serves:" "$out"
 if [ "$rc" -ne 0 ]; then pass "the partial deletion fails ci"; else fail "the partial deletion fails ci"; fi
 
+# A plan past the pipe buffer still reads its own `serves:` (#963): piped to a
+# reader that exits at the key, under pipefail it read as `serves: all`, and
+# the deletion passed. Written by redirection: 1 MiB fits no argument.
+git -C "$lwork" reset -q --hard origin/main
+awk 'BEGIN { for (i = 0; i < 24000; i++) print "Filler line of a long plan body, padding it." }' \
+  >>"${lwork}/docs/plans/serves-one.md"
+commit_all "$lwork" "serves-one grows past 1 MiB"
+fixture_rm "$lwork" "retire the large serves-one and the requirement" \
+  docs/plans/serves-one.md docs/product/three-clause.md
+out="$(lint_section "$(lint_ci)")"
+expect "a plan over 1 MiB saying serves: 1 is not read as all (#963)" \
+  "docs/product/three-clause.md: deleted with clause(s) 2, 3 of 3 served by no plan's serves:" "$out"
+
 # The partial plan retired ALONE, as that red forces: no open plan names the
 # requirement, and it is still PARTLY PLANNED, never UNPLANNED — the planner
 # is told clause 1 stands built (r10).

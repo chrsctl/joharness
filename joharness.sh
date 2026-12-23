@@ -1133,10 +1133,12 @@ lint_serves_norm() {
   local doc v t
   local -a tl
   doc="$(cat)"
-  if ! printf '%s\n' "$doc" | gr_has_field serves; then
+  # A here-string, never a pipe: the reader exits at the key, and pipefail
+  # reads the writer's SIGPIPE on a large plan as "no key" (#963).
+  if ! gr_has_field serves <<<"$doc"; then
     printf 'all\n'; return 0
   fi
-  v="$(printf '%s\n' "$doc" | gr_field serves)"
+  v="$(gr_field serves <<<"$doc")"
   read -ra tl <<<"${v//,/ }"
   for t in ${tl[@]+"${tl[@]}"}; do
     case "$t" in
