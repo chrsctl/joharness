@@ -25,12 +25,19 @@ Close the points `blocked-question-has-an-item` left open (issue 992), all but r
 
 ## Review
 
-- r1: (verifier) the picked-up `question:` issue's "Else" bullet made the manager block on a moot question (fixed: decides whether it stands, as a recheck does)
+- r1: (verifier) the picked-up `question:` issue's "Else" bullet made the manager block on a moot question (fixed: r8 states what a moot but labelled question does)
 - r2: (verifier) the recheck could take an older typed answer in `## Decisions` as the standing question's (fixed: only a line added after the last block commit)
 - r3: (verifier) § Label at merge's `-G` search can hit a later copy whose parent `next:` is `Recheck:` (fixed: the hit whose parent holds the question)
 - r4: (verifier) no needle pinned the `## Decisions` form the r66 search needs (fixed)
 - r5: (verifier) absorbed-block and answered bullets never cleared `issue:` (fixed)
-- r6: acceptance: the r52 case FAILS with the `[ -n "$sunasked" ] ||` guard deleted, and the new r53, r66, r68, r69 needles FAIL against the base's `manager-reference.md` (mutant worktree, `JOHARNESS_SELFTEST=always ./joharness.sh ci`, 2026-12-23: 6 failed) (no change)
+- r6: acceptance: the r52 case FAILS with the `[ -n "$sunasked" ] ||` guard deleted, and the new r53, r66, r68, r69 needles FAIL against the base's `manager-reference.md` (mutant worktree, `JOHARNESS_SELFTEST=always ./joharness.sh ci`, 2026-12-23) (no change)
+- r7: (verifier) re-pass: the nudge bullet's "act on `next:`" let a still-blocked manager act on its own question (fixed: still blocked with no relay commit = exit)
+- r8: (verifier) re-pass: the picked-up "Else" defined no `next:`/`rests:` for a successor, and a moot labelled question still blocks (fixed: both written; only a human's answer lifts the label outside the absorbed case)
+- r9: (verifier) re-pass: r6's failure count was stale after r4 added a needle (fixed: count dropped)
+- r10: /code-review: the pickup's "as Find or open does" could close the plan's own `issue:` (fixed: exact title only)
+- r11: /code-review: a released but unclosed `question:` issue would be relabelled into a freeze (fixed: its own case)
+- r12: /code-review: § Label at merge sent a freeze-typed answer to `next:` (fixed)
+- r13: /code-review: `manager.md` §1 never ordered the search (fixed)
 
 ## Blockers
 

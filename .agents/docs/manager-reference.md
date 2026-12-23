@@ -217,28 +217,33 @@ still exit. Never apply `approved`.
 
 **Picked up at claim** (`manager.md` §1). A released claim (`release` writes
 only `status: abandoned`) leaves its `question: <stem>` issue open, and only a
-manager of that stem closes one. So at claim time search as Find or open does.
-An open hit carrying a question = write `issue: <n>`, push, then the first
-that fits:
+manager of that stem closes one. So at claim time search the open issues for
+the exact title `question: <stem>` (Find or open's author gate), never the
+plan's `issue:`. A hit carrying a question = write `issue: <n>`, push, then the
+first that fits:
 
+- A later footed `answered:` line stands on it (released, never closed): act on
+  that answer, close it `completed`, `issue: none` in your next push. No label.
 - It has an answer (`.agents/docs/orchestrated.md`, A human's answer): act on
   it, release (below), close it `completed`, `issue: none` in your next push.
 - Its question is gone because the queue absorbed the block (the claim was
   released on a `needs:` edge). The closing rules above do not fire: the issue
   still carries `human-review`. ONE comment with the evidence and the footer,
   then remove `human-review`, then close it `completed`, `issue: none` in your
-  next push. Only on an issue
-  titled `question:` that carries that stem's question; never on a pull
-  request, a freeze, an issue without the `question:` title, or one another
-  live branch claims. This is the one case a label comes off with no human
-  answer.
-- Else decide whether it still stands, as a recheck does (the list under
-  `Recheck:` below), and take that outcome; it stands = Ask, no second comment.
+  next push. Only on an issue titled `question:` that carries that stem's
+  question; never on a pull request, a freeze, an issue without the `question:`
+  title, or one another live branch claims. This is the one case a label comes
+  off with no human answer.
+- Else it is your question now: block on it (Ask, no second comment), `next:`
+  = its `<reason>: <question>` word for word from the comment, then
+  ` [asked <n>]`, your own `rests:`. Moot for another reason = the same, with
+  ONE comment of evidence: only a human's answer lifts that label.
 
 A message after you blocked, the first that fits:
 
 - A nudge that an answer was relayed or the branch resumed: fetch, act on
   `next:` on your branch, relay or not, whoever sent the nudge (a successor orchestrator included).
+  Still `blocked` there and no relay commit (below) = no answer: exit.
 - `UNASKED`: an item, a pull request included, carries your question = no
   second comment: add its label if missing, end `next:` in ` [asked <n>]`.
   Else run the steps above for the question you blocked on. Push, exit.
@@ -377,7 +382,8 @@ An answer the human typed in your session writes no relay commit. Look for it
 too, `Answered here by the human:` in the workstream file's history. `<h>` =
 the commit that ADDED the line and whose parent's `next:` holds your question
 (not a later copy into `next:` after a recheck, not the retire commit that
-removed it); read it as above:
+removed it). The answer is that added line, in `next:` or in `## Decisions`;
+the rest reads as above:
 
     git log --format='%h %s' -G'Answered here by the human:' origin/main..HEAD -- docs/handover/<file>
 

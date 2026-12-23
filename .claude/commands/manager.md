@@ -43,7 +43,7 @@ pointer fires.
 
 Loop step 3. `docs/handover/<workstream>.md`: `plan:` names the item,
 `session:` your own session URL, `agent:` your tier. No claim = a second
-manager. Open `question: <stem>` issue? ref § Question.
+manager. Search open `question: <stem>`: ref § Question.
 Overlap after claiming = write `status: abandoned`, `next:` naming the owning branch, push, exit: ref § Overlap after claim.
 
 ## 2. Decompose, then fan out to workers
