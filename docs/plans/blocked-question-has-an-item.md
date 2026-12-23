@@ -41,8 +41,8 @@ session, a stray session) is acted on or refused with a reason, never dropped.
   listed under `claimed` or carries a footed `decision needed:` comment is
   never taken or decided, answered or not: its manager owns it. Skipped
   uncounted, named in the report.
-- `joharness.sh` dispatch — a `BLOCKED: the human's` row whose workstream
-  file and whose plan both name no issue (absent or `none`), whose `pr` is
+- `joharness.sh` dispatch — a `BLOCKED: the human's` row whose plan
+  names no issue (absent or `none`), whose `pr` is
   empty or `none`, with no `drafted: <N>`, and whose `next:`
   opens `product:`, `interface:`, `money:`, `credentials:`, `hardware:`,
   `conflict:` or `core path:` (without `waiting on #`) also prints
@@ -50,9 +50,9 @@ session, a stray session) is acted on or refused with a reason, never dropped.
   manager-reference.md § Question, order nothing`. Not on a `STARVED
   UNASKED` or `INVALID BLOCK?` row. `stalled:` and `respawns:` never print
   it: the orchestrator writes those. Nor does `<reason>: waits on plans …`,
-  which asks nothing. A frontmatter `asked:` outranks these reads: a number =
-  asked there, never flagged; `none` = item opened, comment or label missing,
-  flagged.
+  which asks nothing. Nor does a `next:` ending in `[asked <n>]`, the mark a manager
+  writes once comment and label are on. The workstream `issue:` alone proves
+  nothing: it is pushed before the comment.
 - A control session's message arrives as its own turn, outside a pass:
   point to § Relay, Control session from where that turn is handled
   (`.claude/commands/orchestrator.md` "Never sleep, never poll" line and
@@ -64,8 +64,8 @@ session, a stray session) is acted on or refused with a reason, never dropped.
   question, or "message the live orchestrator" when there is none. A relay
   already written into `next:` on your branch is always acted on, whoever
   sends the nudge (a successor orchestrator included).
-- Selftests — a dispatch case for `UNASKED` (printed; absent with `issue:` on
-  the workstream file or the plan, with a pull request, with `drafted:`, on
+- Selftests — a dispatch case for `UNASKED` (printed; absent with `[asked <n>]`, with
+  `issue:` on the plan, with a pull request, with `drafted:`, on
   `core path: waiting on #` and `waits on plans`); needles for every document
   named above.
 

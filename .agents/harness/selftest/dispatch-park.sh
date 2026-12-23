@@ -1809,7 +1809,7 @@ dfask() {
   git -C "$dfwork" checkout -q main
 }
 dfunasked="UNASKED: no GitHub item carries this question — ask it to post manager-reference.md § Question, order nothing"
-for s in bare noned quoted money creds hw conf core has-ws has-pr has-draft waits edge gh stall resp word asked half option; do
+for s in bare noned quoted money creds hw conf core has-pr has-draft waits edge gh stall resp word asked askedq half midmark option; do
   dfplan "una-$s" none
 done
 dfplan una-has-plan 71
@@ -1822,7 +1822,6 @@ dfask una-creds 'credentials: the token expired'
 dfask una-hw 'hardware: needs a gpu'
 dfask una-conf 'conflict: both rewrote it'
 dfask una-core 'core path: raise the knob?'
-dfask una-has-ws 'product: which of two?' 'issue: 72'
 dfask una-has-pr 'product: which of two?' 'pr: 73'
 dfask una-has-draft 'product: which of two?' 'drafted: 74'
 dfask una-has-plan 'product: which of two?' 'issue: none'
@@ -1833,14 +1832,16 @@ dfask una-stall 'stalled: could not stop it'
 dfask una-resp 'respawns: respawned 3 times'
 dfask una-word 'which of two?'
 # The question sits on a defect: issue it filed; an item opened, no comment yet.
-dfask una-asked 'product: which way for #76?' 'asked: 76'
-dfask una-half 'product: which of two?' "$(printf 'issue: 77\nasked: none')"
+dfask una-asked 'product: which way for #76? [asked 76]'
+dfask una-askedq '"product: which of two? [asked 72]"' 'issue: 72'
+dfask una-half 'product: which of two?' 'issue: 77'
+dfask una-midmark 'product: is [asked 5] a good mark?'
 dfask una-option 'product: option 1: waits on plans a, or build now?'
 out="$(dfx)"
-for s in bare noned quoted money creds hw conf core half option; do
+for s in bare noned quoted money creds hw conf core half midmark option; do
   expect "una-${s}: no item for the question: UNASKED" "$dfunasked" "$(dfrow "una-$s")"
 done
-for s in has-ws has-pr has-draft has-plan waits edge gh stall resp word asked; do
+for s in has-pr has-draft has-plan waits edge gh stall resp word asked askedq; do
   expect "una-${s}: still the human's" "BLOCKED: the human's" "$(dfrow "una-$s")"
   refute "una-${s}: never UNASKED" "UNASKED: no GitHub item" "$(dfrow "una-$s")"
 done

@@ -11375,14 +11375,14 @@ awaited_pr() {
 }
 
 # <branch> <plan path> <pr:> <workstream file text>: true when a human's
-# block names no GitHub item its question could sit on: no pull request
-# (pr:, drafted:), no issue on the workstream file nor on its plan (the
-# branch's copy, else the base's). `asked:` outranks all of them: a number =
-# asked there, `none` = the item was opened and the comment or label is not
-# on it yet. Only the reasons a manager asks a human by
-# (manager-reference.md § Question): `stalled:` and `respawns:` are the
-# orchestrator's, `github:` has no GitHub, `core path: waiting on #<n>` waits
-# on its item, `waits on plans` asks nothing.
+# block names no GitHub item its question sits on: no pull request (pr:,
+# drafted:), no issue on its plan (the branch's copy, else the base's), and
+# no `[asked <n>]` closing its next: (manager-reference.md § Question). The
+# workstream file's own issue: proves nothing: it is written before the
+# comment, which can fail. Only the reasons a manager asks a human by:
+# `stalled:` and `respawns:` are the orchestrator's, `github:` has no GitHub,
+# `core path: waiting on #<n>` waits on its item, `waits on plans` asks
+# nothing.
 question_unasked() {
   local t v r
   t="$(printf '%s\n' "$4" | gr_field_raw next)"
@@ -11394,12 +11394,10 @@ question_unasked() {
     *) return 1 ;;
   esac
   case "${t#*: }" in "waits on plans "*) return 1 ;; esac
-  v="$(printf '%s\n' "$4" | gr_field asked)"
-  case "$v" in '') ;; none) return 0 ;; *) return 1 ;; esac
+  v='\[asked [0-9]{1,7}\]["'"'"']?$'
+  [[ ! "$t" =~ $v ]] || return 1
   case "$3" in '' | none) ;; *) return 1 ;; esac
   v="$(printf '%s\n' "$4" | gr_field drafted)"
-  case "$v" in '' | none) ;; *) return 1 ;; esac
-  v="$(printf '%s\n' "$4" | gr_field issue)"
   case "$v" in '' | none) ;; *) return 1 ;; esac
   for r in "refs/remotes/origin/${1}" "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"; do
     v="$(git -C "$ROOT" show "${r}:${2}" </dev/null 2>/dev/null | gr_field issue)"

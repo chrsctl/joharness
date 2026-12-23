@@ -117,9 +117,9 @@ request and the plan's `issue:`, so neither reads as a freeze. An item
 already carrying `human-review` (a freeze, or another's question) gets
 nothing; say so in `next:`. A block whose decision is a `defect:` issue
 you file for a human (§ Defect, "Yes, nothing found"; step 3): that issue
-is the one item, the steps run at filing, and the block writes a frontmatter
-line `asked: <n>` naming it, never `issue: <n>`: a claimed issue is one the
-clerk skips. A block resting on a refuted
+is the one item, the steps run at filing, and `next:` ends in ` [asked <n>]`
+naming it (below), never `issue: <n>`: a claimed issue is one the clerk
+skips. A block resting on a refuted
 absence quotes the command that would find it (`plans.md` § Shape).
 
 Three rules first, before the block and before the steps below:
@@ -184,32 +184,33 @@ would wait on that freeze anyway. In this order:
   `create`), no labels, body one line: `Asked by the manager of <stem> on
   <branch>. The question is the comment below: answer there.`, plus the
   footer.
-- **Claim it.** Write `issue: <n>` and `asked: none` in the workstream file and
-  push BEFORE the comment: until then no clerk reads the issue as claimed.
+- **Claim it.** Write `issue: <n>` in the workstream file and push BEFORE the
+  comment: until then no clerk reads the issue as claimed.
 - **Ask.** Your open question already stands on it, word for word = no second
-  comment, only the label if it is missing. Another question open
-  on the same `question:` issue = post yours below it, whoever asked the
-  first: the newest one is answered. Else steps 1 to 3 above on it. The label is on =
-  `asked: <n>`, push. A comment or label that failed leaves `asked: none`, so
-  dispatch still says `UNASKED`.
+  comment, only the label if it is missing. Another question open on the same
+  `question:` issue = post yours below it, whoever asked the first: the
+  newest one is answered. Else steps 1 to 3 above on it.
+- **Mark it.** Comment and label are both on = end `next:` in ` [asked <n>]`
+  (inside the quotes, if quoted; no `#`), push. Not both = no mark, and
+  dispatch says `UNASKED` until there is one.
 
-Two facts, each true at EVERY commit you push, whatever woke you:
+The mark is part of `next:`, so it lives as long as that question and needs no
+upkeep: the same question again (a recheck) copies the old `next:` whole, mark
+included; any other `next:` has none. It is no part of the question's words. A
+recheck finds its old `next:` unmarked = Ask, "no second comment" holds only
+for a posted one.
 
-- `asked:` speaks of the question in THIS commit's `next:` alone. The same
-  question again: the line stays; still `none` = run the Ask step first ("no
-  second comment" holds only for a posted one). Another question: delete the
-  line and choose its item from the top of this section; that item is a
-  `question:` issue you hold = `asked: none`, pushed before the comment. No
-  question in `next:` (work, `waits on plans`, abandoned): delete the line.
-- `issue: <n>` naming a `question:` issue stays while a question of yours is
-  open on it (a recheck that must "block again on it" included). None open,
-  because you released it as below, or the question is gone and the issue
-  carries no `human-review` = close the issue (`issue_write` `update`,
-  `state: closed`, `state_reason: completed`) and write `issue: none` in your
-  next push, also when that push only waits on plans or abandons. Only an
-  issue titled `question:` is closed so, never one you claim.
+Close a `question:` issue (`issue_write` `update`, `state: closed`) and write
+`issue: none` in your next push when the first of these holds:
 
-A line left false hides your next block from dispatch's `UNASKED` flag.
+- You released your question on it (below): `state_reason: completed`.
+- Its question is gone and it carries no `human-review`: `completed`.
+- You abandon the item with the question unanswered: one comment first, `the
+  item was abandoned, no answer needed`, plus the footer, then
+  `state_reason: not_planned`. The label stays: a closed issue asks nobody.
+
+Else it stays open. Only an issue titled `question:` is closed so, never one
+you claim.
 
 A call fails = say so in `next:` after the question; still push,
 still exit. Never apply `approved`.
@@ -243,8 +244,8 @@ the question still stands. The first that fits:
 
 - An item is under a freeze, or carries another's question: no comment, block
   again on your question.
-- It stands: block again, the same question, its own `rests:`, no second
-  comment.
+- It stands: block again, the same `next:` with its `[asked <n>]` mark, its
+  own `rests:`, no second comment.
 - It is gone, and an item carries your own open question: ONE comment there
   with the evidence and the footer, no `answered:` and no `decision needed:`
   line, then block again on it. Only a human's answer lifts the label.

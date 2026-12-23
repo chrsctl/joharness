@@ -24,15 +24,15 @@ block gets one item a human can answer from a phone.
 - A2: confirmed — readers of a workstream `issue:`: the format lint, `clerk`'s
   `claimed`, the session-start hook, and `dsf_fast_issue` (`plan: fast` only).
   `own_defect_park` reads the plan's.
-- `asked:` marks where the question sits: `issue:` cannot, because a claimed
-  `defect:` issue is one the clerk skips, and it says nothing about a comment
-  that failed.
-- `asked:` churned (r13, r16, r19, r25, r26): each fix named an event (resume,
-  recheck, answer). Requirements: a block never re-posts, an unposted question
-  is always flagged, no stale line hides a later block. The first and third
-  conflict only when tied to events. So the rule states two facts, no event:
-  `asked:` speaks of this commit's `next:`; the `question:` issue is open while
-  a question of the manager's is open on it.
+- Research step (review churn over r13, r16, r19, r25, r26, r30, r32; effort
+  raised in place). Requirements: R1 a posted question is never flagged, R2 an
+  unposted one always is, across a recheck too, R3 a new question starts
+  unasked, R4 the question issue closes once nothing is open on it, R5 a
+  labelled unanswered question is never closed as done. The pair in conflict:
+  R1/R2 need the state to outlive a recheck, R3 needs it to die with its
+  question, and a field of its own (`asked:`) dies with neither. Resolved: the
+  state is a mark at the end of `next:`, `[asked <n>]`, so it is copied with the
+  question and gone with it. `asked:` is dropped.
 - An item under a freeze counts as existing: a second issue would not help,
   § Relay refuses any answer while a read item is frozen.
 - The clerk skips on title plus claim or comment, not title alone: a person may
@@ -78,3 +78,7 @@ none
 - r32: (verifier) "the question is gone" closed a labelled question against Recheck (fixed: only with no `human-review`)
 - r33: (verifier) release into `waits on plans` or abandoned left the issue open (fixed)
 - r34: (verifier) the "another question" outcome had no needle (fixed)
+- r35: (verifier) pass over 9e10191c..838c95b4: 3 findings (no change)
+- r36: (verifier) a recheck's first commit deleted `asked:`, r16 and r13 again (fixed: field replaced by the `[asked <n>]` mark in `next:`)
+- r37: (verifier) r32 and r33 had no needle (fixed: one per closing case)
+- r38: (verifier) abandoned with an open question: its issue stayed open, unowned (fixed: closed `not_planned` with a comment)

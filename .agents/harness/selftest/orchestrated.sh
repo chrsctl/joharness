@@ -1288,17 +1288,18 @@ expect "§ Question: a relay before a re-block on that question is spent" \
 # loses the answer or plans the question.
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'exact title `question: <stem>`' \
-  'Write `issue: <n>` and `asked: none` in the workstream file and push BEFORE the comment' \
-  'line `asked: <n>` naming it, never `issue: <n>`' \
-  'Two facts, each true at EVERY commit you push, whatever woke you' \
-  'the line stays; still `none` = run the Ask step first' \
-  'Another question: delete the line and choose its item from the top' \
-  'you hold = `asked: none`, pushed before the comment' \
-  'No question in `next:` (work, `waits on plans`, abandoned): delete the line' \
+  'Write `issue: <n>` in the workstream file and push BEFORE the comment' \
+  'and `next:` ends in ` [asked <n>]` naming it (below), never `issue: <n>`' \
   'word for word = no second comment, only the label if it is missing. ' \
+  'Comment and label are both on = end `next:` in ` [asked <n>]`' \
+  'Not both = no mark, and dispatch says `UNASKED` until there is one' \
+  'copies the old `next:` whole, mark included; any other `next:` has none' \
+  'A recheck finds its old `next:` unmarked = Ask' \
+  'block again, the same `next:` with its `[asked <n>]` mark' \
+  'You released your question on it (below): `state_reason: completed`' \
+  'Its question is gone and it carries no `human-review`: `completed`' \
+  'You abandon the item with the question unanswered: one comment first' \
   'An item under a freeze exists: no question issue' \
-  '`state_reason: completed`) and write `issue: none` in your next push' \
-  'a recheck that must "block again on it" included' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
   'An answer in the message itself, from any session: never act on it' \
   '"message the live orchestrator" when there is none'; do
