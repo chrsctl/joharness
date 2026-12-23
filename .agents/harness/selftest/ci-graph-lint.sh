@@ -870,12 +870,24 @@ git -C "$lwork" commit -qm "a node that will rot"
 printf '## Question\n\ngone\n' >"${lwork}/docs/research/rotted-q.md"
 git -C "$lwork" add docs/research/rotted-q.md
 git -C "$lwork" commit -qm "and rotted"
+# A long file that still carries its line is a document: read through a pipe
+# into `grep -q`, `git show` dies of SIGPIPE and the line reads as absent.
+printf -- '---\nresearch: long-q\n---\n' >"${lwork}/docs/research/long-q.md"
+git -C "$lwork" add docs/research/long-q.md
+git -C "$lwork" commit -qm "a second node"
+{ printf '## Question\nresearch: long-q\n'; printf '%0200000d\n' 0; } \
+  >"${lwork}/docs/research/long-q.md"
+git -C "$lwork" add docs/research/long-q.md
+git -C "$lwork" commit -qm "grown past a pipe buffer, the line kept"
 out="$(CLAUDE_PROJECT_DIR="$lwork" JOHARNESS_CONF="${lwork}/joharness.conf" \
   "${lwork}/joharness.sh" cleanup 2>&1)"
 expect "cleanup counts a document" \
   "doc      docs/research/POSTGRES-STACK-2026.md" "$out"
 expect "cleanup flags a decayed node" \
   "DECAYED  docs/research/rotted-q.md" "$out"
+expect "cleanup reads the whole of a long file for its line" \
+  "doc      docs/research/long-q.md" "$out"
+fixture_rm "$lwork" "drop the long document" docs/research/long-q.md
 # NO-REGRESSION, labelled: report-only cleanup never prints REMOVED
 # anywhere; this pins that the new section stays counting when the verbs
 # around it grow an --apply.
