@@ -18,7 +18,8 @@ forked still holds the parent's trap, so bash takes the signal and then drops
 it: the watcher sleeps to the bound and sets the timeout mark. Issue 921 (the
 `checks` topic stopped at its 1800 s unit limit, fixture `finish` processes
 about 1756 s old) reads as the same defect. A command that ended in time must
-return its own status, at once, whether or not the signal arrives.
+return its own status whether or not the signal arrives: at once when it does,
+within about a second (one watcher tick) when it does not.
 
 ## Scope
 
@@ -93,10 +94,11 @@ return its own status, at once, whether or not the signal arrives.
   of the watcher's TERM trap (`./joharness.sh ci` once), green with it back.
 - The A3 loop on the fixed head: source `joharness.sh` without its last line,
   `set +eu`, 12 parallel loops of 250 `checks_bounded 2 <log> true`, each loop
-  cut at 45 s — no call returns non-zero.
-- `./joharness.sh ci` — `ci: pass`. It SHIPS: `joharness.sh` reaches consumers,
+  cut at 45 s — 3000 calls counted, 0 non-zero. Fewer calls = a cut or unstarted
+  loop, not a pass.
+- `./joharness.sh ci` — `ci: pass` (red: `ci: FAILED`). It SHIPS: `joharness.sh` reaches consumers,
   and a consumer runs `ci` after its sync.
-- `./joharness.sh verify` — `0 failed`.
+- `./joharness.sh verify` — `0 failed`; any other count is red.
 
 ## Escape
 
@@ -120,5 +122,4 @@ return its own status, at once, whether or not the signal arrives.
 - This is the merge gate's runner: a timeout must still read 124, and the
   cases for TERM, KILL, Ctrl-C and a dead `finish` in `checks.sh` stay green.
 - A test for a fix must FAIL without it: the stress loop alone is chance.
-- Other queued plans also edit `joharness.sh`; `retest-reader-shadow` also
-  edits `checks.sh`. A reconcile merge is expected.
+- Other queued plans also edit `joharness.sh`. A reconcile merge is expected.

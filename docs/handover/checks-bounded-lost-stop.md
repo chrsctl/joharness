@@ -8,7 +8,7 @@ issue: 929
 session: https://claude.ai/code/session_01J1YMK4V2LqeG6dwcpZ8cwJ
 agent: opus
 updated: 2026-12-23
-next: Run the plan-checker on the plan, then build checks_bounded's done file
+next: Run ci and verify on the head, then the verifier at opus, then finish
 ---
 
 ## Goal
@@ -19,7 +19,13 @@ A command that ended in time returns its own status, at once.
 
 ## Decisions
 
-None yet.
+- A1: confirmed — plan-checker, 12 loops of 100 forks: 2 of 1200 lost with a parent TERM trap, 0 without, 2026-12-23.
+- A2: confirmed — dropped `kill` on origin/main: `rc=124 el=5`, 2026-12-23.
+- A3: confirmed — 12 loops of 250 on origin/main: 8 of 3000 returned 124, 2026-12-23.
+- A4: not reproduced inside the suite, as the plan says; the code reading holds (1800 s both). `Refs #921`, not `Closes`.
+- Entry confirmed: `7e652ac3`, merged by `bf5b9bfe` (PR #563).
+- Built here, no worker: two hunks in two files, spelled out by the plan.
+- Same loop with the change: 3000 calls, 0 non-zero, 21 s, 2026-12-23.
 
 ## Rejected
 
@@ -27,7 +33,10 @@ None yet.
 
 ## Review
 
-- r0: no review yet (no change)
+- r1: (plan-checker) the stress loop can pass with calls missing (fixed: 3000 calls counted)
+- r2: (plan-checker) the plan names retest-reader-shadow as queued, it is retired (fixed)
+- r3: (plan-checker) "at once" is up to one watcher tick when the TERM is lost (fixed: goal says so)
+- r4: (plan-checker) ci and verify items do not say what red looks like (fixed)
 
 ## Blockers
 

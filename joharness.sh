@@ -7399,16 +7399,23 @@ checks_kill_tree() {
 # (checks_tree). Returns cmd's status, or 124 when the bound fired. One path
 # everywhere: no timeout(1), which macOS lacks.
 checks_bounded() {
-  local secs="$1" log="$2" mark pid="" w="" rc top="$$"
+  local secs="$1" log="$2" mark done_f pid="" w="" rc top="$$"
   shift 2
   mark="$(mktemp)" && rm -f "$mark" || return 1
+  # The stop the watcher cannot miss. A TERM alone can be lost: a watcher just
+  # forked still holds this function's trap, and bash drops a signal that
+  # lands before it resets it, so the watcher slept to the bound and a check
+  # that exited 0 read as timed out (#929). It polls this file each second;
+  # the TERM beside it only makes the usual return immediate.
+  done_f="${mark}.done"
   # Its own group hides the check from the terminal's Ctrl-C: an abort of
   # finish takes the group and the watcher down with it. Set before the
   # start, so no Ctrl-C lands between them. It lives in run_check's
   # subshell, so a signal to finish's pid alone does not reach it — the
   # watcher's parent poll below does.
+  # The done file is the watcher's to remove here: this shell exits first.
   # shellcheck disable=SC2046 # word splitting of the pid list is the point
-  trap '[ -z "$pid" ] || checks_kill_tree KILL "$pid" $(checks_tree "$pid"); [ -z "$w" ] || kill -TERM "$w" 2>/dev/null; rm -f "$mark" "$log"; exit 130' INT TERM HUP
+  trap '[ -z "$pid" ] || checks_kill_tree KILL "$pid" $(checks_tree "$pid"); [ -z "$w" ] || { : >"$done_f"; kill -TERM "$w" 2>/dev/null; }; rm -f "$mark" "$log"; exit 130' INT TERM HUP
   set -m
   # 8>&-: fd 8 is finish's own stderr (cmd_finish); a daemon the check
   # leaves behind must not hold a caller's `finish 2>&1 | tee` open.
@@ -7424,12 +7431,13 @@ checks_bounded() {
   # signal that pid alone (gx, 2026-12-02).
   (
     # jobs -p, not $s: a TERM between `sleep &` and `s=$!` would orphan it.
-    trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM
+    trap 'kill $(jobs -p) 2>/dev/null; rm -f "$done_f"; exit 0' TERM
     t0=$SECONDS
-    while [ $((SECONDS - t0)) -lt "$secs" ] && checks_alive "$top"; do
+    while [ $((SECONDS - t0)) -lt "$secs" ] && [ ! -e "$done_f" ] && checks_alive "$top"; do
       sleep 1 & s=$!
       wait "$s"
     done
+    if [ -e "$done_f" ]; then rm -f "$done_f"; exit 0; fi
     # Past here the watcher is killing: the mark keeps the check's shell
     # from stopping it mid-kill. finish gone, nobody reads the 124.
     : >"$mark"
@@ -7454,8 +7462,9 @@ checks_bounded() {
   wait "$pid"; rc=$?
   # The bound fired: the leader dying on TERM says nothing about its group,
   # so the watcher finishes its KILL step. Otherwise it is stopped.
-  [ -e "$mark" ] || kill -TERM "$w" 2>/dev/null
+  [ -e "$mark" ] || { : >"$done_f"; kill -TERM "$w" 2>/dev/null; }
   wait "$w" 2>/dev/null
+  rm -f "$done_f"
   trap - INT TERM HUP
   if [ -e "$mark" ]; then
     rm -f "$mark"

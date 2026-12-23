@@ -2201,6 +2201,45 @@ kb_is "covers: 11. --scope is bounded at 60 s under a 30 min local-check" "holds
 kb_is "covers: 11. a covers= other than branch is refused, the certificate named" \
   "refused: the certificate's covers= or scope= is unreadable" "$(kb_holds other)"
 
+# checks_bounded's stop of its own watcher, on the same sourced copy. A TERM
+# sent to a watcher just forked can be lost; the race is chance, so `kill`
+# drops that one signal every time. The marker file proves it was dropped: a
+# renamed variable reds here instead of passing. #929.
+# shellcheck disable=SC2016  # the inner shell expands it
+out="$(bash -c '. "$1" 2>/dev/null
+  set +eu
+  dropped="$2"
+  kill() {
+    if [ "$#" -eq 2 ] && [ "$1" = -TERM ] && [ "$2" = "${w:-}" ]; then
+      echo "dropped stop" >>"$dropped"
+    else
+      command kill "$@"
+    fi
+  }
+  t0=$SECONDS
+  checks_bounded 5 "$3" true; rc=$?
+  if [ $((SECONDS - t0)) -lt 4 ]; then at="at once"; else at="after $((SECONDS - t0))s"; fi
+  printf "status %s, %s, %s" "$rc" "$at" "$(cat "$dropped" 2>&1)"' \
+  _ "${TMP}/kb-nomain.sh" "${TMP}/kb-dropped" "${TMP}/kb-dropped.log" 2>/dev/null)"
+kb_is "bounded: a lost stop of the watcher leaves the command its own status" \
+  "status 0, at once, dropped stop" "$out"
+
+# An abort leaves no done file behind: the aborting shell exits first, so the
+# watcher removes it. 130 = the trap ran; 143 = it died before it was set.
+mkdir "${TMP}/kb-abort"
+# shellcheck disable=SC2016  # the inner shells expand it
+TMPDIR="${TMP}/kb-abort" bash -c '. "$1" 2>/dev/null
+  set +eu
+  checks_bounded 20 "$2" bash -c "echo >\"\$1\"; exec sleep 30" _ "$3"' \
+  _ "${TMP}/kb-nomain.sh" "${TMP}/kb-abort.log" "${TMP}/kb-abort-ready" >/dev/null 2>&1 &
+kb_pid=$!
+for _ in $(seq 300); do [ ! -e "${TMP}/kb-abort-ready" ] || break; sleep 0.1; done
+kill -TERM "$kb_pid" 2>/dev/null
+wait "$kb_pid" 2>/dev/null; kb_rc=$?
+sleep 3
+kb_is "bounded: an aborted run exits by its trap and leaves no done file" \
+  "status 130, left: " "status ${kb_rc}, left: $(find "${TMP}/kb-abort" -name '*.done')"
+
 git -C "$kcwork" checkout -q main
 git -C "$kcwork" merge -q --ff-only origin/main 2>/dev/null
 if [ "$kb_lc_had" = 1 ]; then cp "${TMP}/kb-lc" "${kcwork}/local-check"; else git -C "$kcwork" rm -qf local-check; fi
