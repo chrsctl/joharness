@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -306,3 +306,34 @@ git -C "$rwork" commit -q --allow-empty -m "Outcome of p32" -m "Outcome: shipped
 git -C "$rwork" push -q origin sb31
 out="$(ROO_BASE_REF=sb31 roo_merge_ref c31 sb31)"
 refute "31: the base's repaired delete is not the stacked branch's" "Outcome" "$out"
+
+# 32 to 34: main holds commits and files the stacked base lacks: a repaired
+# delete merged --no-ff (its repair is off any first parent the head walks) and
+# a code file. They are main's, never the stacked head's.
+roo_stack_base sb32
+git -C "$rwork" checkout -qb c32 sb32
+printf 'x\n' >"${rwork}/src.txt"
+commit_all "$rwork" "stacked work, no plan"
+git -C "$rwork" checkout -qb c34 sb32
+git -C "$rwork" rm -q docs/plans/p34.md
+git -C "$rwork" commit -qm "retire p34" -m "Outcome: no-op"
+git -C "$rwork" checkout -qb side32 main
+git -C "$rwork" rm -q docs/plans/p33.md
+printf 'm\n' >"${rwork}/main-code.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p33"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p33" -m "Outcome: shipped"
+git -C "$rwork" checkout -q main
+git -C "$rwork" merge -q --no-ff --no-edit side32
+git -C "$rwork" push -q origin main
+for _b in c32 c34; do
+  git -C "$rwork" checkout -q "$_b"
+  git -C "$rwork" merge -q --no-ff --no-edit main
+done
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c32 sb32)"
+refute "32: main merged into a stacked branch brings no delete to answer for" "Outcome" "$out"
+out="$(ROO_BASE_REF=sb32 roo_merge_ref main sb32)"
+refute "33: a promotion of main answers for no delete of main's" "Outcome" "$out"
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c34 sb32)"
+refute "34: main's code files do not turn a stacked no-op red" "Outcome" "$out"
+git -C "$rwork" checkout -q main

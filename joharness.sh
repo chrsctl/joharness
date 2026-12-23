@@ -10894,20 +10894,45 @@ lint_base_ref() {
   fi
 }
 
+# A stacked head that merged main (or a promotion of main) holds main's commits
+# and files, which its base lacks and are not its own. <chosen base ref>:
+# prints main's ref when the chosen one is stacked and main resolves, else nothing.
+lint_stacked_main() {
+  local main="origin/${HANDOVER_BASE_BRANCH:-main}"
+  [ "$1" = "$main" ] ||
+    ! git -C "$ROOT" rev-parse -q --verify "${main}^{commit}" >/dev/null 2>&1 ||
+    printf '%s\n' "$main"
+}
+
+# <lint_stacked_main output> <base> <path>: main changed the path since the
+# base left it, and HEAD holds main's version.
+lint_from_main() {
+  local mb
+  [ -n "$1" ] || return 1
+  mb="$(git -C "$ROOT" merge-base "$2" "$1" 2>/dev/null)" || return 1
+  ! git -C "$ROOT" diff --quiet "$mb" "$1" -- ":(literal)$3" 2>/dev/null &&
+    git -C "$ROOT" diff --quiet "$1" HEAD -- ":(literal)$3" 2>/dev/null
+}
+
 # Every commit on this branch that deletes a plan file carries one
 # `Outcome: shipped|no-op` trailer, or a later empty commit carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
-  local over base sha short rel
+  local over base sha short rel main f
   over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
   local vals lvals v n code later stray tip bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
     return 0
   fi
-  code="$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
-    grep -Ev '^docs/(handover|plans|research|product)/' | head -n 1)"
+  code=""
+  while IFS= read -r f; do
+    lint_from_main "$main" "$base" "$f" && continue
+    code="$f"; break
+  done < <(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
+    grep -Ev '^docs/(handover|plans|research|product)/')
   tip="$(merge_ref_tip "$over")"
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
@@ -10991,7 +11016,7 @@ lint_retire_outcome() {
         printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v"
         retire_outcome_hint "$rel" "$code" ;;
     esac
-  done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" 2>/dev/null)
+  done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" ${main:+"^$main"} 2>/dev/null)
   if [ "$bad" -gt 0 ]; then
     printf '\n  A plan leaves the queue with its outcome on the record:\n'
     printf '  .agents/docs/plans.md, Lifecycle (trailer Outcome: shipped|no-op).\n'
@@ -11019,15 +11044,18 @@ fast_lane_paths() {
 # and `-m` so a merge commit's own adds are. On a merge ref that line ends at
 # merge_ref_tip (issue #982).
 fast_lane_ws() {
-  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip
+  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip over main
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
   while IFS= read -r -d '' ws; do
     fast_lane_name "$ws" || continue
     { [ -f "${ROOT}/${ws}" ] && [ ! -L "${ROOT}/${ws}" ]; } || continue
     [ "$(lint_stem "$(gr_field plan <"${ROOT}/${ws}")")" = "$FAST_LANE" ] || continue
+    lint_from_main "$main" "$base" "$ws" && continue
     printf '%s\n' "$ws"; found=1
   done < <(fast_lane_paths "$base")
   [ "$found" -eq 0 ] || return 0
-  tip="$(merge_ref_tip "$(lint_base_ref)")"
+  tip="$(merge_ref_tip "$over")"
   while IFS= read -r -d '' tok; do
     case "$tok" in
       $'\001'*) c="${tok#$'\001'}"; first=1; continue ;;
@@ -11046,7 +11074,7 @@ fast_lane_ws() {
     # Content the base ever held at this path is the base's claim, not this
     # branch's: carried in by a merge of the base, since dropped there.
     [ -z "$(git -C "$ROOT" -c log.diffMerges=first-parent log --full-history -m \
-      --no-renames --format=%H --find-object="$blob" "$base" -- "$tok" 2>/dev/null)" ] ||
+      --no-renames --format=%H --find-object="$blob" "$base" ${main:+"$main"} -- "$tok" 2>/dev/null)" ] ||
       continue
     printf '%s\n' "$tok"
     return 0
@@ -11077,8 +11105,9 @@ fast_lane_show() { printf '%s' "$1" | tr '\000-\037\177' '?'; }
 FAST_LANE_FILES=3
 lint_fast_lane() {
   local over base fast f c w n=0 bad=0
-  local core nfast skip
+  local core nfast skip main
   over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -11105,6 +11134,7 @@ lint_fast_lane() {
       [ "$f" = "$w" ] && skip=1
     done <<<"$fast"
     [ "$skip" -eq 0 ] || continue
+    lint_from_main "$main" "$base" "$f" && continue
     n=$((n + 1))
     while IFS= read -r c; do
       case "$f" in

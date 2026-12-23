@@ -386,3 +386,27 @@ expect "on a stacked merge ref, only the branch's own files count" \
   "docs/handover/stacked.md: plan: fast, 1 of 3 files" \
   "$(FAST_BASE_REF=fsbase fast_merge_ref stacked fsbase)"
 git -C "$fwork" checkout -q main
+
+# The same stacked head after merging main: main's 4 files, its added plan and
+# its own fast claim are not the branch's.
+git -C "$fwork" checkout -qb fsbase2
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase2
+git -C "$fwork" checkout -qb stacked2
+fast_ws stacked2 fast
+printf 'q\n' >"${fwork}/q2.txt"
+commit_all "$fwork" "stacked2: claim and one file"
+git -C "$fwork" rm -q docs/handover/stacked2.md
+commit_all "$fwork" "stacked2: retire"
+git -C "$fwork" checkout -q main
+fast_ws mainfast fast
+for _f in s1 s2 s3 s4; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+fast_plan frommain
+commit_all "$fwork" "main gains four files, a plan and a fast claim"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -q stacked2
+git -C "$fwork" merge -q --no-ff --no-edit main
+out="$(FAST_BASE_REF=fsbase2 fast_merge_ref stacked2 fsbase2)"
+expect "on a stacked merge ref, main's files are not the branch's" \
+  "docs/handover/stacked2.md: plan: fast, 1 of 3 files" "$out"
+git -C "$fwork" checkout -q main
