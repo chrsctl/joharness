@@ -19,11 +19,17 @@ whether or not it fails without the fix.
 ## Scope
 
 - `.claude/commands/retro-audit.md` §3, C2: a `(fixed)` `## Review` row whose
-  defect the branch itself added (the code before the branch lacks the thing
-  that was wrong) makes its PASS/PASS case no `CONCERN`. The auditor shows the
-  lack with a read at the runner's `code from:` commit, and the ledger note
-  cites the row. Lack not shown = the rule as it is today. A PASS/PASS case for
-  what the Goal names stays a `CONCERN`.
+  defect the branch itself added (the code from before the branch lacks the
+  thing that was wrong) makes its PASS/PASS case exempt. An exempt case counts
+  neither for nor against: the other cases decide `FINE` or `CONCERN`. The only
+  new case exempt and the runner says `NO FLIP` = `N/A`, never `CONCERN`. The
+  ledger note cites the row. Lack not shown = the rule as it is today. A
+  PASS/PASS case for what the Goal names stays a `CONCERN`.
+- Same file, the read fence ("What you read, and NOTHING else" and "Never read
+  a diff body"): one bounded exception, a text search for that one thing at the
+  runner's `code from:` commit (`git grep -c '<text>' <commit> -- <path>`), a
+  count only, no code body.
+- The file is near its bound: trim its own words anywhere to fit.
 
 ## Assumptions
 
@@ -40,6 +46,9 @@ whether or not it fails without the fix.
 ## Acceptance
 
 - `grep -c 'branch itself added' .claude/commands/retro-audit.md` — `1` or more, in §3 C2.
+- `grep -c 'code from:' .claude/commands/retro-audit.md` — `1` or more: the read exception.
+- The pull request body applies the new text to `retire-outcome-trailer-paragraph`
+  and quotes the search and the verdict it gives for case 11: not `CONCERN`.
 - `wc -c < .claude/commands/retro-audit.md` — 7334 or less.
 - `./joharness.sh ci` — `ci: pass`.
 - A consumer's check: `./joharness.sh ci` in a synced consumer is `ci: pass`.
@@ -56,4 +65,4 @@ whether or not it fails without the fix.
 ## Traps
 
 - Never skip or weaken a test to get green.
-- The file is near its bound: shorten words before adding lines.
+- Loosen nothing else in C2: an unshown lack stays a `CONCERN`.
