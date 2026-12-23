@@ -8,7 +8,7 @@ issue: 934
 session: https://claude.ai/code/session_01J1YMK61SiG17B6VhzLaz7R
 agent: sonnet
 updated: 2026-12-23
-next: waiting on the paired selftest of 9ba46d56 (case 906 must FAIL), then finish, retire, PR
+next: retire commit, PR, merge
 ---
 
 ## Goal
@@ -30,6 +30,9 @@ lists every retired-plan issue no live plan names, without closing unfinished wo
   side-branch commit (git 2.43), so rows named the deleting commit. Fixed here.
 - Duplicate deletion = same stem and blob whose merge found no file to delete.
 
+- Consumer check: fresh consumer bootstrapped from 38f1cd4b, `clerk sweep`
+  exit 0, `ci: pass`, 2026-12-23.
+
 ## Review
 
 - r1: unbuilt, withdrawn plan reads as retired and nothing stops the close (fixed: doc rule)
@@ -46,10 +49,11 @@ lists every retired-plan issue no live plan names, without closing unfinished wo
 - r12: rows named the deleting commit as the retiring merge (fixed: rev-list against first-parent merges)
 - r13: (verifier) direct-commit deletion credited to a branch cut after it (fixed: merge must not hold it in ^1)
 - r14: (verifier) vetoed twin dated the row (fixed: a deletion counts when its merge found the file)
-- r15: (verifier) r12's test passed without the fix (fixed: a later merge on top in the fixture)
+- r15: (verifier) r12's test passed without the fix (fixed: the branch takes main in before it merges; FAILs on 9ba46d56's script)
 - r16: (verifier) inherited-number and re-planned-stem guards untested (fixed: cases 913, 915)
 - r17: (verifier) superseded plan kept a finished issue open for good (fixed: unless another plan in the row carried it)
 - r18: (verifier) orphan branch with only INDEX.md made the listing `?` (fixed)
+- r19: abandoned branch that added a plan still hides its issue, plan Out of scope (wontfix: #961)
 
 ## Blockers
 
