@@ -32,5 +32,5 @@ ci must not red because a run crossed UTC midnight (issue 955).
 - r4: (verifier) pass over 1295af3b..5d6169bd: 2 findings (no change)
 - r5: (verifier) pass over 5d6169bd..871c970b: 1 finding (no change)
 - r6: (verifier) a wrapper that runs but stops matching passes the pin case between 12:00 and 13:00 UTC (wontfix: needs a second break inside a one-hour window; the off-day hand run catches it)
-- r7: (verifier) A1 and A3 counts predate the pin cases (wontfix: dated at their measurement; the PR body carries counts from the head)
+- r7: (verifier) A1 and A3 counts predate the pin cases (no change: each was true when measured, before those cases existed)
 - r8: (verifier) pass over 871c970b..045c9003: 2 findings (no change)
