@@ -230,8 +230,8 @@ origin main && git push origin
 record AFTER (this route's `ended` needs a record at or after the tip). Plans written: the diff touches `docs/plans/*.md`
 only (edits: §3's). Before opening it: `git fetch origin
 main`; merge it if HEAD lacks it. After any merge of it, a plan of yours
-naming an issue a plan there names is deleted, its other issues added to that
-plan's `issue:` (§3, never a second plan); an empty diff = the no-plan route,
+naming an issue a plan there names is deleted, its other issues (with their
+`## Issue remainder` lines) added to that plan's `issue:` (§3, never a second plan); an empty diff = the no-plan route,
 closing your pull request if open. Then `--twin` (§1, not
 once open), then `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,

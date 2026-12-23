@@ -449,7 +449,7 @@ expect "clerk.md bounds the --twin re-run to before the pull request" \
 expect "clerk.md fetches the base before the duplicate drop" \
   "Before opening it: \`git fetch origin main\`; merge it if HEAD lacks it" "$role_cmd"
 expect "clerk.md keeps the other issues of a dropped plan" \
-  "its other issues added to that plan's" "$role_cmd"
+  "its other issues (with their \`## Issue remainder\` lines) added to that plan's" "$role_cmd"
 expect "clerk.md takes the no-plan route only on an empty diff" \
   "an empty diff = the no-plan route, closing your pull request if open" "$role_cmd"
 

@@ -32,6 +32,8 @@ next: Re-pass over the fix, then retire and finish
 - r9: (verifier) re-pass: clerk.md byte count stale in Decisions (fixed)
 - r10: (verifier) re-pass: no case pinned the prose rules (fixed: needles in role.sh)
 - r11: (verifier) re-pass: "merge it if it moved" skips a merge after an earlier fetch (fixed: if HEAD lacks it)
+- r13: (verifier) pass over 51921c77..bad5c786: 1 finding, r14 (no change)
+- r14: (verifier) re-pass: a dropped duplicate lost its Issue remainder lines (fixed: they move with the number)
 
 ## Blockers
 
