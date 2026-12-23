@@ -4847,8 +4847,7 @@ CLERK_CLAIM_TS=""
 clerk_claim() {
   local base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" out ct v n
   CLERK_CLAIM=""; CLERK_CLAIM_TS=""
-  # First parent: a base merged in brings other passes' landed claims along.
-  out="$(git -C "$ROOT" log --first-parent --reverse \
+  out="$(git -C "$ROOT" log --reverse \
     --format='%ct%x09%(trailers:key=Issues,valueonly,separator=%x2C)' \
     "${base}..${1}" -- </dev/null 2>/dev/null)" || return 1
   while IFS=$'\t' read -r ct v; do
@@ -5367,14 +5366,19 @@ cmd_clerk() {
   printf '            (a workstream file'"'"'s issue: on %s or any unmerged branch, status: abandoned aside)\n' \
     "${HANDOVER_BASE_BRANCH:-main}"
   # Last, one line a number: role_rows ends at the first line that is no row.
+  # A `yielded` clerk's claims are listed too, but not the parked issue the
+  # next clerk was called for.
   while IFS=$'\t' read -r b w st; do
     [ -n "$b" ] || continue
     if ! clerk_claim "refs/remotes/origin/${b}"; then
       printf 'claiming  : UNREADABLE (%s)\n' "$b"
       continue
     fi
-    for w in $CLERK_CLAIM; do printf 'claiming  : #%s (%s)\n' "$w" "$b"; done
-  done < <(printf '%s\n' "$rows" | scout_branches)
+    for w in $CLERK_CLAIM; do
+      [ "$st" != yielded ] || [ "#${w}" != "$CLERK_EARLY" ] || continue
+      printf 'claiming  : #%s (%s)\n' "$w" "$b"
+    done
+  done < <(printf '%s\n' "$rows" | grep -E $'\t(in-flight|yielded)$')
 }
 
 # --- The retro role, two modes (plan retro-audit-and-trace). Audit (once the
@@ -6576,7 +6580,7 @@ role_end_run() {
 # branch, then the twin check. Pushed before the local ref moves: a refused
 # push leaves no claim behind, so a retry is a first claim again.
 role_claim_run() {
-  local v cur r n nums="" sha err
+  local v cur r n nums="" sha="" err
   cur="$(clerk_own_branch claim)" || { printf '%s\n' "$cur"; return 1; }
   v="$(issue_list_verdict "$1")"
   case "$v" in
@@ -6591,19 +6595,27 @@ role_claim_run() {
   for r in HEAD "refs/remotes/origin/${cur}"; do
     git -C "$ROOT" rev-parse -q --verify "$r" >/dev/null 2>&1 || continue
     clerk_claim "$r" || { printf 'STOP: claim: the commits of %s could not be read\n' "$r"; return 1; }
-    [ -z "$CLERK_CLAIM" ] || {
-      printf 'STOP: claim: %s already claims #%s — one claim a pass; --twin checks it\n' \
-        "$cur" "${CLERK_CLAIM// /, #}"
-      return 1
-    }
-  done
-  if ! sha="$(git -C "$ROOT" commit-tree 'HEAD^{tree}' -p HEAD \
-      -m "clerk: claim issues on ${cur}" -m "Issues: ${nums}" </dev/null)"; then
-    printf 'STOP: claim: commit failed\n'; return 1
-  fi
-  if ! err="$(role_push "${sha}:refs/heads/${cur}")"; then
-    printf 'STOP: claim: push failed: %s\n' "$(printf '%s' "$err" | tr '\n' ' ')"
+    [ -n "$CLERK_CLAIM" ] || continue
+    # A push that landed and was read as failed: the same claim, on origin
+    # only. The local ref catches up; it is this pass's first claim still.
+    if [ "$r" != HEAD ] && [ "$CLERK_CLAIM" = "${nums//,/}" ] &&
+       git -C "$ROOT" merge-base --is-ancestor HEAD "$r" </dev/null 2>/dev/null &&
+       git -C "$ROOT" diff --quiet HEAD "$r" -- </dev/null 2>/dev/null; then
+      sha="$(git -C "$ROOT" rev-parse "$r")"
+      continue
+    fi
+    printf 'STOP: claim: %s already claims #%s — one claim a pass; --twin checks it\n' \
+      "$cur" "${CLERK_CLAIM// /, #}"
     return 1
+  done
+  if [ -z "$sha" ]; then
+    sha="$(git -C "$ROOT" commit-tree 'HEAD^{tree}' -p HEAD \
+      -m "clerk: claim issues on ${cur}" -m "Issues: ${nums}" </dev/null)" ||
+      { printf 'STOP: claim: commit failed\n'; return 1; }
+    if ! err="$(role_push "${sha}:refs/heads/${cur}")"; then
+      printf 'STOP: claim: push failed: %s\n' "$(printf '%s' "$err" | tr '\n' ' ')"
+      return 1
+    fi
   fi
   # Same tree: the index and the working tree stay as they are.
   git -C "$ROOT" update-ref "refs/heads/${cur}" "$sha" ||

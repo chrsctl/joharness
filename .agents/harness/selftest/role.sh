@@ -581,6 +581,15 @@ expect "a second claim on one branch stops" "STOP: claim: clerk-1999-01-05 alrea
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 813)")"
 if role_has_end clerk-1999-01-05; then fail "and ends nothing"; else pass "and ends nothing"; fi
 
+# A claim push that landed and was read as failed: the local ref never moved.
+role_claimed="$(git -C "$role_work" rev-parse HEAD)"
+git -C "$role_work" reset -q --hard HEAD~1
+expect "other numbers than origin's claim still stop" "already claims #811, #812" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811)")"
+expect "the same claim again picks origin's up" "GO clerk-1999-01-05" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
+expect "and the local branch holds it" "$role_claimed" "$(git -C "$role_work" rev-parse HEAD)"
+
 # An unclaimed pass sorting first by name stops no claimed one.
 role_clerk_at clerk-1999-01-01 '' 5000
 expect "a claimed pass beside an unclaimed one reads GO" "GO clerk-1999-01-05" \

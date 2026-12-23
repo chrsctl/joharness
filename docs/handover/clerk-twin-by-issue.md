@@ -7,8 +7,8 @@ plan: clerk-twin-by-issue
 issue: 907
 session: https://claude.ai/code/session_01J1YMK458f8FRYiKNpS5sWQ
 agent: opus
-updated: 2026-12-22
-next: Verifier pass, then retire, finish, pull request
+updated: 2026-12-23
+next: Verifier re-pass over the fix commit, then retire, finish, pull request
 ---
 
 ## Goal
@@ -42,6 +42,13 @@ issue numbers, and loses only those another pass holds.
 - r9: (plan-checker) stale trap on clerk-verdict-per-issue (fixed: dropped)
 - r10: (plan-checker) second --twin run also in clerk-unique-branch-name (fixed: Traps say it is built here)
 - r11: (plan-checker) A3 imprecise on last read (no change: recorded under Decisions, errs early)
+
+- r12: (verifier) a yielded clerk's claims are not listed, so the park-called clerk takes them too (fixed: listed, bar the parked issue; the twin check still passes over that row, as the plan says)
+- r13: (verifier) the own-yielded-row block has no test (fixed: dispatch-park.sh case)
+- r14: (verifier) an unreadable read is reported as TWIN: deferred and ended (fixed: clerk.md goes by the pushed line, one re-run first)
+- r15: (verifier) a TWIN stop or a drop after the pull request opened has no rule (fixed: clerk.md closes it, or corrects its body)
+- r16: (verifier) a claim push that landed but read as failed strands the local branch (fixed: the same claim again picks origin's up)
+- r17: (verifier) --first-parent untested, its reason wrong (fixed: dropped)
 
 ## Blockers
 

@@ -40,15 +40,17 @@ verdict comment and before the pull request (a claim pushed late shows only then
 
 - `GO` = every claimed issue is yours but those on a `dropped   : #<N> held by
   <other>` line: no verdict, no comment, remove any plan of yours for it, take
-  no other in its place. The ONE other clerk whose tip predates the early
+  no other in its place; a pull request already open: correct its body. The ONE other clerk whose tip predates the early
   clerk's park (`yielded`, above) is no twin.
-- `STOP: TWIN <other>` = nothing left: report `TWIN: deferred`, exit, no pull
-  request. A `pushed    :` line above it = the command ended your pass.
-- Any other `STOP:`, `the end FAILED` included = report it, end the pass, exit.
-  `already claims` alone ends nothing: run `--twin`.
+- `STOP: TWIN <other>` under a `pushed    :` line = nothing left, your pass is
+  ended: report `TWIN: deferred`, exit, no pull request; one already open:
+  close it, naming `<other>`.
+- A `STOP:` with no `pushed    :` line, `the end FAILED` included = this run
+  ended nothing: `--twin` once more (a refused `--claim`: the same claim).
+  Again a `STOP:` = report it, **End**, exit.
 
-**End**: every exit after `--claim` with no pull request, unless a `pushed    :`
-line ended it, runs `./joharness.sh role clerk --end`: until then your numbers
+**End**: every exit after `--claim` that leaves no pull request, unless a
+`pushed    :` line ended it, runs `./joharness.sh role clerk --end`: until then your numbers
 stay held. It fails = say so.
 
 ## 2. Read
