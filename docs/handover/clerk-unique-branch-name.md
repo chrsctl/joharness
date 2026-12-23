@@ -8,7 +8,7 @@ issue: 907
 session: https://claude.ai/code/session_01J1YMK32ugwZHSadtVzXAFr
 agent: sonnet
 updated: 2026-12-23
-next: Re-pass over the fix, then retire and finish
+next: Wait for ci on the merged head, then retire, open the PR, finish
 ---
 
 ## Decisions
@@ -16,7 +16,7 @@ next: Re-pass over the fix, then retire and finish
 - A1: confirmed — `role_free_name` rev-parses only refs present.
 - A2: confirmed — readers match `clerk-[0-9]*`; `clerk-noop-*` stays outside it.
 - A3: confirmed — `role_twin_run` takes the first row under `LC_ALL=C sort`; time comes first in the name, so the earlier cut sorts first.
-- clerk.md: 16879 bytes, under the 17831 bound (`wc -c`, 2026-12-23); reading-budget.sh not edited.
+- clerk.md: 16919 bytes, under the 17831 bound (`wc -c`, 2026-12-23); reading-budget.sh not edited.
 
 ## Review
 
@@ -34,6 +34,7 @@ next: Re-pass over the fix, then retire and finish
 - r11: (verifier) re-pass: "merge it if it moved" skips a merge after an earlier fetch (fixed: if HEAD lacks it)
 - r13: (verifier) pass over 51921c77..bad5c786: 1 finding, r14 (no change)
 - r14: (verifier) re-pass: a dropped duplicate lost its Issue remainder lines (fixed: they move with the number)
+- r15: (verifier) pass over bad5c786..6f7fe0b9: 0 findings; byte count in Decisions corrected (no change)
 
 ## Blockers
 
