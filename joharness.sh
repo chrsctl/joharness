@@ -5308,7 +5308,7 @@ clerk_sweep() {
     -- 'docs/plans/*.md' </dev/null 2>/dev/null)" || { printf '?\n'; return 0; }
   dels="$(printf '%s\n' "$dels" | awk -F'\001' '/^\001/{h=$2;next} NF{print h "\t" $0}')"
   gone=" $(printf '%s\n' "$dels" |
-    sed -n 's|^.*\tdocs/plans/\([^/]*\)\.md$|\1|p' | tr '\n' ' ')"
+    awk -F'\t' '{ sub(/^docs\/plans\//, "", $2); sub(/\.md$/, "", $2); printf "%s ", $2 }')"
   live="$(clerk_issue_nums docs/plans base)"
   replans="$(clerk_replan_nums "$base_id" "$gone")"
   live=" $(printf '%s\n%s\n' "$live" "$replans" | tr '\n' ' ')"
