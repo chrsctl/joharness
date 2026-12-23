@@ -6,7 +6,7 @@ effort: high
 needs: stop-and-limit-recovery
 requirement: none
 issue: 897
-scope: shared:joharness.sh, .claude/settings.json, .claude/commands/keeper.md, shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrator-reference.md, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/orchestrated.sh, shared:.agents/harness/selftest/reading-budget.sh
+scope: shared:joharness.sh, .claude/settings.json, .claude/commands/keeper.md, shared:.claude/commands/orchestrator.md, shared:.agents/docs/orchestrator-reference.md, shared:.agents/docs/orchestrated.md, shared:.agents/harness/selftest/orchestrated.sh, shared:.agents/harness/selftest/reading-budget.sh, shared:.agents/harness/handover-context.sh
 ---
 
 ## Goal
@@ -62,6 +62,7 @@ stopped orchestrator's. A `stopped` record's `<UTC>` is the hook's start time.
   - Every form below reads the state, decides, and pushes on the tip it read;
     a rejected push = ONE more read, decision and push; then exit 1 and say
     why. So no form decides on a record it has not read.
+  - No usable session id: `hold` and `release` write nothing, exit 1, say so.
   - `fleet hold`: newest `stopped`, whoever it names = write nothing, print
     `stopped <id> <UTC>`, exit 3. Newest `held` by this session = write
     nothing, exit 0. Else append `held`.
@@ -102,26 +103,32 @@ stopped orchestrator's. A `stopped` record's `<UTC>` is the hook's start time.
   carrying a pointer that fires on every turn:
   - EVERY turn no human typed in (pass wake, cover wake, manager message,
     finished background command): first `fleet state`; stopped naming this
-    session = report it, do nothing else.
+    session = report it, do nothing else. A control session's message (§
+    Relay) is such a turn: only the human's own typing resumes.
   - A turn a human typed that asks to go on or orders fleet work, in a
     session titled exactly the live orchestrator title OR named by the current
     stop record, a retired title included: `fleet hold --resume` first,
     whatever else it reads. Then, no other session LIVE and the title not the
     live one, retitle it live; then § Out-of-band arm. The hold fails = tell
     the human `not resumed: <why>`, arm nothing. A retired or duplicate
-    session the record does not name never holds.
+    session the record does not name never holds. The texts that refuse a
+    retired title each name this exception: `orchestrator.md` RUN END and Pass
+    entry, reference § 0. Start step 3, § Retired session woken, § Out-of-band
+    arm.
   - A question typed in a session the record names: answer it, leave the
     record, arm nothing (§ Out-of-band arm says so too). A typed stop: §
     Human stop, the record left.
   - § 0. Start, before step 3's LIVE check: `fleet state`. Stopped, and
-    `get_session` on itself shows a `parent_session_id` (a keeper or a
-    self-swap made it) = report `fleet stopped: <id>`, retitle retired, arm
-    nothing, stop. An orchestrator with no parent, one a human started, goes
+    this start is not a human's =  report `fleet stopped: <id>`, retitle retired, arm
+    nothing, stop. A human's start = `get_session` on itself shows no
+    `parent_session_id` AND no fired wake opened this turn (Cover runs Start
+    from one). One a session made on a human's order has a parent: it stops,
+    the report says how to resume. A human's start goes
     on; the session the record names is not LIVE for the rest of this start,
     a pending wake or not, so it is retitled by OLD TITLES. (An errored
     `get_session` never gets here: the role guard ends that turn.)
-  - Right after the title is taken, before the cover wake: no parent = `fleet
-    hold --resume`, a parent = `fleet hold`.
+  - Right after the title is taken, before the cover wake: a human's start =
+    `fleet hold --resume`, any other = `fleet hold`.
   - The FROZEN fence: the same hold BEFORE `interrupt_session`, so the fenced
     session no longer holds the record and its hook writes nothing.
   - Every pass, past the duplicate check: `fleet hold` (a no-op when held).
@@ -133,7 +140,9 @@ stopped orchestrator's. A `stopped` record's `<UTC>` is the hook's start time.
   - RUN END and the duplicate exit: `fleet release`. RETIRE: nothing; the
     successor's `hold` follows.
 - `.agents/docs/orchestrated.md` — record the rule, the table above and the two
-  ways to resume. Un-pausing the heartbeat is not one of them.
+  ways to resume; correct "the keeper decides as for any idle one". Un-pausing the heartbeat is not one of them.
+- `.agents/harness/handover-context.sh` — skip `fleet-stop`: the hook listed it
+  as `no workstream file` (A4).
 - `.agents/harness/selftest/orchestrated.sh` — the tests under Acceptance.
 
 ## Assumptions
@@ -173,6 +182,8 @@ stopped orchestrator's. A `stopped` record's `<UTC>` is the hook's start time.
 
 ## Out of scope
 
+- `reason: permission_denied` (`Esc` or a denial at a permission prompt): not a
+  bare Stop by the signal above, so it recovers as today.
 - Reading session events to detect a Stop. They name no sender.
 - Any change to what `Human says stop` does (§ Human stop): it still pauses the
   heartbeat.
@@ -199,20 +210,24 @@ bare remote and a set `CLAUDE_CODE_REMOTE_SESSION_ID`.
 - Races, by a hook on the bare remote that lands a rival record just before the
   first push: a `stopped` under a `hold` = exit 3 and stays; a newer `held`
   under `interrupted` = `running`; a rival under `hold --resume` = held.
-- `release` by a session not holding writes nothing.
+- `release` by a session not holding, and `hold` with no session id, write
+  nothing; the latter exits 1.
 - Needles, one each: the keeper's git read and its stopped exit; the
   every-turn check; the typed resume and its title condition; the Start exit
   for a session with a parent; the hold before the fence; exit 3's rule; the
   question that arms nothing.
-- Those new checks print `FAIL` with `joharness.sh` and the edited documents
+- Every new check but the "writes nothing" and no-`--force` ones prints `FAIL` with `joharness.sh` and the edited documents
   put back to `origin/main`.
 - With a `fleet-stop` branch present, `./joharness.sh dispatch` and
-  `./joharness.sh clerk` print what they print without it, fetch lines and
+  `./joharness.sh clerk`, and
+  the handover and queue hooks, print what they print without it, fetch lines and
   ages aside, also after the base retires a plan the branch's tree still
   carries (this one passes on `origin/main` too: it guards A4). Any other
   differing line = failure.
-- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
-- Consumer check (SHIPS): in a consumer synced to the merged head,
+- `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed; anything
+  else = not done.
+- Consumer check (SHIPS), after merge, in the first consumer synced to the
+  merged head (any other output = a defect issue here):
   `./joharness.sh fleet state` prints `running`, and `./joharness.sh ci` —
   `ci: pass`.
 - For the human, written in the `human/` pull request body (no session can

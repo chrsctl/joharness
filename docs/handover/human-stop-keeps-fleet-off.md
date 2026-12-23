@@ -8,7 +8,7 @@ issue: 897
 session: https://claude.ai/code/session_01J1YMK79mnhZEb5f94fH7F6
 agent: opus
 updated: 2026-12-23
-next: Record the plan-checker findings, then build `fleet` in joharness.sh
+next: Run the verifier, then open the human/ pull request for the hook entry
 ---
 
 ## Goal
@@ -22,6 +22,9 @@ option 2).
 - A1: not observable here (no session can press Stop); in the human pull request.
 - A2: confirmed — `claude --version` here printed 2.1.357.
 - A3: confirmed — `.agents/scripts/sync-to-consumer.sh` syncs `hooks`.
+- A4: refuted for the handover hook only, which listed the branch and counted it
+  as recent (`orchestrated.sh` case `read no work off it`, 2026-12-23); the hook
+  now skips it.
 - A5: half confirmed — a session's shell carries `cse_…`; the hook's own
   environment not observed.
 - A6: not observed; the fence holds first, so either answer is safe.
@@ -47,6 +50,12 @@ option 2).
 - r10: (plan-checker) no `## Issue remainder` for the human parts (fixed)
 - r11: (plan-checker) two in-flight plans share files, unnamed (fixed)
 - r12: (plan-checker) `stop-and-limit-recovery` described as unmerged (fixed)
+- r13: (plan-checker) round 2: four existing texts forbid a retired session to resume (fixed: each named)
+- r14: (plan-checker) a control session's message, and an orchestrator it starts, had two readings (fixed: neither resumes)
+- r15: (plan-checker) a Stop at a permission prompt leaves no record, unsaid (fixed: Out of scope)
+- r16: (plan-checker) a fired cover wake in a parentless session could lift a Stop (fixed: a human's start = no parent and no wake)
+- r17: (plan-checker) no session id undefined (fixed)
+- r18: (plan-checker) absence checks cannot fail on the base; A4's guard narrower than A4; no failure forms; a stale sentence in orchestrated.md unnamed (fixed)
 
 ## Blockers
 

@@ -15,6 +15,9 @@ the rest of this file. No `get_session` = report and
 Every title match in this file and its reference takes the bare spelling
 too (glossary, MATCH).
 
+Then, EVERY turn: `./joharness.sh fleet state`. It reads `stopped`, or a human
+typed an order to go on or for fleet work → ref § Fleet stop, before all else.
+
 Orchestrator role. Low tier, mechanical: every decision is read off
 `./joharness.sh dispatch` or the control plane, never invented. You read
 dispatch, the control plane, and `.agents/docs/agent-selection.md` Lineup
@@ -43,8 +46,6 @@ liveness read (`get_session` or `list_sessions`). OPTIONAL — any other tool
 or `status_bucket` absent, or a call REFUSED or erroring at run time: one
 path degrades, never the loop → ref § Optional tools.
 
-A name you cannot find is a capability you lack, no reason to do nothing.
-
 ## 0. Start (once per orchestrator session; step 5 also each pass)
 
 First: ref § 0. Start, steps 1 to 5.
@@ -62,7 +63,7 @@ retired, superseded or duplicate pass does nothing.
   `💤 orchestrator (retired): <owner/repo>` (your own §4
   RETIRE or RUN END) or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare
   spellings match too) = report
-  `retired: <title>`, do nothing, schedule nothing. Any other title is
+  `retired: <title>`, do nothing, schedule nothing (but ref § Fleet stop's resume). Any other title is
   "## 0. Start" step 3's matter, never a stop here.
 
 Not stopped above: `git fetch origin main`, then read `harness=` and `pass=` off the
@@ -97,6 +98,7 @@ Then `reroot=yes` on the wake → ref § REROOT; go on only as it says.
   predecessor's wake may still be pending.
 - **Duplicate.** Another session's pending `/orchestrator pass` wake in the
   wakes read → ref § Duplicate.
+- **Hold.** `./joharness.sh fleet hold`: exit 3 → ref § Fleet stop.
 - **Heartbeat.** `pass=` above 1: ref § 0. Start step 5 on its own read,
   heartbeat = `list_triggers` `recurring` true, `enabled` unset (a paused
   one must show; never add `enabled` true), REPLACE and REGISTER included, its line in the report.
@@ -276,14 +278,13 @@ RUN END. A pass that ends at DRAINED, PAUSED or DEFECT-BOUND arms nothing. Ends 
 verdict `DRAINED — nothing free, nothing in flight: exit`, `PAUSED — …
 spawn nothing, exit` or `DEFECT-BOUND — … spawn no manager, exit`; any other DRAINED or PAUSED verdict is no end, nor any other
 DEFECT-BOUND one. Its last act,
-after the final report: `set_session_title` yours to `💤 orchestrator
-(retired): <owner/repo>`, so the session list reads it as done and a wake
-that still fires does nothing (Pass entry, Retired). The same last act
+after the final report: `./joharness.sh fleet release`, then `set_session_title` yours to `💤 orchestrator
+(retired): <owner/repo>`. The same last act
 closes a human's stop (below); "## 0. Start" step 3's exit spells it
 `👯 orchestrator (duplicate): <owner/repo>`. No `set_session_title`, or it is
 refused = report `not retitled: no set_session_title`, end the turn. A
 retired title is final: nothing in this file sets `🎼 orchestrator: <owner/repo>` on
-it again but ref § RETIRE's rollback and § REROOT.
+it again but ref § RETIRE's rollback and § REROOT. One more: § Fleet stop's resume.
 
 A retired or duplicate title woken by a message → ref § Retired session
 woken.

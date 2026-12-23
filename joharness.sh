@@ -68,6 +68,9 @@
 #                   retest reported (.agents/docs/retest-shadow.md). Report-only
 #   tree-state      one line fingerprinting this checkout (HEAD, tracked changes,
 #                   untracked files); a verifier pass prints it first and last
+#   fleet state|hold [--resume]|release|notified|interrupted
+#                   a human's Stop of the orchestrator, kept on branch
+#                   `fleet-stop` (orchestrator-reference.md, Fleet stop). git only
 #   authority       whether this checkout's rules match origin/<base>
 #   conf            every knob the script reads, its live value and where the
 #                   value came from. Report-only
@@ -13254,6 +13257,153 @@ cmd_retest_shadow() {
     }' "$rec" "$res" "$ans"
 }
 
+# --- The fleet's stop record: a human's bare Stop keeps the fleet off
+
+# Branch `fleet-stop`, one empty commit per record, fast-forward pushes only.
+# Subject: `fleet: held|released|stopped|notified <session id> <UTC>`; commit
+# order decides, never a clock. Only a human Stop writes `stopped`, and every
+# doubt reads `running`: a missed stop costs a restart, a false one the fleet
+# (.agents/docs/orchestrated.md, Heartbeat).
+FLEET_REF=refs/heads/fleet-stop
+FLEET_RECORD_RE='^fleet: (held|released|stopped|notified) session_[A-Za-z0-9]+ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{9}Z$'
+
+fleet_git() { GIT_TERMINAL_PROMPT=0 tmo 60 git -C "$ROOT" "$@" </dev/null; }
+
+# Fixed width, so two of one machine compare as text. A date without %N
+# (BSD) writes zeros.
+fleet_now() {
+  local t
+  t="$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
+  case "$t" in *N*) t="$(date -u +%Y-%m-%dT%H:%M:%S).000000000Z" ;; esac
+  printf '%s' "$t"
+}
+
+# This session's id as the control plane spells it; nothing outside a cloud
+# session.
+fleet_self() {
+  local id="${CLAUDE_CODE_REMOTE_SESSION_ID:-}"
+  id="${id#cse_}"; id="${id#session_}"
+  case "$id" in '' | *[!A-Za-z0-9]*) return 1 ;; esac
+  printf 'session_%s' "$id"
+}
+
+# Sets FLEET_TIP (empty = no branch), FLEET_KIND, FLEET_ID, FLEET_AT (the
+# newest record that is not `notified`) and FLEET_NOTIFIED. rc 1 = unreadable,
+# FLEET_WHY says why.
+fleet_read() {
+  local out rc kind id at
+  FLEET_TIP="" FLEET_KIND="" FLEET_ID="" FLEET_AT="" FLEET_NOTIFIED="" FLEET_WHY=""
+  out="$(fleet_git ls-remote --exit-code origin "$FLEET_REF" 2>&1)"; rc=$?
+  [ "$rc" -ne 2 ] || return 0
+  if [ "$rc" -ne 0 ]; then FLEET_WHY="ls-remote failed (rc ${rc})"; return 1; fi
+  FLEET_TIP="$(printf '%s\n' "$out" | awk -v r="$FLEET_REF" '$2 == r { print $1; exit }')"
+  if [ -z "$FLEET_TIP" ]; then FLEET_WHY="ls-remote named no tip"; return 1; fi
+  # The sha ls-remote named, not FETCH_HEAD: another fetch in this checkout
+  # may rewrite that file between two lines here.
+  if ! fleet_git fetch -q --no-tags origin "$FLEET_REF" 2>/dev/null ||
+     ! out="$(git -C "$ROOT" log --first-parent --extended-regexp --grep="$FLEET_RECORD_RE" \
+       --format=%s "$FLEET_TIP" -- </dev/null 2>/dev/null)"; then
+    FLEET_WHY="fetch failed"; return 1
+  fi
+  while read -r _ kind id at; do
+    case "$kind" in
+      '') ;;
+      notified) FLEET_NOTIFIED=1 ;;
+      *) FLEET_KIND="$kind" FLEET_ID="$id" FLEET_AT="$at"; break ;;
+    esac
+  done <<<"$(printf '%s\n' "$out" | grep -E "$FLEET_RECORD_RE")"
+  return 0
+}
+
+# Appends one record on the tip fleet_read saw; the plain push refuses it when
+# another record landed since. args: <kind> <session id> [<UTC>]
+fleet_append() {
+  local parent="$FLEET_TIP" tree commit
+  [ -n "$parent" ] ||
+    parent="$(git -C "$ROOT" rev-parse --verify -q "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}^{commit}")" ||
+    { FLEET_WHY="no origin/${HANDOVER_BASE_BRANCH:-main} here"; return 1; }
+  if ! tree="$(git -C "$ROOT" rev-parse --verify -q "${parent}^{tree}")" ||
+     ! commit="$(git -C "$ROOT" commit-tree "$tree" -p "$parent" \
+       -m "fleet: $1 $2 ${3:-$(fleet_now)}" </dev/null 2>/dev/null)"; then
+    FLEET_WHY="no commit made"; return 1
+  fi
+  fleet_git push -q origin "${commit}:${FLEET_REF}" 2>/dev/null ||
+    { FLEET_WHY="push refused or failed"; return 1; }
+}
+
+# One value of a hook's JSON, found where JSON puts a key. A key met twice is
+# a doubt, and prints nothing.
+fleet_json() {
+  local json="$1" re='[{,][[:space:]]*"'"$2"'"[[:space:]]*:[[:space:]]*"([a-z_]*)"(.*)$'
+  [[ "$json" =~ $re ]] || return 1
+  local v="${BASH_REMATCH[1]}" rest="${BASH_REMATCH[2]}"
+  if [[ "$rest" =~ $re ]]; then return 1; fi
+  printf '%s' "$v"
+}
+
+# The Interrupt hook (.claude/settings.json). Silent, exit 0 whatever happens.
+fleet_interrupted() {
+  local start json="" self _try
+  start="$(fleet_now)"
+  IFS= read -r -d '' json || :
+  json="${json//[$'\n\r\t']/ }"
+  [[ "$json" =~ ^\ *\{.*\}\ *$ ]] || return 0
+  [ "$(fleet_json "$json" source)" = user ] && [ "$(fleet_json "$json" reason)" = stop ] || return 0
+  self="$(fleet_self)" || return 0
+  for _try in 1 2; do
+    fleet_read && [ "$FLEET_KIND" = held ] && [ "$FLEET_ID" = "$self" ] || return 0
+    # A hold as new as this hook = the human has already resumed.
+    LC_ALL=C awk -v a="$FLEET_AT" -v b="$start" 'BEGIN { exit !(a "" < b "") }' || return 0
+    ! fleet_append stopped "$self" "$start" || return 0
+  done
+  return 0
+}
+
+# Exit: 0 done or nothing to do, 1 failed (why on stderr), 3 a hold refused by
+# a standing stop.
+cmd_fleet() {
+  local verb="${1:-}" resume="" self="" id _try
+  local usage="usage: $0 fleet state|hold [--resume]|release|notified|interrupted"
+  [ "$#" -eq 0 ] || shift
+  if [ "$verb" = hold ] && [ "${1:-}" = --resume ]; then resume=1; shift; fi
+  [ "$#" -eq 0 ] || die "$usage"
+  case "$verb" in
+    interrupted) fleet_interrupted; return 0 ;;
+    state)
+      if ! fleet_read; then printf 'unreadable: %s\n' "$FLEET_WHY"
+      elif [ "$FLEET_KIND" = stopped ]; then
+        printf 'stopped %s %s %s\n' "$FLEET_ID" "$FLEET_AT" \
+          "$([ -n "$FLEET_NOTIFIED" ] && echo notified || echo unnotified)"
+      else printf 'running\n'; fi
+      return 0 ;;
+    hold | release)
+      self="$(fleet_self)" || die "fleet ${verb}: CLAUDE_CODE_REMOTE_SESSION_ID names no session" ;;
+    notified) ;;
+    *) die "$usage" ;;
+  esac
+  for _try in 1 2; do
+    fleet_read || die "fleet ${verb}: ${FLEET_WHY}"
+    id="$self"
+    case "$verb" in
+      hold)
+        if [ -z "$resume" ]; then
+          if [ "$FLEET_KIND" = stopped ]; then
+            printf 'stopped %s %s\n' "$FLEET_ID" "$FLEET_AT"; return 3
+          fi
+          if [ "$FLEET_KIND" = held ] && [ "$FLEET_ID" = "$self" ]; then return 0; fi
+        fi
+        fleet_append held "$id" && return 0 ;;
+      release)
+        [ "$FLEET_KIND" = held ] && [ "$FLEET_ID" = "$self" ] || return 0
+        fleet_append released "$id" && return 0 ;;
+      notified)
+        [ "$FLEET_KIND" = stopped ] && [ -z "$FLEET_NOTIFIED" ] || return 0
+        fleet_append notified "$FLEET_ID" && return 0 ;;
+    esac
+  done
+  die "fleet ${verb}: ${FLEET_WHY}"
+}
+
 # One line naming the checkout's content: a tree built in a temporary index
 # (tracked changes and untracked, non-ignored files in), and HEAD. The real
 # index and the working tree are never written.
@@ -13307,6 +13457,7 @@ main() {
     # Read by .agents/harness/handover-guard.sh, which cannot source this file.
     protocol-paths) protocol_paths ;;
     tree-state)     cmd_tree_state ;;
+    fleet)          cmd_fleet "$@" ;;
     retest-shadow)  cmd_retest_shadow "$@" ;;
     authority)      cmd_authority ;;
     conf)           cmd_conf "$@" ;;

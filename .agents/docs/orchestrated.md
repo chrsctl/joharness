@@ -658,7 +658,36 @@ limit ends a pass before its arm. The next turn a human types in arms the
 wake, on the last wake's ledger, only while this session holds the live title
 and no other is LIVE, and never past a paused heartbeat, the human's veto
 (`orchestrator-reference.md` § Out-of-band arm). A bare
-Stop arms nothing: nobody typed; the keeper decides as for any idle one.
+Stop arms nothing: nobody typed, and the fleet stays off (below).
+
+**Stop means stop.** A human's bare Stop of the orchestrator keeps the fleet
+off: the keeper starts no successor and notifies once (issue 897, the
+maintainer's decision of 2026-12-22). Only a positive sign counts, and every
+doubt, failed read or missing piece reads `running`: a missed stop costs one
+restart, a false one the fleet. The sign is Claude Code's `Interrupt` hook
+with `source: user` and `reason: stop`
+(https://code.claude.com/docs/en/hooks.md), in the container of the session
+that holds the record (`joharness.sh:fleet_interrupted`):
+
+| case | what it leaves | record |
+| --- | --- | --- |
+| human Stop | `Interrupt`, `user`, `stop` | `stopped` |
+| another session's interrupt | `Interrupt`, `session` | none |
+| `Esc` or a denial at a permission prompt | `Interrupt`, `permission_denied` | none |
+| usage limit, API error | `StopFailure`, not `Interrupt` | none |
+| crash, process exit | the hook does not run while Claude Code exits | none |
+| idle container reclaimed, lost or unarmed wake | no turn to interrupt | none |
+
+The state is a branch, `fleet-stop`: one empty commit per record, `fleet:
+held|released|stopped|notified <session id> <UTC>`, plain pushes only, so two
+writers never overwrite each other and commit order decides. An orchestrator
+holds it from Start to RUN END; a Stop of a manager or a keeper finds no hold
+and writes nothing. Two ways to resume: type "resume" in the stopped session,
+or start a new `/orchestrator` session. Un-pausing the heartbeat is not one:
+the keeper reads the record first. Rules: `orchestrator-reference.md` § Fleet
+stop; `keeper.md` step 2. An `Interrupt` whose sender is unnamed also reads
+`user`, so a program that interrupts an orchestrator that way stops the fleet;
+the FROZEN fence takes the hold first for that reason.
 
 **What the successor gets.** The successor's prompt is the wake the retiring
 session would have armed: the text that session would have run itself, minus
