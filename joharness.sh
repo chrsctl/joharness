@@ -10544,7 +10544,8 @@ finish_map() {
           ok=0
         elif [ -z "$sym" ]; then
           git -C "$ROOT" cat-file -e "${base}:${path}" 2>/dev/null && ok=0
-        elif git -C "$ROOT" show "${base}:${path}" 2>/dev/null | grep -qF -- "$sym"; then
+        # No -q: it exits early, SIGPIPEs git show, and pipefail reads no match.
+        elif git -C "$ROOT" show "${base}:${path}" 2>/dev/null | grep -F -- "$sym" >/dev/null; then
           ok=0
         fi ;;
       orphan*)
@@ -11480,6 +11481,38 @@ awaited_pr() {
   printf '%s' "${BASH_REMATCH[1]#"${BASH_REMATCH[1]%%[!0]*}"}"
 }
 
+# <branch> <plan path> <pr:> <workstream file text>: true when a human's
+# block names no GitHub item its question sits on: no pull request (pr:,
+# drafted:), no issue on its plan (the branch's copy, else the base's), and
+# no `[asked <n>]` closing its next: (manager-reference.md § Question). The
+# workstream file's own issue: proves nothing: it is written before the
+# comment, which can fail. Only the reasons a manager asks a human by:
+# `stalled:` and `respawns:` are the orchestrator's, `github:` has no GitHub,
+# `core path: waiting on #<n>` and a freeze (§ Label at merge) wait on the
+# pull request they name, `waits on plans` asks nothing.
+question_unasked() {
+  local t v r
+  t="$(printf '%s\n' "$4" | gr_field_raw next)"
+  t="${t#[\"\']}"
+  case "$t" in
+    "core path: waiting on #"* | "product: human-review label on PR"*) return 1 ;;
+    "product:"* | "interface:"* | "money:"* | "credentials:"* | "hardware:"* | \
+    "conflict:"* | "core path:"*) ;;
+    *) return 1 ;;
+  esac
+  case "${t#*: }" in "waits on plans "*) return 1 ;; esac
+  v='\[asked [0-9]{1,7}\]["'"'"']?$'
+  [[ ! "$t" =~ $v ]] || return 1
+  case "$3" in '' | none) ;; *) return 1 ;; esac
+  v="$(printf '%s\n' "$4" | gr_field drafted)"
+  case "$v" in '' | none) ;; *) return 1 ;; esac
+  for r in "refs/remotes/origin/${1}" "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}"; do
+    v="$(git -C "$ROOT" show "${r}:${2}" </dev/null 2>/dev/null | gr_field issue)"
+    case "$v" in '' | none) ;; *) return 1 ;; esac
+  done
+  return 0
+}
+
 # <next:>: a STARVED block that asks no human (manager.md §4): `conflict:
 # base outran finish: resume <k>/<max>: ...`. The numbers are the branch's
 # text: only the form is read here, the count is starved_blocks'.
@@ -12296,6 +12329,8 @@ cmd_dispatch() {
                 # drafted: number, it is the human's with no question posted.
                 [ -z "$sunasked" ] ||
                   flag="${flag}  STARVED UNASKED: resume form past JOHARNESS_STARVED_RESUMES or with no drafted: number, so no question was posted — ask it to post manager-reference.md § Question, order nothing"
+                [ -n "$sunasked" ] || ! question_unasked "$branch" "$path" "$pr" "$doc" ||
+                  flag="${flag}  UNASKED: no GitHub item carries this question — ask it to post manager-reference.md § Question, order nothing"
                 block_reason_ok "$next" ||
                   flag="${flag}  INVALID BLOCK? next: opens with no reason word (manager.md §3): ask, order nothing"
               fi
