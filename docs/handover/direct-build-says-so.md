@@ -50,6 +50,9 @@ clerk" and "missed" apart; the clerk plans no issue a running build settles.
 - r17: (verifier) r22 counted 4 findings with three listed (fixed)
 - r18: (verifier) the `git grep` needle pinned only its prefix (fixed)
 - r19: (verifier) `next:` still named a finished pass (fixed)
+- r24: (verifier) pass over 6cc72c9b..5ab05c24: 2 findings (no change)
+- r25: (verifier) the needles leave the command's ref list and `\b` unpinned (no change: a needle pins phrases; pinning every token of the command costs more than it catches)
+- r26: (verifier) r16 named a merge not yet made (no change: made in the next commit)
 
 ## Blockers
 
