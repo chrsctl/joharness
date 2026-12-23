@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -214,3 +214,36 @@ git -C "$rwork" commit -q --allow-empty -m "Outcome of p25" -m $'Outcome:\nCo-Au
 out="$(roo_section "$(rj ci -v)")"
 expect "24: an empty-valued repair is named" "(trailer on" "$out"
 refute "24: not the delete's no-op again" "no-op but the branch changes" "$out"
+
+# 25 to 27: a `pull_request` run checks out refs/pull/N/merge, detached, the
+# base as first parent: the branch's line is the second parent's (issue #975).
+# <branch>: check a detached --no-ff merge of it into main, then leave it.
+roo_merge_ref() {
+  git -C "$rwork" checkout -q --detach main
+  git -C "$rwork" merge -q --no-ff --no-edit "$1"
+  roo_section "$(rj ci -v)"
+  git -C "$rwork" checkout -q "$1"
+}
+out="$(roo_case c25 p26 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p26" -m "Outcome: shipped"
+out="$(roo_merge_ref c25)"
+refute "25: on the merge ref, the branch's repair stands in" "Outcome" "$out"
+
+out="$(roo_case c26 p27 '' src.txt)"
+out="$(roo_merge_ref c26)"
+expect "26: on the merge ref, no repair is still red" "deletes docs/plans/p27.md with no Outcome: trailer" "$out"
+
+# 27: the same parent shape ON a branch is no merge ref: a branch with no
+# commit of its own that merged a side branch takes nothing from it.
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb side27
+git -C "$rwork" rm -q docs/plans/p28.md
+printf 'x\n' >"${rwork}/src.txt"
+git -C "$rwork" add -A
+git -C "$rwork" commit -qm "retire p28"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p28" -m "Outcome: shipped"
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb c27
+git -C "$rwork" merge -q --no-ff --no-edit side27
+out="$(roo_section "$(rj ci -v)")"
+expect "27: on a branch, a merged side branch's repair is no stand-in" "deletes docs/plans/p28.md with no Outcome: trailer" "$out"

@@ -8,7 +8,7 @@ issue: 975
 session: https://claude.ai/code/session_01J1YMK3TvLXZLrDRqXX3GoL
 agent: sonnet
 updated: 2026-12-23
-next: Change lint_retire_outcome to walk to the branch tip on a merge ref, add selftest cases
+next: Confirm ci and verify on this head, check case 25 fails on old code, spawn verifier
 ---
 
 ## Goal
@@ -19,6 +19,8 @@ checks out the pull request merge ref (issue #975).
 ## Decisions
 
 - Built directly, no worker: two small files.
+- A1: confirmed — ci.yml uses actions/checkout on pull_request with no ref.
+- A3: confirmed — checkout leaves refs/pull/N/merge detached, a session is on a branch; case 27 pins it.
 
 ## Rejected
 
