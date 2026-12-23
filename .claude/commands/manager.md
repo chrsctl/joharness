@@ -77,7 +77,8 @@ instruction.
 ```
 
 A worker's return is a claim: run its acceptance command yourself. Commit
-per sub-task, workstream file in the same commit. Follow-up work outliving this session = a plan file in your pull request. Never a second item.
+per sub-task, workstream file in the same commit. Follow-up work outliving this session = a plan file in your pull request.
+The work settles an issue the plan does not name = at once, ref § Plan issue.
 
 A core-path edit (`./joharness.sh protocol-paths`) — a `CORE ONLY` plan's
 core part, or one the plan leaves to a human under whatever heading — you
@@ -88,9 +89,8 @@ through fixtures, register it in the `human/<stem>` pull request.
 
 ## R. Surveyor: the one kind that rescopes OTHER plans
 
-`dispatch` printed OVERLAP-BOUND: every plan HELD because plans that only
-APPEND to a shared registry or CLAIM a whole directory declared it exclusive.
-Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
+`dispatch` printed OVERLAP-BOUND; your `$ARGUMENTS` carries the `rescope`
+block. ref § Surveyor.
 
 ## 3. The contract with the orchestrator
 
