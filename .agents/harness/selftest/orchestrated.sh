@@ -1114,6 +1114,14 @@ expect "linking the issue is every building session's" \
 expect "an issue the work settles whole joins the plan" \
   "An issue the work settles whole that the plan does not name" \
   "$(dbfold .agents/docs/manager-reference.md)"
+expect "not added on a failed fetch or an unread list" \
+  "only when the fetch passed, \`clerk\` printed a \`planned\` line" \
+  "$(dbfold .agents/docs/manager-reference.md)"
+expect "an abandoned branch holds no issue" \
+  "a branch whose workstream file says \`abandoned\`, a dead session" \
+  "$(dbfold .agents/docs/manager-reference.md)"
+expect "a live claim holds one" \
+  "\`/who\`, \`RUNNING\` = held" "$(dbfold .agents/docs/manager-reference.md)"
 expect "and the manager is pointed there while building" \
   "settles an issue the plan does not name = at once, ref § Plan issue." \
   "$(dbfold .claude/commands/manager.md)"

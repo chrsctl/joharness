@@ -34,6 +34,11 @@ clerk" and "missed" apart; the clerk plans no issue a running build settles.
 - r5: (verifier) `clerk` does not fetch, so `planned` can be stale (fixed)
 - r6: byte figure in Decisions names no command or date (fixed)
 - r7: (verifier) its first `ci` run timed out with `JOHARNESS_CHECKS=local` set (no change: three of this session's `ci` runs with that variable set finished, 2026-12-23; the unset run passed too)
+- r8: (verifier) shallow clone: `clerk` prints no `planned` line and the issue was added (fixed)
+- r9: (verifier) a failed fetch left stale lists trusted (fixed)
+- r10: (verifier) the named `git grep` could not show an abandoned or claiming branch (fixed)
+- r11: (verifier) no needle failed without the r1-r9 fixes (fixed)
+- r12: (verifier) `/who` on a `claimed` hit goes past the plan's "`claimed` does not count" (no change: deliberate, a live session's direct build would otherwise be built twice)
 
 ## Blockers
 

@@ -510,14 +510,21 @@ A planning pass's review is bounded on top of that:
 ## Plan issue
 
 An issue the work settles whole that the plan does not name: `timeout 120 git
-fetch --prune origin`, then `./joharness.sh clerk`. Not under `planned`: add it
-to the plan's `issue:` (`issue: none` = replace), commit, push, as soon as the
-build shows it. `planned` = another plan's: not added, body `Refs #M`. Not
-another plan's: this plan's stem on another branch, or a branch whose
-workstream file says `abandoned` (`git grep` of `docs/plans` on the origin
-refs says which). A list printed `UNREADABLE` = not added, `Refs #M`. A
-`claimed` hit that is neither this branch's nor a dead session's: `/who`,
-`RUNNING` = not added, `Refs #M`. Settled only in part = `Refs #M`, not added.
+fetch --prune origin`, then `./joharness.sh clerk`. Add it to the plan's
+`issue:` (`issue: none` = replace), commit, push, as soon as the build shows
+it — only when the fetch passed, `clerk` printed a `planned` line, neither list
+reads `UNREADABLE`, and no other plan or live session holds it. Else not added,
+body `Refs #M`. A `planned` or `claimed` hit for M: see who carries it,
+
+```bash
+git grep -E '^(issue:.*\bM\b|status: *abandoned)' $(git for-each-ref \
+  --format='%(refname)' refs/remotes/origin) -- docs/plans docs/handover
+```
+
+Holds nothing: this branch, this plan's stem on another branch, a branch whose
+workstream file says `abandoned`, a dead session (`claimed` only). A claim by
+any other branch: `/who`, `RUNNING` = held. Settled only in part = `Refs #M`,
+not added.
 
 Plan names `issue: N`? Decide at pull request open, not from the plan
 alone. Any part of issue N itself left undone — the plan's
