@@ -10879,19 +10879,90 @@ merge_ref_tip() {
   fi
 }
 
+# The base `retire outcome` and `fast lane` measure against. A stacked pull
+# request's merge ref has its own base as first parent, not main (issue #983):
+# that base, only when HEAD is a merge ref of it. It serves the merge base too:
+# main there would keep the base's commits in the range and off the walk.
+lint_base_ref() {
+  local stacked="origin/${GITHUB_BASE_REF:-}"
+  if [ -n "${GITHUB_BASE_REF:-}" ] &&
+    git -C "$ROOT" rev-parse -q --verify "${stacked}^{commit}" >/dev/null 2>&1 &&
+    [ "$(merge_ref_tip "$stacked")" = 'HEAD^2' ]; then
+    printf '%s\n' "$stacked"
+  else
+    printf 'origin/%s\n' "${HANDOVER_BASE_BRANCH:-main}"
+  fi
+}
+
+# A stacked head that merged main (or a promotion of main) holds main's commits
+# and files, which its base lacks and are not its own. <chosen base ref>:
+# prints main's ref when the chosen one is stacked and main resolves, else nothing.
+lint_stacked_main() {
+  local main="origin/${HANDOVER_BASE_BRANCH:-main}"
+  [ "$1" = "$main" ] ||
+    ! git -C "$ROOT" rev-parse -q --verify "${main}^{commit}" >/dev/null 2>&1 ||
+    printf '%s\n' "$main"
+}
+
+# <lint_stacked_main output> <base>: the tree an automatic merge of the base
+# with every main commit HEAD merged gives, then one line per path that merge
+# conflicted on. History, not main's content, says what main brought: a
+# cherry-pick stays the branch's and main moving on changes nothing. EVERY
+# merge base: a stack's lower branch landing on main makes two, and one alone
+# is the base itself. Without `merge-tree --write-tree`, nothing is main's.
+lint_merged_tree() {
+  local mm at="$2" out tree="" conflicted=""
+  [ -n "$1" ] || return 0
+  while IFS= read -r mm; do
+    [ -n "$mm" ] || continue
+    out="$(git -C "$ROOT" merge-tree --write-tree --name-only -z "$at" "$mm" 2>/dev/null |
+      tr '\0' '\n' | awk '$0 == "" { exit } 1')" || true
+    tree="${out%%$'\n'*}"
+    at="$(GIT_AUTHOR_NAME=lint GIT_AUTHOR_EMAIL=lint@localhost \
+      GIT_COMMITTER_NAME=lint GIT_COMMITTER_EMAIL=lint@localhost \
+      git -C "$ROOT" commit-tree "$tree" -p "$at" -p "$mm" -m lint 2>/dev/null)" || {
+      printf '  no automatic merge here (git merge-tree --write-tree, 2.38): files a merge of main brought count\n' >&2
+      return 0
+    }
+    [ "$out" = "$tree" ] || conflicted="${conflicted}"$'\n'"${out#*$'\n'}"
+  done < <(git -C "$ROOT" merge-base --all HEAD "$1" 2>/dev/null)
+  [ -z "$tree" ] || printf '%s%s\n' "$tree" "$conflicted"
+}
+
+# <lint_merged_tree output> <path>: HEAD and the checkout hold just what that
+# merge gives, with no conflict for the head to have resolved, so a changed
+# path is main's and none of the branch's.
+lint_from_main() {
+  local tree="${1%%$'\n'*}"
+  [ -n "$tree" ] || return 1
+  case "${1#"$tree"}"$'\n' in *$'\n'"$2"$'\n'*) return 1 ;; esac
+  git -C "$ROOT" diff --quiet "$tree" HEAD -- ":(literal)$2" 2>/dev/null &&
+    git -C "$ROOT" diff --quiet HEAD -- ":(literal)$2" 2>/dev/null &&
+    [ -z "$(git -C "$ROOT" ls-files --others --exclude-standard -- ":(literal)$2")" ]
+}
+
 # Every commit on this branch that deletes a plan file carries one
 # `Outcome: shipped|no-op` trailer, or a later empty commit carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
+  local over base sha short rel main merged f
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
   local vals lvals v n code later stray tip bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
     return 0
   fi
-  code="$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
-    grep -Ev '^docs/(handover|plans|research|product)/' | head -n 1)"
+  merged="$(lint_merged_tree "$main" "$base")"
+  # NUL: a quoted name matches no path, and lint_from_main would read it as
+  # main's.
+  code=""
+  while IFS= read -r -d '' f; do
+    case "$f" in docs/handover/* | docs/plans/* | docs/research/* | docs/product/*) continue ;; esac
+    lint_from_main "$merged" "$f" && continue
+    code="$f"; break
+  done < <(git -C "$ROOT" diff -z --name-only "$base" HEAD 2>/dev/null)
   tip="$(merge_ref_tip "$over")"
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
@@ -10975,7 +11046,7 @@ lint_retire_outcome() {
         printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v"
         retire_outcome_hint "$rel" "$code" ;;
     esac
-  done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" 2>/dev/null)
+  done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" ${main:+"^$main"} 2>/dev/null)
   if [ "$bad" -gt 0 ]; then
     printf '\n  A plan leaves the queue with its outcome on the record:\n'
     printf '  .agents/docs/plans.md, Lifecycle (trailer Outcome: shipped|no-op).\n'
@@ -11003,15 +11074,20 @@ fast_lane_paths() {
 # and `-m` so a merge commit's own adds are. On a merge ref that line ends at
 # merge_ref_tip (issue #982).
 fast_lane_ws() {
-  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip
+  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip over main merged
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
+  # Quiet: the caller asks the same and says so once.
+  merged="$(lint_merged_tree "$main" "$base" 2>/dev/null)"
   while IFS= read -r -d '' ws; do
     fast_lane_name "$ws" || continue
     { [ -f "${ROOT}/${ws}" ] && [ ! -L "${ROOT}/${ws}" ]; } || continue
     [ "$(lint_stem "$(gr_field plan <"${ROOT}/${ws}")")" = "$FAST_LANE" ] || continue
+    lint_from_main "$merged" "$ws" && continue
     printf '%s\n' "$ws"; found=1
   done < <(fast_lane_paths "$base")
   [ "$found" -eq 0 ] || return 0
-  tip="$(merge_ref_tip "origin/${HANDOVER_BASE_BRANCH:-main}")"
+  tip="$(merge_ref_tip "$over")"
   while IFS= read -r -d '' tok; do
     case "$tok" in
       $'\001'*) c="${tok#$'\001'}"; first=1; continue ;;
@@ -11030,7 +11106,7 @@ fast_lane_ws() {
     # Content the base ever held at this path is the base's claim, not this
     # branch's: carried in by a merge of the base, since dropped there.
     [ -z "$(git -C "$ROOT" -c log.diffMerges=first-parent log --full-history -m \
-      --no-renames --format=%H --find-object="$blob" "$base" -- "$tok" 2>/dev/null)" ] ||
+      --no-renames --format=%H --find-object="$blob" "$base" ${main:+"$main"} -- "$tok" 2>/dev/null)" ] ||
       continue
     printf '%s\n' "$tok"
     return 0
@@ -11060,13 +11136,16 @@ fast_lane_show() { printf '%s' "$1" | tr '\000-\037\177' '?'; }
 # files included, so ci catches a breach before the commit does.
 FAST_LANE_FILES=3
 lint_fast_lane() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base fast f c w n=0 bad=0
-  local core nfast skip
+  local over base fast f c w n=0 bad=0
+  local core nfast skip main merged
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
     return 0
   fi
+  merged="$(lint_merged_tree "$main" "$base")"
   fast="$(fast_lane_ws "$base")"
   if [ -z "$fast" ]; then
     printf '  no plan: %s workstream file on this branch\n' "$FAST_LANE"
@@ -11088,6 +11167,7 @@ lint_fast_lane() {
       [ "$f" = "$w" ] && skip=1
     done <<<"$fast"
     [ "$skip" -eq 0 ] || continue
+    lint_from_main "$merged" "$f" && continue
     n=$((n + 1))
     while IFS= read -r c; do
       case "$f" in
