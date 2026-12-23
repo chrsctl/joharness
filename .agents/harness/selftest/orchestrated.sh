@@ -1126,6 +1126,10 @@ expect "nor is one added on an unreadable list" \
   "neither list reads \`UNREADABLE\`" "$(dbfold .agents/docs/manager-reference.md)"
 expect "and the command that shows who holds a hit is given" \
   "git grep -E '^(issue:" "$(dbfold .agents/docs/manager-reference.md)"
+expect "and it reads abandoned claims beside the plans" \
+  "|status: *abandoned)'" "$(dbfold .agents/docs/manager-reference.md)"
+expect "in both folders" \
+  "-- docs/plans docs/handover" "$(dbfold .agents/docs/manager-reference.md)"
 expect "a live claim holds one" \
   "\`/who\`, \`RUNNING\` = held" "$(dbfold .agents/docs/manager-reference.md)"
 expect "and the manager is pointed there while building" \

@@ -8,7 +8,7 @@ issue: 948
 session: https://claude.ai/code/session_01J1YMK6nbKjGW8yjV3HPYWz
 agent: sonnet
 updated: 2026-12-23
-next: Third verifier pass (base 3da7136e) running; record pass lines, merge origin/main, retire, open the PR
+next: Record the last pass, merge origin/main, retire, open the PR
 ---
 
 ## Goal
@@ -42,9 +42,14 @@ clerk" and "missed" apart; the clerk plans no issue a running build settles.
 - r11: (verifier) no needle failed without the r1-r9 fixes (fixed)
 - r12: (verifier) `/who` on a `claimed` hit goes past the plan's "`claimed` does not count" (no change: deliberate, a live session's direct build would otherwise be built twice)
 - r22: (verifier) pass over 3da7136e..705fd5a5: 4 findings (no change)
+- r16: (verifier) branch behind `origin/main` (no change: merged before the pull request)
 - r13: (verifier) no needle for the own-stem, `UNREADABLE` or `git grep` text (fixed)
 - r14: (verifier) the `git grep` reads merged refs, whose stale plan copies can read as another plan's (no change: errs to `Refs`, never to a second plan)
 - r15: (verifier) `abandoned` is read per branch in the rule, per file in `clerk` (no change: a branch carries one workstream file of its own)
+- r23: (verifier) pass over d8fe8b9c..6cc72c9b: 3 findings (no change)
+- r17: (verifier) r22 counted 4 findings with three listed (fixed)
+- r18: (verifier) the `git grep` needle pinned only its prefix (fixed)
+- r19: (verifier) `next:` still named a finished pass (fixed)
 
 ## Blockers
 
