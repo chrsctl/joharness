@@ -8,7 +8,7 @@ issue: 975
 session: https://claude.ai/code/session_01J1YMK3TvLXZLrDRqXX3GoL
 agent: sonnet
 updated: 2026-12-23
-next: ci running since 11:19 UTC (first launch hung on a stray cat); then verify, old-code check of case 25, verifier
+next: Verifier re-pass on case 28, then merge origin/main, retire, PR, finish
 ---
 
 ## Goal
@@ -25,6 +25,10 @@ checks out the pull request merge ref (issue #975).
 ## Rejected
 
 ## Review
+
+- r1: on a pull request's merge ref `fast_lane_ws` misses a retired `plan: fast` file, so the fast lane bound goes unchecked; reproduces on origin/main 10a0c39a (wontfix: outside this item, filed #982)
+- r2: a pull request whose base is not main still reds a repaired head on its merge ref (wontfix: the plan puts it out of scope, filed #983)
+- r3: (verifier) no case pinned the ancestor guards: both removed, cases 25 to 27 stayed green (fixed)
 
 ## Blockers
 

@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -215,7 +215,7 @@ out="$(roo_section "$(rj ci -v)")"
 expect "24: an empty-valued repair is named" "(trailer on" "$out"
 refute "24: not the delete's no-op again" "no-op but the branch changes" "$out"
 
-# 25 to 27: a `pull_request` run checks out refs/pull/N/merge, detached, the
+# 25 to 28: a `pull_request` run checks out refs/pull/N/merge, detached, the
 # base as first parent: the branch's line is the second parent's (issue #975).
 # <branch>: check a detached --no-ff merge of it into main, then leave it.
 roo_merge_ref() {
@@ -247,3 +247,17 @@ git -C "$rwork" checkout -qb c27
 git -C "$rwork" merge -q --no-ff --no-edit side27
 out="$(roo_section "$(rj ci -v)")"
 expect "27: on a branch, a merged side branch's repair is no stand-in" "deletes docs/plans/p28.md with no Outcome: trailer" "$out"
+
+# 28: detached on a catch-up merge of the base is no merge ref: HEAD^1 is a
+# branch commit, so the walk stays on the first parent and finds the repair.
+out="$(roo_case c28 p29 '' src.txt)"
+git -C "$rwork" commit -q --allow-empty -m "Outcome of p29" -m "Outcome: shipped"
+git -C "$rwork" checkout -q main
+git -C "$rwork" commit -q --allow-empty -m "base moves"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q c28
+git -C "$rwork" merge -q --no-edit main
+git -C "$rwork" checkout -q --detach
+out="$(roo_section "$(rj ci -v)")"
+git -C "$rwork" checkout -q c28
+refute "28: detached on a catch-up merge, the branch's repair still stands in" "Outcome" "$out"
