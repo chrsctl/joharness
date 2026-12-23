@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 1002
-scope: .agents/harness/selftest.sh, .agents/harness/selftest/selftest-shards.sh
+scope: none
 ---
 
 ## Goal
@@ -29,11 +29,13 @@ open.
   unchanged; take the one with the fewest intended failures to silence that
   still catches both failures in Acceptance. (b) as written also fires on
   `out="$(cmd)"; rc=$?` with a failing `cmd`, a common shape in the topics: it
-  needs an exemption for that before it is counted.
+  needs an exemption for that (it fires inside the substitution and on the
+  assignment) before it is counted.
 - Topic files under `.agents/harness/selftest/` — only the lines the gate
   fires on. A real broken fixture found this way is fixed, never silenced.
-  Which files is unknown until measured: add each to this plan's `scope:` and
-  push before editing it.
+  Which files is unknown until measured, hence `scope: none`.
+- The gate covers the cases `selftest.sh` runs inline, outside
+  `selftest_unit`, too: a failing fixture command there is red the same way.
 - `.agents/harness/selftest/selftest-shards.sh` — the cases below.
 
 ## Assumptions
@@ -46,8 +48,6 @@ open.
 
 - `set -e` over the runner: cases expect failing commands.
 - Assertions added fixture by fixture: the gate is the general one.
-- The cases `selftest.sh` runs inline, outside `selftest_unit`: issue 1002
-  names a topic fixture. Say so in the pull request body.
 
 ## Acceptance
 
