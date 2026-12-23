@@ -6,7 +6,7 @@ effort: high
 needs: none
 requirement: none
 issue: 982
-scope: shared:joharness.sh, .agents/harness/selftest/fast-lane.sh, .agents/harness/selftest/retire-outcome.sh
+scope: shared:joharness.sh, .agents/harness/selftest/fast-lane.sh
 ---
 
 ## Goal
@@ -26,7 +26,6 @@ merge (issue 982).
   of `"${base}..HEAD"`, `tip` from the same function with
   `origin/${HANDOVER_BASE_BRANCH:-main}`.
 - `.agents/harness/selftest/fast-lane.sh` — cases below.
-- `.agents/harness/selftest/retire-outcome.sh` — only if a case there needs it.
 
 ## Assumptions
 
@@ -48,7 +47,8 @@ merge (issue 982).
   retired file.
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
-- SHIPS: consumers run this `ci`; the cases above run in their scratch repo.
+- SHIPS: in a synced consumer, `grep -c merge_ref_tip joharness.sh` prints 3
+  or more and `./joharness.sh ci` passes.
 
 ## Escape
 

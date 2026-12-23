@@ -39,7 +39,8 @@ is then counted as one the branch did not cause (issue 985).
   the old line.
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
-- SHIPS: consumers run this `finish`; the case runs in its scratch repo.
+- SHIPS: in a synced consumer, `grep -c 'grep -F -- "$sym" >/dev/null' joharness.sh`
+  prints 1 and `./joharness.sh ci` passes.
 
 ## Escape
 

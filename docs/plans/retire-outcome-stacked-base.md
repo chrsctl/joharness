@@ -14,19 +14,25 @@ scope: shared:joharness.sh, .agents/harness/selftest/retire-outcome.sh, .agents/
 A pull request whose base is not `main` (stacked) still reds `retire outcome`
 on its merge ref after the empty repair commit: the merge-ref detection
 compares `HEAD^1` with `origin/main` only, so the branch's line is not walked
-(issue 983).
+(issue 983). The fast lane shares that detection after `fast-lane-merge-ref`,
+so it has the same gap.
 
 ## Scope
 
-- `joharness.sh` — the merge-ref detection (`merge_ref_tip` after
-  `fast-lane-merge-ref`): when `GITHUB_BASE_REF` is set and
-  `origin/$GITHUB_BASE_REF` resolves, the two ancestry conditions compare
-  against that ref; otherwise against the caller's ref, as today. Only the tip
-  detection: each lint's merge-base stays against
-  `origin/${HANDOVER_BASE_BRANCH:-main}`.
-- `.agents/harness/selftest/retire-outcome.sh` — cases below. `rj` sets
-  `GITHUB_BASE_REF=''`, so the runner's own value never reaches a case.
-- `.agents/harness/selftest/fast-lane.sh` — `fj` clears it the same way.
+- `joharness.sh` — one choice of base ref for `lint_retire_outcome` AND
+  `lint_fast_lane`/`fast_lane_ws`: `origin/$GITHUB_BASE_REF` when
+  `GITHUB_BASE_REF` is set, resolves, and `HEAD` is a merge ref of it (the
+  `merge_ref_tip` conditions against that ref); otherwise
+  `origin/${HANDOVER_BASE_BRANCH:-main}`, as today. The chosen ref serves BOTH
+  the lint's merge-base and the tip detection. Tip alone is wrong: the base
+  branch's own commits stay in `base..HEAD` but leave the repair walk, so a
+  stacked branch reds on a repair its base already made.
+- `.agents/harness/selftest/retire-outcome.sh` — cases below. `rj` passes
+  `GITHUB_BASE_REF="${ROO_BASE_REF:-}"`, so the runner's own value never
+  reaches a case and a case can set one. `roo_merge_ref` takes the base
+  branch as an optional second argument, default `main`.
+- `.agents/harness/selftest/fast-lane.sh` — cases below; `fj` passes
+  `GITHUB_BASE_REF="${FAST_BASE_REF:-}"` the same way.
 
 ## Assumptions
 
@@ -44,10 +50,17 @@ compares `HEAD^1` with `origin/main` only, so the branch's line is not walked
   repair), merged `--no-ff` detached onto its base branch, `GITHUB_BASE_REF`
   set to that branch: no `Outcome` line. It FAILS with the old detection.
 - New case: the same without the repair is still red.
+- New case: the base branch gains, AFTER the stack is cut, a plan delete with
+  no trailer and its empty `Outcome:` repair; the stacked branch touches no
+  plan. On the merge ref onto that base: no `Outcome` line.
+- New case in `fast-lane.sh`: a stacked `plan: fast` branch with 1 file, its
+  claim retired, the base branch gaining 3 files after the cut: on the merge
+  ref the stage is green at 1 of 3 files.
 - Existing cases 25 to 28 pass unchanged.
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
-- SHIPS: consumers run this `ci`; the cases above run in their scratch repo.
+- SHIPS: in a synced consumer, `grep -c GITHUB_BASE_REF joharness.sh` prints 1
+  or more and `./joharness.sh ci` passes.
 
 ## Where to look
 
