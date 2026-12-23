@@ -1,6 +1,6 @@
 ---
 workstream: blocked-question-has-an-item
-status: in-progress
+status: blocked
 branch: claude/blocked-question-has-an-item
 pr: none
 plan: blocked-question-has-an-item
@@ -8,7 +8,7 @@ issue: 895
 session: https://claude.ai/code/session_01J1YMK45ZTHWWaxSGdEteQ8
 agent: opus
 updated: 2026-12-23
-next: Verifier re-pass over the last fix commit, ci green, retire, PR
+next: respawns: Respawned 2 times and still not finished; a human decides what this needs.
 ---
 
 ## Goal
@@ -40,7 +40,33 @@ block gets one item a human can answer from a phone.
 
 ## Blockers
 
-none
+Looped, killed by the orchestrator 2026-12-23: 16 commits since main,
+.agents/docs/manager-reference.md rewritten 10 times, `next:` unchanged since
+2026-12-23T07:41Z. Commits:
+
+```
+159ab0c3 UNASKED: read an unmarked pull request, never ask on it twice
+58b08326 UNASKED: never on a freeze; the message names the missing mark
+fe4e0a14 Merge origin/main
+6181ce05 Say where a failed draft's question gets its mark
+1dfe439a orchestrator.md: under its byte bound
+3785b74e Mark a question on an undrafted pull request; restore a pinned sentence
+c91c6cc7 orchestrator.md: trim under its byte bound
+29a21832 Merge origin/main
+0e4449ca The asked state is a mark in next:, not a field of its own
+838c95b4 asked: speaks of this commit's question only; when a question issue closes
+9e10191c Merge origin/main
+b46f2fc0 asked: true at every commit, by what the manager does next
+e759a1e4 asked: outlives a recheck; UNASKED message judged before the push
+9d721b50 UNASKED: read asked:, bound the message, point at the rule
+07d316c6 A human's block with no GitHub item opens a question issue
+fbf6d899 Claim blocked-question-has-an-item
+```
+
+Respawned 2 times already (the run's limit), so no successor was started. A
+successor does the research step FIRST (agent-selection.md, review churn): list
+every requirement .agents/docs/manager-reference.md must satisfy, find the
+conflicting pair, resolve it, THEN fix once. All work was pushed at 159ab0c3.
 
 ## Review
 
