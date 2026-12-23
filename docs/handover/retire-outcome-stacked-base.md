@@ -8,7 +8,7 @@ issue: 983
 session: https://claude.ai/code/session_01J1YMK6rYCmVjTTxCNrnikQ
 agent: sonnet
 updated: 2026-12-23
-next: Last verifier pass, verify, retire and open the pull request
+next: Merge origin/main, verify, retire and open the pull request
 ---
 
 ## Goal
@@ -43,6 +43,14 @@ A stacked pull request's merge ref must not red `retire outcome` or `fast lane` 
 - r16: (verifier) the message named one cause for two (fixed: says what is missing)
 - r17: (verifier) a code file with a name git quotes was skipped as main's (fixed: case 40)
 - r18: (verifier) nothing tested that the message prints once (fixed: case 39 counts it)
+- r19: (verifier) the `no-op but the branch changes` line prints the path raw (wontfix: cosmetic, a red stays red, #1000)
+- r20: (verifier) plan deletes are read without `-z`, pre-existing (wontfix: outside the item, #1000)
+- r21: (verifier) pass over 21ef7363..fd28f7b2: 4 findings (no change)
+- r22: (verifier) pass over fd28f7b2..d249909d: 4 findings (no change)
+- r23: (verifier) pass over d249909d..51f4e955: 3 findings (no change)
+- r24: (verifier) pass over 51f4e955..7707bffa: 3 findings (no change)
+- r25: (verifier) pass over 7707bffa..a885d915: 3 findings (no change)
+- r26: (verifier) pass over a885d915..630020c6: 2 findings (no change)
 
 ## Blockers
 
