@@ -216,7 +216,8 @@ bare remote and a set `CLAUDE_CODE_REMOTE_SESSION_ID`.
   every-turn check; the typed resume and its title condition; the Start exit
   for a session with a parent; the hold before the fence; exit 3's rule; the
   question that arms nothing.
-- Every new check but the "writes nothing" and no-`--force` ones prints `FAIL` with `joharness.sh` and the edited documents
+- Every new check but the "writes nothing", no-`--force` and exit-1 ones (each exit-1
+  check has a message check beside it that does) prints `FAIL` with `joharness.sh` and the edited documents
   put back to `origin/main`.
 - With a `fleet-stop` branch present, `./joharness.sh dispatch` and
   `./joharness.sh clerk`, and

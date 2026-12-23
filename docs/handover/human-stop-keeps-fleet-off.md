@@ -69,6 +69,9 @@ option 2).
 - r28: (verifier) orchestrator.md's bound was not the least that admits the file (fixed)
 - r29: (verifier) the duplicate exits' release had no needle (fixed)
 - r30: (verifier) two rc-1 checks alone pass on the base (wontfix: the message check beside each fails there)
+- r31: (verifier) the plan did not name the exit-1 exception of r30 (fixed: plan text)
+- r32: (verifier) pass over 26a0e746..d7e432a5: 4 findings (no change)
+- r33: (verifier) pass over fce843fb..e021586b: 1 finding, plan text only (no change)
 
 ## Blockers
 
