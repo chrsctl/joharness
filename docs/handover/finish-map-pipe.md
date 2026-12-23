@@ -27,6 +27,8 @@ file is large (issue 985).
 
 ## Review
 
+- r1: (verifier) clean pass: no findings on e28110e; new case red on the old line (no change)
+
 ## Blockers
 
 None.
