@@ -26,6 +26,13 @@ defect the same branch added and then fixed (issue #966, plan
 
 ## Review
 
+- r1: (verifier) searching the wrong text fails when the fix removes it, so the sound case stays CONCERN (fixed: search what the branch added that held the defect and outlived the fix)
+- r2: (verifier) with several pairs `code from:` is not the without tree, c2-run.sh reverse-applies earlier pairs on it (fixed: exempt at pairs 1 only)
+- r3: (verifier) a wrong or renamed path reads as a false lack, loosening C2 (fixed: whole tree but docs, no path to mistype)
+- r4: (verifier) git grep without -F reads the text as a regex (fixed: -F)
+- r5: (verifier) several exempt cases with NO FLIP not covered by the singular (fixed: every new case exempt)
+- r6: (verifier) orchestrated.md Roles row says audit never opens product code (no change: a count prints no code, nothing is opened; the command states the exception)
+
 ## Blockers
 
 None.
