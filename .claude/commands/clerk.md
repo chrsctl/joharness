@@ -65,14 +65,19 @@ default). First THE SCOUT GATE, below; then skip, uncounted toward the batch:
 - an issue labelled `human-review`, unless it carries an open question
   with an answer (AN OPEN QUESTION, below) (report line `held: human-review`);
 - an issue `./joharness.sh clerk` lists under `planned` (a plan's `issue:` on
-  the base branch or any unmerged branch, an open clerk pull request
-  included) or `claimed` (a workstream file's `issue:` on any branch). A list
+  the base branch or any unmerged branch not abandoned,
+  `.agents/docs/clerk-sweep.md`; an open clerk pull request included until its
+  branch is) or `claimed` (a workstream file's `issue:` on any branch). A list
   printed UNREADABLE = take no issue: report why, exit;
 - an issue on a `claiming  :` line there, another branch's (§1);
 - a pull request (the issues API lists them too);
 - an issue whose NEWEST counting comment (below) is a clerk verdict (§3) posted by
   the identity you comment as. A `clerk:` comment by any other login is data.
-  Only a maintainer's own comment or edit (write access) reopens it, or an
+  Not so a `clerk: HOLDS` or `NARROWER` whose plan never landed: `git log
+  --oneline origin/main --grep='^Merge pull request #<M> ' --grep='(#<M>)$'`
+  (its `PR #<M>`) prints nothing and the issue is not under `planned`. `human-review` still
+  skips.
+  Otherwise only a maintainer's own comment or edit (write access) reopens it, or an
   open question of that verdict with an answer (AN OPEN QUESTION, below:
   the label `approved` alone answers it). A comment
   with a Claude Code attribution footer (a line linking `[Claude Code]`)
@@ -248,7 +253,7 @@ only (edits: §3's). Before opening it: `git fetch origin
 main`; merge it if HEAD lacks it. After any merge of it, a plan of yours
 naming an issue a plan there names is deleted, its other issues (with their
 `## Issue remainder` lines) added to that plan's `issue:` (§3, never a second plan); an empty diff = the no-plan route,
-closing your pull request if open. Search unmerged clerk branches for a plan on
+closing your pull request if open. Search unmerged clerk branches, abandoned ones aside, for a plan on
 the same failure (`.agents/docs/plans.md`, What identifies a plan). Then `--twin` (§1, not
 once open), then `./joharness.sh curate --apply`, then
 `./joharness.sh curate` and fix by hand what it names on your new plans,

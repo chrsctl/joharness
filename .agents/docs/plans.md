@@ -196,7 +196,7 @@ filename.
   failing step or test name across `docs/plans/` on fresh `origin/main` AND
   on every unmerged branch (`git for-each-ref refs/remotes/origin`), and read
   `./joharness.sh dispatch`'s `plans on a branch` block. Found = no second
-  plan; a lead or a note instead.
+  plan (found only on an abandoned branch, `clerk-sweep.md`, is not found); a lead or a note instead.
 - **A spawn prompt telling a manager to plan the NEXT failure it sees** is
   the case this exists for; its caller owns the search. The channel is a
   `lead` line, relayed and never acted on.

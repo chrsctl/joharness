@@ -218,6 +218,80 @@ out="$(clerk_run)"
 expect "a plan on an unmerged branch is PLANNED: an open clerk pull request holds its issues" \
   "planned   : #12 #14 #21 #31 #32" "$out"
 
+# Issue 976: a plan only an abandoned branch holds is no plan. Each case's
+# branch goes again, so later asserts see the fixture as before.
+# <branch> <issue> <date> [<claim status>...] — a branch adding one plan.
+clerk_left() {
+  local b="$1" n="$2" d="$3" i=0 s
+  shift 3
+  git -C "$clerk_work" checkout -q -b "$b" main
+  mkdir -p "${clerk_work}/docs/plans"
+  clerk_plan "${b}-plan" "$n"
+  for s in "$@"; do
+    i=$((i + 1))
+    clerk_ws "${b}-${i}" "${b}-${i}" "$s" "$b"
+  done
+  clerk_commit "${b} plans #${n}" "$d"
+  git -C "$clerk_work" push -q origin "$b"
+  git -C "$clerk_work" checkout -q main
+}
+clerk_gone() {
+  local b
+  for b in "$@"; do
+    git -C "$clerk_work" push -q origin --delete "$b"
+    git -C "$clerk_work" branch -qD "$b" 2>/dev/null || true
+  done
+}
+clerk_left clerk-92-old 77 '2026-01-01T05:10:00Z'
+out="$(clerk_run)"
+expect "a stale clerk branch's plan is not PLANNED" "planned   : #12 #14 #21 #31 #32" "$out"
+refute "77 is absent" "#77" "$out"
+expect "and the line under the list says so" "abandoned branches aside" "$out"
+out="$(clerk_run JOHARNESS_CLERK_STALE_HOURS=0)"
+expect "with no staleness it is PLANNED" "planned   : #12 #14 #21 #31 #32 #77" "$out"
+git -C "$clerk_work" push -q origin clerk-92-old:zz-live
+out="$(clerk_run)"
+expect "a live ref at the same commit keeps it" "planned   : #12 #14 #21 #31 #32 #77" "$out"
+clerk_gone clerk-92-old zz-live
+
+clerk_left plan-dropped 78 '' abandoned
+out="$(clerk_run)"
+expect "a branch whose claims are all abandoned plans nothing" \
+  "planned   : #12 #14 #21 #31 #32" "$out"
+refute "78 is absent" "#78" "$out"
+clerk_blob="$(git -C "$clerk_work" rev-parse plan-dropped:docs/handover/plan-dropped-1.md)"
+clerk_obj="${clerk_work}/.git/objects/${clerk_blob:0:2}/${clerk_blob:2}"
+mv "$clerk_obj" "${TMP}/clerk-planned-obj"
+out="$(clerk_run)"
+mv "${TMP}/clerk-planned-obj" "$clerk_obj"
+expect "an unreadable claim file makes planned UNREADABLE" "planned   : UNREADABLE" "$out"
+clerk_gone plan-dropped
+
+clerk_left plan-working 79 '' abandoned in-progress
+out="$(clerk_run)"
+expect "one live claim beside an abandoned one keeps the plan" \
+  "planned   : #12 #14 #21 #31 #32 #79" "$out"
+clerk_gone plan-working
+
+# An abandoned branch with no plan of its own: its inherited copy of a plan
+# main has since retired counts no more than one it wrote.
+clerk_plan inherited '80'
+clerk_commit "a plan naming #80" '2026-01-01T05:20:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" checkout -qb gave-up-inherited main
+clerk_ws gave-up-inherited gave-up-inherited abandoned gave-up-inherited
+clerk_commit "gives up" '2026-01-01T05:30:00Z'
+git -C "$clerk_work" push -q origin gave-up-inherited
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" rm -q docs/plans/inherited.md
+clerk_commit "retire it" '2026-01-01T05:40:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_run)"
+expect "an abandoned branch's inherited copy of a retired plan is not PLANNED" \
+  "planned   : #12 #14 #21 #31 #32" "$out"
+refute "80 is absent" "#80" "$out"
+clerk_gone gave-up-inherited
+
 # A tip whose tree cannot be read: the lists say UNREADABLE, never none.
 clerk_broken="${TMP}/clerkbroken"
 cp -r "$clerk_work" "$clerk_broken"

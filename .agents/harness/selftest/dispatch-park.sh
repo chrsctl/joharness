@@ -995,6 +995,18 @@ out="$(ckx env JOHARNESS_DEFECT_PLAN_HOURS=1)"
 expect "UNPLANNED already reaches the human" "PARKED #31 UNPLANNED" "$out"
 expect "and calls no early clerk" "clerk     : not due — 3h since" "$out"
 
+# Issue 976: the only plan naming #31 sits on a stale clerk branch.
+git -C "$ckwork" checkout -qb clerk-20250101 main
+ckplan fix31-left 31
+ckcommit 199 "a plan naming #31, left behind"
+git -C "$ckwork" push -qu origin clerk-20250101
+git -C "$ckwork" checkout -q main
+out="$(ckx)"
+expect "a plan only a stale clerk branch holds: the clerk is still due early" \
+  "clerk     : DUE — PARKED #31 unplanned" "$out"
+git -C "$ckwork" push -q origin --delete clerk-20250101
+git -C "$ckwork" branch -qD clerk-20250101
+
 # A clerk in flight: no second one.
 git -C "$ckwork" checkout -qb clerk-20260102 main
 printf 'x\n' >"${ckwork}/inflight.txt"
