@@ -29,14 +29,21 @@ leaves that URL naming its predecessor, so the next pass can match
      spawn rows counts as a spawn;
   4. a dead FOREIGN session never blocks the stem for good, and one that
      claimed the branch itself can still be respawned.
+  Settled (plan check): case 3 is absolute for a FOREIGN session `RUNNING`,
+  `PENDING`, `IDLE` or in `REQUIRES_ACTION`, claimed or not, so § Foreign managers' CEILING
+  frees the slot only, never the stem of a live one. DEAD for a FOREIGN one,
+  which is never nudged = ARCHIVED, COMPLETED, not found, or IDLE/PENDING with
+  `updated_at` past a written bound. The health table may stop ours beside a
+  FOREIGN twin; it then spawns nothing.
 - `.claude/commands/orchestrator.md` §2 — the IDLE/PENDING
   `nudged, unchanged = gone` row: the old session does not stay able to act
   beside its successor. Our own sessions only: a FOREIGN one is never
   stopped (case 2).
 - `.claude/commands/orchestrator.md` §1 (the `@new` conversion) and §4 (the
   ledger line), and `.agents/docs/orchestrator-reference.md` § 0. Start (the
-  `@new` rebuild), § Foreign managers, § Unclaimed spawn rows — as the design
-  needs. A ledger `<stem>@<head>` holds no session id today.
+  `@new` rebuild), § Foreign managers, § Unclaimed spawn rows, § Optional tools
+  (a session that cannot be stopped is not replaced), § Resume (it respawns off
+  the same session read) — as the design needs. A ledger `<stem>@<head>` holds no session id today.
 - `.agents/harness/selftest/orchestrated.sh` — a check that the rule text
   spells each of the four.
 
@@ -61,7 +68,11 @@ leaves that URL naming its predecessor, so the next pass can match
   - a FOREIGN one with our title: never nudged or archived, ours still judged;
   - only a dead FOREIGN session on the stem: spawn;
   - our session IDLE, nudged, unchanged: it is stopped before its successor is
-    spawned.
+    spawned;
+  - ours unclaimed and ended, a FOREIGN one `RUNNING` on the stem: no plain
+    spawn;
+  - a dead FOREIGN session that claimed the branch itself: RESPAWN on it.
+  A case that matches no row, or a row with another result = not done.
 - The new checks in `orchestrated.sh` FAIL with the rule change reverted.
 - `./joharness.sh ci` — `ci: pass`; `./joharness.sh verify` — 0 failed.
 - A consumer's check: `./joharness.sh ci` in a synced consumer is `ci: pass`.

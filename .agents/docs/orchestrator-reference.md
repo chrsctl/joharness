@@ -10,7 +10,7 @@ lines say when to read each; its terms hold here.
 | `PushNotification` (or the environment's equivalent) | a valid block, a `corewait` pull request, a FAILED SPAWN AT LIMIT, `slot held with no exit` and `spawn has no checkout` are reported in the pass report only, no push to the human: say so once. |
 | any transport that delivers | no nudge: still two passes, the first sends nothing; the KILL's interrupt does the asking. The row's `STALL?` window becomes a kill threshold (a retired row's adds `JOHARNESS_LOCAL_CHECK_MINUTES`) — say so. |
 | `interrupt_session` | cannot stop, so must not replace: write the handover from the branch, `status: blocked`, `next:` = "stalled: Stalled; the orchestrator could not stop the session that holds this.", report, no respawn. A session already gone (ARCHIVED, COMPLETED, not found, FAILED twice) is respawned anyway. An UNCLAIMED session a row would interrupt (BLOCKED BEFORE CLAIM, RUNNING nudged): FAILED SPAWN AT LIMIT at once, spawn nothing (§ Unclaimed spawn rows). |
-| `archive_session` | the stopped session is left in place; report, respawn as written. An UNCLAIMED session a row would archive, not ARCHIVED, COMPLETED or not found: FAILED SPAWN AT LIMIT at once, spawn nothing (§ Unclaimed spawn rows). |
+| `archive_session` | the stopped session is left in place; report, respawn as written. One IDLE or PENDING that no `interrupt_session` stopped (the nudged and `unratified=` rows) is not stopped: the `interrupt_session` row, no replace. An UNCLAIMED session a row would archive, not ARCHIVED, COMPLETED or not found: FAILED SPAWN AT LIMIT at once, spawn nothing (§ Unclaimed spawn rows). |
 | `status_bucket` | crash and BLOCKED BEFORE CLAIM rows unreachable: take the IDLE path (nudge, confirm, respawn; the unratified-block row still applies); a usage/rate-limit `status_detail` = § Throttled, bucket unread; never respawn on one observation; name the managers judged this way. |
 | `set_session_title` | the one-orchestrator check cannot work: report it every pass as a cost in the human's money; do not stop. |
 | `create_trigger` | no REGISTER: report `heartbeat not registered: no create_trigger`. |
@@ -199,7 +199,7 @@ queue cannot see").
    each `🔨 manager: <stem>` not `ARCHIVED` or `COMPLETED`, not in your ledger, not
    FOREIGN (§ Foreign managers; it is never ledgered), whose item file
    still exists on `origin/main` (`git cat-file -e origin/main:<path>`) →
-   ledger `<stem>@new respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
+   ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>` (never a stem on `failed=`); report `rebuilt <stem>@new
    from its title`.
 
    OLD TITLES. Then, before the first `dispatch`: every OTHER session titled
@@ -307,7 +307,7 @@ queue cannot see").
 A human control session (`.agents/docs/orchestrated.md`, A human control
 session) may spawn managers itself; you see them, never stop them. Every
 turn that runs `dispatch` (each pass, and an out-of-band order, § Relay,
-Control session), right after it: one `list_sessions` read, `mine` true (on
+Control session), right after it: one `list_sessions` read, `mine` true, `limit` 100 (on
 pass 1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never
 by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
 item file still exists on `origin/main` (`git cat-file -e
@@ -333,7 +333,8 @@ Each FOREIGN session, claimed or not:
   again until it claims, or until its `created_at` is twice
   `JOHARNESS_STALL_MINUTES` old (CEILING's bound): then it counts no more
   and every pass reports `foreign manager <stem> unclaimed past CEILING:
-  <session>`, its stem free again. Never archived: the human ends it.
+  <session>`. Its stem is free again only once it is DEAD (§ Stem sessions).
+  Never archived: the human ends it.
 - No ledger `foreign=<stem>` yet = report `foreign manager <stem>: parent
   <parent id> <parent title>`, `PushNotification` it once, ledger it; the
   ledger key `foreign=<stem>[,<stem>]` is run-scoped.
@@ -344,6 +345,59 @@ none): no ledger `foreign=<stem>` yet = report `two managers on <stem>:
 `PushNotification` it once, ledger `foreign=<stem>`; never stop either, the
 human picks. No
 `list_sessions`: skip this section, say so once.
+
+## Stem sessions
+
+Which session speaks for a stem, and when a second may start. A branch's
+`session:` URL names the last WRITER: a successor that has not pushed yet is
+not on it. Read each pass for every stem §2 judges; every rule of
+`orchestrator.md` and this file that reads, messages or stops a manager's
+session means JUDGED.
+
+OURS = these, each session once, a FOREIGN one (§ Foreign managers) never:
+
+- the ledger's `sid=`, the id `create_session` returned;
+- every `🔨 manager: <stem>` row of this pass's `list_sessions` (§ Foreign
+  managers' read);
+- the session of the branch's `session:` URL.
+
+JUDGED = of OURS, the newest `created_at` not ARCHIVED, COMPLETED or not
+found; none = `gone`. `get_session` on it is §2's per-manager read. Ledger its
+id as `sid=`; another id stood there = first drop `seen=`, `held=`,
+`unratified=`, `prompted=`, `killing=` and the nudge: they were that one's.
+`gone` = `sid=` stays.
+
+FOREIGN on the stem = a FOREIGN row of that title, or the `session:` URL's. Never
+JUDGED, never sent a message, interrupted or archived, whatever row matches; a §
+Relay or § Resume write to its branch stands, its message is not sent. DEAD =
+ARCHIVED, COMPLETED, not found, or IDLE/PENDING with `updated_at` older than
+twice `JOHARNESS_STALL_MINUTES` plus `JOHARNESS_LOCAL_CHECK_MINUTES` and no
+`LONG RUN` on its branch's row: nobody here may nudge it, so age decides.
+Everything else is LIVE, `REQUIRES_ACTION` and an errored `get_session`
+included, however old: report it, the human ends it.
+
+The first row that matches, before the health table (§2) or § Unclaimed
+spawn rows act on the stem, and again right before every RESPAWN and plain
+spawn, after the stop its row names:
+
+| JUDGED | also on the stem | do |
+| --- | --- | --- |
+| RUNNING or PENDING, the stem's branch claimed, no push on it since JUDGED's `created_at`, that under `JOHARNESS_STALL_MINUTES` old | any | STARTING: the branch's age, `STALL?` and `LOOP?` are its predecessor's. No nudge, kill or spawn; next pass decides |
+| not `gone` | any | the tables judge it; a LIVE FOREIGN one beside it stays untouched |
+| `gone`, or just stopped by its row | a LIVE FOREIGN one | HELD BY FOREIGN: spawn nothing. Report `<stem>: ours gone, foreign <session> holds it`; a claimed branch is judged again next pass, an unclaimed `@new` entry is dropped (§ Foreign managers holds the stem while it lives, then dispatch offers it) |
+| just stopped by its row | another of OURS, RUNNING, REQUIRES_ACTION, IDLE or PENDING (no `archive_session`: the first two only) | spawn nothing; it is JUDGED next pass |
+| `gone`, or just stopped by its row | none, or only DEAD FOREIGN ones | free: the row's RESPAWN or plain spawn, on the branch when one is claimed, a FOREIGN claimer's included; report a DEAD one that is IDLE or PENDING, never stop it |
+
+HELD BY FOREIGN stops spawns, messages and stops only: a row that reads
+git or the ledger alone (merged, blocked, PARKED, a push to the human) still
+acts. § Release reads a branch with a LIVE FOREIGN one as not gone. A RESPAWN's
+entry is `<stem>@new sid=<new id>`, `respawns`+1, none of
+the dropped keys above.
+
+`list_sessions` errored this pass = no RESPAWN and no plain spawn this pass,
+§ Optional tools' refused-call rule notwithstanding: a live session may be
+unseen. Never available = OURS is `sid=` and the URL's session, no FOREIGN
+one is seen; say so once.
 
 ## Held by human
 
@@ -471,7 +525,7 @@ of this pass's spawns. Exactly the § Relay mechanics: write `status:
 in-progress` and `next:` = `Resume: the fix for #<n> merged (<retired
 plan>); re-run your Acceptance`, commit "Orchestrator resumes a parked
 item", push (GUARD mechanics), drop `notified=`. Session RUNNING, IDLE or
-PENDING (alive): NUDGE "Orchestrator resumes <branch>: fetch it, re-read your
+PENDING (alive; the session is JUDGED, § Stem sessions): NUDGE "Orchestrator resumes <branch>: fetch it, re-read your
 workstream file, continue", no `kill`. FAILED, ARCHIVED or not found: GUARD
 `kill`, RESPAWN with the resume line, counted against
 `JOHARNESS_RESPAWN_LIMIT`. `PARKED #<n>: … resume waits for a slot` is no
@@ -554,8 +608,9 @@ report and the push.
 An UNCLAIMED entry holds a slot (`JOHARNESS_PENDING_SPAWNS`). Every row
 below records a look, waits on a bound that ends (next pass decides), or
 ends in a spawn or FAILED SPAWN AT LIMIT; never keep the entry so nothing
-respawns it. Plain spawn: the ITEM again, through the Source check; its
-entry `<stem>@new`, `respawns`+1, no `seen=`, `held=` or nudge (those were
+respawns it. Its session = JUDGED (§ Stem sessions). Plain spawn: the ITEM
+again, only on § Stem sessions' free row, through the Source check; its
+entry `<stem>@new sid=<new id>`, `respawns`+1, no `seen=`, `held=` or nudge (those were
 the old session's); an entry still `new` never goes to § Respawn limit (it
 has no branch). CEILING: an UNCLAIMED session `created_at` twice
 `JOHARNESS_STALL_MINUTES` old is a FAILED SPAWN whatever it does: every wait
@@ -933,7 +988,7 @@ arms nothing.
   wake: a ledger stem whose newest `🔨 manager: <stem>` session shows
   `parent_session_id` = your id and a `created_at` after that wake's
   `run_once_at` and before this turn was respawned by it = its entry
-  becomes `<stem>@new`, `respawns`+1, no `seen=`, `held=`, `unratified=`,
+  becomes `<stem>@new`, `respawns`+1, `sid=` its id, no `seen=`, `held=`, `unratified=`,
   `prompted=`, `killing=` or nudge; the rest by "## 0. Start" step 3's `@new`
   rebuild. A role session (§ Role sessions, the title column) of yours in that
   same window = the ledger key its row writes. Its `harness=` differs from the recomputed one = Pass entry's

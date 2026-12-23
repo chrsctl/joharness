@@ -108,7 +108,7 @@ retired, superseded or duplicate pass does nothing.
 `@new` entries in the ledger (not `rescope-<key>@new`:
 roles hold no slot). Act on its output only. Then every `@new` entry whose
 stem now has a claimed in-flight row is claimed: a rebuilt one drops, any
-other becomes `<stem>@<head>`, its `respawns=` kept; §2 judges it as a
+other becomes `<stem>@<head>`, its `respawns=` kept (`sid=` too); §2 judges it as a
 claimed manager. Never re-run dispatch in a pass. Then ref §
 Foreign managers (FOREIGN managers).
 
@@ -127,15 +127,14 @@ confirm each `spawn` item on the control plane first.
 
 For every manager in flight AND every ledger stem dispatch does not list
 (never `bp:`):
-`get_session` on its `session:` URL, else by title `🔨 manager: <stem>`
-(several: newest not `ARCHIVED`; none = gone). That `get_session` is the
-per-manager read; `list_sessions` is §0's, §1's and § Relay's. Before any message, interrupt or archive,
+`get_session` on JUDGED, never the `session:` URL alone → ref § Stem
+sessions, before the table and every spawn. `list_sessions` is §0's, §1's and § Relay's. Before any message, interrupt or archive,
 confirm the title is `🔨 manager: <stem>` (glossary, role title) and the
 branch is the one dispatch printed; mismatch = report, touch nothing.
 
 **GONE, never a THROTTLED one, is ARCHIVED, COMPLETED, not found on the control plane, a FAILED bucket confirmed
 by a second look, or a session that did not move across a nudge and a
-confirming pass. Never IDLE on its own. Never PENDING on its own.**
+confirming pass. Never IDLE or PENDING on its own.**
 
 What each control-plane field decides → ref § Control plane fields.
 
@@ -170,7 +169,7 @@ Act on the FIRST row that matches:
 | same | any | `seen=`, `updated_at` and head unchanged | dead: `archive_session`, RESPAWN |
 | ARCHIVED / COMPLETED / not found | any | claimed, branch unmerged | gone: RESPAWN on the branch |
 | IDLE/PENDING | not `LONG RUN` | branch unmerged, no nudge | NUDGE as above; spawn nothing for it |
-| IDLE/PENDING | any | nudged, head and `status_detail` unchanged | gone: RESPAWN on the branch |
+| IDLE/PENDING | any | nudged, head and `status_detail` unchanged | gone: `archive_session`, RESPAWN on the branch |
 | RUNNING | any | `retired, no claim file` | merging; nothing |
 | gone | any | edge row naming an item | RESPAWN to FINISH the merge, never restart the plan |
 | any | any | branch under `leftovers` | report; the human deletes it. NEVER respawn |
@@ -179,7 +178,7 @@ Act on the FIRST row that matches:
 
 KILL, LOOP → ref § KILL and LOOP.
 
-RESPAWN = spawn (step 3) plus "Resume branch <branch>: check it out, read
+RESPAWN = on ref § Stem sessions' free row only, spawn (step 3) plus "Resume branch <branch>: check it out, read
 docs/handover/<file>.md WHOLE before anything else." Edge row, instead: "Resume
 branch <branch> past its retire commit: no workstream file; finish step 7
 (manager-reference.md, Retired resume)." An entry still `new`
@@ -232,7 +231,7 @@ or command that says nothing to do spawns nothing.
   Plus, only when they apply, the lines of ref § Create session. Nothing
   else.
 
-Ledger every spawn as `<stem>@new` the moment it passes the Source check
+Ledger every spawn as `<stem>@new sid=<id>` the moment it passes the Source check
 (ref § Create session); a spawn it finds with no checkout never holds a slot.
 
 ## 4. Schedule the next pass, then end the turn
@@ -242,7 +241,7 @@ Ledger every spawn as `<stem>@new` the moment it passes the Source check
 ```
 /orchestrator pass
 harness=<first 12 chars of git hash-object of origin/main:.claude/commands/orchestrator.md> pass=<this pass's number plus one> [retire=yes]
-ledger: <stem>@<head|new> next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [throttled=<head>[+told]] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
+ledger: <stem>@<head|new> [sid=<id>] next=<40 chars, no quotes> same=<n> [nudged <40 chars>] [seen=<updated_at> detail=<40 chars>] [held=<updated_at>] [unratified=<head>] [throttled=<head>[+told]] [killing=<head>] [notified=<stem>] [prompted=<stem>] [released=<stem>[,<stem>]] [held-human=<pr>] respawns=<n> [rescoped=<key>] [corewait=<stem>#<N>[,<stem>#<N>]] [failed=<stem>[,<stem>]] [noexit=<stem>[,<stem>]] [clerked=<stamp>[+human|+issue]] [scouted=<stamp>[+human]] [conducted=<stamp>[+human]] [retroed=<stamp>[+human]] [retire-reported=<pass>]; bp:<branch>; ...
 lead <stem>: <40 chars, to the end of this line>
 ```
 
