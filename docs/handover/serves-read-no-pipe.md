@@ -1,6 +1,6 @@
 ---
 workstream: serves-read-no-pipe
-status: in-progress
+status: review
 branch: claude/serves-read-no-pipe
 pr: none
 plan: serves-read-no-pipe
@@ -8,7 +8,7 @@ issue: 963
 session: https://claude.ai/code/session_01J1YMK5QewWPytjzr2BA4ex
 agent: sonnet
 updated: 2026-12-23
-next: Run ci, verify, review and verifier, then finish
+next: Retire, open the pull request, finish, merge
 ---
 
 ## Goal
@@ -23,9 +23,10 @@ A plan with a `serves:` key never reads as `serves: all` (docs/plans/serves-read
 ## Review
 
 - r1: (verifier) the new case's fixture was 900000 bytes, not over 1 MiB (fixed)
-- r2: the `gr_field serves` read in the same function still piped into an early-exiting reader (fixed)
+- r2: the `gr_field serves` read in the same function still piped into an early-exiting reader; consistency only, no behaviour change (fixed)
 - r3: `joharness.sh:run_check` pipes into `grep -qE` and drops a large report, pre-existing and outside this item (wontfix: outside the Goal, #972)
 - r4: A1 gave measured counts with no command (fixed)
+- r5: (verifier) pass over 47bf3bf1..d5524291: the r2 edit has no failing test, as no input makes it observable (no change)
 
 ## Blockers
 
