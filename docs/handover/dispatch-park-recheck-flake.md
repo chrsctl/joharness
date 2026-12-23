@@ -8,7 +8,7 @@ issue: 970
 session: https://claude.ai/code/session_01J1YMK41yeUpc4MiYB6zK45
 agent: sonnet
 updated: 2026-12-23
-next: Finish the 10x ci loop under load (restart for the rest after 2h), record counts, review, verifier, retire, PR
+next: running 110m: 10x ci loop under load, output /tmp/claude-0/s/770635782920/scratchpad/logs/summary; then record counts, restart for missing runs
 ---
 
 ## Goal
