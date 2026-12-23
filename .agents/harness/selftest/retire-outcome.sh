@@ -248,16 +248,17 @@ git -C "$rwork" merge -q --no-ff --no-edit side27
 out="$(roo_section "$(rj ci -v)")"
 expect "27: on a branch, a merged side branch's repair is no stand-in" "deletes docs/plans/p28.md with no Outcome: trailer" "$out"
 
-# 28: detached on a catch-up merge of the base is no merge ref: HEAD^1 is a
-# branch commit, so the walk stays on the first parent and finds the repair.
+# 28: detached on a branch's merge of an unmerged side branch is no merge ref:
+# HEAD^1 is not on the base (only that guard keeps it out), so the walk stays
+# on the first parent and finds the repair.
 out="$(roo_case c28 p29 '' src.txt)"
 git -C "$rwork" commit -q --allow-empty -m "Outcome of p29" -m "Outcome: shipped"
 git -C "$rwork" checkout -q main
-git -C "$rwork" commit -q --allow-empty -m "base moves"
-git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -qb side28
+git -C "$rwork" commit -q --allow-empty -m "side work"
 git -C "$rwork" checkout -q c28
-git -C "$rwork" merge -q --no-edit main
+git -C "$rwork" merge -q --no-ff --no-edit side28
 git -C "$rwork" checkout -q --detach
 out="$(roo_section "$(rj ci -v)")"
 git -C "$rwork" checkout -q c28
-refute "28: detached on a catch-up merge, the branch's repair still stands in" "Outcome" "$out"
+refute "28: detached on a branch's own merge, its repair still stands in" "Outcome" "$out"
