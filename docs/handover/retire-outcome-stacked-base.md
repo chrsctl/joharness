@@ -8,7 +8,7 @@ issue: 983
 session: https://claude.ai/code/session_01J1YMK6rYCmVjTTxCNrnikQ
 agent: sonnet
 updated: 2026-12-23
-next: Re-pass the verifier and /code-review over the fix commit, then verify and retire
+next: Run verify, then retire and open the pull request
 ---
 
 ## Goal
@@ -19,7 +19,8 @@ A stacked pull request's merge ref must not red `retire outcome` or `fast lane` 
 
 - A1: confirmed — cases 29 and the fast-lane stacked case fail on origin/main's joharness.sh.
 - A2: confirmed by GitHub's documented variable, unobserved here — `.github/workflows/ci.yml` sets `fetch-depth: 0`.
-- The plan's base choice alone reds a stacked head that merged main: main's commits and files are excluded too (`lint_stacked_main`, `lint_from_main`), only when the chosen base is not main.
+- The plan's base choice alone reds a stacked head that merged main: main's commits and files are excluded too (`lint_stacked_main`, `lint_merged_tree`, `lint_from_main`), only when the chosen base is not main.
+- Review churn (r5 to r8 rework r1 to r3's fix): requirements are main's merged content not charged, own work charged (cherry-picks, conflict resolutions), stable when main moves, clean two-sided merges not charged. Comparing content with main cannot tell merged from copied; only history can, so the comparison is against an automatic merge of the base and the merged main commit.
 
 ## Review
 
@@ -27,6 +28,12 @@ A stacked pull request's merge ref must not red `retire outcome` or `fast lane` 
 - r2: (verifier) same head: fast lane counts main's files (fixed)
 - r3: (verifier) a promotion of main into another base answers for all of main (fixed)
 - r4: (verifier) workstream file not updated in the code commit (fixed)
+- r5: /code-review and (verifier): a cherry-pick of main was excluded, core paths included (fixed)
+- r6: /code-review and (verifier): exclusion broke once main moved on (fixed)
+- r7: /code-review: a clean merge of a file both sides edited was charged to the head (fixed)
+- r8: (verifier) no case covered main in the fast lane's `--find-object` (fixed: case added; it passes on the previous commit too)
+- r9: /code-review: `plans on this branch` and `review_report` still measure against main on a stacked merge ref (wontfix: the plan names two checks, #1000)
+- r10: /code-review: a local run on a stacked branch measures against main (wontfix: the plan covers the merge ref, #1000)
 
 ## Blockers
 

@@ -10904,21 +10904,31 @@ lint_stacked_main() {
     printf '%s\n' "$main"
 }
 
-# <lint_stacked_main output> <base> <path>: main changed the path since the
-# base left it, and HEAD holds main's version.
+# <lint_stacked_main output> <base>: the tree an automatic merge of the base
+# with the main commit HEAD merged gives. History, not main's content, says
+# what main brought: a cherry-pick stays the branch's, main moving on changes
+# nothing, and HEAD merged with no main leaves this the base's own tree.
+lint_merged_tree() {
+  local mm
+  [ -n "$1" ] || return 0
+  mm="$(git -C "$ROOT" merge-base HEAD "$1" 2>/dev/null)" || return 0
+  git -C "$ROOT" merge-tree --write-tree "$2" "$mm" 2>/dev/null | head -n 1
+}
+
+# <lint_merged_tree output> <path>: HEAD and the checkout hold just what that
+# merge gives, so a changed path is main's and none of the branch's.
 lint_from_main() {
-  local mb
-  [ -n "$1" ] || return 1
-  mb="$(git -C "$ROOT" merge-base "$2" "$1" 2>/dev/null)" || return 1
-  ! git -C "$ROOT" diff --quiet "$mb" "$1" -- ":(literal)$3" 2>/dev/null &&
-    git -C "$ROOT" diff --quiet "$1" HEAD -- ":(literal)$3" 2>/dev/null
+  [ -n "$1" ] &&
+    git -C "$ROOT" diff --quiet "$1" HEAD -- ":(literal)$2" 2>/dev/null &&
+    git -C "$ROOT" diff --quiet HEAD -- ":(literal)$2" 2>/dev/null &&
+    [ -z "$(git -C "$ROOT" ls-files --others --exclude-standard -- ":(literal)$2")" ]
 }
 
 # Every commit on this branch that deletes a plan file carries one
 # `Outcome: shipped|no-op` trailer, or a later empty commit carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
-  local over base sha short rel main f
+  local over base sha short rel main merged f
   over="$(lint_base_ref)"
   main="$(lint_stacked_main "$over")"
   local vals lvals v n code later stray tip bad=0
@@ -10927,9 +10937,10 @@ lint_retire_outcome() {
     printf '  not measurable here (no merge-base with %s)\n' "$over"
     return 0
   fi
+  merged="$(lint_merged_tree "$main" "$base")"
   code=""
   while IFS= read -r f; do
-    lint_from_main "$main" "$base" "$f" && continue
+    lint_from_main "$merged" "$f" && continue
     code="$f"; break
   done < <(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
     grep -Ev '^docs/(handover|plans|research|product)/')
@@ -11044,14 +11055,15 @@ fast_lane_paths() {
 # and `-m` so a merge commit's own adds are. On a merge ref that line ends at
 # merge_ref_tip (issue #982).
 fast_lane_ws() {
-  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip over main
+  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip over main merged
   over="$(lint_base_ref)"
   main="$(lint_stacked_main "$over")"
+  merged="$(lint_merged_tree "$main" "$base")"
   while IFS= read -r -d '' ws; do
     fast_lane_name "$ws" || continue
     { [ -f "${ROOT}/${ws}" ] && [ ! -L "${ROOT}/${ws}" ]; } || continue
     [ "$(lint_stem "$(gr_field plan <"${ROOT}/${ws}")")" = "$FAST_LANE" ] || continue
-    lint_from_main "$main" "$base" "$ws" && continue
+    lint_from_main "$merged" "$ws" && continue
     printf '%s\n' "$ws"; found=1
   done < <(fast_lane_paths "$base")
   [ "$found" -eq 0 ] || return 0
@@ -11105,7 +11117,7 @@ fast_lane_show() { printf '%s' "$1" | tr '\000-\037\177' '?'; }
 FAST_LANE_FILES=3
 lint_fast_lane() {
   local over base fast f c w n=0 bad=0
-  local core nfast skip main
+  local core nfast skip main merged
   over="$(lint_base_ref)"
   main="$(lint_stacked_main "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
@@ -11113,6 +11125,7 @@ lint_fast_lane() {
     printf '  not measurable here (no merge-base with %s)\n' "$over"
     return 0
   fi
+  merged="$(lint_merged_tree "$main" "$base")"
   fast="$(fast_lane_ws "$base")"
   if [ -z "$fast" ]; then
     printf '  no plan: %s workstream file on this branch\n' "$FAST_LANE"
@@ -11134,7 +11147,7 @@ lint_fast_lane() {
       [ "$f" = "$w" ] && skip=1
     done <<<"$fast"
     [ "$skip" -eq 0 ] || continue
-    lint_from_main "$main" "$base" "$f" && continue
+    lint_from_main "$merged" "$f" && continue
     n=$((n + 1))
     while IFS= read -r c; do
       case "$f" in

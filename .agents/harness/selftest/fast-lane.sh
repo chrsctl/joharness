@@ -410,3 +410,43 @@ out="$(FAST_BASE_REF=fsbase2 fast_merge_ref stacked2 fsbase2)"
 expect "on a stacked merge ref, main's files are not the branch's" \
   "docs/handover/stacked2.md: plan: fast, 1 of 3 files" "$out"
 git -C "$fwork" checkout -q main
+
+# A cherry-pick of main onto a stacked branch is counted, core path included.
+git -C "$fwork" checkout -qb fsbase3
+git -C "$fwork" commit -q --allow-empty -m "base work"
+git -C "$fwork" push -q origin fsbase3
+git -C "$fwork" checkout -q main
+mkdir -p "${fwork}/.github"
+printf 'u\n' >"${fwork}/.github/u.yml"
+for _f in u1 u2 u3; do printf '%s\n' "$_f" >"${fwork}/${_f}.txt"; done
+commit_all "$fwork" "main gains a core path and three files"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb picked fsbase3
+fast_ws picked fast
+commit_all "$fwork" "picked: claim"
+git -C "$fwork" cherry-pick main >/dev/null
+out="$(FAST_BASE_REF=fsbase3 fast_merge_ref picked fsbase3)"
+expect "a cherry-picked core path of main is still a breach" \
+  ".github/u.yml: core path" "$out"
+expect "and its files still count" "4 files touched besides docs/handover/picked.md" "$out"
+
+# A claim of main's that a stacked head merged in and main later dropped.
+git -C "$fwork" checkout -qb dropped fsbase3
+printf 'v\n' >"${fwork}/v.txt"
+commit_all "$fwork" "dropped: one file"
+git -C "$fwork" checkout -q main
+fast_ws shortlived fast
+commit_all "$fwork" "a claim lands on main"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -q dropped
+git -C "$fwork" merge -q --no-ff --no-edit main
+git -C "$fwork" checkout -q main
+git -C "$fwork" rm -q docs/handover/shortlived.md
+commit_all "$fwork" "main drops it"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -q dropped
+git -C "$fwork" merge -q --no-ff --no-edit main
+expect "main's dropped claim binds no stacked head" \
+  "no plan: fast workstream file on this branch" \
+  "$(FAST_BASE_REF=fsbase3 fast_merge_ref dropped fsbase3)"
+git -C "$fwork" checkout -q main

@@ -18,7 +18,7 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
@@ -336,4 +336,39 @@ out="$(ROO_BASE_REF=sb32 roo_merge_ref main sb32)"
 refute "33: a promotion of main answers for no delete of main's" "Outcome" "$out"
 out="$(ROO_BASE_REF=sb32 roo_merge_ref c34 sb32)"
 refute "34: main's code files do not turn a stacked no-op red" "Outcome" "$out"
+# 35: main edits the merged file again, the head not merging it.
+git -C "$rwork" checkout -q main
+printf 'm2\n' >"${rwork}/main-code.txt"
+commit_all "$rwork" "main moves on"
+git -C "$rwork" push -q origin main
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c34 sb32)"
+refute "35: main moving on changes nothing" "Outcome" "$out"
+# 36: a cherry-pick of main is the branch's own work.
+git -C "$rwork" checkout -qb c36 sb32
+git -C "$rwork" cherry-pick "$(git -C "$rwork" log -1 --format=%H main -- main-code.txt)" >/dev/null 2>&1 ||
+  { git -C "$rwork" add -A; git -C "$rwork" -c core.editor=true cherry-pick --continue >/dev/null; }
+git -C "$rwork" rm -q docs/plans/p35.md
+git -C "$rwork" commit -qm "retire p35" -m "Outcome: shipped"
+out="$(ROO_BASE_REF=sb32 roo_merge_ref c36 sb32)"
+refute "36: a cherry-picked file of main ships" "Outcome" "$out"
+# 37: base and main both edit one file, merged cleanly: neither is the head's.
+git -C "$rwork" checkout -q main
+printf '1\n2\n3\n4\n5\n6\n7\n' >"${rwork}/both.txt"
+commit_all "$rwork" "a file of two editors"
+git -C "$rwork" push -q origin main
+roo_stack_base sb37
+sed -i.bak 's/^1$/base/' "${rwork}/both.txt" && rm "${rwork}/both.txt.bak"
+commit_all "$rwork" "base edits the top"
+git -C "$rwork" push -q origin sb37
+git -C "$rwork" checkout -qb c37
+git -C "$rwork" rm -q docs/plans/p36.md
+git -C "$rwork" commit -qm "retire p36" -m "Outcome: no-op"
+git -C "$rwork" checkout -q main
+sed -i.bak 's/^7$/main/' "${rwork}/both.txt" && rm "${rwork}/both.txt.bak"
+commit_all "$rwork" "main edits the bottom"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q c37
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(ROO_BASE_REF=sb37 roo_merge_ref c37 sb37)"
+refute "37: a clean merge of both sides' edits is not the head's" "Outcome" "$out"
 git -C "$rwork" checkout -q main
