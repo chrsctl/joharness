@@ -47,7 +47,7 @@ verdict comment and before the pull request (a claim pushed late shows only then
   close it, naming `<other>`.
 - A `STOP:` with no `pushed    :` line, `the end FAILED` included = this run
   ended nothing: `--twin` once more (`push failed` or `lacks its own claim`:
-  the same `--claim`; `one claim a pass`: `--twin` decides).
+  that `--claim`; `HEAD lacks`: merge it; `one claim a pass`: `--twin` decides).
   Again a `STOP:` = report it, **End**, exit.
 
 **End**: every exit after `--claim` that leaves no pull request, unless a

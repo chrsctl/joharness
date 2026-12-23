@@ -27,10 +27,11 @@ issue numbers, and loses only those another pass holds.
 - Own row reading `yielded` counts as in flight in the twin check: the check now runs long after the last push, so a park meanwhile would STOP a pass holding its claim.
 - The claim commit is pushed before the local ref moves, so a refused push leaves no claim.
 
-- Research step on the claim push (r16, r18, r19 and round three all churned it). It must: retry after a refused push; pick up a push that landed unseen; never take another clone's claim; end whatever counts as its own. The pair in conflict was "make a new commit on retry" against "know my commit by its sha". Settled: one recorded commit a clone and branch, unique by Clerk-Pass:, every retry pushes that one, the end commit sits on origin's tip.
+- Research step on the claim push (r16, r18, r19 and round three all churned it). It must: retry after a refused push; pick up a push that landed unseen; never take another clone's claim; end whatever counts as its own. The pair in conflict was "make a new commit on retry" against "know my commit by its sha". Settled: ownership is the clone's, not a commit's. One lasting mark a clone (`Clerk-Pass:`) in every claim it makes, so any retry is a new commit and any that lands is known; the end commit sits on origin's tip.
 
 ## Rejected
 
+- One recorded commit a branch, pushed by every retry: locked a refused pass to its first list, and outlived the branch.
 - Adopting origin's claim by comparing numbers, parent or tree: another clone's looks the same.
 
 ## Review
@@ -66,6 +67,11 @@ issue numbers, and loses only those another pass holds.
 - r26: (verifier) the yielded line names a list dispatch does not print (fixed: names ./joharness.sh clerk)
 - r27: (verifier) a second --end on an unclaimed pass says another pass (fixed: ended already)
 - r28: (verifier) an untested redundant condition, a stale comment, a wrong date (fixed: condition gone, both texts corrected)
+
+- r29: (verifier) a refused push locks the pass to its first numbers (fixed: the mark is the clone's, a retry makes a new claim)
+- r30: (verifier) a stale recorded claim is pushed for a reused branch name (fixed: nothing is recorded a branch)
+- r31: (verifier) origin ahead of HEAD reads as a missing claim (fixed: its own reason and remedy)
+- r32: (verifier) the yielded line contradicts itself (fixed: reworded)
 
 ## Blockers
 

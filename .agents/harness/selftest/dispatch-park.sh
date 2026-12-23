@@ -1024,7 +1024,7 @@ ckfly clerk-20260107 9000
 out="$(ckx)"
 expect "a clerk whose tip predates the park: DUE all the same" \
   "clerk     : DUE — PARKED #31 unplanned" "$out"
-expect "naming the clerk it yields to" "yielded   : holds nothing — its tip predates the first park on #31" "$out"
+expect "naming the clerk it yields to" "yielded   : holds no clerk back — its tip predates the first park on #31" "$out"
 expect "and the tail line spawns the park-called clerk" "clerk DUE (PARKED #31 unplanned" "$out"
 out="$(ckc)"
 expect "clerk reads it the same: DUE" "cadence   : DUE — PARKED #31 unplanned" "$out"
@@ -1035,7 +1035,7 @@ expect "JOHARNESS_DEFECT_CLERK_HOURS=0: in flight, as before" \
   "clerk     : IN FLIGHT, so none is due" "$out"
 out="$(ckx env JOHARNESS_CLERK_HOURS=2)"
 expect "the cadence due: it yields all the same" \
-  "yielded   : holds nothing — its tip predates the first park on #31" "$out"
+  "yielded   : holds no clerk back — its tip predates the first park on #31" "$out"
 expect "and the clerk is DUE" "clerk     : DUE — 3h since the last clerk landed" "$out"
 ckgone clerk-20260107
 # A tip a second after the park, in its own minute: in flight, never yielded.
@@ -1100,7 +1100,7 @@ ckpark park-t own-t 'defect: #32: the lint breaks' 1
 ckfly clerk-20260111 5400
 out="$(ckc)"
 expect "two parks: the clerk yields on the unplanned one" \
-  "yielded   : holds nothing — its tip predates the first park on #32" "$out"
+  "yielded   : holds no clerk back — its tip predates the first park on #32" "$out"
 git -C "$ckwork" checkout -qb clerk-20260112 main
 ckplan fix32 32
 git -C "$ckwork" add -A; git -C "$ckwork" commit -qm "park-called clerk plans #32"

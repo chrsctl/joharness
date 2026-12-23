@@ -553,18 +553,16 @@ expect "--claim with a word stops" "STOP: claim: not a number" \
 expect "--claim is the clerk's only" "--claim is role clerk's only" \
   "$(role_run ./joharness.sh role retro --claim 811)"
 
-# A refused push leaves no claim, so the retry is a first claim.
+# A refused push leaves no claim, so the retry is a first claim, whatever it names.
 printf '#!/bin/sh\nexit 1\n' >"${role_origin}/hooks/pre-receive"
 chmod +x "${role_origin}/hooks/pre-receive"
 expect "a refused claim push stops" "STOP: claim: push failed" \
-  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
-role_tried="$(git -C "$role_work" rev-parse refs/joharness/claim/clerk-1999-01-05)"
+  "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,819)")"
 rm -f "${role_origin}/hooks/pre-receive"
 
 # Different issues: both GO, though this branch sorts FIRST and claims later.
 printf 'draft\n' >"${role_work}/docs/plans/role-draft.md"
 out="$(role_run ./joharness.sh role clerk --claim 811,812)"
-expect "the retry pushes the commit first made" "$role_tried" "$(git -C "$role_origin" rev-parse clerk-1999-01-05)"
 expect "different issues: the later claim reads GO" "GO clerk-1999-01-05" "$(role_last "$out")"
 refute "and drops nothing" "dropped   :" "$out"
 expect "the claim is on origin" "Issues: 811, 812" \
@@ -597,8 +595,8 @@ expect "a HEAD with work of its own is not moved" "already claims #811, #812" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
 git -C "$role_work" reset -q --hard HEAD~1
 # The same name in another clone: two passes cut before either pushed.
-git -C "$role_work" update-ref refs/joharness/keep refs/joharness/claim/clerk-1999-01-05
-git -C "$role_work" update-ref -d refs/joharness/claim/clerk-1999-01-05
+role_mark="$(cat "${role_work}/.git/joharness-clerk-pass")"
+printf 'another clone\n' >"${role_work}/.git/joharness-clerk-pass"
 expect "another clone's claim on this name is not taken up" \
   "STOP: claim: clerk-1999-01-05 on origin is another pass" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
@@ -607,12 +605,20 @@ expect "nor read GO by --twin" "STOP: TWIN clerk-1999-01-05 on origin is another
 expect "nor ended by --end" "STOP: end: clerk-1999-01-05 on origin is another pass" \
   "$(role_last "$(role_run ./joharness.sh role clerk --end)")"
 expect "origin's claim stands" "$role_claimed" "$(git -C "$role_origin" rev-parse clerk-1999-01-05)"
-git -C "$role_work" update-ref refs/joharness/claim/clerk-1999-01-05 refs/joharness/keep
+printf '%s\n' "$role_mark" >"${role_work}/.git/joharness-clerk-pass"
 expect "the same claim again picks its own up" "GO clerk-1999-01-05" \
   "$(role_last "$(role_run ./joharness.sh role clerk --claim 811,812)")"
 expect "and the local branch holds it" "$role_claimed" "$(git -C "$role_work" rev-parse HEAD)"
-expect "a claim carries its clone's own mark" "Clerk-Pass: " \
+expect "a claim carries its clone's own mark" "Clerk-Pass: ${role_mark}" \
   "$(git -C "$role_work" log -1 --format='%(trailers:key=Clerk-Pass)')"
+
+# Origin ahead of HEAD with the claim in both: no lost claim, another remedy.
+role_ahead="$(git -C "$role_work" commit-tree 'HEAD^{tree}' -p HEAD -m "a web edit")"
+git -C "$role_work" push -q origin "${role_ahead}:refs/heads/clerk-1999-01-05"
+expect "origin ahead of HEAD: --twin says merge, not claim" \
+  "STOP: TWIN clerk-1999-01-05 on origin holds commits HEAD lacks: merge it in" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --twin)")"
+git -C "$role_work" merge -q --ff-only origin/clerk-1999-01-05
 
 # An unclaimed pass sorting first by name stops no claimed one.
 role_clerk_at clerk-1998-12-31 '' 5000
@@ -651,6 +657,21 @@ printf 'x\n' >"${role_work}/role-astray.txt"
 commit_all "$role_work" "a plan beside the claim"
 expect "--end on a strayed local branch ends the pass" "GO clerk-1999-01-11 (ended)" \
   "$(role_last "$(role_run ./joharness.sh role clerk --end)")"
+# A name used before in this clone, its old claim landed: the new one is new.
+role_clerk_here clerk-1999-01-13
+role_run ./joharness.sh role clerk --claim 851 >/dev/null
+git -C "$role_twin" fetch -q origin
+git -C "$role_twin" checkout -q --detach origin/main
+git -C "$role_twin" merge -q --no-ff -m "an old pass lands" origin/clerk-1999-01-13
+git -C "$role_twin" push -q origin HEAD:main
+role_clerk_gone clerk-1999-01-13
+git -C "$role_work" fetch -q --prune origin
+role_clerk_here clerk-1999-01-13
+expect "a reused name claims afresh" "GO clerk-1999-01-13" \
+  "$(role_last "$(role_run ./joharness.sh role clerk --claim 852)")"
+expect "with the new number on origin" "Issues: 852" \
+  "$(git -C "$role_origin" log -1 --format='%(trailers:key=Issues)' clerk-1999-01-13)"
+role_clerk_gone clerk-1999-01-13
 # An unclaimed pushed pass: --end twice.
 role_clerk_here clerk-1999-01-12
 git -C "$role_work" commit -q --allow-empty -m "unclaimed"
