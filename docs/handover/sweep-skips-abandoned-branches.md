@@ -34,6 +34,7 @@ next: ci, retire, PR, merge
 - r6: (verifier) no test that a failed claim read gives `?` (fixed)
 - r7: (verifier) clerk-sweep.md wording, same as r3 (fixed)
 - r8: (verifier) inherited claim files read as own (wontfix: same as r2)
+- r9: (verifier) re-pass: a two-dot diff passed every case (fixed)
 
 ## Blockers
 

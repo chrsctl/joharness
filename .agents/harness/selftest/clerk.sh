@@ -904,6 +904,8 @@ refute "and leaves no listing" $'#916\t' "$out"
 git -C "$clerk_work" rm -q docs/handover/sweep-leftover.md
 clerk_commit "the leftover claim goes" '2026-02-28T04:00:00Z'
 git -C "$clerk_work" push -q origin main
+out="$(clerk_sweep_run)"
+expect "a claim the base has since deleted is still no branch's own" $'#917\t' "$out"
 
 # A branch with no merge base: harmless without a plan, else the listing is `?`.
 clerk_orphan() { # <file under docs/plans>
