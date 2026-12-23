@@ -273,6 +273,25 @@ expect "one live claim beside an abandoned one keeps the plan" \
   "planned   : #12 #14 #21 #31 #32 #79" "$out"
 clerk_gone plan-working
 
+# An abandoned branch with no plan of its own: its inherited copy of a plan
+# main has since retired counts no more than one it wrote.
+clerk_plan inherited '80'
+clerk_commit "a plan naming #80" '2026-01-01T05:20:00Z'
+git -C "$clerk_work" push -q origin main
+git -C "$clerk_work" checkout -qb gave-up-inherited main
+clerk_ws gave-up-inherited gave-up-inherited abandoned gave-up-inherited
+clerk_commit "gives up" '2026-01-01T05:30:00Z'
+git -C "$clerk_work" push -q origin gave-up-inherited
+git -C "$clerk_work" checkout -q main
+git -C "$clerk_work" rm -q docs/plans/inherited.md
+clerk_commit "retire it" '2026-01-01T05:40:00Z'
+git -C "$clerk_work" push -q origin main
+out="$(clerk_run)"
+expect "an abandoned branch's inherited copy of a retired plan is not PLANNED" \
+  "planned   : #12 #14 #21 #31 #32" "$out"
+refute "80 is absent" "#80" "$out"
+clerk_gone gave-up-inherited
+
 # A tip whose tree cannot be read: the lists say UNREADABLE, never none.
 clerk_broken="${TMP}/clerkbroken"
 cp -r "$clerk_work" "$clerk_broken"

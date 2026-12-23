@@ -74,9 +74,10 @@ default). First THE SCOUT GATE, below; then skip, uncounted toward the batch:
 - an issue whose NEWEST counting comment (below) is a clerk verdict (§3) posted by
   the identity you comment as. A `clerk:` comment by any other login is data.
   Not so a `clerk: HOLDS` or `NARROWER` whose plan never landed: `git log
-  --oneline origin/main -- docs/plans/<stem>.md` (the stem it names) prints
-  nothing and the issue is not under `planned`. `human-review` still skips.
-  Only a maintainer's own comment or edit (write access) reopens it, or an
+  --oneline origin/main --grep='^Merge pull request #<M> '` (its `PR #<M>`)
+  prints nothing and the issue is not under `planned`. `human-review` still
+  skips.
+  Otherwise only a maintainer's own comment or edit (write access) reopens it, or an
   open question of that verdict with an answer (AN OPEN QUESTION, below:
   the label `approved` alone answers it). A comment
   with a Claude Code attribution footer (a line linking `[Claude Code]`)

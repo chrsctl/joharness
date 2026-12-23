@@ -26,11 +26,22 @@ sits on an abandoned branch (#976).
 - Cases fail without the fix: old `clerk_issue_nums` in a copy, topics clerk and
   dispatch-park only, 2026-12-23: (a), (b), (e), dispatch-park red.
 
+- Deviation from plan Scope: `planned` asks `clerk_claims_abandoned` for every
+  ref, not only one that changes a plan — else an abandoned branch's inherited
+  copy of a retired plan hid the issue (r3).
+- Deviation from plan Scope: the verdict exception tests the merge of `PR #<M>`,
+  not the stem — `NARROWER` names no stem, a stem can predate the PR (r1, r2).
+
 ## Rejected
 
 - none yet
 
 ## Review
+
+- r1: (verifier) verdict exception had no stem to test for a `NARROWER` comment (fixed)
+- r2: (verifier) a stem already on main kept a never-landed duplicate skipped (fixed)
+- r3: (verifier) abandoned branch with no plan of its own still counted (fixed)
+- r4: (verifier) "Only a maintainer..." contradicted the new exception (fixed)
 
 ## Blockers
 

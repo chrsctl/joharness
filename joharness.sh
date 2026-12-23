@@ -5143,7 +5143,7 @@ clerk_last_read() {
 clerk_issue_nums() {
   local dir="$1" scope="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
   local ids=() id r out rc line v show=(-h) pat='^issue:'
-  local refs name files stale="" filter=""
+  local refs name stale="" filter=""
   # --heading names each file on a line of its own: a claim's status and its
   # issue have to be read as one file's.
   case "$dir" in
@@ -5173,11 +5173,9 @@ clerk_issue_nums() {
       # A commit stays when ANY ref holding it is not abandoned.
       case " ${ids[*]} " in *" ${r} "*) continue ;; esac
       if [ -n "$filter" ]; then
-        # A failed diff (no merge base) filters nothing: the grep reads it.
-        files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
-          -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
-          "${id}...${r}" -- 'docs/plans/*.md' </dev/null 2>/dev/null)" || files=""
-        clerk_ref_abandoned "$id" "$r" "$name" "$stale" "$files"; rc=$?
+        # Plan of its own or not: an abandoned branch's inherited copy of a
+        # plan the base has since retired is no plan either.
+        clerk_ref_abandoned "$id" "$r" "$name" "$stale"; rc=$?
         case "$rc" in
           0) continue ;;
           1) ;;
@@ -5354,13 +5352,11 @@ clerk_stale_refs() {
   printf '%s' "$stale"
 }
 
-# args: <base commit> <branch commit> <refname> <clerk_stale_refs output>
-# <the plan files the branch adds or modifies, may be empty>. rc 0 =
-# abandoned: a stale clerk branch, or one with a plan of its own whose claims
-# all are (clerk_claims_abandoned); 1 = not so; 2 = unreadable.
+# args: <base commit> <branch commit> <refname> <clerk_stale_refs output>.
+# rc 0 = abandoned: a stale clerk branch, or one whose claims all are
+# (clerk_claims_abandoned); 1 = not so; 2 = unreadable.
 clerk_ref_abandoned() {
   case "$4" in *" $3 "*) return 0 ;; esac
-  [ -n "$5" ] || return 1
   clerk_claims_abandoned "$1" "$2"
 }
 
@@ -5379,7 +5375,7 @@ clerk_replan_nums() {
       '' | refs/remotes/origin/HEAD | "refs/remotes/origin/${base_branch}") continue ;;
     esac
     # Stale before anything is read off the branch.
-    clerk_ref_abandoned "$base_id" "$r" "$name" "$stale" "" && continue
+    case "$stale" in *" ${name} "*) continue ;; esac
     if ! files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
       -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
       "${base_id}...${r}" -- 'docs/plans/*.md' </dev/null 2>/dev/null)"; then
@@ -5392,7 +5388,7 @@ clerk_replan_nums() {
       return 0
     fi
     [ -n "$files" ] || continue
-    clerk_ref_abandoned "$base_id" "$r" "$name" "$stale" "$files"; rc=$?
+    clerk_ref_abandoned "$base_id" "$r" "$name" "$stale"; rc=$?
     case "$rc" in
       0) continue ;;
       1) ;;
