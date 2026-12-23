@@ -126,7 +126,7 @@ confirm each `spawn` item on the control plane first.
 For every manager in flight AND every ledger stem dispatch does not list
 (never `bp:`):
 `get_session` on JUDGED, never the `session:` URL alone → ref § Stem
-sessions, before the table and every spawn. `list_sessions` is §0's, §1's and § Relay's. Before any message, interrupt or archive,
+sessions, before the table and every respawn. `list_sessions` is §0's, §1's and § Relay's. Before any message, interrupt or archive,
 confirm the title is `🔨 manager: <stem>` (glossary, role title) and the
 branch is the one dispatch printed; mismatch = report, touch nothing.
 

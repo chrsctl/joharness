@@ -333,11 +333,15 @@ parent finds it not found, or titled other than `🎼 orchestrator:
 (duplicate): <owner/repo>` of THIS repo (glossary, role title; a MATCH);
 that `get_session` errors = report `foreign parent unread: <stem>` and
 treat it as FOREIGN. A row with no `parent_session_id`, not unproven (4
-above), is not FOREIGN: step 3's rebuild and the ledger handle it as today. One
-neither ledgered nor claimed, RUNNING or PENDING, `created_at` under twice
-`JOHARNESS_STALL_MINUTES` old = this turn spawns nothing on its stem and one
-manager fewer than `slots`. Never an IDLE one, never ledgered for it: a
-finished or released manager looks the same and must not hold its item.
+above), is not FOREIGN: step 3's rebuild and the ledger handle it as today.
+
+UNLEDGERED: any row not FOREIGN, parent or none, whose stem has no ledger
+entry, no `failed=` and no in-flight row, RUNNING, PENDING or in
+`REQUIRES_ACTION` = this turn spawns nothing on its stem, and one manager
+fewer than `slots` while its `created_at` is under twice
+`JOHARNESS_STALL_MINUTES` old. Report every pass `unledgered manager <stem>:
+<session> holds it`. Never an IDLE one, never ledgered for it: a finished or
+released manager reads IDLE and must not hold its item.
 
 Each FOREIGN session, claimed or not:
 

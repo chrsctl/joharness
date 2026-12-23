@@ -27,12 +27,11 @@ already has a live successor.
 
 - Research step, the other-repository skip (r21, r31, r35): (1) another repository's manager never holds our stem; (2) a session that may be on our stem is never skipped. (3) an unproven row never reads as ours. One rule per kind of evidence: ledger and git put a session on the stem, a title needs proof both ways, unproven = FOREIGN (held, untouched, reported).
 
-- Research step, unledgered rows (r42, r46, r47): (1) no first spawn beside a manager not yet known; (2) a finished or released manager never holds its item. Resolved: a hold with a bound (RUNNING/PENDING, young), no ledger entry; the gate table is for replacements only.
+- Research step, unledgered rows (r42, r46, r47): (1) no first spawn beside a manager not yet known; (2) a finished or released manager never holds its item. Resolved: state tells them apart, a finished one reads IDLE; a live one holds its stem, no ledger entry; the gate table is for replacements only.
 
 ## Rejected
 
 - ADOPT every pass, and the gate on first spawns: both catch finished managers (r46, r47).
-
 - Title lookup alone: with no `list_sessions` the successor is unseen; hence `sid=`.
 - Keeping an unclaimed `@new` beside a live FOREIGN: holds a slot with no exit. Dropping it: loses `respawns=` and the gate. Hence `@held`.
 
@@ -86,6 +85,12 @@ already has a live successor.
 - r47: (verifier) the first-spawn gate never frees a stem with a finished IDLE manager (fixed: gate back to replacements)
 - r48: (verifier) ADOPT trips the no-exit alarm (fixed: removed with it)
 - r49: (verifier) no needle says what must not be held (fixed)
+- r50: (verifier) pass over 077f0f8c..766d1398: 5 findings (no change)
+- r51: (verifier) the hold misses a row with a parent (fixed: UNLEDGERED, any row not FOREIGN)
+- r52: (verifier) `orchestrator.md` still gates every spawn (fixed: every respawn)
+- r53: (verifier) `REQUIRES_ACTION` and old RUNNING rows are not held (fixed: state alone decides)
+- r54: (verifier) the hold is silent (fixed: a report line)
+- r55: (verifier) a `failed=` stem costs a slot (fixed)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers

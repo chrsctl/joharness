@@ -1401,7 +1401,7 @@ for needle in "- the ledger's \`sid=\`, the id \`create_session\` returned;" \
   expect "ref § Stem sessions spells ${needle}" "$needle" "$stemfold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in '`get_session` on JUDGED, never the `session:` URL alone → ref § Stem sessions, before the table and every spawn.' \
+for needle in '`get_session` on JUDGED, never the `session:` URL alone → ref § Stem sessions, before the table and every respawn.' \
   "RESPAWN = on ref § Stem sessions' free row only, spawn (step 3)" \
   'nudged, head and `status_detail` unchanged | gone: `archive_session`, RESPAWN on the branch |' \
   'Ledger every spawn as `<stem>@new sid=<id>`' \
@@ -1420,8 +1420,9 @@ for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
   '2. Its parent is an orchestrator of THIS repo (below), or its `get_session` `session_context.sources` names this repository: this one.' \
   '3. `sources` not empty, every entry another repository: elsewhere. Skip the row: never FOREIGN, never ledgered, never touched.' \
   '4. `sources` empty, absent or unread: unproven = FOREIGN this pass, whatever its parent, so it holds the stem and is never touched or read as ours.' \
-  'One neither ledgered nor claimed, RUNNING or PENDING, `created_at` under twice `JOHARNESS_STALL_MINUTES` old = this turn spawns nothing on its stem and one manager fewer than `slots`.' \
-  'Never an IDLE one, never ledgered for it: a finished or released manager looks the same' \
+  'UNLEDGERED: any row not FOREIGN, parent or none, whose stem has no ledger entry, no `failed=` and no in-flight row, RUNNING, PENDING or in `REQUIRES_ACTION` = this turn spawns nothing on its stem' \
+  'Report every pass `unledgered manager <stem>: <session> holds it`.' \
+  'Never an IDLE one, never ledgered for it: a finished or released manager reads IDLE' \
   'repository unproven` every pass, no push and no `foreign=` key.' \
   'A row with no `parent_session_id`, not unproven (4 above), is not FOREIGN' \
   "not another repository's (same section)" \
