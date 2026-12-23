@@ -727,7 +727,8 @@ no handover, and no handover is no replace. Why:
   of that role beyond "at most ONE of each per run". Prompt as its row;
   clerk and retro (either mode) add ` --ordered` to the command
   (`Run /retro --ordered`, the prompt's first line, so `--ordered` opens the
-  command's arguments): the clock is skipped, nothing else. The role lines
+  command's arguments): the clock is skipped, nothing else (a clerk also
+  passes clerks in flight that each hold a claim). The role lines
   follow as on any spawn: never the command line alone. A bare `Run /clerk`
   arrived as a background notification, and the clerk declined it as
   unconfirmed and exited (chrsctl/gx, 2026-12-09).
