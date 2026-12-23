@@ -5131,10 +5131,16 @@ clerk_last_read() {
 
 # Issue numbers an `issue:` field names under one directory, one per line,
 # sorted, valid ones only (issue_verdict; a plan's list, issue_list_verdict). CLERK_ISSUE_SKIP=<branch>: `all`
-# reads every unmerged branch but that one.
+# reads every unmerged branch but that one. A workstream file saying `status:
+# abandoned` claims nothing: the claim is released (handover.md).
 clerk_issue_nums() {
   local dir="$1" scope="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
-  local ids=() id r out rc line v
+  local ids=() id r out rc line v show=(-h) pat='^issue:'
+  # --heading names each file on a line of its own: a claim's status and its
+  # issue have to be read as one file's.
+  case "$dir" in
+    */handover | handover) show=(-H -n --heading) pat='^(issue|status):|^---$' ;;
+  esac
   id="$(git -C "$ROOT" rev-parse --verify -q \
     "refs/remotes/origin/${base_branch}^{commit}" </dev/null 2>/dev/null)"
   if [ -z "$id" ]; then
@@ -5154,11 +5160,28 @@ clerk_issue_nums() {
   fi
   out="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
     -c core.quotePath=false -c grep.lineNumber=false -c grep.column=false \
-    -c grep.fullName=false grep --color=never --text -h -E -e '^issue:' \
+    -c grep.fullName=false grep --color=never --text "${show[@]}" -E -e "$pat" \
     "${ids[@]}" -- "${dir}/*.md" </dev/null 2>&1)"; rc=$?
   if [ "$rc" -gt 1 ]; then
     printf '?\n'
     return 0
+  fi
+  # A claim's lines, `<n>:` cut, abandoned files dropped, headings and fences
+  # with them. `status:` counts where gr_fields reads it: under a `---` on
+  # line 1, before the next one. An error line passes through.
+  if [ "${show[0]}" = -H ]; then
+    out="$(printf '%s\n' "$out" | awk '
+      function flush() { if (st != "abandoned") printf "%s", buf; buf = st = ""; seen = in_fm = 0 }
+      /^[0-9a-f]+:/ && index($0, ":") > 40 { flush(); next }
+      !/^[0-9]+:/ { print; next }
+      { n = $0; sub(/:.*/, "", n); sub(/^[0-9]+:/, "") }
+      /^---/ { if ($0 == "---") in_fm = (n == 1); next }
+      /^status:/ {
+        if (!in_fm || seen++) next
+        st = $0; sub(/^status:[[:space:]]*/, "", st)
+        sub(/[[:space:]]+#.*$/, "", st); sub(/[[:space:]]+$/, "", st); next }
+      { buf = buf $0 "\n" }
+      END { flush() }')"
   fi
   # A blob git cannot read is an error line at rc 1, never a match: every
   # match opens `issue:`, so any other line but a warning is unreadable.
@@ -5341,7 +5364,7 @@ cmd_clerk() {
   printf 'planned   : %s\n' "$(clerk_issue_nums docs/plans all | clerk_issue_line)"
   printf '            (a plan'"'"'s issue: on %s or any unmerged branch)\n' "${HANDOVER_BASE_BRANCH:-main}"
   printf 'claimed   : %s\n' "$(clerk_issue_nums docs/handover all | clerk_issue_line)"
-  printf '            (a workstream file'"'"'s issue: on %s or any unmerged branch)\n' \
+  printf '            (a workstream file'"'"'s issue: on %s or any unmerged branch, status: abandoned aside)\n' \
     "${HANDOVER_BASE_BRANCH:-main}"
   # Last, one line a number: role_rows ends at the first line that is no row.
   while IFS=$'\t' read -r b w st; do
@@ -11343,6 +11366,25 @@ tab_rows() {
   done <<<"$1"
 }
 
+# <branch> <item stem> <workstream paths, one per line>: the path whose `plan:`
+# claims the item, as queue-context.sh's claim_of matches it — a branch can
+# carry two. A live claim before an abandoned one; none claims it = the first.
+claim_file_of() {
+  local f p st first="" dropped=""
+  # One file, or none: nothing to choose, nothing to read.
+  case "$3" in *$'\n'*) ;; *) printf '%s' "$3"; return 0 ;; esac
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    [ -n "$first" ] || first="$f"
+    { read -r p; read -r st; } <<<"$(git -C "$ROOT" show "refs/remotes/origin/${1}:${f}" 2>/dev/null |
+      gr_fields plan status)"
+    [ "$(lint_stem "$p")" = "$2" ] || continue
+    [ "$st" = abandoned ] || { printf '%s' "$f"; return 0; }
+    [ -n "$dropped" ] || dropped="$f"
+  done <<<"$3"
+  printf '%s' "${dropped:-$first}"
+}
+
 cmd_dispatch() {
   local cap stall health passes respawn churnt churnl hout qout rows wavemap edge req
   local path label branch ws doc status session next age agetext flag tier
@@ -11717,7 +11759,8 @@ cmd_dispatch() {
     # `<stem>-<session id>` reads in full from any other branch. Run from the
     # branch itself, the row is blank (`?`, 0 findings) — position, not name.
     ws="$(printf '%s\n' "$hout" |
-      sed -n "s#^  origin/${branch}: \(docs/handover/[^ ]*\.md\)\$#\1#p" | head -1)"
+      sed -n "s#^  origin/${branch}: \(docs/handover/[^ ]*\.md\)\$#\1#p")"
+    ws="$(claim_file_of "$branch" "$(lint_stem "$path")" "$ws")"
     status=""; session=""; next=""; doc=""; pr=""
     if [ -n "$ws" ]; then
       doc="$(git -C "$ROOT" show "refs/remotes/origin/${branch}:${ws}" 2>/dev/null)"

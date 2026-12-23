@@ -704,10 +704,14 @@ checks `depth + 2 < limit` before it deletes anything.
 **The keeper also reads the update workflow.** A consumer's harness drifts
 unnoticed when `update.yml` cannot run (issue 885). So each hourly or
 doorbell wake reads its newest completed run on `main` and pushes once per outage on a failed one, and once when two
-wakes in a row could not read it (`keeper.md` step 1b). The push names no
+wakes in a row could not read it (`keeper.md` step 1b). A cloud session can
+lack `actions_list`, so the same wake then reads it with `gh api`: one GET,
+and the one exception to "sessions use the GitHub MCP server". A schedule
+GitHub disabled keeps its last run `success`, so a `success` older than 35
+days, longer than a monthly cron, pushes once per run id. The failure push
+names no
 remedy: the workflow also fails on purpose (consumer files AHEAD of
-canonical), where a hand sync fails too. Not seen: a schedule GitHub
-disabled, whose newest run stays `success`.
+canonical), where a hand sync fails too.
 
 **Registered by `/orchestrator`.** The heartbeat registers itself when an
 orchestrator starts and none exists ("## 0. Start" step 5, REGISTER). REGISTER
