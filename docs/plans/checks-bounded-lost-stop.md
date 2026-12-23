@@ -96,7 +96,7 @@ within about a second (one watcher tick) when it does not.
   `set +eu`, 12 parallel loops of 250 `checks_bounded 2 <log> true`, each loop
   cut at 45 s — 3000 calls counted, 0 non-zero. Fewer calls = a cut or unstarted
   loop, not a pass.
-- `./joharness.sh ci` — `ci: pass` (red: `ci: FAILED`). It SHIPS: `joharness.sh` reaches consumers,
+- `./joharness.sh ci` — `ci: pass` (red: `ci: FAIL (…)`). It SHIPS: `joharness.sh` reaches consumers,
   and a consumer runs `ci` after its sync.
 - `./joharness.sh verify` — `0 failed`; any other count is red.
 
