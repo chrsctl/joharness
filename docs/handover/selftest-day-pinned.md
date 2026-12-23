@@ -8,7 +8,7 @@ issue: 955
 session: https://claude.ai/code/session_01J1YMK7jS6QHdPjb5CqXyRR
 agent: sonnet
 updated: 2026-12-23
-next: ci, retire, PR, finish
+next: Await the verifier pass over 871c970b..045c9003, then retire, PR, finish
 ---
 
 ## Goal
