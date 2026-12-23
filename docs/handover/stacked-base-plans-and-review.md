@@ -8,7 +8,7 @@ issue: 1000
 session: https://claude.ai/code/session_01J1YMK5TqBhcBmUv9mbCWm5
 agent: sonnet
 updated: 2026-12-23
-next: Change lint_plans_in_diff, review_report, review_repass_owed to use lint_base_ref; add cases
+next: Verifier re-pass over the fix commit, then PR (Refs #1000 #1011 #1012)
 ---
 
 ## Goal
@@ -21,7 +21,20 @@ measure against `origin/main`. See the plan.
 - A1: confirmed — the three functions read `origin/${HANDOVER_BASE_BRANCH:-main}`.
 - A2: confirmed — `lint_base_ref`, `lint_stacked_main`, `lint_merged_tree`, `lint_from_main` are on origin/main.
 
+- `review_report` decides a stacked file is inherited by content
+  (`lint_from_main` against the base+main tree); `review_repass_owed` skips
+  main's commits by history (`^main`), because a retired file has no content
+  left to compare.
+- #1000 bullets 2 to 4 (local runs, raw path, quoted stem) not built: `Refs`.
+
 ## Review
+
+- r1: (verifier) a stacked head's non-ASCII workstream file read as inherited (fixed: content test, case added)
+- r2: (verifier) a file added in a merge commit read as inherited (fixed: content test, case added)
+- r3: (verifier) `--full-history` on the `-S` walk had no case (fixed: case asserts the merge base)
+- r4: (verifier) and /code-review: workstream file not updated in the code commit (fixed)
+- r5: /code-review: on a `main`-based merge ref a retired fixed finding owes no re-pass; pre-existing, reproduces (wontfix: outside the item, #1011)
+- r6: /code-review: finding checks still measure against `main` on a stacked ref (wontfix: the plan names two checks, #1012)
 
 ## Blockers
 

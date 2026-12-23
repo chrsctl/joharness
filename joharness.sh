@@ -2098,7 +2098,7 @@ review_recipe() {
 # Findings this branch recorded that nothing can ever serve back.
 lint_ws_in_diff() {
   git -C "$ROOT" log --format= --name-only --diff-filter=ACMRT \
-    "${1}..HEAD" ${2:+"^$2"} -- docs/handover 2>/dev/null | sort -u | gr_docs
+    "${1}..HEAD" -- docs/handover 2>/dev/null | sort -u | gr_docs
 }
 
 # From git, not the working tree. HEAD first; for a file this branch retired,
@@ -2581,7 +2581,7 @@ review_repass_owed() {
 # returns non-zero only when this branch owes a review record.
 review_report() {
   local over base head ws doc tier n main stacked=0
-  local edge rc=0 seen=0 marks tagged agent pr status own mine fast planning cap
+  local edge rc=0 seen=0 marks tagged agent pr status own mine fast planning cap merged=""
   over="$(lint_base_ref)"
   main="$(lint_stacked_main "$over")"
   [ "$over" = "origin/${HANDOVER_BASE_BRANCH:-main}" ] || stacked=1
@@ -2599,7 +2599,13 @@ review_report() {
   fi
 
   # Files THIS branch wrote, for the tag gate below.
-  own="$(lint_ws_in_diff "$base" "$main")"
+  own="$(lint_ws_in_diff "$base")"
+  # Stacked: by content, as `fast lane` reads it: what the base, or a merge of
+  # main, already gives. A history walk misses a merge commit's own adds.
+  if [ "$stacked" = 1 ]; then
+    merged="$(lint_merged_tree "$main" "$base")"
+    merged="${merged:-$base}"
+  fi
   # The fast lane's claim, the one file `ci` bounds: its bound is what makes
   # one pass enough, so its depth is haiku whatever `agent:` says.
   fast="$(fast_lane_ws "$base")"
@@ -2611,8 +2617,10 @@ review_report() {
       *$'\n'"${ws}"$'\n'*) mine=1 ;;
       *) mine=0 ;;
     esac
+    # Stacked, any file not inherited is this branch's, however git names it.
+    [ "$stacked" = 0 ] || mine=1
     # A stacked base's own files, or main's merged in: listed, never owed.
-    if [ "$stacked" = 1 ] && [ "$mine" = 0 ]; then
+    if [ "$stacked" = 1 ] && lint_from_main "$merged" "$ws"; then
       printf '  %s: inherited, not written past %s — not this\n' "$ws" "$over"
       printf '    branch to answer for\n'
       continue

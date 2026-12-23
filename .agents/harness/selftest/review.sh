@@ -1398,12 +1398,30 @@ commit_all "$rwork" "the head's own empty record"
 out="$(rs_ref rsb-own rsb)"
 expect "stacked: the head's own empty record is still red" "ci: FAIL" "$(rs_red "$out")"
 rs_head rsa-own rsa
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
 write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
 commit_all "$rwork" "the head fixes r7"
 git -C "$rwork" rm -q docs/handover/own.md
 commit_all "$rwork" "retire"
 out="$(rs_ref rsa-own rsa)"
 expect "stacked: the head's own retired fix still owes" "verifier re-pass owed: r7" "$out"
+expect "stacked: and names the commit before the fix" "merge base ${rs_at}" "$out"
+
+# Its own file is its own however git prints the name, or wherever it was added.
+rs_head rsb-utf rsb
+write_ws 'café.md' review none "agent: sonnet" ''
+commit_all "$rwork" "a non-ascii name"
+out="$(rs_ref rsb-utf rsb)"
+expect "stacked: the head's own non-ascii file is still red" "ci: FAIL" "$(rs_red "$out")"
+rs_head rsb-merge rsb
+git -C "$rwork" checkout -qb rsb-side rsb
+git -C "$rwork" commit -q --allow-empty -m side
+git -C "$rwork" checkout -q rsb-merge
+git -C "$rwork" merge -q --no-ff --no-commit rsb-side
+write_ws merged.md review none "agent: sonnet" ''
+commit_all "$rwork" "a file added in a merge commit"
+out="$(rs_ref rsb-merge rsb)"
+expect "stacked: a file a merge commit added is still red" "ci: FAIL" "$(rs_red "$out")"
 
 # main gains a file after the stack is cut, and the head merges main.
 rs_base rsc rsc.md in-progress '- r1: x (no change)'
