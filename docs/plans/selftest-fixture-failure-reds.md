@@ -27,15 +27,18 @@ open.
   fails; (b) an `ERR` trap with `set -E` inside `selftest_unit` that records
   the failing command. Count what each fires on across the whole suite
   unchanged; take the one with the fewest intended failures to silence that
-  still catches both failures in Acceptance. (b) as written also fires on
+  still catches both failures in Acceptance and one that prints nothing
+  (`2>/dev/null`). (b) as written also fires on
   `out="$(cmd)"; rc=$?` with a failing `cmd`, a common shape in the topics: it
   needs an exemption for that (it fires inside the substitution and on the
-  assignment) before it is counted.
+  assignment: exempt both, any `$( )` and an assignment-only command) before it
+  is counted.
 - Topic files under `.agents/harness/selftest/` — only the lines the gate
   fires on. A real broken fixture found this way is fixed, never silenced.
   Which files is unknown until measured, hence `scope: none`.
 - The gate covers the cases `selftest.sh` runs inline, outside
-  `selftest_unit`, too: a failing fixture command there is red the same way.
+  `selftest_unit`, too, the shared `$work` fixture below them included: a
+  failing fixture command there is red the same way.
 - `.agents/harness/selftest/selftest-shards.sh` — the cases below.
 
 ## Assumptions
@@ -56,11 +59,14 @@ open.
   `FAIL lines by topic:` block names that topic. FAILS without the change.
 - New case: the same for `git rm` of a path that does not exist.
 - New case: a topic whose only non-zero command is inside `if`, or captured
-  into the string an `expect` reads, stays green.
+  (stderr too) into the string an `expect` reads, stays green. Green
+  without the change as well: a guard beside the cases above.
+- New case: a silent failure (`2>/dev/null`) is red.
+- New case: a failure planted in the runner itself, outside any unit, is red.
 - No case is removed or skipped: the pass count is at least `origin/main`'s
   plus the new assertions, the skip count is no higher, and
   `git diff origin/main -- .agents/harness/selftest.sh .agents/harness/selftest`
-  removes no `expect`, `refute` or `pass` call. Put both runs' counts in the
+  loses no `expect`, `refute` or `pass` call on net. Put both runs' counts in the
   pull request body.
 - `JOHARNESS_SELFTEST=always ./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — `0 failed`.
@@ -75,6 +81,7 @@ open.
 
 - Never skip, disable or quarantine a test to get green.
 - `stacked-base-plans-and-review`, `retire-outcome-stacked-base` and
-  `retire-outcome-stray-pipe` edit topic files under the same tree; merge
+  `retire-outcome-stray-pipe`, `blocked-question-leftovers` and
+  `dispatch-park-beside-case-tie` edit topic files under the same tree; merge
   `origin/main` first.
 - `selftest-shards.sh` asserts that serial and parallel runs print the same.

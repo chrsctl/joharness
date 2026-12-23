@@ -1655,8 +1655,8 @@ flt_is() { # <label> <regex the whole state matches>
   if [[ "$got" =~ ^$2$ ]]; then pass "$1"; else fail "$1 (got: ${got})"; fi
 }
 flt_rc() { # <label> <want rc> <session id> <fleet args...>
-  local label="$1" want="$2" rc; shift 2
-  flt "$@" >/dev/null; rc=$?
+  local label="$1" want="$2" rc=0; shift 2
+  flt "$@" >/dev/null || rc=$?
   if [ "$rc" -eq "$want" ]; then pass "$label"; else fail "$label (rc ${rc}, want ${want})"; fi
 }
 flt_tip() { git -C "$fltorigin" rev-parse -q --verify refs/heads/fleet-stop; }

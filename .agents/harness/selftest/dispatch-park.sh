@@ -2016,7 +2016,8 @@ for i in 1 2; do
     GIT_COMMITTER_DATE="@$((dfnow - (9 - 2 * i) * 3600)) +0000" \
     git -C "$dfwork" merge -q --no-ff -s "$qrway" -m "Merge remote-tracking branch ${i}" "remote-${i}"
   qrwrite q-pulled ask-pulled blocked 'product: which?' 'ruled.md'
-  dfcommit "$((9 - 2 * i))" "block q-pulled again"
+  # After the ours merge the file still says blocked: nothing to commit.
+  if [ "$i" = 2 ]; then dfcommit "$((9 - 2 * i))" "block q-pulled again"; fi
 done
 git -C "$dfwork" push -q origin ask-pulled
 git -C "$dfwork" checkout -q main

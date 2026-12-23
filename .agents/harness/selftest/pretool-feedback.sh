@@ -464,7 +464,7 @@ chmod +x "${ptf}/joharness.sh"
 ptf_killed="${ptf_scratch}/q/joharness-feedback-s24"
 printf '%s' '{"session_id":"s24","tool_name":"Edit","tool_input":{"file_path":"hot.txt"}}' |
   CLAUDE_PROJECT_DIR="$ptf" JOHARNESS_PRETOOL_SCRATCH="${ptf_scratch}/q" \
-  timeout 3 bash "${ROOT}/.agents/harness/pretool-feedback.sh" >/dev/null 2>&1
+  timeout 3 bash "${ROOT}/.agents/harness/pretool-feedback.sh" >/dev/null 2>&1 || :
 if [ -n "$(find "$ptf_killed" -maxdepth 1 -name 'seen-*' -print -quit 2>/dev/null)" ]; then
   pass "a killed walk still leaves the seen marker"
 else

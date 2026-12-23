@@ -655,8 +655,8 @@ fi
 pbg_deny_payload="${TMP}/pbg-deny.json"
 printf '%s' '{"tool_name":"Bash","tool_input":{"command":"until test -f /tmp/x; do sleep 5; done"}}' \
   >"$pbg_deny_payload"
-CLAUDE_PROJECT_DIR="$ROOT" bash -c "$pbg_reg" <"$pbg_deny_payload" >/dev/null 2>&1
-pbg_rc=$?
+pbg_rc=0
+CLAUDE_PROJECT_DIR="$ROOT" bash -c "$pbg_reg" <"$pbg_deny_payload" >/dev/null 2>&1 || pbg_rc=$?
 if [ "$pbg_rc" -eq 2 ]; then pass "the REGISTERED line denies, not just the script"
 else fail "the REGISTERED line denies, not just the script (exit ${pbg_rc}, wanted 2)"; fi
 
