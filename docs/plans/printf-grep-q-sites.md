@@ -1,0 +1,58 @@
+---
+plan: printf-grep-q-sites
+urgency: normal
+agent: sonnet
+effort: high
+needs: none
+requirement: none
+serves: all
+issue: 1007
+scope: shared:joharness.sh, shared:.agents/harness/selftest/
+---
+
+## Goal
+
+A match must never read as "not found". Under `pipefail`, `printf … | grep -q`
+can exit 141 when `grep` quits while `printf` still writes. Plan
+retire-outcome-stray-pipe (pull request 994) fixed one site; issue 1007 lists
+the rest.
+
+## Scope
+
+- `joharness.sh` — every `printf … | grep -q` site (23 lines on 2026-12-23,
+  the `printf … | gr_docs | grep -q .` ones included) reads without a pipe into
+  `grep -q`: a here-string, or for a filter in the middle a captured
+  `[ -n "$(…)" ]`. Each site keeps its true / false answer, negations too.
+- `.agents/harness/selftest/printf-grep-q.sh`, new topic listed in
+  `.agents/harness/selftest.sh` — one check that no such site comes back.
+
+## Assumptions
+
+- A1: the pipe can report failure on a match — evidence: `set -o pipefail; l=$(seq 1 100000); printf '%s\n' "$l" | grep -qxF 1; echo $?` prints 141 (run 2026-12-23) — confidence: high
+- A2: `joharness.sh` runs under `pipefail` — evidence: `joharness.sh` line `set -uo pipefail` — confidence: high
+- A3: a here-string gives `grep` the same lines as `printf '%s\n'` — evidence: bash appends one newline — confidence: high
+
+## Out of scope
+
+- Pipes into `grep -q` from other producers (`git … |`): the issue names `printf`.
+- Other scripts under `.agents/`: same reason.
+
+## Acceptance
+
+- `grep -cE 'printf .*\| *(gr_docs *\| *)?grep -[a-zA-Z]*q' joharness.sh` — `0`.
+- The new selftest check FAILS with one of the old sites put back.
+- `./joharness.sh ci` — `ci: pass`.
+- `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
+
+## Where to look
+
+- `joharness.sh:retire_outcome_stray` — the fixed form and its comment.
+- `.agents/harness/selftest.sh:selftest_first_problems` — the here-string form.
+
+## Traps
+
+- `printf '%s'` with no newline and a here-string differ for a regex that
+  matches an empty line. Check each site's pattern.
+- A site split over two lines escapes the acceptance grep: read each
+  `grep -q` hit too.
+- `retire-outcome-odd-paths` also edits `joharness.sh`: other lines, reconcile.
