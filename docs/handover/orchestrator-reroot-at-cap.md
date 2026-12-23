@@ -8,7 +8,7 @@ issue: 867
 session: https://claude.ai/code/session_01J1YMK3RBsvtQ7iBDeSGvBF
 agent: sonnet
 updated: 2026-12-23
-next: Run ci and the verifier, answer findings, then retire and open the pull request
+next: Verifier re-pass over the fix commit, then ci and verify, retire, pull request
 ---
 
 ## Goal
@@ -20,7 +20,8 @@ over through the keeper instead.
 
 - The maintainer replaced #867's option 1 on 2026-12-23, in this session, and
   ordered the build here; recorded on #867 and,
-  as ordered, in `docs/decisions/2026-12-23-orchestrator-lineage-cap.md`.
+  as ordered, in `docs/adr/`, the shape
+  `chrsctl/gx` uses.
 - A fallback wake, armed before the retitle, answers option 2's risk (keeper
   spawn refused, fleet stops): nobody has to measure the classifier first, the
   hand-over measures it each time and takes the title back.
@@ -32,7 +33,20 @@ over through the keeper instead.
 
 ## Review
 
-- r0: no pass yet (no change)
+- r1: (verifier) "a retired title is final" forbade the take-back (fixed)
+- r2: (verifier) "created after the first wake" had no read that returns it (fixed: the "ended" branch is gone; a finished queue ends at RUN END)
+- r3: (verifier) a successor that dies in its first turn left no orchestrator (fixed: the wake re-arms until the successor holds its own)
+- r4: (verifier) `rerooted=` was not run-scoped, so the try could loop (fixed)
+- r5: (verifier) the resumed pass lost `killing=`, `seen=` and leads (fixed: the wake is whole, the successor cuts)
+- r6: (verifier) a refused fallback arm left no wake (fixed: arms as §4)
+- r7: (verifier) the ledger was lost with a dead successor (fixed with r3)
+- r8: (verifier) a human's stop in the window could be overridden (fixed: it deletes the wake)
+- r9: (verifier) the Retired bullet's next sentence contradicted the pointer (fixed)
+- r10: (verifier) the keeper's "start /orchestrator" push precedes the resume (wontfix: right advice inside the window, and the resume's own push corrects it)
+- r11: (verifier) docs omitted the "ended" branch (fixed: the branch is gone)
+- r12: (verifier) needles missed the refusal rows (fixed)
+- r13: (verifier) new docs folder without an index (no change: `map` indexes product folders, its output is read before the pull request)
+- r14: (verifier) spawn prompt carried more than allowed (no change: the re-pass prompt is bare)
 
 ## Blockers
 

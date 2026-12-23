@@ -672,7 +672,8 @@ past it the keeper starts the successor, at the keeper's depth plus one, so
 the chain re-roots with nobody's help (`orchestrator-reference.md` § REROOT;
 #867). The keeper's spawn may be refused (#866): the old orchestrator arms a
 fallback wake before it steps down, and takes its title back when none is LIVE
-at that wake, so a refusal costs one pass interval, never the fleet. One try a
+at that wake and the heartbeat is not paused, so a refusal, or a successor
+that dies in its first turn, costs one pass interval, never the fleet. One try a
 session; after it, or with no healthy heartbeat, the orchestrator keeps arming
 in place and reports `retire waits: lineage`: a human's stop, then a fresh
 `/orchestrator`, re-roots it.

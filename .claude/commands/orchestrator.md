@@ -61,7 +61,7 @@ mismatch (report `<old>` as `none`), `pass=1`.
 First start = `pass=1`. Run Retired first, then Cover, the superseded check, Duplicate, Heartbeat: a
 retired, superseded or duplicate pass does nothing.
 
-- **Retired.** `reroot=yes` on the wake → ref § REROOT. `get_session` (no `session_id`): your title is exactly
+- **Retired.** `reroot=yes` on the wake → ref § REROOT, never the rest here. Else `get_session` (no `session_id`): your title is exactly
   `💤 orchestrator (retired): <owner/repo>` (your own §4
   RETIRE or RUN END) or `👯 orchestrator (duplicate): <owner/repo>` (glossary, role title: the bare
   spellings match too) = report
@@ -86,8 +86,7 @@ retired, superseded or duplicate pass does nothing.
   does, drop ledger keys the new text no longer defines, report `harness
   moved: <old> to <new>`.
 - **Superseded.** Wakes read = `list_triggers` `recurring` false,
-  `enabled` true, `limit` 100. It lists pending `send_later` wakes account-wide with their
-  stored prompts; take this
+  `enabled` true, `limit` 100. Account-wide; take this
   session's (`persistent_session_id` = your id). Another of THOSE
   carrying a higher `pass=` than yours = report `superseded by pass <m>`, do
   nothing, schedule nothing. Another session's wake never supersedes you,
@@ -282,7 +281,7 @@ closes a human's stop (below); "## 0. Start" step 3's exit spells it
 `👯 orchestrator (duplicate): <owner/repo>`. No `set_session_title`, or it is
 refused = report `not retitled: no set_session_title`, end the turn. A
 retired title is final: nothing in this file sets `🎼 orchestrator: <owner/repo>` on
-it again but ref § RETIRE's rollback.
+it again but ref § RETIRE's rollback and § REROOT.
 
 A retired or duplicate title woken by a message → ref § Retired session
 woken.

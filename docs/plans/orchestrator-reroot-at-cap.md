@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 867
-scope: docs/decisions/, .agents/docs/orchestrator-reference.md, .claude/commands/orchestrator.md, .agents/harness/selftest/orchestrated.sh, shared:.agents/docs/orchestrated.md
+scope: docs/adr/, .agents/docs/orchestrator-reference.md, .claude/commands/orchestrator.md, .agents/harness/selftest/orchestrated.sh, shared:.agents/docs/orchestrated.md
 ---
 
 ## Goal
@@ -25,7 +25,7 @@ the keeper, and never let a refused keeper spawn stop the fleet.
 - `.claude/commands/orchestrator.md` — Pass entry's Retired, the first-start
   ledger and the ledger grammar point there.
 - `.agents/docs/orchestrated.md` — "Lineage, bounded" says why.
-- `docs/decisions/2026-12-23-orchestrator-lineage-cap.md` — the decision, kept.
+- `docs/adr/0001-the-keeper-starts-the-next-orchestrator-at-the-lineage-cap.md` — the decision, kept.
 - `.agents/harness/selftest/orchestrated.sh` — pins each clause.
 
 ## Assumptions

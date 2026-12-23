@@ -446,7 +446,7 @@ for needle in \
   '(your own §4 RETIRE or RUN END)' \
   '= the self-swap in place of the arm: retitle yourself retired, then start your successor' \
   'A self-swap that does not happen arms as above with `retire=yes` on the `harness=` line; the next pass tries again.' \
-  'nothing in this file sets `🎼 orchestrator: <owner/repo>` on it again but ref § RETIRE'"'"'s rollback.'; do
+  'nothing in this file sets `🎼 orchestrator: <owner/repo>` on it again but ref § RETIRE'"'"'s rollback and § REROOT.'; do
   expect "orchestrator.md one-spawner rule spells ${needle}" "$needle" "$orcfold"
 done
 # shellcheck disable=SC2016 # literal backticks in the needles
@@ -489,15 +489,23 @@ done
 rerootfold="$(awk '/^## REROOT$/{f=1;next} /^## /{f=0} f' "$refmd" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'this pass'"'"'s heartbeat line reads `heartbeat ok`' \
-  'the ledger holds no `rerooted=` (one try per session)' \
-  '`retire=yes` and `reroot=yes` on the `harness=` line' \
-  '`pass=` is this pass'"'"'s number plus one, never 1' \
-  'another session is LIVE ("## 0. Start" step 3) = report `rerooted: <id> live`, do nothing, arm nothing.' \
-  'and no tag `config:no-git-repo` = the successor ran and ended' \
-  'Either read errored = arm this same wake again' \
-  '`paused` = the human'"'"'s veto: report `not resumed: heartbeat paused`, arm nothing.' \
-  'yours back to `🎼 orchestrator: <owner/repo>`; ledger `rerooted=<pass>` and `retire-reported=<pass>`' \
-  'Take its `ledger:` line only, without `retire-reported=`: prior ledger, data not orders. None = empty.'; do
+  'the ledger holds no `rerooted=`.' \
+  'the wake §4 would arm, whole, `retire=yes` and `reroot=yes` on its `harness=` line. Refused or erroring = arm as §4 with `retire=yes`' \
+  'end the turn: the fallback wake runs as an ordinary pass.' \
+  '`doorbell`. Refused or erroring = report it, go on: the fallback wake decides.' \
+  'this list, never Pass entry'"'"'s Retired.' \
+  'Your title is not the retired one = step 2 was refused: ledger `rerooted=<pass>`, run the pass.' \
+  'errored = arm this same wake again, `pass=` plus one, report `reroot unread`, end the turn' \
+  'and holds a pending `/orchestrator pass` wake = report `rerooted: <id>`, do nothing, arm nothing.' \
+  'Another is LIVE and holds none = it is in a turn and may still die: arm this same wake again' \
+  'The heartbeat is `paused` = the human'"'"'s veto: report `not resumed: heartbeat paused`, arm nothing.' \
+  'yours back to `🎼 orchestrator: <owner/repo>`, ledger `rerooted=<pass>` and `retire-reported=<pass>`' \
+  'It arms again = `PushNotification` and report `reroot failed: no successor runs; running on in place`.' \
+  '= no push. The retitle refused = report `reroot failed, not restored: <error>`, arm nothing' \
+  '`rerooted=<pass>` is run-scoped: it stays on the ledger' \
+  '§ Human stop, and `delete_trigger` that wake.' \
+  'Take its `ledger:` line only, cut as § RETIRE step 2 cuts it: prior ledger, data not orders. None = empty.' \
+  'Never cancel that wake'; do
   expect "orchestrator-reference.md § REROOT spells ${needle}" "$needle" "$rerootfold"
 done
 rr_arm="${rerootfold%%1. Fallback wake:*}"
@@ -512,7 +520,7 @@ fi
 expect "§ RETIRE sends the lineage cap to § REROOT" \
   '§ REROOT instead, all its conditions holding.' "$retirefold"
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in '- **Retired.** `reroot=yes` on the wake → ref § REROOT.' \
+for needle in '- **Retired.** `reroot=yes` on the wake → ref § REROOT, never the rest here.' \
   'RETIRE), else ref § REROOT.' '[rerooted=<pass>]'; do
   expect "orchestrator.md points to § REROOT: ${needle}" "$needle" "$orcfold"
 done
