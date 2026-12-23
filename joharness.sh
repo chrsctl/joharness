@@ -5142,10 +5142,13 @@ clerk_last_read() {
 # Issue numbers an `issue:` field names under one directory, one per line,
 # sorted, valid ones only (issue_verdict; a plan's list, issue_list_verdict). CLERK_ISSUE_SKIP=<branch>: `all`
 # reads every unmerged branch but that one. A workstream file saying `status:
-# abandoned` claims nothing: the claim is released (handover.md).
+# abandoned` claims nothing: the claim is released (handover.md). `docs/plans`
+# with scope `all` leaves out abandoned branches too (clerk_ref_abandoned): a
+# plan only one of them holds is no plan.
 clerk_issue_nums() {
   local dir="$1" scope="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
   local ids=() id r out rc line v show=(-h) pat='^issue:'
+  local refs name stale="" filter=""
   # --heading names each file on a line of its own: a claim's status and its
   # issue have to be read as one file's.
   case "$dir" in
@@ -5159,14 +5162,33 @@ clerk_issue_nums() {
   fi
   ids+=("$id")
   if [ "$scope" = all ]; then
-    while IFS=$'\t' read -r r line; do
-      case "$line" in
+    case "$dir" in
+      docs/plans)
+        filter=1
+        stale="$(clerk_stale_refs)" || { printf '?\n'; return 0; } ;;
+    esac
+    refs="$(git -C "$ROOT" for-each-ref --no-merged="$id" \
+      --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)" ||
+      { printf '?\n'; return 0; }
+    while IFS=$'\t' read -r r name; do
+      case "$name" in
         '' | refs/remotes/origin/HEAD | "refs/remotes/origin/${base_branch}") continue ;;
         "refs/remotes/origin/${CLERK_ISSUE_SKIP:-/}") continue ;;
       esac
-      case " ${ids[*]} " in *" ${r} "*) ;; *) ids+=("$r") ;; esac
-    done < <(git -C "$ROOT" for-each-ref --no-merged="$id" \
-      --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)
+      # A commit stays when ANY ref holding it is not abandoned.
+      case " ${ids[*]} " in *" ${r} "*) continue ;; esac
+      if [ -n "$filter" ]; then
+        # Plan of its own or not: an abandoned branch's inherited copy of a
+        # plan the base has since retired is no plan either.
+        clerk_ref_abandoned "$id" "$r" "$name" "$stale"; rc=$?
+        case "$rc" in
+          0) continue ;;
+          1) ;;
+          *) printf '?\n'; return 0 ;;
+        esac
+      fi
+      ids+=("$r")
+    done <<<"$refs"
   fi
   out="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
     -c core.quotePath=false -c grep.lineNumber=false -c grep.column=false \
@@ -5319,27 +5341,45 @@ clerk_claims_abandoned() {
   [ "$n" -gt 0 ]
 }
 
-# args: <base commit> <the stems the base deleted, space-padded>. Issue numbers
-# each unmerged branch adds to a plan file since its merge base, or `?`. An
-# abandoned branch is skipped: a `clerk-<digit>…` one clerk_walk reads
-# `abandoned`, or one whose own claims all are (clerk_claims_abandoned).
-clerk_replan_nums() {
-  local base_id="$1" gone="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
-  local refs r name files f stem body old had mb v n rc walk b w st stale=" "
-  refs="$(git -C "$ROOT" for-each-ref --no-merged="$base_id" \
-    --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)" ||
-    { printf '?\n'; return 0; }
+# The one definition of an abandoned branch, for `planned` (clerk_issue_nums)
+# and the sweep's re-plans (clerk_replan_nums). clerk_stale_refs prints the
+# refs of the `clerk-<digit>…` branches clerk_walk reads `abandoned`,
+# space-padded; rc 2 = one it read `unreadable`.
+clerk_stale_refs() {
+  local walk b w st stale=" "
   walk="$(clerk_walk)"
   while IFS=$'\t' read -r b w st; do
     case "$st" in
-      unreadable) printf '?\n'; return 0 ;;
+      unreadable) return 2 ;;
       abandoned) stale="${stale}refs/remotes/origin/${b} " ;;
     esac
   done <<<"$walk"
+  printf '%s' "$stale"
+}
+
+# args: <base commit> <branch commit> <refname> <clerk_stale_refs output>.
+# rc 0 = abandoned: a stale clerk branch, or one whose claims all are
+# (clerk_claims_abandoned); 1 = not so; 2 = unreadable.
+clerk_ref_abandoned() {
+  case "$4" in *" $3 "*) return 0 ;; esac
+  clerk_claims_abandoned "$1" "$2"
+}
+
+# args: <base commit> <the stems the base deleted, space-padded>. Issue numbers
+# each unmerged branch adds to a plan file since its merge base, or `?`. An
+# abandoned branch is skipped (clerk_ref_abandoned).
+clerk_replan_nums() {
+  local base_id="$1" gone="$2" base_branch="${HANDOVER_BASE_BRANCH:-main}"
+  local refs r name files f stem body old had mb v n rc stale
+  refs="$(git -C "$ROOT" for-each-ref --no-merged="$base_id" \
+    --format='%(objectname)%09%(refname)' refs/remotes/origin </dev/null 2>/dev/null)" ||
+    { printf '?\n'; return 0; }
+  stale="$(clerk_stale_refs)" || { printf '?\n'; return 0; }
   while IFS=$'\t' read -r r name; do
     case "$name" in
       '' | refs/remotes/origin/HEAD | "refs/remotes/origin/${base_branch}") continue ;;
     esac
+    # Stale before anything is read off the branch.
     case "$stale" in *" ${name} "*) continue ;; esac
     if ! files="$(GIT_LITERAL_PATHSPECS=0 GIT_NOGLOB_PATHSPECS=0 git -C "$ROOT" \
       -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM \
@@ -5353,7 +5393,7 @@ clerk_replan_nums() {
       return 0
     fi
     [ -n "$files" ] || continue
-    clerk_claims_abandoned "$base_id" "$r"; rc=$?
+    clerk_ref_abandoned "$base_id" "$r" "$name" "$stale"; rc=$?
     case "$rc" in
       0) continue ;;
       1) ;;
@@ -5516,7 +5556,7 @@ cmd_clerk() {
   if [ "$state" = off ]; then clerk_read_lines off; else clerk_read_lines; fi
   printf '\n'
   printf 'planned   : %s\n' "$(clerk_issue_nums docs/plans all | clerk_issue_line)"
-  printf '            (a plan'"'"'s issue: on %s or any unmerged branch)\n' "${HANDOVER_BASE_BRANCH:-main}"
+  printf '            (a plan'"'"'s issue: on %s or any unmerged branch, abandoned branches aside)\n' "${HANDOVER_BASE_BRANCH:-main}"
   printf 'claimed   : %s\n' "$(clerk_issue_nums docs/handover all | clerk_issue_line)"
   printf '            (a workstream file'"'"'s issue: on %s or any unmerged branch, status: abandoned aside)\n' \
     "${HANDOVER_BASE_BRANCH:-main}"
