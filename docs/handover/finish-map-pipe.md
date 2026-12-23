@@ -8,7 +8,7 @@ issue: 985
 session: https://claude.ai/code/session_01J1YMK4cVJTSGMVQ3HVcdtd
 agent: sonnet
 updated: 2026-12-23
-next: Fix joharness.sh:finish_map symbol test, add big-file case in selftest/map.sh
+next: Run ci and verify, verifier review, open PR, retire, merge
 ---
 
 ## Goal
@@ -17,6 +17,11 @@ next: Fix joharness.sh:finish_map symbol test, add big-file case in selftest/map
 file is large (issue 985).
 
 ## Decisions
+
+- A1: confirmed — the new map.sh case FAILS with the old line, passes with the
+  new one (one-topic run of selftest/map.sh, 2026-12-23).
+- A2: confirmed — `joharness.sh:set -uo pipefail`.
+- No worker: one line plus one case, built in the manager.
 
 ## Rejected
 
