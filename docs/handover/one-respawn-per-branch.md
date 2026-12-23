@@ -25,6 +25,8 @@ already has a live successor.
 - A successor inherits the branch's old push age and `LOOP?`: without the STARTING row the new lookup would nudge, then kill it.
 - A FOREIGN session cannot be nudged, so IDLE plus age decides DEAD; RUNNING or REQUIRES_ACTION is always LIVE. The CEILING frees the slot, not a live one's stem.
 
+- Research step, the other-repository skip (r21, r31, r35): (1) another repository's manager never holds our stem; (2) a session that may be on our stem is never skipped. Resolved: the skip needs proof (`sources` not empty, all elsewhere); no proof = the row counts, a wrong hold ends by DEAD, a wrong skip double-spawns.
+
 ## Rejected
 
 - Title lookup alone: with no `list_sessions` the successor is unseen; hence `sid=`.
@@ -60,10 +62,13 @@ already has a live successor.
 - r27: (verifier) pass over 31c01c18..ae9a3f1e: 6 findings (no change)
 - r28: (verifier) pass over ae9a3f1e..661f4ae9: 5 findings (no change)
 - r29: (verifier) pass over 661f4ae9..a6fa6c41: 5 findings (no change)
+- r33: (verifier) pass over a6fa6c41..d253bf06: 3 findings (no change)
 - r30: (verifier) the spawn prompt named a commit (no change: a re-pass needs its range)
 - r31: (verifier) a session naming this repository and a second one is skipped (fixed: none naming this one)
 - r32: (verifier) no pass lines in this file (fixed: r27 to r29, r33)
-- r33: (verifier) pass over a6fa6c41..d253bf06: 3 findings (no change)
+- r34: (verifier) pass over d253bf06..e44a2a3b: 2 findings (no change)
+- r35: (verifier) an empty `sources` list reads as another repository (fixed: research step in Decisions; skip only on proof)
+- r36: (verifier) r33 stood after fixes it does not cover (fixed: moved)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers

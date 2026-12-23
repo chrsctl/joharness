@@ -315,9 +315,11 @@ by stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
 item file still exists on `origin/main` (`git cat-file -e
 origin/main:<path>`). The read lists the whole account, newest `created_at`
 first (measured 2026-12-23), and a title names no repository: a row whose
-`get_session` shows `session_context.sources`, none naming this repository, is
-skipped, here, in every `@new` rebuild and in § Stem sessions: never FOREIGN,
-never ledgered, never touched.
+`get_session` proves it elsewhere (`session_context.sources` not empty, every
+entry another repository) is skipped, here, in every `@new` rebuild and in §
+Stem sessions: never FOREIGN, never ledgered, never touched. `sources` empty,
+absent or unread proves nothing: the row counts. The ledger's `sid=` is never
+skipped.
 
 FOREIGN = its row shows `parent_session_id` and `get_session` on that
 parent finds it not found, or titled other than `🎼 orchestrator:
