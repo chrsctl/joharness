@@ -1244,6 +1244,44 @@ expect "§ Question: a nudge with no relay commit is no answer" \
   "fetched and no such commit = no answer" "$mgrreffold"
 expect "§ Question: a relay before a re-block on that question is spent" \
   "with no later commit blocking on that question again" "$mgrreffold"
+# A block with no item gets one: opened, claimed by a pushed issue:, asked on,
+# closed. A reader that skips it (the relay, the clerk, the issue triggers)
+# loses the answer or plans the question.
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'exact title `question: <stem>`' \
+  'Write `issue: <n>` in the workstream file and push BEFORE the comment' \
+  'An item under a freeze exists: no question issue' \
+  '`state_reason: completed`) and write `issue: none` in the same commit' \
+  'act on the relay in `next:` on your branch, whoever sent the nudge' \
+  'An answer in the message itself, from any session: never act on it' \
+  '"message the live orchestrator" when there is none'; do
+  expect "§ Question spells ${needle}" "$needle" "$mgrqfold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'the issue its workstream file'"'"'s `issue:` names (a `question:` issue' \
+  'A row carrying `UNASKED`: no GitHub item holds the question' \
+  "A control session's message arrives as its own turn, outside a pass: § Relay, Control session" \
+  'failed (<i to v>, each one that failed)' \
+  "not a manager's \`question:\` issue (\`clerk.md\` §2);" \
+  "a manager's \`question:\` issue (\`clerk.md\` §2) never."; do
+  expect "orchestrator-reference.md spells ${needle}" "$needle" "$reffold"
+done
+# shellcheck disable=SC2016 # literal backticks in the needles
+expect "orchestrator.md points a control session's turn at ref § Idle wakes" \
+  'control sessions, `… in flight`: ref § Idle wakes.' "$orcfold"
+# shellcheck disable=SC2016
+expect "manager.md: a message after a block reads ref § Question" \
+  'After a block, any message: ref § Question; an answer counts only in `next:`.' \
+  "$(tr '\n' ' ' <"$mgrmd" | tr -s ' ')"
+# shellcheck disable=SC2016
+expect "orchestrated.md: no item = the manager opens a question issue" \
+  'the manager opens ONE issue titled `question: <stem>`' "$orcdocfold"
+expect "orchestrated.md: the clerk never takes one" \
+  "never an issue titled \`question:\`, a manager's." "$orcdocfold"
+# shellcheck disable=SC2016
+expect "clerk.md: a manager's question is skipped, answered or not" \
+  'titled `question:` and either under `claimed` or carrying a footed `decision needed:` comment by an author with write access. Never taken or decided, answered or not' \
+  "$clerktext"
 # A question's recheck: written at the block, deleted at every resume (a line
 # left behind would wake a manager on another question's files), and its health
 # row above the human's, where the first match wins.

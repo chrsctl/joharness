@@ -8,7 +8,7 @@ issue: 895
 session: https://claude.ai/code/session_01J1YMK45ZTHWWaxSGdEteQ8
 agent: opus
 updated: 2026-12-23
-next: Confirm A1 and A2, run the plan-checker, then build the scope
+next: Selftests green on head and red over the base, then ci, verify, verifier
 ---
 
 ## Goal
@@ -19,8 +19,29 @@ block gets one item a human can answer from a phone.
 
 ## Decisions
 
+- A1: confirmed — `git grep -n "Neither item" .agents/docs/manager-reference.md`
+  on fbf6d899: "an orchestrator turn only".
+- A2: confirmed — readers of a workstream `issue:`: the format lint, `clerk`'s
+  `claimed`, the session-start hook, and `dsf_fast_issue` (`plan: fast` only).
+  `own_defect_park` reads the plan's.
+- An item under a freeze counts as existing: a second issue would not help,
+  § Relay refuses any answer while a read item is frozen.
+- The clerk skips on title plus claim or comment, not title alone: a person may
+  title an ordinary issue `question:`. The push before the comment covers the gap.
+
 ## Blockers
 
 none
 
 ## Review
+
+- r1: (plan-checker) UNASKED read only the workstream `issue:`, a question on the plan's issue misflagged (fixed)
+- r2: (plan-checker) UNASKED false on `waits on plans` and `drafted:` blocks (fixed)
+- r3: (plan-checker) frozen plan issue: open a second item or not (fixed: not, said in the rule)
+- r4: (plan-checker) `issue:` left naming a closed issue hides the next block (fixed: `issue: none`)
+- r5: (plan-checker) "whoever asked: the clerk" contradicts the clerk skip (fixed: excepted, issue triggers too)
+- r6: (plan-checker) clerk race between opening and commenting (fixed: push order)
+- r7: (plan-checker) byte numbers and sibling plans stale (fixed)
+- r8: (plan-checker) acceptance: no command for the needles, no failing result, edits uncovered (fixed)
+- r9: (plan-checker) `issue:` absent or `none`, title author, pointer place, sender identity ambiguous (fixed)
+- r10: (plan-checker) Goal does not cover the control-session bullets; manager.md repeat (fixed: Goal widened, detail in the reference)

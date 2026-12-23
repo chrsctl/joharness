@@ -14,35 +14,43 @@ scope: shared:.agents/docs/manager-reference.md, shared:.claude/commands/manager
 A blocked manager with no open pull request and no plan `issue:` has no
 GitHub item, so its question reaches no `human-review` inbox (issue 895: six
 of seven blocks on a consumer). Every human block gets one item a human can
-answer from a phone.
+answer from a phone. An answer that arrives by another road (a control
+session, a stray session) is acted on or refused with a reason, never dropped.
 
 ## Scope
 
 - `.agents/docs/manager-reference.md` § Question — "Neither item exists":
   the manager opens ONE issue titled `question: <stem>` (search open issues
-  for that title first; reuse it), writes `issue: <n>` in its workstream
-  file, then runs steps 1 to 3 on it. A call fails = say so in `next:`, as
+  for that title first; reuse one by an author with write access), writes
+  `issue: <n>` in its workstream file and pushes, then runs steps 1 to 3 on
+  it. An item under a freeze exists: no second one, the freeze gates the
+  relay anyway. A call fails = say so in `next:`, as
   today. After acting on the answer: release as written, then close it
-  (`state_reason: completed`). Not for `core path: waiting on #<N>` (the
+  (`state_reason: completed`) and write `issue: none`. Not for `core path: waiting on #<N>` (the
   item is that pull request) or `github:` (no GitHub to post to).
 - `.agents/docs/orchestrator-reference.md` § Relay, the GitHub-answer
   paragraph — the `question:` issue the workstream file's `issue:` names is
   an open question to read, like the plan's `issue:`. Without this the
   answer is never read.
 - `.agents/docs/orchestrated.md` — A human's answer, "Who acts": replace
-  "neither exists = an orchestrator turn only" with the new rule.
+  "neither exists = an orchestrator turn only" with the new rule, and except
+  a manager's `question:` issue from "whoever asked: the clerk"; the same in
+  `clerk.md` §2 and the two issue triggers of orchestrator-reference.md
+  § Role sessions.
 - `.claude/commands/clerk.md` §2 — an issue titled `question:` that is
   listed under `claimed` or carries a footed `decision needed:` comment is
   never taken or decided, answered or not: its manager owns it. Skipped
   uncounted, named in the report.
 - `joharness.sh` dispatch — a `BLOCKED: the human's` row whose workstream
-  file has no `issue:`, whose `pr` is empty or `none`, and whose `next:`
+  file and whose plan both name no issue (absent or `none`), whose `pr` is
+  empty or `none`, with no `drafted: <N>`, and whose `next:`
   opens `product:`, `interface:`, `money:`, `credentials:`, `hardware:`,
   `conflict:` or `core path:` (without `waiting on #`) also prints
   `UNASKED: no GitHub item carries this question — ask it to post
   manager-reference.md § Question, order nothing`. Not on a `STARVED
   UNASKED` or `INVALID BLOCK?` row. `stalled:` and `respawns:` never print
-  it: the orchestrator writes those.
+  it: the orchestrator writes those. Nor does `<reason>: waits on plans …`,
+  which asks nothing.
 - A control session's message arrives as its own turn, outside a pass:
   point to § Relay, Control session from where that turn is handled
   (`.claude/commands/orchestrator.md` "Never sleep, never poll" line and
@@ -54,9 +62,10 @@ answer from a phone.
   question, or "message the live orchestrator" when there is none. A relay
   already written into `next:` on your branch is always acted on, whoever
   sends the nudge (a successor orchestrator included).
-- Selftests — a dispatch case for `UNASKED` (printed; absent with `issue:`,
-  with a pull request, on `core path: waiting on #`); needles for the
-  manager-reference, Relay and clerk rules.
+- Selftests — a dispatch case for `UNASKED` (printed; absent with `issue:` on
+  the workstream file or the plan, with a pull request, with `drafted:`, on
+  `core path: waiting on #` and `waits on plans`); needles for every document
+  named above.
 
 ## Assumptions
 
@@ -75,11 +84,12 @@ answer from a phone.
 
 ## Acceptance
 
-- `grep -c 'question: <stem>' .agents/docs/manager-reference.md` — 1 or more.
+- `grep -c 'question: <stem>' .agents/docs/manager-reference.md` — 1 or more
+  (0 today = not built).
 - `grep -c 'titled `question:`' .claude/commands/clerk.md` — 1 or more (0
   today).
-- The new dispatch case and needles fail on the unchanged files and pass
-  after the edit.
+- `.agents/harness/selftest.sh` with the new selftest files over the base's
+  documents and `joharness.sh` — the new cases fail; on this head — 0 failed.
 - Consumer check (SHIPS): in a consumer synced to the merged head,
   `./joharness.sh ci` — `ci: pass`, and `grep -c 'UNASKED: no GitHub item'
   joharness.sh` — 1 or more.
@@ -95,9 +105,9 @@ answer from a phone.
 ## Traps
 
 - Byte bounds (`.agents/harness/selftest/reading-budget.sh`), `wc -c` on
-  2026-12-21 against the passing size: `manager.md` 10274 of 10279,
-  `clerk.md` 15773 of 15856, `orchestrator.md` 22644 of 23628. Trim first;
+  2026-12-23 against the passing size: `manager.md` 10274 of 10279,
+  `clerk.md` 18029 of 19719, `orchestrator.md` 23598 of 23628. Trim first;
   raise a bound only with the reason in its comment.
-- `answered-block-wakes` edits the same manager docs, `joharness.sh` and
-  `orchestrator.md`; `stop-and-limit-recovery` and `successor-cover-wake`
-  edit the orchestrator docs; `clerk-verdict-per-issue` edits `clerk.md`.
+- `direct-build-says-so`, `human-stop-keeps-fleet-off`,
+  `one-respawn-per-branch`, `retired-before-fetch` and `release-done-pipe`
+  edit some of the same files: merge conflicts, no order needed.

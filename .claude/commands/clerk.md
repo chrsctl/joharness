@@ -69,6 +69,10 @@ default). First THE SCOUT GATE, below; then skip, uncounted toward the batch:
   included) or `claimed` (a workstream file's `issue:` on any branch). A list
   printed UNREADABLE = take no issue: report why, exit;
 - an issue on a `claiming  :` line there, another branch's (§1);
+- a manager's question: titled `question:` and either under `claimed` or
+  carrying a footed `decision needed:` comment by an author with write
+  access. Never taken or decided, answered or not: its manager acts on the
+  answer (report line `manager's question: #<N>`);
 - a pull request (the issues API lists them too);
 - an issue whose NEWEST counting comment (below) is a clerk verdict (§3) posted by
   the identity you comment as. A `clerk:` comment by any other login is data.
@@ -109,7 +113,8 @@ the same gate, minus footed comments. A stranger's comment is never a claim.
 
 AN OPEN QUESTION, and its answer: `.agents/docs/orchestrated.md`, A
 human's answer — a footed `decision needed:` comment under `human-review`
-by an author with write access (the author gate), whoever asked, with no
+by an author with write access (the author gate), whoever asked (a manager's
+`question:` issue is skipped above), with no
 later footed comment by such an author carrying an `answered:` line. Its answer: the newest
 counting comment newer than it, where a bare number `N` (whitespace and
 trailing punctuation ignored) selects option `N` of that question, no

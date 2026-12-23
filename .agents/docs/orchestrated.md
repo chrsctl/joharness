@@ -389,14 +389,17 @@ The rules that bind every session.
     the line after `clerk: <VERDICT>`, before any new `decision needed:`).
   - **Who acts.** An issue with an open question, not under `planned` or
     `claimed` (`./joharness.sh clerk`), whoever asked: the clerk, which
-    takes it once it has an answer. A manager block (not `defect:`): the
+    takes it once it has an answer; never an issue titled `question:`, a
+    manager's. A manager block (not `defect:`): the
     manager posts the question on its open pull request and its plan's
     `issue:`, each that exists and carries no `human-review` yet (one that
     does is a freeze or another's question: none there, and its answer
     resumes nothing); an answer on either counts. A block whose decision is
     a `defect:` issue it filed for a human: that issue is the one item. The
     orchestrator relays the answer (`orchestrator-reference.md` § Relay); neither
-    exists = an orchestrator turn only. Closing answers no manager
+    exists = the manager opens ONE issue titled `question: <stem>`, its
+    workstream file's `issue:`, and asks there (`manager-reference.md`
+    § Question), then closes it once it acted on the answer. Closing answers no manager
     question. A pull request held at merge: an open question = the
     manager's, resumed on an answer; none = a freeze
     (`manager-reference.md` § Label at merge). A `human/<stem>` pull

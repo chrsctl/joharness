@@ -106,15 +106,15 @@ Your `$ARGUMENTS` carries the `rescope` block. ref § Surveyor.
   BLOCKING defect outside your item blocks `defect: #<n>: <one line>`, the
   one reason that is not a human's (ref § Defect.). Never on your plan's own
   `issue:`: dispatch reads that `INVALID BLOCK?`. None
-  applies = the work is yours, do it. Block form and `human-review` labelling: Loop, Decide
+  applies = yours, do it. Block form and `human-review` labelling: Loop, Decide
   alone. Local-check timeout, no red: `core path:` raising `JOHARNESS_LOCAL_CHECK_MINUTES`, ref § Human remainder. Human PR wait =
   `core path: waiting on #<N>: <question>` (`#<N>` first, at most 7
-  digits; any text may follow it): respawned once #<N> merges.
+  digits, any text after): respawned once #<N> merges.
   Not `defect:`: post the `decision needed:` question and label: ref § Question. A block or park with a pull request
   open on the head drafts it first, writes `drafted: <N>` (the Stop
   guard refuses a restored blocked file without): ref § Block on an
   open pull request.
-  After a block, "answer relayed": fetch, act on `next:`.
+  After a block, any message: ref § Question; an answer counts only in `next:`.
 - "Cannot run X here" is a hypothesis: read `.agents/env/<name>/` docs and
   the repo's setup notes first. Impossible = block with a reason
   `joharness.sh:block_reason_ok` accepts (`hardware:` = the environment

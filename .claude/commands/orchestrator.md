@@ -289,7 +289,7 @@ woken.
 Spawned outside a scheduled pass, or a human typed anything but a stop and no
 pass wake is pending → ref § Out-of-band arm.
 
-Never sleep, never poll. Lead wakes, merges, `… in flight`: ref § Idle wakes.
+Never sleep, never poll. Lead wakes, merges, control sessions, `… in flight`: ref § Idle wakes.
 Human says stop → ref § Human stop.
 
 ## Report, every pass
