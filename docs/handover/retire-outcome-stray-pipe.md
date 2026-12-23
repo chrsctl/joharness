@@ -8,7 +8,7 @@ issue: 994
 session: https://claude.ai/code/session_01J1YMK7UAKxNHrnUVLCn226
 agent: sonnet
 updated: 2026-12-23
-next: Read the message by here-string in retire_outcome_stray, add the 300 KB selftest case
+next: Run ci and verify, record the reviews, retire and open the pull request
 ---
 
 ## Goal
@@ -18,7 +18,8 @@ message (issue 994).
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — case 41 run against origin/main's `joharness.sh` reports `with no Outcome: trailer`, 2026-12-23; with the here-string it names the stray.
+- A2: confirmed — that same red output for a first delete; `lint_retire_outcome` falls through to `continue` for a later commit whose stray is missed and whose trailers are empty.
 
 ## Review
 
