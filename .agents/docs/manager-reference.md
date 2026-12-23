@@ -223,9 +223,10 @@ plan's `issue:`. A hit carrying a question = write `issue: <n>`, push, then the
 first that fits:
 
 - A later footed `answered:` line by an author with write access stands on it
-  (released, never closed): act on that answer, never label it, remove a
-  `human-review` the release left on, close it `completed`, `issue: none` in
-  your next push.
+  (released, never closed): act on that answer, never label it. It carries no
+  `human-review` = close it `completed`. It carries one = leave the label and
+  the issue: a freeze looks the same, and only a human removes that. Either way
+  `issue: none` in your next push.
 - It has an answer (`.agents/docs/orchestrated.md`, A human's answer): act on
   it, release (below), close it `completed`, `issue: none` in your next push.
 - Its question is gone because the queue absorbed the block (the claim was

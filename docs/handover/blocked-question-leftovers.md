@@ -23,6 +23,8 @@ Close the points `blocked-question-has-an-item` left open (issue 992), all but r
 - A4: confirmed — `question_recheck` refuses only the `product: human-review label on PR` text, so a block held by a freeze with `rests:` is still rechecked.
 - orchestrated.md (outside `scope:`) gets one clause naming the § Question exception, else its "only a human removes it" contradicts the new rule.
 
+- Research (r21 vs r22): a released-but-unclosed issue should leave the `label:human-review` filter, and an agent must never remove a label that may be a human's freeze. A label carries no author, so the two cannot both hold; the freeze wins (`orchestrated.md`). The label stays.
+
 ## Review
 
 - r1: (verifier) the picked-up `question:` issue's "Else" bullet made the manager block on a moot question (fixed: r8 states what a moot but labelled question does)
@@ -47,6 +49,10 @@ Close the points `blocked-question-has-an-item` left open (issue 992), all but r
 - r19: (verifier) no needle pinned the r7, r8 and r10-r13 fixes (fixed: seven needles)
 - r20: (verifier) a moot question with no label was blocked on and labelled (fixed: record and close)
 - r21: (verifier) "No label." left the label on a half-released issue (fixed: removed before close)
+
+- r24: (verifier) pass over a2f7530f..37af4ced: 2 findings (no change)
+- r22: (verifier) r21's fix removed a label that may be a human's freeze (fixed: never removed there)
+- r23: (verifier) r19's needles left the "never label it" and label clauses unpinned (fixed)
 
 ## Blockers
 

@@ -1345,6 +1345,9 @@ for needle in 'exact title `question: <stem>`' \
   'reply that the freeze holds: answer again once it is lifted' \
   'the exact title `question: <stem>` (Find or open'"'"'s author gate), never the plan'"'"'s `issue:`' \
   'A later footed `answered:` line by an author with write access stands on it' \
+  'act on that answer, never label it.' \
+  'It carries one = leave the label and the issue: a freeze looks the same, and only a human removes that' \
+  '(only a human'"'"'s answer lifts that label)' \
   'word for word from the comment, then ` [asked <n>]`, your own `rests:`' \
   'it carries none = no block, record why in `## Decisions`' \
   'Still `blocked` there and no relay commit (below) = no answer: exit' \
