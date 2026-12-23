@@ -313,3 +313,35 @@ expect "a stale fast file reverted to the base, then deleted, is no claim" \
   "no plan: fast workstream file on this branch" "$(fast_section "$(fj ci -v)")"
 git -C "$fwork" checkout -q main
 
+
+# A `pull_request` run checks out refs/pull/N/merge, detached, the base as
+# first parent: the branch's line is the second parent's (issue #982).
+# <branch>: check a detached --no-ff merge of it into main, then leave it.
+fast_merge_ref() {
+  git -C "$fwork" checkout -q --detach main
+  git -C "$fwork" merge -q --no-ff --no-edit "$1"
+  fast_section "$(fj ci -v)"
+  git -C "$fwork" checkout -q "$1"
+}
+# <branch> <file>...: claim the lane, write the files, retire the claim.
+fast_retired() {
+  local b="$1" f
+  shift
+  git -C "$fwork" checkout -q main
+  git -C "$fwork" checkout -qb "$b"
+  fast_ws "$b" fast
+  for f in "$@"; do printf '%s\n' "$f" >"${fwork}/${f}"; done
+  commit_all "$fwork" "$b: claim and files"
+  git -C "$fwork" rm -q "docs/handover/${b}.md"
+  commit_all "$fwork" "$b: retire"
+}
+fast_retired mergefour m1 m2 m3 m4
+expect "on the merge ref, a retired fast claim past 3 files is red" \
+  "4 files touched besides docs/handover/mergefour.md, bound 3 — write a plan" \
+  "$(fast_merge_ref mergefour)"
+fast_retired mergethree n1 n2 n3
+out="$(fast_merge_ref mergethree)"
+expect "on the merge ref, 3 files are green and the retired file is named" \
+  "docs/handover/mergethree.md: plan: fast, 3 of 3 files" "$out"
+refute "no breach on the 3-file merge ref" "breach" "$out"
+git -C "$fwork" checkout -q main

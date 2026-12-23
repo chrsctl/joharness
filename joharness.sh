@@ -10860,12 +10860,30 @@ retire_outcome_vals() {
     sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$'
 }
 
+# Where the branch's own line ends: HEAD, or HEAD^2 on a merge ref. A
+# `pull_request` run checks out refs/pull/N/merge, detached, its first parent
+# the base: the branch's own line is then the second parent's (issue #975). A
+# session is ON its branch, so a branch whose HEAD merged a side branch is
+# never read that way.
+# <base ref>
+merge_ref_tip() {
+  if ! git -C "$ROOT" symbolic-ref -q HEAD >/dev/null 2>&1 &&
+    git -C "$ROOT" rev-parse -q --verify 'HEAD^2' >/dev/null 2>&1 &&
+    ! git -C "$ROOT" rev-parse -q --verify 'HEAD^3' >/dev/null 2>&1 &&
+    git -C "$ROOT" merge-base --is-ancestor 'HEAD^1' "$1" 2>/dev/null &&
+    ! git -C "$ROOT" merge-base --is-ancestor 'HEAD^2' "$1" 2>/dev/null; then
+    printf 'HEAD^2\n'
+  else
+    printf 'HEAD\n'
+  fi
+}
+
 # Every commit on this branch that deletes a plan file carries one
 # `Outcome: shipped|no-op` trailer, or a later empty commit carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
-  local vals lvals v n code later stray tip=HEAD bad=0
+  local vals lvals v n code later stray tip bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -10873,17 +10891,7 @@ lint_retire_outcome() {
   fi
   code="$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
     grep -Ev '^docs/(handover|plans|research|product)/' | head -n 1)"
-  # A `pull_request` run checks out refs/pull/N/merge, detached, its first
-  # parent the base: the branch's own line is then the second parent's
-  # (issue #975). A session is ON its branch, so a branch whose HEAD merged
-  # a side branch is never read that way.
-  if ! git -C "$ROOT" symbolic-ref -q HEAD >/dev/null 2>&1 &&
-    git -C "$ROOT" rev-parse -q --verify 'HEAD^2' >/dev/null 2>&1 &&
-    ! git -C "$ROOT" rev-parse -q --verify 'HEAD^3' >/dev/null 2>&1 &&
-    git -C "$ROOT" merge-base --is-ancestor 'HEAD^1' "$over" 2>/dev/null &&
-    ! git -C "$ROOT" merge-base --is-ancestor 'HEAD^2' "$over" 2>/dev/null; then
-    tip='HEAD^2'
-  fi
+  tip="$(merge_ref_tip "$over")"
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
     rel="$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r \
@@ -10991,9 +10999,10 @@ fast_lane_paths() {
 # symlink (its target would decide). The tree decides when it holds one.
 # Otherwise the newest such file the branch's own line wrote and then
 # retired: first-parent, so a merged branch's commits are not this one's,
-# and `-m` so a merge commit's own adds are.
+# and `-m` so a merge commit's own adds are. On a merge ref that line ends at
+# merge_ref_tip (issue #982).
 fast_lane_ws() {
-  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0
+  local base="$1" ws tok c="" first=0 seen=$'\n' blob mode found=0 tip
   while IFS= read -r -d '' ws; do
     fast_lane_name "$ws" || continue
     { [ -f "${ROOT}/${ws}" ] && [ ! -L "${ROOT}/${ws}" ]; } || continue
@@ -11001,6 +11010,7 @@ fast_lane_ws() {
     printf '%s\n' "$ws"; found=1
   done < <(fast_lane_paths "$base")
   [ "$found" -eq 0 ] || return 0
+  tip="$(merge_ref_tip "origin/${HANDOVER_BASE_BRANCH:-main}")"
   while IFS= read -r -d '' tok; do
     case "$tok" in
       $'\001'*) c="${tok#$'\001'}"; first=1; continue ;;
@@ -11025,7 +11035,7 @@ fast_lane_ws() {
   # remerge would hide a merge's first-parent adds.
   done < <(git -C "$ROOT" -c log.diffMerges=first-parent log --first-parent -m \
     --no-renames --diff-filter=AM -z \
-    --format=%x01%H --name-only "${base}..HEAD" -- docs/handover/ 2>/dev/null)
+    --format=%x01%H --name-only "${base}..${tip}" -- docs/handover/ 2>/dev/null)
 }
 
 # A path that can be a workstream file: directly under docs/handover/, .md,
