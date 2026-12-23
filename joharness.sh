@@ -10820,7 +10820,7 @@ retire_outcome_vals() {
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
   local over="origin/${HANDOVER_BASE_BRANCH:-main}" base sha short rel
-  local vals lvals v n code later stray bad=0
+  local vals lvals v n code later stray tip=HEAD bad=0
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s)\n' "$over"
@@ -10828,6 +10828,17 @@ lint_retire_outcome() {
   fi
   code="$(git -C "$ROOT" diff --name-only "$base" HEAD 2>/dev/null |
     grep -Ev '^docs/(handover|plans|research|product)/' | head -n 1)"
+  # A `pull_request` run checks out refs/pull/N/merge, detached, its first
+  # parent the base: the branch's own line is then the second parent's
+  # (issue #975). A session is ON its branch, so a branch whose HEAD merged
+  # a side branch is never read that way.
+  if ! git -C "$ROOT" symbolic-ref -q HEAD >/dev/null 2>&1 &&
+    git -C "$ROOT" rev-parse -q --verify 'HEAD^2' >/dev/null 2>&1 &&
+    ! git -C "$ROOT" rev-parse -q --verify 'HEAD^3' >/dev/null 2>&1 &&
+    git -C "$ROOT" merge-base --is-ancestor 'HEAD^1' "$over" 2>/dev/null &&
+    ! git -C "$ROOT" merge-base --is-ancestor 'HEAD^2' "$over" 2>/dev/null; then
+    tip='HEAD^2'
+  fi
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
     rel="$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r \
@@ -10846,9 +10857,9 @@ lint_retire_outcome() {
     # Empty, so a work commit's prose or trailer never counts. The newest
     # empty commit with an Outcome: line decides, over the delete's own,
     # for every earlier delete; misplaced, it is named. Only the
-    # branch's own line: `--first-parent --no-merges` keeps out every
-    # commit a merge brought (a side branch's, the base's), and the
-    # ancestry check anything older than the delete.
+    # branch's own line, ending at $tip: `--first-parent --no-merges` keeps
+    # out every commit a merge brought (a side branch's, the base's), and
+    # the ancestry check anything older than the delete.
     stray=""
     retire_outcome_stray "$sha" && stray="${sha:0:8}"
     while IFS= read -r later; do
@@ -10873,7 +10884,7 @@ lint_retire_outcome() {
       short="${sha:0:8} (trailer on ${later:0:8})"
       stray=""
       break
-    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "${sha}..HEAD" 2>/dev/null)
+    done < <(git -C "$ROOT" rev-list --first-parent --no-merges "${sha}..${tip}" 2>/dev/null)
     if [ "$n" -eq 0 ]; then
       bad=$((bad + 1))
       if [ -n "$stray" ]; then
