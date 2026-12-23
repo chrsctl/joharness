@@ -8,7 +8,7 @@ issue: 975
 session: https://claude.ai/code/session_01J1YMK3TvLXZLrDRqXX3GoL
 agent: sonnet
 updated: 2026-12-23
-next: Confirm ci and verify on this head, check case 25 fails on old code, spawn verifier
+next: ci running since 11:19 UTC (first launch hung on a stray cat); then verify, old-code check of case 25, verifier
 ---
 
 ## Goal
