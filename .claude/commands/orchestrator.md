@@ -247,7 +247,7 @@ lead <stem>: <40 chars, to the end of this line>
 ```
 
 The ledger keeps IN-FLIGHT items only (and `@new`, `@held` ones) — git
-holds what merged; never list merged items. Run-scoped keys stay. `bp:<branch>`
+holds what merged. Run-scoped keys stay. `bp:<branch>`
 stays while dispatch marks that branch `STRANDED`. `<head|new>`: `new` = spawned, not
 claimed, written `next=new same=0`. `same` = last plus one when the head
 moved and `next:` did not, else 0. `same` and `respawns` are counts YOU keep;
