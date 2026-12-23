@@ -38,6 +38,26 @@ hconf="${hwork}/joharness.conf"
 printf 'JOHARNESS_ENV=none\n' >"$hconf"
 
 hnow="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# One day for `release` and the assertions, pinned as role.sh pins it (issue
+# 955). hnow stays on the real clock: `dispatch` ages those commits against it.
+h_path="$PATH"
+h_date="$(command -v date)"
+h_start="$("$h_date" +%s)"
+h_pin=$((h_start - h_start % 86400))
+h_at='-d "@$t"'
+"$h_date" -d @0 +%s >/dev/null 2>&1 || h_at='-r "$t"'
+mkdir -p "${TMP}/hpin"
+cat >"${TMP}/hpin/date" <<PIN
+#!/bin/sh
+for a; do case "\$a" in -[dfr]*|-[!-]*[dfr]*|--date*|--file*|--reference*) exec "$h_date" "\$@" ;; esac; done
+for a; do case "\$a" in +*%Y*)
+  t=\$(( $h_pin + 43200 + \$("$h_date" +%s) - $h_start ))
+  exec "$h_date" $h_at "\$@" ;;
+esac; done
+exec "$h_date" "\$@"
+PIN
+chmod +x "${TMP}/hpin/date"
+PATH="${TMP}/hpin:${PATH}"
 htoday="$(date -u +%Y-%m-%d)"
 hcommit() {
   git -C "$hwork" add -A
@@ -240,3 +260,4 @@ else fail "and the same refusal for a branch origin lacks"; printf '%s\n---\n%s\
 out="$(hrun halt)"; rc=$?
 if [ "$rc" -ne 0 ] && grep -qF "usage:" <<<"$out"; then pass "halt with no branch is a usage error"
 else fail "halt with no branch is a usage error (rc ${rc})"; fi
+PATH="$h_path"
