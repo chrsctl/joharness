@@ -20,6 +20,27 @@ step "joharness.sh role"
 role_work="${TMP}/rolework"
 role_twin="${TMP}/roletwin"
 role_origin="${TMP}/roleorigin.git"
+# One day for the script under test and the assertions, or a run that crosses
+# UTC midnight reds (issue 955): `date` with a %Y format answers the day this
+# topic started, from noon on, so the time of day advances and never wraps.
+role_path="$PATH"
+role_date="$(command -v date)"
+role_start="$("$role_date" +%s)"
+role_pin=$((role_start - role_start % 86400))
+role_at="-d \"@\$t\""
+"$role_date" -d @0 +%s >/dev/null 2>&1 || role_at="-r \"\$t\""
+mkdir -p "${TMP}/rolepin"
+cat >"${TMP}/rolepin/date" <<PIN
+#!/bin/sh
+for a; do case "\$a" in -[dfr]*|-[!-]*[dfr]*|--date*|--file*|--reference*) exec "$role_date" "\$@" ;; esac; done
+for a; do case "\$a" in +*%Y*)
+  t=\$(( $role_pin + 43200 + \$("$role_date" +%s) - $role_start ))
+  exec "$role_date" $role_at "\$@" ;;
+esac; done
+exec "$role_date" "\$@"
+PIN
+chmod +x "${TMP}/rolepin/date"
+PATH="${TMP}/rolepin:${PATH}"
 role_today="$(date -u +%Y-%m-%d)"
 git init -q --bare "$role_origin"
 git init -q "$role_work"
@@ -48,6 +69,9 @@ role_run() {
 }
 role_last() { printf '%s\n' "$1" | grep -E '^(GO |STOP: )' | tail -1; }
 role_on_origin() { git -C "$role_origin" cat-file -e "$1" 2>/dev/null; }
+# The pin itself, or a run that stays inside one day proves nothing about it.
+expect "the script under test reads the pinned day, from noon" "${TMP}/rolepin/date ${role_today}T12" \
+  "$(role_run sh -c "echo \"\$(command -v date) \$(date -u +%Y-%m-%dT%H)\"")"
 
 # --- authority not VERIFIABLE: nothing else runs ------------------------------
 out="$(role_run env HANDOVER_BASE_BRANCH=nope ./joharness.sh role scout --session s --agent sonnet)"
@@ -785,3 +809,4 @@ role_clerk_gone clerk-1999-02-02
 out="$(sed -n '/^role_line() /p' "${ROOT}/joharness.sh" >"${TMP}/pe_rl.sh"
   bash -c 'set -o pipefail; . "$1"; ROLE_OUT="$(yes "GO a line" | head -n 200000)"; role_line "^GO"; echo "rc=$?"' _ "${TMP}/pe_rl.sh" 2>&1)"
 expect "role_line on a large report does not exit 141" "rc=0" "$out"
+PATH="$role_path"
