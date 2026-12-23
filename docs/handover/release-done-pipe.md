@@ -8,7 +8,7 @@ issue: 939
 session: https://claude.ai/code/session_01J1YMK6sjtA6sdzy56cb7GQ
 agent: sonnet
 updated: 2026-12-23
-next: Replace the five negated pipes with here-strings, add the release.sh case
+next: Run ci, verify, verifier; then PR and merge
 ---
 
 ## Goal
@@ -16,6 +16,9 @@ next: Replace the five negated pipes with here-strings, add the release.sh case
 A branch holding code must never read as a releasable `done, no pull request` claim.
 
 ## Decisions
+
+- A1: confirmed — the plan's command printed `wrong` (2026-12-23, this container); the new case FAILS with `joharness.sh` unfixed, passes fixed.
+- A2: not re-taken — the fix removes the pipe, so nothing depends on its rate.
 
 ## Rejected
 

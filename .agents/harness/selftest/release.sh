@@ -768,3 +768,23 @@ out="$( cd "$jwork" && env JOHARNESS_CONF="$jconf" ./joharness.sh release mgr-ow
 expect "a stale or done write line names its plan for the ledger" \
   "release   : mgr-ownp  docs/handover/ownp.md  stale, session gone?  plan ownp" "$out"
 
+
+# A done claim whose one code path sorts first, then more path text than a
+# pipe buffer holds: read through a pipe into `grep -q`, the writer dies of
+# SIGPIPE and the branch reads as handover files only (#939).
+git -C "$jwork" checkout -qb mgr-donebig main
+mkdir -p "${jwork}/aaa" "${jwork}/docs/handover"
+printf 'built\n' >"${jwork}/aaa/a"
+printf -- '---\nworkstream: donebig\nstatus: done\nbranch: mgr-donebig\nplan: parked\npr: none\nagent: sonnet\nupdated: 2026-01-02\nnext: Built it\n---\n\n## Goal\nFixture.\n' \
+  >"${jwork}/docs/handover/donebig.md"
+jlong="$(printf '%0200d' 0)"
+for ((ji = 0; ji < 1100; ji++)); do : >"${jwork}/docs/handover/${jlong}-${ji}.txt"; done
+jcommit "done, with code and a long path list" '2026-01-02T00:00:00Z'
+git -C "$jwork" push -qu origin mgr-donebig
+git -C "$jwork" checkout -q main
+
+out="$(jan)"
+refute "a code path is seen however long the path list after it" \
+  "release   : mgr-donebig" "$out"
+git -C "$jwork" push -q origin --delete mgr-donebig
+git -C "$jwork" branch -qD mgr-donebig
