@@ -131,3 +131,8 @@ conflicting pair, resolve it, THEN fix once. All work was pushed at 159ab0c3.
 - r55: (verifier) an answer the human typed in the manager's own session read as refused (fixed)
 - r56: (verifier) an `INVALID BLOCK?` message fell through the closed list to "stay blocked" (fixed)
 - r57: (verifier) byte numbers in the plan's Traps are stale (no change: the plan retires here)
+- r58: (verifier) pass over e5cf0fad..8a782e0e: 4 findings (no change)
+- r59: (verifier) `Churn-research:` lines stood outside the trailer block, churn red (fixed: one block, on this commit)
+- r60: (verifier) a typed answer under a freeze replaced the question in `next:`, an invalid block (fixed)
+- r61: (verifier) a typed credential was ordered into a pushed file (fixed)
+- r62: (verifier) `INVALID BLOCK?` "do the work" left `status: blocked` (fixed)
