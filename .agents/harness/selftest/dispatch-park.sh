@@ -315,9 +315,16 @@ refute "no RESUME for a fast-lane fix naming another issue" "PARKED #81 RESUME" 
 # A stale `plan: fast` claim on the base, cleaned up by a later merge: the
 # file was never the merged side's own, so no fix landed.
 git -C "$dfwork" checkout -q main
+mkdir -p "${dfwork}/docs/handover"
 printf -- '---\nworkstream: stale81\nstatus: in-progress\nplan: fast\nissue: 81\n---\n' \
   >"${dfwork}/docs/handover/stale81.md"
 dfpush 1 "a stale fast claim on #81 lands"
+# Without the claim on the base the refute below asserts nothing.
+if git -C "$dforigin" cat-file -e main:docs/handover/stale81.md 2>/dev/null; then
+  pass "the stale fast claim is on the base before the sweep"
+else
+  fail "the stale fast claim is on the base before the sweep"
+fi
 git -C "$dfwork" checkout -qb sweep-81 main
 git -C "$dfwork" rm -q docs/handover/stale81.md
 dfcommit 1 "sweep the stale claim"
@@ -1185,7 +1192,8 @@ git -C "$ckwork" push -q origin main
 ckpark park-r own-r 'defect: #31: the build breaks too' 2
 out="$(ckx)"
 refute "a second park on #31 is no second issue" "too" "$(printf '%s\n' "$out" | grep '^clerk     :')"
-ckpark park-s own-s 'defect: #32: the lint breaks' 2
+# 1h, younger than #31's: equal ages can reorder across a minute rollover.
+ckpark park-s own-s 'defect: #32: the lint breaks' 1
 out="$(ckx)"
 expect "a park on another issue is named beside it" "and #32 too" "$out"
 for b in park-r park-s; do
