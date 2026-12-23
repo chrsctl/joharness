@@ -73,6 +73,10 @@ already has a live successor.
 - r38: (verifier) the branch's own `session:` URL can be skipped as elsewhere (fixed: evidence 1)
 - r39: (verifier) an unproven parentless row reads as ours and hides ours (fixed: evidence 4)
 - r40: (verifier) the `sid=` exemption unpinned (fixed: each evidence line has a needle)
+- r41: (verifier) pass over 7feba939..db205761: 3 findings (no change)
+- r42: (verifier) a row unproven first and proven later is adopted by nobody, its first spawn ungated (fixed: ADOPT, the gate names first spawns)
+- r43: (verifier) evidence 4's effect unpinned (fixed)
+- r44: (verifier) the foreign report line misstates an unproven row (fixed: a line of its own)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers
