@@ -8,7 +8,7 @@ issue: 970
 session: https://claude.ai/code/session_01J1YMK41yeUpc4MiYB6zK45
 agent: sonnet
 updated: 2026-12-23
-next: running 15m: ci loop run 10 under load, output /tmp/claude-0/s/770635782920/scratchpad/logs/summary; then record counts, review, retire, PR
+next: retire plan and workstream file, open PR (Refs #970, Refs #989), finish, merge
 ---
 
 ## Goal
@@ -21,7 +21,8 @@ failed once under ci; stop the topic's three clones hiding their failure.
 - A1: confirmed — each clone now runs through `dfstep`; broken URL (`.gone`) per clone, topic-only selftest, 2026-12-23: one FAIL naming the clone with git's stderr, no PASS for its cases (dfshallow 454 passed 1 failed; qrshallow+qrcut 451 passed 2 failed).
 - A2: confirmed — `qrhuman` expects `BLOCKED: the human's`, so empty output fails it first.
 - A3: confirmed — `selftest.sh:refute` prints `got:`; `run_check` prints a red stage whole.
-- Load loop: detached worktree of origin/main, `nproc` (4) `while :; do :; done` beside `./joharness.sh ci`, one log per run. About 20 min a run, so 10 runs need more than one 2 h background task. Runs 1-9 exit 0 (10:27 to 12:43 UTC), 16-20 min each; runs 7-10 restarted 11:55 UTC with fresh busy loops.
+- Load loop: detached worktree of origin/main `b4eddbc7`, `nproc` (4) `while :; do :; done` beside `./joharness.sh ci`, one log per run, 2026-12-23. 10 of 10 exit 0 (10:27 to 13:02 UTC), no `FAIL` line in any log: not reproduced. Runs 7-10 ran in a second background task with fresh busy loops.
+- `qrshallow` failed alone (same day, topic only): 453 passed, 1 failed, one FAIL naming the clone.
 
 ## Rejected
 
@@ -29,6 +30,8 @@ failed once under ci; stop the topic's three clones hiding their failure.
 
 - r1: (verifier) load-loop times written "17-20 min", measured gaps 16-20 (fixed)
 - r2: (verifier) `qrshallow` was never failed alone, its run broke `qrcut` too (fixed: separate run, see Decisions)
+- r3: (verifier) the `stale81` fixture is never written, its `printf` fails; also on origin/main `dc494fe4` (wontfix: outside the plan's two asks, filed #989)
+- r4: /code-review (high): r2 claimed a separate `qrshallow` run that Decisions did not yet record; no code finding (fixed)
 
 ## Blockers
 
