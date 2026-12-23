@@ -1,6 +1,6 @@
 ---
 workstream: stacked-base-plans-and-review
-status: in-progress
+status: review
 branch: claude/stacked-base-plans-and-review
 pr: none
 plan: stacked-base-plans-and-review
@@ -8,7 +8,9 @@ issue: 1000
 session: https://claude.ai/code/session_01J1YMK5TqBhcBmUv9mbCWm5
 agent: sonnet
 updated: 2026-12-23
-next: Read the re-pass verifier result on 2cde3edf, record it, verify, then PR (Refs #1000 #1011 #1012)
+next: verify, retire, open PR (Refs #1000 #1011 #1012)
+- r7: (verifier) a non-ASCII workstream name is dropped by `fb_workstream`, no re-pass owed; pre-existing (wontfix: outside the item, #1012)
+- r8: (verifier) pass over df5cad80..2cde3edf: 0 findings (no change)
 ---
 
 ## Goal
@@ -35,6 +37,8 @@ measure against `origin/main`. See the plan.
 - r4: (verifier) and /code-review: workstream file not updated in the code commit (fixed)
 - r5: /code-review: on a `main`-based merge ref a retired fixed finding owes no re-pass; pre-existing, reproduces (wontfix: outside the item, #1011)
 - r6: /code-review: finding checks still measure against `main` on a stacked ref (wontfix: the plan names two checks, #1012)
+- r7: (verifier) a non-ASCII workstream name is dropped by `fb_workstream`, no re-pass owed; pre-existing (wontfix: outside the item, #1012)
+- r8: (verifier) pass over df5cad80..2cde3edf: 0 findings (no change)
 
 ## Blockers
 
