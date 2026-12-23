@@ -314,7 +314,8 @@ created over 7 days ago; a page that errors = the read errored = no manager
 spawned this turn, a first spawn, a RESPAWN and a plain spawn alike, § Optional
 tools' refused-call rule notwithstanding: a live session may be unseen (on pass
 1 the same read serves "## 0. Start" step 3). Walk it by SESSION, never by
-stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose item file still exists on `origin/main` (`git cat-file -e
+stem: each `🔨 manager: <stem>` row not `ARCHIVED` or `COMPLETED` whose
+item file still exists on `origin/main` (`git cat-file -e
 origin/main:<path>`). The read lists the whole account, newest `created_at`
 first (measured 2026-12-23), and a title names no repository.
 So which repository a row works in is read off evidence, here, in every `@new`
@@ -1078,7 +1079,7 @@ arms nothing.
   one, so Pass entry's superseded check makes the stale wake do nothing;
   cancel nothing. The new wake's `harness=` line carries `retire=yes` when
   the pending wake does. Its ledger is the pending wake's stored ledger plus this
-  spawn and this turn's `foreign=` stems, never written from memory.
+  spawn and this turn's `foreign=` and `unledgered=` stems, never written from memory.
 - No wake is pending (the run ended and RUN END's retitle was refused; a
   retired title refuses the order above): treat it as a first start: `pass=` is one above the highest `pass=` among this
   session's wakes, completed ones included (`include_completed` true lists

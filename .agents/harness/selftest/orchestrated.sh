@@ -1453,13 +1453,14 @@ for needle in 'ledger `<stem>@new sid=<its id> respawns=<RESPAWN_LIMIT>`' \
   'becomes `<stem>@new`, `respawns`+1, `sid=` its id' \
   'the session is JUDGED, § Stem sessions): NUDGE "Orchestrator resumes' \
   'or in your ledger (never as `@held`, § Stem sessions)' \
+  'this turn'"'"'s `foreign=` and `unledgered=` stems, never written from memory' \
   'read off evidence, here, in every `@new` rebuild and in § Stem sessions, the first that holds:' \
   '1. The ledger'"'"'s `sid=`, or the `session:` URL of the stem'"'"'s branch: this one, whatever its `sources` say.' \
   '2. Its parent is an orchestrator of THIS repo (below), or its `get_session` `session_context.sources` names this repository: this one.' \
   '3. `sources` not empty, every entry another repository: elsewhere. Skip the row: never FOREIGN, never ledgered, never touched.' \
   '4. `sources` empty, absent or unread: unproven = FOREIGN this pass, whatever its parent, so it holds the stem and is never touched or read as ours.' \
   'UNLEDGERED: any row not FOREIGN, parent or none, whose stem has no ledger entry, no `failed=` and no in-flight row, RUNNING, PENDING or in `REQUIRES_ACTION` = this turn spawns nothing on its stem, and one manager fewer than `slots` while its `created_at` is under twice `JOHARNESS_STALL_MINUTES` old.' \
-  'past that age, no ledger `unledgered=<stem>` yet = also `PushNotification` it once' \
+  'past that age, no ledger `unledgered=<stem>` yet = also `PushNotification` it once and ledger that key: the human ends it; the ledger key `unledgered=<stem>[,<stem>]` is run-scoped.' \
   'a page that errors = the read errored = no manager spawned this turn, a first spawn, a RESPAWN and a plain spawn alike' \
   'FAILED session in this order: the GUARD push lands, `archive_session` it, read the table with it as just stopped. Push refused = archive nothing.' \
   'is not FAILED there but alive: their NUDGE.' \

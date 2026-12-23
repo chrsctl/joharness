@@ -105,6 +105,11 @@ already has a live successor.
 - r66: (verifier) a limited IDLE session reads alive and FAILED at once (fixed: alive)
 - r67: (verifier) the unread-list stop has no override where it is read, and stands twice (fixed: once, there)
 - r68: (verifier) the prompt's base is no merge base (no change: a re-pass starts at the last pass)
+- r69: (verifier) pass over 04323a2d..7e008c89: 4 findings (no change)
+- r70: (verifier) the Churn-research trailers do not parse, a blank line follows them (fixed: contiguous, on this commit, for both files)
+- r71: (verifier) `orchestrator-reference.md` is at the ceiling too (fixed: same commit)
+- r72: (verifier) § Out-of-band arm drops `unledgered=` (fixed)
+- r73: (verifier) the key's once-only half unpinned (fixed)
 - r9: (plan-checker) two more plans share files (no change: paths are `shared:`)
 
 ## Blockers
