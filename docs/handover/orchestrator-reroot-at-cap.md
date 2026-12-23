@@ -47,6 +47,9 @@ over through the keeper instead.
 - r12: (verifier) needles missed the refusal rows (fixed)
 - r13: (verifier) new docs folder without an index (no change: `map` indexes product folders, its output is read before the pull request)
 - r14: (verifier) spawn prompt carried more than allowed (no change: the re-pass prompt is bare)
+- r15: (verifier) the resumed pass skipped the `@new` rebuild, so a dead successor's manager could be spawned twice (fixed)
+- r16: (verifier) the ADR's recover command printed no plan text (fixed: `-p`)
+- r17: (verifier) re-pass prompt named a base that is not the merge base (no change: agent-selection.md sets a re-pass base)
 
 ## Blockers
 

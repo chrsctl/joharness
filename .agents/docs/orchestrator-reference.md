@@ -925,8 +925,9 @@ Your title is not the retired one = step 2 was refused: ledger
   paused`, arm nothing.
 - Else no orchestrator runs: `set_session_title` yours back to `🎼
   orchestrator: <owner/repo>`, ledger `rerooted=<pass>` and
-  `retire-reported=<pass>`, run this pass from Pass entry's next check on this
-  wake's ledger. It arms again = `PushNotification` and report `reroot failed:
+  `retire-reported=<pass>`, then "## 0. Start" step 3's `@new` rebuild on this
+  wake's ledger (a dead successor's spawns are on no other), then this pass
+  from Pass entry's next check. It arms again = `PushNotification` and report `reroot failed:
   no successor runs; running on in place`. It reaches RUN END (the successor
   finished the queue) = no push. The retitle refused = report `reroot failed,
   not restored: <error>`, arm nothing: the keeper's next hourly wake tries.

@@ -500,6 +500,7 @@ for needle in 'this pass'"'"'s heartbeat line reads `heartbeat ok`' \
   'Another is LIVE and holds none = it is in a turn and may still die: arm this same wake again' \
   'The heartbeat is `paused` = the human'"'"'s veto: report `not resumed: heartbeat paused`, arm nothing.' \
   'yours back to `🎼 orchestrator: <owner/repo>`, ledger `rerooted=<pass>` and `retire-reported=<pass>`' \
+  'then "## 0. Start" step 3'"'"'s `@new` rebuild on this wake'"'"'s ledger' \
   'It arms again = `PushNotification` and report `reroot failed: no successor runs; running on in place`.' \
   '= no push. The retitle refused = report `reroot failed, not restored: <error>`, arm nothing' \
   '`rerooted=<pass>` is run-scoped: it stays on the ledger' \

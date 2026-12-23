@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-23
-**Plan:** `docs/plans/orchestrator-reroot-at-cap.md` — recover it with `git log --diff-filter=D -- docs/plans/orchestrator-reroot-at-cap.md`
+**Plan:** `docs/plans/orchestrator-reroot-at-cap.md` — recover it with `git log -p --diff-filter=D -- docs/plans/orchestrator-reroot-at-cap.md`
 **Supersedes:** the answer on #867 of 2026-12-06 (option 1: keep running in place and only notify).
 
 ## Context
