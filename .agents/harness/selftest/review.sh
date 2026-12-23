@@ -30,10 +30,12 @@ git -C "$rwork" remote add origin "$rorigin"
 git -C "$rwork" push -qu origin main
 
 jr() { CLAUDE_PROJECT_DIR="$rwork" JOHARNESS_CONF="${rwork}/joharness.conf" \
-  GITHUB_ACTIONS='' "${rwork}/joharness.sh" "$@" 2>&1; }
+  GITHUB_ACTIONS='' GITHUB_BASE_REF="${RV_BASE_REF:-}" \
+  "${rwork}/joharness.sh" "$@" 2>&1; }
 ci_review() { jr ci | sed -n '/== review/,/^$/p'; }
 ci_rc_review() { CLAUDE_PROJECT_DIR="$rwork" JOHARNESS_CONF="${rwork}/joharness.conf" \
-  GITHUB_ACTIONS='' "${rwork}/joharness.sh" ci >/dev/null 2>&1; }
+  GITHUB_ACTIONS='' GITHUB_BASE_REF="${RV_BASE_REF:-}" \
+  "${rwork}/joharness.sh" ci >/dev/null 2>&1; }
 
 # <file> <status> <pr> <extra-frontmatter> <review-bullets...>
 write_ws() {
@@ -1347,4 +1349,81 @@ out="$(JOHARNESS_REVIEW=off jr ci)"
 expect "gate off: ci prints the owed line" "verifier re-pass owed" "$out"
 expect "gate off: ci reports it, never blocks" "Reported, not failed" "$out"
 refute "gate off: review is not among the failed checks" "ci: FAIL" "$(grep -E '^ci: FAIL.*review' <<<"$out")"
+git -C "$rwork" checkout -q main
+
+# --- review: a stacked pull request's merge ref (issue #1000) ------------------
+# The base branch's workstream files, and main's merged into the head, are not
+# the stacked branch's to answer for.
+# <base branch> <file> <status> <bullet>: cut it off main, push it.
+rs_base() {
+  git -C "$rwork" checkout -q main
+  git -C "$rwork" checkout -qb "$1"
+  write_ws "$2" "$3" none "agent: sonnet" "$4"
+  commit_all "$rwork" "base work on $1"
+  git -C "$rwork" push -q origin "$1"
+}
+# <branch> <from>
+rs_head() {
+  git -C "$rwork" checkout -qb "$1" "$2"
+  printf 'x\n' >"${rwork}/${1}.txt"
+  commit_all "$rwork" "stacked work on $1"
+}
+# <head> <base branch>: `ci` on what `pull_request` checks out.
+rs_ref() {
+  git -C "$rwork" checkout -q --detach "$2"
+  git -C "$rwork" merge -q --no-ff --no-edit "$1"
+  RV_BASE_REF="$2" JOHARNESS_REVIEW=on jr ci
+  git -C "$rwork" checkout -q "$1"
+}
+rs_red() { grep -E '^ci: FAIL.*review' <<<"$1"; }
+
+rs_base rsa rsa.md in-progress '- r1: (verifier) x (fixed)'
+rs_head rsa-top rsa
+out="$(rs_ref rsa-top rsa)"
+refute "stacked: the base's fixed finding owes the head no re-pass" "re-pass owed" "$out"
+refute "stacked: and review is not red for it" "ci: FAIL" "$(rs_red "$out")"
+expect "stacked: the base's file is still listed, as inherited" \
+  "docs/handover/rsa.md: inherited" "$out"
+
+rs_base rsb rsb.md review ''
+rs_head rsb-top rsb
+out="$(rs_ref rsb-top rsb)"
+refute "stacked: the base's empty record at the edge reds nothing" "NO findings recorded" "$out"
+refute "stacked: and review is green" "ci: FAIL" "$(rs_red "$out")"
+
+# The branch's own file is still owed, retired or not.
+rs_head rsb-own rsb
+write_ws own.md review none "agent: sonnet" ''
+commit_all "$rwork" "the head's own empty record"
+out="$(rs_ref rsb-own rsb)"
+expect "stacked: the head's own empty record is still red" "ci: FAIL" "$(rs_red "$out")"
+rs_head rsa-own rsa
+write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
+commit_all "$rwork" "the head fixes r7"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "retire"
+out="$(rs_ref rsa-own rsa)"
+expect "stacked: the head's own retired fix still owes" "verifier re-pass owed: r7" "$out"
+
+# main gains a file after the stack is cut, and the head merges main.
+rs_base rsc rsc.md in-progress '- r1: x (no change)'
+rs_head rsc-top rsc
+git -C "$rwork" checkout -q main
+write_ws rsmain.md in-progress none "agent: sonnet" '- r1: (verifier) x (fixed)'
+commit_all "$rwork" "main gains a workstream file"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rsc-top
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(rs_ref rsc-top rsc)"
+refute "stacked: a fix main brought owes no re-pass" "re-pass owed" "$out"
+expect "stacked: main's file is named as inherited" "docs/handover/rsmain.md: inherited" "$out"
+
+# Not stacked: an inherited empty record on main reads as it always did.
+git -C "$rwork" checkout -q main
+write_ws rsempty.md review none "agent: sonnet" ''
+commit_all "$rwork" "main holds an unreviewed record"
+git -C "$rwork" push -q origin main
+rs_head rsd main
+out="$(JOHARNESS_REVIEW=on jr ci)"
+expect "on main's base an inherited empty record still reds" "ci: FAIL" "$(rs_red "$out")"
 git -C "$rwork" checkout -q main
