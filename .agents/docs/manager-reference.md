@@ -187,23 +187,27 @@ would wait on that freeze anyway. In this order:
 - **Claim it.** Write `issue: <n>` and `asked: none` in the workstream file and
   push BEFORE the comment: until then no clerk reads the issue as claimed.
 - **Ask.** Your open question already stands on it, word for word = no second
-  comment, only the label if it is missing. Another open question of an
-  earlier manager on the same `question:` issue = post yours below it: the
-  newest one is answered. Else steps 1 to 3 above on it. The label is on =
+  comment, only the label if it is missing. Another question open
+  on the same `question:` issue = post yours below it, whoever asked the
+  first: the newest one is answered. Else steps 1 to 3 above on it. The label is on =
   `asked: <n>`, push. A comment or label that failed leaves `asked: none`, so
   dispatch still says `UNASKED`.
 
-`asked:` and the `question:` issue are true at EVERY commit, whatever woke you:
+Two facts, each true at EVERY commit you push, whatever woke you:
 
-- You block again on the same question: both lines stay. `asked: none` = run
-  the Ask step first; "no second comment" holds only for a posted one.
-- You block on another question: ask it on the same issue, below the first;
-  the Ask step sets `asked:` again.
-- You go on (answered and released as below, or the question is gone): in the
-  commit of the work delete `asked:`, whichever item it names, close the
-  `question:` issue (`issue_write` `update`, `state: closed`, `state_reason:
-  completed`) and write `issue: none`. Only an issue titled `question:` is
-  closed so, never one you claim.
+- `asked:` speaks of the question in THIS commit's `next:` alone. The same
+  question again: the line stays; still `none` = run the Ask step first ("no
+  second comment" holds only for a posted one). Another question: delete the
+  line and choose its item from the top of this section; that item is a
+  `question:` issue you hold = `asked: none`, pushed before the comment. No
+  question in `next:` (work, `waits on plans`, abandoned): delete the line.
+- `issue: <n>` naming a `question:` issue stays while a question of yours is
+  open on it (a recheck that must "block again on it" included). None open,
+  because you released it as below, or the question is gone and the issue
+  carries no `human-review` = close the issue (`issue_write` `update`,
+  `state: closed`, `state_reason: completed`) and write `issue: none` in your
+  next push, also when that push only waits on plans or abandons. Only an
+  issue titled `question:` is closed so, never one you claim.
 
 A line left false hides your next block from dispatch's `UNASKED` flag.
 

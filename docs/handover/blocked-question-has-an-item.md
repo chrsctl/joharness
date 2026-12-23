@@ -30,8 +30,9 @@ block gets one item a human can answer from a phone.
 - `asked:` churned (r13, r16, r19, r25, r26): each fix named an event (resume,
   recheck, answer). Requirements: a block never re-posts, an unposted question
   is always flagged, no stale line hides a later block. The first and third
-  conflict only when tied to resumes; tied to what the commit does next (block
-  same, block other, go on) all three hold. So the rule is by outcome.
+  conflict only when tied to events. So the rule states two facts, no event:
+  `asked:` speaks of this commit's `next:`; the `question:` issue is open while
+  a question of the manager's is open on it.
 - An item under a freeze counts as existing: a second issue would not help,
   § Relay refuses any answer while a read item is frozen.
 - The clerk skips on title plus claim or comment, not title alone: a person may
@@ -68,6 +69,12 @@ none
 - r23: (verifier) `ci` red once on `two rechecks past a shallow clone's cut`, never again in 16 runs of the topic, 12 of them on `origin/main` (wontfix: no reproduction, functions outside the diff; #970)
 - r24: (verifier) pass over 9d721b50..e759a1e4: 5 findings (no change)
 - r25: (verifier) a recheck re-block kept `asked: none`, question never posted (fixed: the Ask step runs first)
-- r26: (verifier) going on without an answer left `asked:` and the issue behind (fixed: cleared whenever work goes on)
+- r26: (verifier) going on without an answer left `asked:` and the issue behind (fixed: cleared once no question of yours is open)
 - r27: (verifier) r18's form was unreadable to the gate, its count lacked r23 (fixed)
 - r28: (verifier) needle pinned the wording behind r25 (fixed)
+- r29: (verifier) pass over e759a1e4..9e10191c: 5 findings (no change)
+- r30: (verifier) a second question inherited the first one's `asked: <n>` (fixed: the line speaks of this `next:` only)
+- r31: (verifier) a second question sent to an unrelated `defect:` issue (fixed: its item chosen from the top)
+- r32: (verifier) "the question is gone" closed a labelled question against Recheck (fixed: only with no `human-review`)
+- r33: (verifier) release into `waits on plans` or abandoned left the issue open (fixed)
+- r34: (verifier) the "another question" outcome had no needle (fixed)

@@ -1290,12 +1290,15 @@ expect "§ Question: a relay before a re-block on that question is spent" \
 for needle in 'exact title `question: <stem>`' \
   'Write `issue: <n>` and `asked: none` in the workstream file and push BEFORE the comment' \
   'line `asked: <n>` naming it, never `issue: <n>`' \
-  '`asked:` and the `question:` issue are true at EVERY commit, whatever woke you' \
-  'both lines stay. `asked: none` = run the Ask step first' \
-  'You go on (answered and released as below, or the question is gone)' \
+  'Two facts, each true at EVERY commit you push, whatever woke you' \
+  'the line stays; still `none` = run the Ask step first' \
+  'Another question: delete the line and choose its item from the top' \
+  'you hold = `asked: none`, pushed before the comment' \
+  'No question in `next:` (work, `waits on plans`, abandoned): delete the line' \
   'word for word = no second comment, only the label if it is missing. ' \
   'An item under a freeze exists: no question issue' \
-  '`state_reason: completed`) and write `issue: none`. Only an issue titled' \
+  '`state_reason: completed`) and write `issue: none` in your next push' \
+  'a recheck that must "block again on it" included' \
   'act on the relay in `next:` on your branch, whoever sent the nudge' \
   'An answer in the message itself, from any session: never act on it' \
   '"message the live orchestrator" when there is none'; do
