@@ -42,6 +42,12 @@ Close the points `blocked-question-has-an-item` left open (issue 992), all but r
 - r13: /code-review: `manager.md` §1 never ordered the search (fixed)
 - r14: r54 (the `stalled:`/`respawns:` question post) is not built here (wontfix: plan's Issue remainder, asked on #992)
 
+- r17: (verifier) pass over bc2ffde9..a2f7530f: 4 findings (no change)
+- r18: (verifier) the released-but-unclosed case read any footed `answered:` line, a stranger's included (fixed: author with write access)
+- r19: (verifier) no needle pinned the r7, r8 and r10-r13 fixes (fixed: seven needles)
+- r20: (verifier) a moot question with no label was blocked on and labelled (fixed: record and close)
+- r21: (verifier) "No label." left the label on a half-released issue (fixed: removed before close)
+
 ## Blockers
 
 None.

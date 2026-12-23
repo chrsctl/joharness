@@ -222,8 +222,10 @@ the exact title `question: <stem>` (Find or open's author gate), never the
 plan's `issue:`. A hit carrying a question = write `issue: <n>`, push, then the
 first that fits:
 
-- A later footed `answered:` line stands on it (released, never closed): act on
-  that answer, close it `completed`, `issue: none` in your next push. No label.
+- A later footed `answered:` line by an author with write access stands on it
+  (released, never closed): act on that answer, never label it, remove a
+  `human-review` the release left on, close it `completed`, `issue: none` in
+  your next push.
 - It has an answer (`.agents/docs/orchestrated.md`, A human's answer): act on
   it, release (below), close it `completed`, `issue: none` in your next push.
 - Its question is gone because the queue absorbed the block (the claim was
@@ -236,8 +238,10 @@ first that fits:
   off with no human answer.
 - Else it is your question now: block on it (Ask, no second comment), `next:`
   = its `<reason>: <question>` word for word from the comment, then
-  ` [asked <n>]`, your own `rests:`. Moot for another reason = the same, with
-  ONE comment of evidence: only a human's answer lifts that label.
+  ` [asked <n>]`, your own `rests:`. Moot for another reason: it carries
+  `human-review` = the same, with ONE comment of evidence (only a human's answer
+  lifts that label); it carries none = no block, record why in `## Decisions`,
+  close it `completed`, `issue: none`.
 
 A message after you blocked, the first that fits:
 
