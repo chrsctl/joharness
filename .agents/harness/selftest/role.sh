@@ -442,6 +442,17 @@ expect "the earlier cut, pushed second, reads GO" "GO ${role_na}" "$(role_last "
 expect "--twin again on the later cut stops it" "STOP: TWIN ${role_na}" \
   "$(role_last "$(role_u b role clerk --twin)")"
 
+# The rules that bound the second --twin and the duplicate drop live in prose.
+role_cmd="$(tr '\n' ' ' <"${ROOT}/.claude/commands/clerk.md")"
+expect "clerk.md bounds the --twin re-run to before the pull request" \
+  "Never once your pull request is open" "$role_cmd"
+expect "clerk.md fetches the base before the duplicate drop" \
+  "Before opening it: \`git fetch origin main\`; merge it if HEAD lacks it" "$role_cmd"
+expect "clerk.md keeps the other issues of a dropped plan" \
+  "its other issues added to that plan's" "$role_cmd"
+expect "clerk.md takes the no-plan route only on an empty diff" \
+  "an empty diff = the no-plan route, closing your pull request if open" "$role_cmd"
+
 # --- clerk: GO alone, then the name tiebreak ---------------------------------
 git -C "$role_work" checkout -q main
 out="$(role_run ./joharness.sh role clerk --ordered)"
