@@ -8,7 +8,7 @@ issue: 966
 session: https://claude.ai/code/session_01J1YMK3TKs6nEvpG1xxW4Qg
 agent: sonnet
 updated: 2026-12-23
-next: ci, verify, verifier review, retire, PR, finish
+next: retire, PR, finish, merge
 ---
 
 ## Goal
@@ -41,6 +41,8 @@ defect the same branch added and then fixed (issue #966, plan
 - r13: (verifier) "asserts what the Goal names" could be read to keep case 11 a CONCERN (no change: the plan's own words; case 11 limits the naming, is not the naming)
 - r14: (verifier) .agents/docs prose counts as a lack shown with no product code (fixed: every docs/ directory excluded)
 - r15: (verifier) pass over a20060ac..6ea1234b: 4 findings (no change)
+- r16: (verifier) rule reaches FINE only when the reviewer picks words that match, row words alone miss (no change: the rule names row and case labels as the source, case 9's label reaches it; a miss keeps today's CONCERN)
+- r17: (verifier) pass over 6ea1234b..7241aeb4: 1 findings (no change)
 
 ## Blockers
 
