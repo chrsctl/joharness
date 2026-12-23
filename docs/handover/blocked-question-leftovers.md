@@ -53,6 +53,10 @@ Close the points `blocked-question-has-an-item` left open (issue 992), all but r
 - r24: (verifier) pass over a2f7530f..37af4ced: 2 findings (no change)
 - r22: (verifier) r21's fix removed a label that may be a human's freeze (fixed: never removed there)
 - r23: (verifier) r19's needles left the "never label it" and label clauses unpinned (fixed)
+- r28: (verifier) pass over 37af4ced..33455a41: 3 findings (no change)
+- r25: (verifier) a labelled released `question:` issue left open can be hit again by Find or open and posted onto a freeze (wontfix: needs a half-release told from a freeze, filed #1008)
+- r26: (verifier) nobody is told to remove that leftover label (wontfix: same cause, filed #1008)
+- r27: (verifier) two clauses of the released-but-unclosed bullet have no needle (wontfix: another fix owes another pass, filed #1008)
 
 ## Blockers
 
