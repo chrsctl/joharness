@@ -298,6 +298,25 @@ else
   printf '%s\n' "$(indent "$st_meant")"
 fi
 expect "and every case of that topic counts" "4 passed, 0 failed" "$st_meant"
+# The word scanner behind the exemption, on each shape a quote can hide.
+st_scan() { # <y|n> <command>: is it assignments only
+  local got=n
+  if selftest_only_assigns "$2"; then got=y; fi
+  if [ "$got" = "$1" ]; then pass "assignments only ($1): $2"
+  else fail "assignments only (wanted $1): $2"; fi
+}
+st_scan y 'a="$(x "b c" (d) '"')'"')"'
+st_scan y "a='x y' b=\"\$(false)\""
+st_scan y "b=\"\$(false)\"'x y'"
+st_scan y 'a[1]+="${b:-"x y"}$(q \" z)"'
+st_scan y 'a=`false "e f"` c="`g h`"'
+st_scan y 'a=(b "$(c d)")'
+st_scan n "SEP='\`' cp a b"
+st_scan n "a='\"' cp a b"
+st_scan n "MSG='fix(partial' git commit -qm x"
+st_scan n "A='x y' B=\"@\${n} +0\" git commit"
+st_scan n 'a="$(x "b c")" cp a b'
+st_scan n 'cp a=b c'
 
 # The runner's own cases and shared fixtures, outside any unit: the runner's
 # head and report as they stand, the middle cut out, a failure planted on the

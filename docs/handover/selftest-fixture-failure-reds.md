@@ -18,17 +18,17 @@ the run red (issue 1002).
 
 ## Decisions
 
-- Mechanism (b), the `ERR` trap. Measured 2026-12-23 on `origin/main`
-  (`.agents/harness/selftest.sh`, 5700 passed, 0 failed, 1 skipped): (a)
-  matches 20 lines that are no `PASS|FAIL|SKIP`, step, blank or 4-space detail
-  line, most of them chatty success (`Automatic merge went well`); (b) logs
-  1659 events, 504 at the topic's own level, 70 of those left after exempting
-  assignment-only commands (39 distinct file:line, caller and helper both
-  counted). (a) needs fewer edits but cannot see a failure that prints
-  nothing, and `checks.sh` alone builds most of its fixture behind
-  `2>/dev/null`; the Goal has no stderr condition.
+- Mechanism (b), the `ERR` trap. Measured 2026-12-23 on `c1d31578`, whose
+  suite is 5700 passed, 0 failed, 1 skipped (`.agents/harness/selftest.sh`):
+  (a) matches 20 lines of that output, `grep -vE '^(  (PASS|FAIL|SKIP) |==
+  |    |$)'` less the count line, most of them chatty success (`Automatic
+  merge went well`); (b), this branch's runner over `c1d31578`'s topic files,
+  prints 69 FAILs at 38 file:line, caller and helper both counted (verifier's
+  run). (a) needs fewer edits but cannot see a failure that prints nothing,
+  and `checks.sh` alone builds most of its fixture behind `2>/dev/null`; the
+  Goal has no stderr condition.
 - `NAME=x cmd` is told from `NAME="$(cmd)"` by a word scanner: a `^NAME=` regex
-  exempts every `GIT_AUTHOR_DATE=... git commit` and hid 54 of the 70 events.
+  exempts every `GIT_AUTHOR_DATE=... git commit`.
 - Not covered, stated in the runner's comment: commands inside `$( )`, a
   `( )`'s commands before its last, anything bash exempts (`if`, `||`, and the
   body of a function called there), background jobs.
@@ -60,6 +60,12 @@ the run red (issue 1002).
 - r13: (verifier) the same in a topic when the redirect list starts with `2>/dev/null` (wontfix: same limit, no topic line has it; stated in the comment)
 - r14: (verifier) an error line left by a tolerated failure makes the next exempt capture red (wontfix: loud, and the FAIL quotes the line it read; stated in the comment)
 - r15: (verifier) a backtick capture holding a space read as a command (fixed)
+- r16: (verifier) pass over d17b7556..5200a897: 5 findings (no change)
+- r17: (verifier) r15's backtick arm made a prefix command holding a quoted backtick a silent miss (fixed)
+- r18: (verifier) a top-level single-quoted value was never read as quoted, wrong both ways (fixed)
+- r19: (verifier) no case could see r17 or r18 (fixed: the scanner has a table of its own)
+- r20: (verifier) the "Not seen" comment understated where the error line is lost (fixed)
+- r21: (verifier) the measured counts had no command beside them (fixed)
 
 ## Blockers
 

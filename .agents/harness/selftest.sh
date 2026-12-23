@@ -127,7 +127,7 @@ step() { printf '\n== %s\n' "$*"; }
 # and every command of a function called there); a background job; and, right
 # after an assignment, a redirect that fails on a { } or a loop, where bash's
 # error line cannot be read: in this file's own cases (their output goes to no
-# file), or behind a `2>/dev/null` of its own.
+# file), or where the group's or a caller's stderr is redirected.
 #
 # selftest_level is the subshell depth the gate watches; selftest_gate_out the
 # file a topic's output goes to, appended to directly because the failing
@@ -147,7 +147,8 @@ selftest_only_assigns() {
       c="${s:i:1}"
       case "${st: -1}$c" in
         "''") st="${st%?}" ;;
-        "'"*) ;;
+        # `?`: with nothing open, the quote itself must reach the arms below.
+        "'"?) ;;
         *\\) i=$((i + 1)) ;;
         '""' | '()' | '{}' | '``') st="${st%?}" ;;
         *\`) st="${st}\`" ;;
