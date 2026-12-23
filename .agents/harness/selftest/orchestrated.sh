@@ -1157,6 +1157,45 @@ expect "the manager has a paragraph linking the issue" \
   "Link the issue" "$mgrtext"
 expect "one comment per named issue" \
   "post ONE comment on that issue" "$mgrreftext"
+# A build with no clerk pass says so on the issue (issue 948): a reader of the
+# issue list tells "being built" from "missed". Folded, as lines wrap.
+dbfold() { tr '\n' ' ' <"${ROOT}/$1" | tr -s ' '; }
+expect "a direct build's first comment line is spelled" \
+  "no clerk pass." "$(dbfold .agents/docs/handover.md)"
+expect "the workstream template points at it" \
+  "The claim may owe the issue a comment" "$(dbfold .agents/docs/handover/TEMPLATE.md)"
+expect "the fast lane points at it" \
+  "owes both issue comments" "$(dbfold .agents/docs/plans.md)"
+expect "a plan names a settled issue as soon as the build shows it" \
+  "name it as soon as the build shows it" "$(dbfold .agents/docs/plans.md)"
+expect "linking the issue is every building session's" \
+  "manager or not. A clerk or retro plan-only pull request never runs this" \
+  "$(dbfold .agents/docs/manager-reference.md)"
+expect "an issue the work settles whole joins the plan" \
+  "An issue the work settles whole that the plan does not name" \
+  "$(dbfold .agents/docs/manager-reference.md)"
+expect "not added on a failed fetch or an unread list" \
+  "only when the fetch passed, \`clerk\` printed a \`planned\` line" \
+  "$(dbfold .agents/docs/manager-reference.md)"
+expect "an abandoned branch holds no issue" \
+  "a branch whose workstream file says \`abandoned\`, a dead session" \
+  "$(dbfold .agents/docs/manager-reference.md)"
+expect "this plan's own stem elsewhere holds no issue" \
+  "this plan's stem on another branch" "$(dbfold .agents/docs/manager-reference.md)"
+expect "nor is one added on an unreadable list" \
+  "neither list reads \`UNREADABLE\`" "$(dbfold .agents/docs/manager-reference.md)"
+expect "and the command that shows who holds a hit is given" \
+  "git grep -E '^(issue:" "$(dbfold .agents/docs/manager-reference.md)"
+expect "and it reads abandoned claims beside the plans" \
+  "|status: *abandoned)'" "$(dbfold .agents/docs/manager-reference.md)"
+expect "in both folders" \
+  "-- docs/plans docs/handover" "$(dbfold .agents/docs/manager-reference.md)"
+expect "a live claim holds one" \
+  "\`/who\`, \`RUNNING\` = held" "$(dbfold .agents/docs/manager-reference.md)"
+expect "and the manager is pointed there while building" \
+  "settles an issue the plan does not name = at once, ref § Plan issue." \
+  "$(dbfold .claude/commands/manager.md)"
+
 # A consumer with the clerk off carries no clerk.md; nothing to pin there.
 if [ -n "$clerktext" ]; then
 expect "the clerk closes an issue its DOES NOT HOLD settles" \
