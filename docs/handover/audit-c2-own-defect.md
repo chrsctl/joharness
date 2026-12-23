@@ -43,6 +43,11 @@ defect the same branch added and then fixed (issue #966, plan
 - r15: (verifier) pass over a20060ac..6ea1234b: 4 findings (no change)
 - r16: (verifier) rule reaches FINE only when the reviewer picks words that match, row words alone miss (no change: the rule names row and case labels as the source, case 9's label reaches it; a miss keeps today's CONCERN)
 - r17: (verifier) pass over 6ea1234b..7241aeb4: 1 findings (no change)
+- r18: a search text starting with a dash is read as an option (fixed: -e)
+- r19: row text pasted into a quoted argument can break or run the command (fixed: quote-free text)
+- r20: the new description line is not valid YAML, a colon inside an unquoted value (fixed: semicolon)
+- r21: a Goal with no case of its own can read N/A when the only new case is exempt (wontfix: the plan's scope line states this verdict; a PASS/PASS case for what the Goal names is still CONCERN)
+- r22: row words and doc-only defects can miss the search, and the Roles table names no count exception (no change: a miss keeps today's CONCERN; r6, r16)
 
 ## Blockers
 

@@ -1,5 +1,5 @@
 ---
-description: Retro reviewer, audit mode — audit a sample of merged managers' artifacts: does each new acceptance criterion assert what the change should refuse; one ledger pull request, merged by the reviewer itself
+description: Retro reviewer, audit mode — audit a sample of merged managers' artifacts; does each new acceptance criterion assert what the change should refuse; one ledger pull request, merged by the reviewer itself
 ---
 
 Retro reviewer, audit mode, sonnet. ONE pass, one pull request of
@@ -90,7 +90,7 @@ Verdict:
 
 Exempt: a PASS/PASS case of a `(fixed)` row whose defect the
 branch itself added, at `pairs: 1` only. Shown only by
-`git grep -cF '<text>' <commit> -- . ':!*docs/*' ':!*selftest*'`, its text from the row or a case
+`git grep -cF -e '<text>' <commit> -- . ':!*docs/*' ':!*selftest*'`, quote-free text from the row or a case
 label, naming what the branch added that held the defect and outlived the fix: nothing at the runner's
 `code from:` commit, a count at `${retire}^`. Not shown, or the case asserts
 what the Goal names = not exempt. An exempt case counts neither way. New cases, all
