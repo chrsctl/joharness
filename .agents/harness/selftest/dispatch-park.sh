@@ -1810,6 +1810,60 @@ git -C "$dfwork" checkout -q main
 out="$(dfx)"
 refute "a STARVED block that asked the human: never offered" "PARKED #901 RESUME" "$out"
 
+# --- a human's block with no GitHub item for its question: UNASKED --------
+# <plan> <next:> [<frontmatter line>]: claim and block in one, two hours old.
+dfask() {
+  git -C "$dfwork" checkout -qb "park-$1" origin/main
+  mkdir -p "${dfwork}/docs/handover"
+  { printf -- '---\nworkstream: %s\nstatus: blocked\nbranch: park-%s\nplan: %s\n' "$1" "$1" "$1"
+    printf 'session: https://example.invalid/session_%s\nagent: sonnet\nupdated: 2026-01-02\nnext: %s\n' "$1" "$2"
+    [ -z "${3:-}" ] || printf '%s\n' "$3"
+    printf -- '---\n\n## Goal\nFixture.\n'
+  } >"${dfwork}/docs/handover/${1}.md"
+  dfcommit 2 "block $1"
+  git -C "$dfwork" push -qu origin "park-$1"
+  git -C "$dfwork" checkout -q main
+}
+dfunasked="UNASKED: no GitHub item carries this question — ask it to post manager-reference.md § Question, order nothing"
+for s in bare noned quoted money creds hw conf core has-pr has-draft waits edge gh stall resp word freeze asked askedq half midmark option; do
+  dfplan "una-$s" none
+done
+dfplan una-has-plan 71
+dfpush 3 "una plans"
+dfask una-bare 'product: which of two?'
+dfask una-noned 'interface: which name?' "$(printf 'issue: none\npr: none')"
+dfask una-quoted '"product: which of two?"'
+dfask una-money 'money: a paid runner?'
+dfask una-creds 'credentials: the token expired'
+dfask una-hw 'hardware: needs a gpu'
+dfask una-conf 'conflict: both rewrote it'
+dfask una-core 'core path: raise the knob?'
+dfask una-has-pr 'product: which of two?' 'pr: 73'
+dfask una-has-draft 'product: which of two?' 'drafted: 74'
+dfask una-has-plan 'product: which of two?' 'issue: none'
+dfask una-waits 'core path: waiting on #75: merge it?'
+dfask una-edge 'product: waits on plans una-bare'
+dfask una-gh 'github: MCP lost before PR: 403'
+dfask una-stall 'stalled: could not stop it'
+dfask una-resp 'respawns: respawned 3 times'
+dfask una-word 'which of two?'
+dfask una-freeze 'product: human-review label on PR #78: remove it so this merges? (draft call failed)'
+# The question sits on a defect: issue it filed; an item opened, no comment yet.
+dfask una-asked 'product: which way for #76? [asked 76]'
+dfask una-askedq '"product: which of two? [asked 72]"' 'issue: 72'
+dfask una-half 'product: which of two?' 'issue: 77'
+dfask una-midmark 'product: is [asked 5] a good mark?'
+dfask una-option 'product: option 1: waits on plans a, or build now?'
+out="$(dfx)"
+for s in bare noned quoted money creds hw conf core half midmark option; do
+  expect "una-${s}: no item for the question: UNASKED" "$dfunasked" "$(dfrow "una-$s")"
+done
+for s in has-pr has-draft has-plan waits edge gh stall resp word freeze asked askedq; do
+  expect "una-${s}: still the human's" "BLOCKED: the human's" "$(dfrow "una-$s")"
+  refute "una-${s}: never UNASKED" "UNASKED: no GitHub item" "$(dfrow "una-$s")"
+done
+refute "a STARVED UNASKED row carries one flag, not both" "UNASKED: no GitHub item" "$(dfrow own-q)"
+
 # --- a product: or interface: question whose files the base changed --------
 # Its own scratch repo: the slots line is asserted, and no other claim may
 # take one. Every change lands by a --no-ff merge, the first after the
