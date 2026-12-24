@@ -8,7 +8,7 @@ issue: 1064
 session: https://claude.ai/code/session_01J1YMK4z2qwZyZ3fc4vsKAK
 agent: sonnet
 updated: 2026-12-24
-next: merge origin/main, verify, retire, open PR
+next: ci and verify running on 21e8098d; when green, retire, open PR, finish
 ---
 
 ## Goal
