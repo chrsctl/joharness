@@ -69,13 +69,9 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
      `joharness.sh`, `.agents/harness/`, `.agents/env/`, `.agents/scripts/` —
      unless this head's checks verified the selected layer (read the run; a
      skipped layer proves nothing);
-   - `./joharness.sh finish` green (consumer harness sync: skipped, below);
+   - `./joharness.sh finish` green (consumer sync: never);
    - edge review recorded; no unresolved human review thread;
    - PR lacks label `human-review` (read labels at merge time).
-
-   Consumer repo, harness sync pull request (diff = canonical's files only):
-   NEVER run `finish` — no full run there. Where step 7 asks for it, `./joharness.sh ci` and `verify` green
-   on the pushed head stand in; every other condition holds.
 
    Merge-commit method only. Human veto = revert. PR body carries the command
    that recovers its workstream file. LAST commit before the PR opens deletes

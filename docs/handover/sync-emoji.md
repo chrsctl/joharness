@@ -22,13 +22,21 @@ next: verify and review; do NOT run finish (requester's instruction)
 - Requester: "We just don't want to run a full finish in the child repo": rule
   is scoped to consumers, and no doc line asks for their suites by hand.
 - Emoji prefix each sync report line; label text unchanged, so readers matching
-  `AHEAD   <path>` or `layer   <name>` still match. stderr log/warn lines untouched.
+  `AHEAD   <path>` or `layer   <name>` still match. `log`/`warn` lines untouched.
 
 ## Rejected
 
 - None.
 
 ## Review
+
+- r1: bootstrap-consumer.sh awk reads the report's first word; the emoji moved `AHEAD` to the second (fixed)
+- r2: AGENTS.md over the reading budget (fixed)
+- r3: (verifier) skipped-lint condition asks for a finish the sync may not run (fixed)
+- r4: (verifier) local mode skips the consumer's local-check on a sync (wontfix: the requester wants no full run in the child repo)
+- r5: (verifier) consumer-repos.md "Local checks" pointed at removed advice (fixed)
+- r6: (verifier) detail lines under a header carry no emoji (no change)
+- r7: (verifier) rationale in the AGENTS.md rule (fixed)
 
 ## Blockers
 

@@ -365,9 +365,9 @@ lands on `ci` alone — gx merged ten regressions that way (gx #797). Clear it
 by committing `local-check` running the consumer's own suites (the ones its
 workflow runs); `exit 0` clears it too and gates nothing, which edge review
 reads as a weakening. The canonical repository (`JOHARNESS_CANONICAL=1`)
-has no suites of a consumer's: there it stays a note and green. The sync
-delivering this red is itself red in such a consumer: land `local-check`
-first (§ "Before merging one"). `finish` names the rest of
+has no suites of a consumer's: there it stays a note and green. A sync skips
+`finish` (§ "Before merging one"), so the next product `finish` is where this
+red first shows. `finish` names the rest of
 the gap only in general ("Not covered here: any job in .github/workflows/ that
 ci does not run"); no role runs those jobs on a clock or files their failures. A workflow that INVOKES a suite
 proves nothing while the key holds. Local mode is a posture for an outage,
@@ -409,9 +409,10 @@ A sync diff is harness-owned files only:
 - The consumer's own suites are not run for a sync outside GitHub checks: a
   narrowed enum or tighter guard that consumer files fail shows at the next
   product `finish`.
-- NOT `./joharness.sh finish`: a sync skips it (`.agents/harness/AGENTS.md`
-  step 7), so no full run and no `local-check`. `ci` and `verify` above stand
-  in, local-checks mode included.
+- NEVER `./joharness.sh finish` on a consumer sync: no full run, no
+  `local-check`. Wherever step 7 asks for `finish` (local checks, a skipped
+  `lint`), `ci` and `verify` above green on the pushed head stand in; every
+  other step 7 condition holds.
 
 Read the diff against canonical: the report says what was copied, not what it means.
 
