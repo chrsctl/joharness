@@ -23,9 +23,11 @@ file that sorts before it (issue 1046).
 - A2: confirmed — same two sources.
 - Topological line, not date, orders two writes: `fb_last_write` refuses dates
   because a stale clone can be last.
-- Two review rounds undid each other's fix, so the design was settled again
-  instead of patched: the merge base may err old, never new, so its walk needs
-  no move detection; "added" is a file's first event in the range.
+- Review rounds undid each other's fix, so the design was settled again instead
+  of patched. The merge base may err old, never new: its walk reads candidate
+  files, it does not detect moves. "Added" is a file's first event in the range.
+- Renaming an inherited record takes it over: every way to recognise it made new
+  wrong picks (#1077).
 - The pick is the same as origin/main's on its last 120 merged edges
   (2026-12-24, both `fb_workstream_at` run over `git log --first-parent --merges -120`).
 
@@ -36,8 +38,9 @@ file that sorts before it (issue 1046).
 - Git rename detection, or the finding's text at the parent commit, to find the
   old name: a copy, a second dropped record, a delete then an add, or a reword
   each hid the fix.
-- An inherited record known by finding text alone: two records on main can hold
-  the same words, so the old name must also be gone.
+- An inherited record under a new name known by its finding text: a second
+  rename, a delete then an add, or a generic finding shared by two records each
+  gave a wrong pick (#1077).
 
 ## Review
 
@@ -54,17 +57,26 @@ file that sorts before it (issue 1046).
 - r11: (verifier) the same the other way, a debt not the branch's printed, stacked too (fixed: rn-gonepass case)
 - r12: (verifier) a rename done as copy then delete hides the fix (fixed: moved finding found by text, rn-copy case)
 - r13: (verifier) git pairs the wrong old file and the fix is hidden (fixed: rn-pair case)
-- r14: (verifier) an inherited record renamed counts as added (fixed: rn-moved case)
+- r14: (verifier) an inherited record renamed counts as added (wontfix: outside this plan now, filed #1077)
 - r15: (verifier) the 1% threshold and the finding check have no test (fixed: both removed, each half of the new check is red when cut)
 - r16: (verifier) pass over a87ad88b..3c0783a6: 7 findings (no change)
 - r17: (verifier) an inherited record deleted and restored counts as added (fixed: first event in the range, rn-restored case)
 - r18: (verifier) delete then add, or a reworded copy, hides the fix (fixed: the walk reads every record the branch added, rn-gap and rn-copyword cases)
-- r19: (verifier) an inherited record renamed with an edit, or copied then deleted, counts as added (fixed: rn-movededit and rn-movedcopy cases)
+- r19: (verifier) an inherited record renamed with an edit, or copied then deleted, counts as added (wontfix: outside this plan now, filed #1077)
 - r20: (verifier) a second own record reusing an id names an older merge base than needed (wontfix: the safe direction, a wider pass; a narrower rule hid fixes twice)
 - r21: (verifier) the 90% threshold has no test (fixed: removed)
 - r22: (verifier) two ranks of the pick have no test (fixed: one rank removed, rn-side and rn-taken cases for the others)
 - r23: (verifier) r11 claims a stacked case that was not there (fixed: stacked case added)
-- r24: an inherited record with no finding in it, renamed, still counts as added (wontfix: it holds no debt to misread and needs a branch renaming another's empty record; comment at fb_added names it)
+- r24: an inherited record with no finding in it, renamed, counts as added (wontfix: the same limit, filed #1077)
+- r25: (verifier) pass over 7269aa00..715b63d8: 8 findings (no change)
+- r26: (verifier) taken over and then renamed, the walk misses the old name (fixed: files the line deleted are read, rn-here case)
+- r27: (verifier) an inherited record fixed, then renamed, hides the fix (fixed: the same, rn-inhfix case)
+- r28: (verifier) an inherited record renamed twice, or deleted then added, counts as added (wontfix: outside this plan now, filed #1077)
+- r29: (verifier) the rank "edited one the range added" was removed (fixed: restored, rn-goeson case)
+- r30: (verifier) a generic finding shared with a deleted record drops the branch's own (fixed: the text comparison is removed)
+- r31: (verifier) ci red, two numbers in this file's issue field (fixed: one number)
+- r32: (verifier) the "gone" check and the takeover fallback have no test (fixed: check removed, rn-after case for the fallback)
+- r33: merge of origin/main brought merge-commit adds (#1040) to the same function (fixed: fb_added reads them too, rn-mergeadd case)
 
 ## Blockers
 
