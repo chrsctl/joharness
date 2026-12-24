@@ -1657,4 +1657,15 @@ out="$(JOHARNESS_REVIEW=on jr review)"
 expect "review: the owed id and range print, controls as ?" \
   "verifier re-pass owed: r3?? fixed since the pass over aaaa??..bbbb;" "$out"
 rb_clean "review, re-pass" "$out"
+# A lone C1 byte is a terminal control; the same byte inside a letter is not
+# (issue #1050).
+write_ws bidi.md in-progress none $'agent: op\23331m' ""
+commit_all "$rwork" "a lone C1 byte in the tier"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "review: a lone C1 byte prints as ?" "bidi.md [op?31m " "$out"
+refute "review: no lone C1 byte" $'\233' "$out"
+write_ws bidi.md in-progress none "agent: é—€Û" ""
+commit_all "$rwork" "letters whose bytes are in the C1 range"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "review: valid UTF-8 prints unchanged" "bidi.md [é—€Û " "$out"
 git -C "$rwork" checkout -q main

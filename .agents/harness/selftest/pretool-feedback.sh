@@ -199,11 +199,27 @@ git -C "$ptf" checkout -q main
 git -C "$ptf" merge -q --no-ff -m "Merge pull request #14 from scratch/ptctrl" ptctrl
 git -C "$ptf" push -q origin main
 out="$(ptf_hook j '{"session_id":"s12","tool_name":"Edit","tool_input":{"file_path":"ctrl.txt"}}')"
-expect "a control character goes out as its JSON escape" '\u000c' "$out"
+expect "feedback prints a control character as ?" 'a form?feed' "$out"
 if LC_ALL=C grep -q '[[:cntrl:]]' <<<"$out"; then
   fail "no raw control character reaches the envelope"
 else
   pass "no raw control character reaches the envelope"
+fi
+# `feedback` no longer hands the hook a control character, so the encoder's
+# own case feeds it one from a stub.
+ptf_raw="${TMP}/pretoolraw"
+mkdir -p "$ptf_raw"
+printf 'x\n' >"${ptf_raw}/ctrl.txt"
+printf '#!/usr/bin/env bash\nprintf "  PR1  r1: a form\\ffeed. (fixed)\\n"\n' >"${ptf_raw}/joharness.sh"
+chmod +x "${ptf_raw}/joharness.sh"
+ptf_dir="$ptf_raw"
+out="$(ptf_hook j2 '{"session_id":"s12b","tool_name":"Edit","tool_input":{"file_path":"ctrl.txt"}}')"
+ptf_dir="$ptf"
+expect "a control character goes out as its JSON escape" '\u000c' "$out"
+if LC_ALL=C grep -q '[[:cntrl:]]' <<<"$out"; then
+  fail "the encoder leaves no raw control character"
+else
+  pass "the encoder leaves no raw control character"
 fi
 
 # The absolute-path arm is the ONLY one production ever takes — Claude Code
