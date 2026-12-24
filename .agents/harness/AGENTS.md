@@ -53,7 +53,7 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
 6. **Hand over.** Workstream file updated in SAME commit as code, before ending
    any unfinished turn. `/handover` writes it.
 7. **Finish.** PR, merge to `main` yourself — own PR only (opened by this
-   session, or handed to it). Merge when ALL hold:
+   session, or handed to it). Merge when ALL hold (sync: consumer-repos.md):
    - GitHub checks green on head. `JOHARNESS_CHECKS=local` in the environment
      (never the conf), or head's latest `lint` check run concluded `skipped`
      = merge only on `JOHARNESS_CHECKS=local ./joharness.sh finish` printing
@@ -69,7 +69,7 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
      `joharness.sh`, `.agents/harness/`, `.agents/env/`, `.agents/scripts/` —
      unless this head's checks verified the selected layer (read the run; a
      skipped layer proves nothing);
-   - `./joharness.sh finish` green (sync: consumer-repos.md);
+   - `./joharness.sh finish` green;
    - edge review recorded; no unresolved human review thread;
    - PR lacks label `human-review` (read labels at merge time).
 

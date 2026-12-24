@@ -39,6 +39,10 @@ next: wait for the requester on a pull request; do NOT run finish
 - r7: (verifier) rationale in the AGENTS.md rule (fixed)
 - r8: (verifier) AGENTS.md no longer said what stands in for finish (fixed)
 - r9: four files is over the fast lane's bound (fixed)
+- r10: (verifier) sonnet pass over the full diff: step 7's first condition did not carry the sync exception (fixed)
+- r11: (verifier) the plan was written after the build (no change)
+- r12: a consumer break can pass a CATCH-UP or scoped finish; the doc said the next finish shows it (fixed)
+- r13: ci green with shellcheck SKIPPED, or a dirty tree, could stand in for finish (fixed)
 
 ## Blockers
 

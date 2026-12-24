@@ -406,12 +406,12 @@ A sync diff is harness-owned files only:
   names; a sync usually touches them. CI runs it only where the selected layer
   is CI-runnable (`.agents/env/README.md`) AND this repo's `ci.yml` carries the
   job. Read the run; otherwise run it.
-- The consumer's own suites are not run for a sync outside GitHub checks: a
-  narrowed enum or tighter guard that consumer files fail shows at the next
-  product `finish`.
-- NEVER `./joharness.sh finish` on a consumer sync: no full run, no
-  `local-check`. Wherever step 7 asks for `finish` (local checks, a skipped
-  `lint`), `ci` and `verify` above green on the pushed head stand in; every
+- The consumer's own suites run for a sync in GitHub checks only. Without
+  them a break lands unseen until the next FULL `local-check`: a CATCH-UP or
+  scoped `finish` can pass over it.
+- NEVER `./joharness.sh finish` on a consumer sync: no `local-check`. Wherever
+  step 7 asks for it (local checks, a skipped `lint`), `ci` and `verify` green
+  on the pushed head, clean tree, no `shellcheck SKIPPED`, stand in; every
   other step 7 condition holds.
 
 Read the diff against canonical: the report says what was copied, not what it means.
