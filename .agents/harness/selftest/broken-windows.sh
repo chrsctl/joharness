@@ -136,3 +136,27 @@ git -C "$bwwork" merge -q --no-ff --no-edit bwown
 out="$(BW_BASE_REF=bwplain ci_bw)"
 expect "stacked merge ref: the head's retired waiver passes" "clean" "$out"
 git -C "$bwwork" checkout -q main
+
+# Stacked, the head merged main: main's retired waiver is not the head's.
+git -C "$bwwork" checkout -qb bwmain main
+bw_record theirs.md
+commit_all "$bwwork" "main's waiver"
+git -C "$bwwork" rm -q docs/handover/theirs.md
+commit_all "$bwwork" "main retires it"
+git -C "$bwwork" checkout -q main
+git -C "$bwwork" checkout -qb bwlow
+git -C "$bwwork" commit -q --allow-empty -m "stacked base"
+git -C "$bwwork" push -q origin bwlow
+git -C "$bwwork" checkout -qb bwhigh
+printf '%s\n' "$bw_note" >"${bwwork}/late.js"
+commit_all "$bwwork" "an unwaived note"
+git -C "$bwwork" checkout -q main
+git -C "$bwwork" merge -q --ff-only bwmain
+git -C "$bwwork" push -q origin main
+git -C "$bwwork" checkout -q bwhigh
+git -C "$bwwork" merge -q --no-ff --no-edit main
+git -C "$bwwork" checkout -q --detach bwlow
+git -C "$bwwork" merge -q --no-ff --no-edit bwhigh
+out="$(BW_BASE_REF=bwlow ci_bw)"
+expect "stacked merge ref: main's retired waiver waives nothing" "late.js:1: TO""DO" "$out"
+git -C "$bwwork" checkout -q main

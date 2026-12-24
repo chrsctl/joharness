@@ -345,8 +345,9 @@ The rules that bind every session.
   already there.
   It stops the clerk planning that issue and any session merging that pull
   request. An agent removes it only from an item carrying its own open
-  question that has an answer (A human's answer, Release; one exception,
-  `manager-reference.md` § Question, Picked up at claim); with no open
+  question that has an answer (A human's answer, Release; two exceptions,
+  `manager-reference.md` § Question, Picked up at claim: an absorbed block, and
+  a released `question:` issue with every question answered); with no open
   question it is a FREEZE, and only a human removes it.
 - **A human's answer.** One gesture answers any agent's question, on
   GitHub (requester, 2026-11-10: `human-review` stays the one hold label,
@@ -370,7 +371,9 @@ The rules that bind every session.
     line (an `answered:`
     line answers only questions in earlier comments, never one in its own
     comment). `human-review` with no open question is a FREEZE:
-    no agent posts a question onto it or removes it.
+    no agent posts a question onto it or removes it (one carve-out: a manager
+    removes it from a released `question:` issue with every question answered,
+    `manager-reference.md` § Question, Picked up at claim).
   - **Answer**, read in this order: (1) the newest COUNTING comment newer
     than the question (author gate and footer rule, `.claude/commands/clerk.md`
     §2): a bare number selects that option, any other text is the decision

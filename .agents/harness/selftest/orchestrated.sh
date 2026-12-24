@@ -1344,9 +1344,11 @@ for needle in 'exact title `question: <stem>`' \
   'A nudge that an answer was relayed or the branch resumed: fetch, act on `next:` on your branch, relay or not, whoever sent the nudge' \
   'reply that the freeze holds: answer again once it is lifted' \
   'the exact title `question: <stem>` (Find or open'"'"'s author gate), never the plan'"'"'s `issue:`' \
-  'A later footed `answered:` line by an author with write access stands on it' \
-  'act on that answer, never label it.' \
-  'It carries one = leave the label and the issue: a freeze looks the same, and only a human removes that' \
+  'It has a question, and every question on it has an `answered:` line' \
+  'A question = a footed `decision needed:` comment by an author with write access (none = not this case)' \
+  'each has a footed `answered:` line by such an author in a LATER comment, never its own' \
+  'act on the newest such line'"'"'s answer, never label it.' \
+  'It carries one = remove `human-review`, then close it `completed`, only when its title is `question:`; else leave the label and the issue.' \
   '(only a human'"'"'s answer lifts that label)' \
   'word for word from the comment, then ` [asked <n>]`, your own `rests:`' \
   'it carries none = no block, record why in `## Decisions`' \
@@ -1432,6 +1434,12 @@ expect "orchestrated.md: one paragraph holds A human's answer" \
 expect "orchestrated.md: a freeze is only a human's to remove" \
   "with no open question it is a FREEZE, and only a human removes it." \
   "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'a released `question:` issue with every question answered); with no open' \
+  'one carve-out: a manager removes it from a released `question:` issue with every question answered'; do
+  expect "orchestrated.md names the released question carve-out: ${needle}" "$needle" \
+    "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
+done
 expect "orchestrator-reference.md: an answered question fires a clerk" \
   "A second firing rule, independent of" "$reffold"
 expect "scout.md: a revision removes approved before it is posted" \

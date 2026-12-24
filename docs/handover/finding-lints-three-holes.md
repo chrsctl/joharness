@@ -8,7 +8,7 @@ issue: 1028
 session: https://claude.ai/code/session_01J1YMK6UXPNm7JX6oDuEVcs
 agent: sonnet
 updated: 2026-12-24
-next: Confirm the fld-top case fails without the merges-walk ^not, merge origin/main, open the PR
+next: Re-pass the r8/r9 fixes, verify, then open the PR
 ---
 
 ## Goal
@@ -35,6 +35,10 @@ merge ref, and a file first added in a merge commit escapes the finding lints.
 - r4: /code-review: `finish` does not see a non-ascii workstream file, `fin_docs_at` (wontfix: pre-existing, filed #1039)
 - r5: /code-review: `fb_workstream` reads no merge-commit add, so no re-pass is owed (wontfix: pre-existing, filed #1040)
 - r6: /code-review: no case for a stacked head's own retired waiver (fixed: bwown case in broken-windows.sh)
+- r7: (verifier) pass over 8a508d3b..bbb6050c: 3 findings (no change)
+- r8: (verifier) the merge-commit walk lost a retired file once main was merged (fixed: --full-history on both walks at the reconcile with #1027; case in review.sh)
+- r9: (verifier) no case for `^main` in `bw_waived` (fixed: bwhigh case in broken-windows.sh)
+- r10: (verifier) the spawn prompt named a commit that is not the merge base (no change: prompt error, the pass read the whole diff)
 
 ## Blockers
 

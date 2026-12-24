@@ -7667,7 +7667,9 @@ fin_adds_at() {
 # line. A merge commit's own add counts when new against EVERY parent, so what
 # a merge of the base brought does not (issue #1028). <tip>: where the walk
 # ends, merge_ref_tip on a merge ref. <not>: a stacked head's main, whose
-# commits are not the branch's.
+# commits are not the branch's. --full-history, both walks: path
+# simplification drops the branch's own commits once a merge of main brings
+# another docs/handover/ change (issue #1027).
 fin_own_ws() {
   local base="$1" tip="${2:-HEAD}" not="${3:-}" inherited f
   inherited="$(git -C "$ROOT" -c core.quotePath=false ls-tree -r --name-only \
@@ -7678,11 +7680,11 @@ fin_own_ws() {
     printf '%s\n' "$f"
   done <<<"$({
     git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames \
-      --format= --name-only --diff-filter=A "${base}..${tip}" \
-      ${not:+--full-history "^$not"} -- docs/handover
+      --full-history --format= --name-only --diff-filter=A "${base}..${tip}" \
+      ${not:+"^$not"} -- docs/handover
     git -C "$ROOT" -c core.quotePath=false log --merges --diff-merges=combined \
-      --no-renames --format= --name-only --diff-filter=A "${base}..${tip}" \
-      ${not:+--full-history "^$not"} -- docs/handover
+      --no-renames --full-history --format= --name-only --diff-filter=A \
+      "${base}..${tip}" ${not:+"^$not"} -- docs/handover
   } 2>/dev/null | sort -u | gr_docs)"
 }
 

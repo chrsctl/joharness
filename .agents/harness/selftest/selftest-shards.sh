@@ -269,6 +269,26 @@ st_v="$(printf x)"
 pass "st-brace asks"
 EOT
 st_gate st-brace "a redirect on a group, after an assignment" "missing/file: No such file"
+# Output with no newline puts bash's error line in the middle of one.
+cat >"${st_dir}/topics/st-partial.sh" <<'EOT'
+step st-partial
+printf 'partial'
+st_v="$(printf x)"
+{ printf '%s\n' "$st_v"; } >"${TMP}/missing/file"
+printf '\n'
+pass "st-partial asks"
+EOT
+st_gate st-partial "a redirect on a group, after output with no newline" "missing/file: No such file"
+# A lone apostrophe in a heredoc body inside $( ) opens no quote.
+cat >"${st_dir}/topics/st-heredoc.sh" <<'EOT'
+step st-heredoc
+A="$(cat <<X
+it's
+X
+)" cp "${TMP}/none" "${TMP}/copy" 2>/dev/null
+pass "st-heredoc asks"
+EOT
+st_gate st-heredoc "a failing command behind a heredoc's apostrophe" "at st-heredoc.sh:"
 cat >"${st_dir}/topics/st-parse.sh" <<'EOT'
 step st-parse
 pass "st-parse asks"
@@ -289,6 +309,10 @@ cp "${TMP}/none" "${TMP}/copy" 2>/dev/null || st_c=$?
 if [ "$st_c" -ne 0 ]; then pass "st-meant status"; else fail "st-meant status"; fi
 st_a="$(printf '%s' "a) \"b\"")" st_b="$(false "c d")"
 st_a=`false "e f"`
+EOT
+# A `case` pattern's `)` closes no $( ): the assignment is still one.
+cat >>"${st_dir}/topics/st-meant.sh" <<'EOT'
+st_a=$(case x in x) false ;; esac)
 EOT
 st_meant="$(st_run 1 "${st_dir}/meant" st-meant)"; st_rc=$?
 if [ "$st_rc" -eq 0 ]; then
@@ -317,6 +341,20 @@ st_scan n "MSG='fix(partial' git commit -qm x"
 st_scan n "A='x y' B=\"@\${n} +0\" git commit"
 st_scan n 'a="$(x "b c")" cp a b'
 st_scan n 'cp a=b c'
+st_scan y $'a=$(case x in \n    x)\n        false\n    ;;\nesac)'
+st_scan y $'a=$(case x in \n    x | y)\n        case y in \n            y)\n                false\n            ;;\n        esac\n    ;;\nesac; false)'
+st_scan n 'a="$(echo case)" cp a b'
+st_scan y $'a="$(cat <<\'E F\' |\nit\'s )\nE F\n  cat)"'
+st_scan n $'a="$(cat <<X\nit\'s\nX\n)" cp a b'
+st_scan y 'a=$((1<<2))'
+st_scan n 'a=$((1<<2)) cp a b'
+# A shift read as a heredoc would skip to the line `n`, past the quote's open.
+st_scan y $'a=$(echo $((1<<n))\necho "\nn\n")'
+# `$( (` is a subshell, not arithmetic: its heredoc is still read.
+st_scan y $'a=$( (cat <<X\nit\'s\nX\n) | grep zz)'
+# Left open at the end of the word: a misread, so a command.
+st_scan n 'a="$(echo { case)" cp a b'
+st_scan n $'a="`cat <<-X\n\tit\'s\n\tX\n`" cp a b'
 
 # The runner's own cases and shared fixtures, outside any unit: the runner's
 # head and report as they stand, the middle cut out, a failure planted on the
