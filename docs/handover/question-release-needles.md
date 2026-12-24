@@ -1,6 +1,6 @@
 ---
 workstream: question-release-needles
-status: in-progress
+status: done
 branch: claude/question-release-needles
 pr: none
 plan: docs/plans/question-release-needles.md
@@ -8,7 +8,7 @@ issue: 1008
 session: https://claude.ai/code/session_01J1YMK7a34L861cuj63Fvmt
 agent: sonnet
 updated: 2026-12-24
-next: Verifier pass, record review, retire and open the pull request
+next: Retire, open the pull request, finish and merge
 ---
 
 ## Goal
@@ -27,6 +27,9 @@ selftest needle (issue 1008, r27).
 - None.
 
 ## Review
+
+- r1: /code-review (high) on the full diff: clean pass, no findings (no change)
+- r2: (verifier) clean pass, no findings; each clause deleted alone reds its own needle (no change)
 
 ## Blockers
 
