@@ -8,7 +8,7 @@ issue: 1039
 session: https://claude.ai/code/session_01J1YMK4Gbj5CnyQfYvSYUjK
 agent: sonnet
 updated: 2026-12-24
-next: Read the ci result, run verify, spawn the verifier, then PR and finish
+next: Resume: read Blockers, `./joharness.sh ci`, continue the plan.
 ---
 
 ## Goal
@@ -27,7 +27,8 @@ not ASCII (issue 1039).
 
 ## Blockers
 
-None.
+Killed by the orchestrator 2026-12-24: no push for 73m after a nudge. Control plane's last
+summary: fix pushed as dd7eccfb; no PR yet; carry on to finish? `git diff --stat origin/main...HEAD`: `.agents/harness/selftest/review.sh` 12 +, `docs/handover/nonascii-unretired-file.md` 35 +, `joharness.sh` 2 (1 +, 1 -); 3 files, 48 insertions, 1 deletion.
 
 ## Where to look
 
