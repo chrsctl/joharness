@@ -1452,6 +1452,19 @@ out="$(rs_ref rsm-own main)"
 expect "main-based merge ref: the head's own retired fix still owes" "verifier re-pass owed: r7" "$out"
 expect "main-based merge ref: and names the commit before the fix" "merge base ${rs_at}" "$out"
 
+# The head then merges a main that changed docs/handover/: the walk must not
+# follow main past the retired file, on the head or on its merge ref.
+git -C "$rwork" checkout -q main
+printf 'note\n' >"${rwork}/docs/handover/TEMPLATE.md"
+commit_all "$rwork" "main edits docs/handover"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rsm-own
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "head that merged main: its own retired fix still owes" "verifier re-pass owed: r7" "$out"
+out="$(rs_ref rsm-own main)"
+expect "merge ref of that head: still owes" "verifier re-pass owed: r7" "$out"
+
 # Not stacked: an inherited empty record on main reads as it always did.
 git -C "$rwork" checkout -q main
 write_ws rsempty.md review none "agent: sonnet" ''

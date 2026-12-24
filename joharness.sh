@@ -2542,17 +2542,20 @@ review_at_edge() {
 # surviving version in git: the retire commit deletes it before `finish` runs.
 # Prints the owed line and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
-  local over main base tip doc line id
+  local over not base tip doc line id
   local first="" last="" range="" c="" at
   over="$(lint_base_ref)"
   # Stacked: main's commits are not this branch's (see lint_retire_outcome).
-  main="$(lint_stacked_main "$over")"
+  # Always set: full history, or a merged main that changed docs/handover/
+  # hides a retired file.
+  not="$(lint_stacked_main "$over")"
+  not="${not:-$over}"
   # A merge ref is read from the branch head it merges (issue #1011): from the
   # ref itself, simplification follows the base parent past a retired file.
   tip="$(git -C "$ROOT" rev-parse "$(merge_ref_tip "$over")" 2>/dev/null)" || return 0
   base="$(git -C "$ROOT" merge-base "$tip" "$over" 2>/dev/null)" || return 0
   [ -n "$base" ] && [ "$base" != "$tip" ] || return 0
-  doc="$(fb_workstream "$base" "$tip" "$main")" || return 0
+  doc="$(fb_workstream "$base" "$tip" "$not")" || return 0
   while IFS= read -r line; do
     # Only a bullet that BEGINS as a pass line clears the debt, never a
     # finding whose prose quotes one.
@@ -2568,7 +2571,7 @@ review_repass_owed() {
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
   c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
-    "${base}..${tip}" ${main:+--full-history "^$main"} -- docs/handover 2>/dev/null | head -1)"
+    "${base}..${tip}" --full-history "^$not" -- docs/handover 2>/dev/null | head -1)"
   at="$base"
   if [ -n "$c" ]; then
     at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
@@ -2800,8 +2803,8 @@ fb_label() {
 
 # Last surviving version of the branch's workstream file.
 fb_workstream() {
-  # <not>: a stacked review's main, whose commits are not the branch's; the
-  # walk then takes full history, so simplification drops no file on a merge.
+  # <not>: a ref whose commits are not the branch's (the re-pass check's base
+  # or main); the walk then takes full history, so no merge drops a file.
   local base="$1" tip="$2" not="${3:-}" f c
   while IFS= read -r f; do
     [ -n "$f" ] || continue
