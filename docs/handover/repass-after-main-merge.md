@@ -1,15 +1,14 @@
 ---
 workstream: repass-after-main-merge
-status: blocked
+status: in-progress
 branch: claude/repass-after-main-merge
 pr: none
 plan: repass-after-main-merge
 issue: 1031
-session: https://claude.ai/code/session_01J1YMK3uWxstz46UWTiFViZ
+session: https://claude.ai/code/session_01J1YMK7KDaCZJP6RTJzR34S
 agent: opus
 updated: 2026-12-24
-next: "product: may this branch go back to the version before its last code change (b6a85545), with disagreeing merge bases as a written limit, and merge after one more clean review pass? [asked 1031]"
-rests: none
+next: "Answered here by the human: option 1, back to b6a85545 with the limit written down, one more review pass, merge if review and checks are clean, churn ceiling lifted for this branch only"
 ---
 
 ## Goal
