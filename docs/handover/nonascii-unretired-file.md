@@ -1,6 +1,6 @@
 ---
 workstream: nonascii-unretired-file
-status: in-progress
+status: review
 branch: manage/nonascii-unretired-file
 pr: none
 plan: nonascii-unretired-file
@@ -24,6 +24,9 @@ not ASCII (issue 1039).
 ## Rejected
 
 ## Review
+
+- r1: (verifier) a workstream file name holding `"`, backslash, tab or newline still drops out of `fin_docs_at`; also found by /code-review (wontfix: pre-existing, outside the Goal, #1047)
+- r2: (verifier) other `docs/` name readers lack `core.quotePath=false`; also found by /code-review (wontfix: plan Out of scope, #1047)
 
 ## Blockers
 
