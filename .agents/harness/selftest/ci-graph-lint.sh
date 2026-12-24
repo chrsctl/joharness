@@ -1601,6 +1601,14 @@ expect "its ledger line is escaped" "bi?di: already retired by PR? in this branc
 expect "ship scope names it and its scope escaped" \
   "bi?di: SHIPS to consumers — joharness.sh, .agents/harness/bi?di.sh" "$out"
 refute "no section of that run holds the bidi bytes" "$_gb" "$out"
+# The base branch's ledger is the other `already retired` line: main one commit
+# aside of the branch, its ledger listing the stem.
+git -C "$lwork" update-ref refs/remotes/origin/main \
+  "$(git -C "$lwork" commit-tree 'HEAD^{tree}' -p 'HEAD~1' -m 'main retired it')"
+out="$(lint_ci)"
+expect "the base ledger line is escaped" \
+  "bi?di: already retired by PR? (docs/plans/RETIRED.md on origin/main)" "$out"
+refute "and that run holds no bidi bytes either" "$_gb" "$out"
 git -C "$lwork" config --unset core.quotePath
 git -C "$lwork" reset -q --hard origin/main
 rm -rf "${lwork}/.agents/scripts" "${lwork}/joharness.conf"

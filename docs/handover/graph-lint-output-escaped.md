@@ -8,7 +8,7 @@ issue: 1049
 session: https://claude.ai/code/session_01J1YMK7Z13kLbM4zuxn1gua
 agent: sonnet
 updated: 2026-12-24
-next: Verifier, then ci and verify, then retire and PR
+next: Re-pass on the fix commit, then verify, retire and PR
 ---
 
 ## Goal
@@ -18,7 +18,7 @@ bytes raw (issue 1049).
 
 ## Decisions
 
-- A1: confirmed — the new `agent: op`+U+202E case fails on origin/main's `joharness.sh` (8 of 8 new cases fail there, pass here).
+- A1: confirmed — the new `agent: op`+U+202E case fails on origin/main's `joharness.sh` (8 of 8 new cases fail there, pass here: `ci-graph-lint` + `clerk` topics in a scratch clone, 2026-12-24).
 - A2: confirmed — read every `lint_red`/`lint_warn` argument: joined lists use `, `, the cycle walk prints one line per call.
 - Also escaped: the ledger ref and `curate_repairs` text in `plans on this branch` (file text, same section).
 - Cases run with `core.quotePath=false`: with git's default the two diff-reading stages never list such a name.
@@ -26,6 +26,12 @@ bytes raw (issue 1049).
 ## Rejected
 
 ## Review
+
+- r1: (verifier) no case covered the base-branch ledger escape, also /code-review (fixed: case added; reverting that line fails it)
+- r2: (verifier) `broken windows` prints a bidi file name raw, `ci_churn` the same; /code-review adds `retro reads` cells (wontfix: pre-existing, the plan's Out of scope, filed #1056)
+- r3: (verifier) under default `core.quotePath` a bidi-named plan is not listed by `plans on this branch` or `ship scope` (wontfix: pre-existing, plan quoted-docs-names sets the setting)
+- r4: (verifier) a dangling symlink with a C1 name prints raw shell errors (wontfix: pre-existing, filed #1056)
+- r5: /code-review: the measured case count named no command or date (fixed)
 
 ## Blockers
 
