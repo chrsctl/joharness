@@ -11224,6 +11224,7 @@ fast_lane_show() {
   local f1=$'[\361-\363]' f4=$'\364' b4=$'[\200-\217]'
   while [ -n "$s" ]; do
     # ASCII up to the next high byte, in one step.
+    # shellcheck disable=SC2295 # $high is a pattern, meant to match as one
     run="${s%%$high*}"
     out+="$run"
     s="${s:${#run}}"
