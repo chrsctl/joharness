@@ -129,6 +129,14 @@ step() { printf '\n== %s\n' "$*"; }
 # error line cannot be read: in this file's own cases (their output goes to no
 # file), or where the group's or a caller's stderr is redirected.
 #
+# selftest_only_assigns is not a bash parser. It reads quotes, brackets, a
+# `case` at command position and a heredoc body. It can misread a comment in
+# backticks, an indented `<<-` terminator there, `case` after an escaped `\;`,
+# `!` or `time`, or a `$((` that is really a subshell. What that leaves open
+# reads as a command: a false red, never silent. So does any last output line
+# quoting a script's path and `: line N`: the line is not anchored, since
+# bash's own can follow output with no newline.
+#
 # selftest_level is the subshell depth the gate watches; selftest_gate_out the
 # file a topic's output goes to, appended to directly because the failing
 # command may stand in a function whose stdout is redirected.
@@ -139,28 +147,78 @@ selftest_gate_out=""
 # `NAME=x cmd` is a command: one word is skipped at a time, quotes and nested
 # $( ) read as such.
 selftest_only_assigns() {
-  local s="$1" c st i
+  local s="$1" c st i t d before here
+  local -a docs
+  here='^<<-?[[:blank:]]*('\''[^'\'']*'\''|"[^"]*"|[^][:space:];|&<>()'\''"]+)'
   while [[ "$s" =~ ^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?\+?= ]]; do
     s="${s#"${BASH_REMATCH[0]}"}"
-    st=""
+    st="" docs=()
     for ((i = 0; i < ${#s}; i++)); do
       c="${s:i:1}"
+      # Inside $( ) or backticks: a heredoc's body holds no quote or bracket,
+      # and inside $( ) a `case` pattern's `)` closes nothing (`c` on top).
+      case "${st: -1}" in
+        '(' | '`' | c)
+          # Inside `((` (`A` on the stack) `<<` is a shift.
+          if [[ "$c" == "<" && "$st" != *A* && "${s:i:2}" == "<<" && "${s:i:3}" != "<<<" && "${s:i-1:1}" != "<" && "${s:i}" =~ $here ]]; then
+            d="${BASH_REMATCH[1]}"
+            docs+=("${d//[\'\"\\]/}")
+            i=$((i + ${#BASH_REMATCH[0]} - 1))
+            continue
+          fi
+          if [[ "$c" == $'\n' && ${#docs[@]} -gt 0 ]]; then
+            for d in "${docs[@]}"; do
+              t=$'\n'"${s:i+1}"$'\n'
+              [[ "$t" == *$'\n'"$d"$'\n'* ]] || break
+              t="${t#*$'\n'"$d"$'\n'}"
+              i=$((${#s} - ${#t}))
+            done
+            docs=()
+            continue
+          fi
+          ;;
+      esac
+      case "${st: -1}" in
+        '(' | c)
+          # Only a `case` or `esac` needs the text before it: copying that
+          # at every character is slow on a long capture.
+          if [[ "$c" == [ce] && ( "${s:i:4}" == 'case' || "${s:i:4}" == 'esac' ) ]]; then
+            before="${s:0:i}"
+            before="${before%"${before##*[![:blank:]]}"}"
+            case "${before: -1}" in
+              '(' | ')' | '{' | ';' | '|' | '&' | $'\n')
+                if [[ "${s:i}" =~ ^case[[:space:]] ]]; then
+                  st="${st}c" i=$((i + 3))
+                  continue
+                fi
+                if [[ "${st: -1}" == c && "${s:i}" =~ ^esac($|[^A-Za-z0-9_]) ]]; then
+                  st="${st%?}" i=$((i + 3))
+                  continue
+                fi
+                ;;
+            esac
+          fi
+          ;;
+      esac
       case "${st: -1}$c" in
         "''") st="${st%?}" ;;
         # `?`: with nothing open, the quote itself must reach the arms below.
         "'"?) ;;
         *\\) i=$((i + 1)) ;;
-        '""' | '()' | '{}' | '``') st="${st%?}" ;;
+        '""' | '()' | 'A)' | '{}' | '``') st="${st%?}" ;;
         *\`) st="${st}\`" ;;
         *\") st="${st}\"" ;;
         '"('*) [ "${s:i-1:1}" != '$' ] || st="${st}(" ;;
-        *'(') st="${st}(" ;;
+        # `((` with no blank is arithmetic; `$( (` is a subshell.
+        *'(') if [ "${s:i-1:1}" = '(' ]; then st="${st}A"; else st="${st}("; fi ;;
         *'{') [ "${s:i-1:1}" != '$' ] || st="${st}{" ;;
         "\"'") ;;
         *"'") st="${st}'" ;;
         [[:space:]]) break ;;
       esac
     done
+    # Anything still open is a misread: a command, so the FAIL is printed.
+    [ -z "$st" ] || return 1
     s="${s:i}"
   done
   [[ "$s" =~ ^[[:space:]]*$ ]]
@@ -178,8 +236,11 @@ selftest_gate() {
   # the FAIL quotes it.
   if [ "${FUNCNAME[1]-}" = selftest_unit ] || selftest_only_assigns "$cmd"; then
     [ -z "$selftest_gate_out" ] || last="$(tail -n 1 "$selftest_gate_out")"
+    # Not anchored: output with no trailing newline puts bash's line mid-line.
     case "$last" in
-      "${BASH_SOURCE[1]}: line "* | "${selftest_topics_dir-}/"*": line "*) cmd="${last#*: line *: }" ;;
+      *"${BASH_SOURCE[1]}: line "[0-9]*) last="${last#*"${BASH_SOURCE[1]}: line "}" cmd="${last#*: }" ;;
+      *"${selftest_topics_dir:-/dev/null}/"*": line "[0-9]*)
+        last="${last#*"${selftest_topics_dir:-/dev/null}/"}" cmd="${last#*: line *: }" ;;
       *) return 0 ;;
     esac
   fi
