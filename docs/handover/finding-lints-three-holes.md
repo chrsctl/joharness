@@ -1,6 +1,6 @@
 ---
 workstream: finding-lints-three-holes
-status: in-progress
+status: review
 branch: manage/finding-lints-three-holes
 pr: none
 plan: finding-lints-three-holes
@@ -8,7 +8,7 @@ issue: 1028
 session: https://claude.ai/code/session_01J1YMK6UXPNm7JX6oDuEVcs
 agent: sonnet
 updated: 2026-12-24
-next: Re-pass the r8/r9 fixes, verify, then open the PR
+next: Retire, open the PR, merge
 ---
 
 ## Goal
@@ -39,6 +39,10 @@ merge ref, and a file first added in a merge commit escapes the finding lints.
 - r8: (verifier) the merge-commit walk lost a retired file once main was merged (fixed: --full-history on both walks at the reconcile with #1027; case in review.sh)
 - r9: (verifier) no case for `^main` in `bw_waived` (fixed: bwhigh case in broken-windows.sh)
 - r10: (verifier) the spawn prompt named a commit that is not the merge base (no change: prompt error, the pass read the whole diff)
+- r11: (verifier) pass over bbb6050c..429b4185: 3 findings (no change)
+- r12: (verifier) `fb_workstream` misses lines written only in a merge commit, so it read this record stale (wontfix: pre-existing reader, recorded on #1040)
+- r13: (verifier) r9's last fix, 26418ec7, landed without this file (no change: pushed history)
+- r14: (verifier) a git without `--diff-merges=combined` would skip merge-commit adds silently (wontfix: reasoned only, outside the plan's Acceptance, recorded on #1040)
 
 ## Blockers
 
