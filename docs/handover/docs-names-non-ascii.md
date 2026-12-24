@@ -8,7 +8,7 @@ issue: 1053
 session: https://claude.ai/code/session_01J1YMK75Tq2VmKr9LKBmWDB
 agent: sonnet
 updated: 2026-12-24
-next: Verifier pass over eafe361f running (base 1ff1af12); record it, merge origin/main, retire, PR, finish
+next: Merge origin/main, retire, PR, finish
 ---
 
 ## Goal
@@ -34,6 +34,8 @@ Plan docs-names-non-ascii: non-ASCII and non-UTF-8 names under docs/ read and pr
 - r10: (verifier) under gawk, release_write's awk missed a non-UTF-8 plan row, so `release <branch>` refused it (fixed)
 - r11: (verifier) a commit landed while the pass's ci run was live; the tree hash is unchanged (no change: empty commit)
 - r12: (verifier) pass over 6ee0791d..270f6b32: 2 findings (no change)
+- r13: (verifier) the release <branch> case is green without the fix under mawk (wontfix: mawk matches the bytes itself, so only gawk can show it; red there, run 2026-12-24 with `PATH` holding gawk 5.2.1, and the case comment says so)
+- r14: (verifier) pass over 1ff1af12..eafe361f: 1 finding (no change)
 
 ## Blockers
 
