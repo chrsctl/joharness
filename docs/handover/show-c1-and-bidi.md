@@ -8,7 +8,7 @@ issue: 1021
 session: https://claude.ai/code/session_01J1YMK6Ta63b3SFCJB16qxt
 agent: sonnet
 updated: 2026-12-24
-next: ci and verify after the merge of main, then PR (Closes #1021, Refs #1041), retire, finish, merge
+next: ci and verify running on the merged head; then PR (Closes #1021, Refs #1041), retire, finish, merge
 ---
 
 ## Goal
