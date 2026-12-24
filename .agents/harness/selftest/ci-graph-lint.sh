@@ -1701,3 +1701,58 @@ rm -f "${lwork}/joharness.conf" "${lwork}"/docs/*/"x${_dc}y.md"
 mkdir -p "${lwork}/docs/plans" "${lwork}/docs/handover"
 if [ -n "$_dmain" ]; then git -C "$lwork" update-ref refs/remotes/origin/main "$_dmain"
 else git -C "$lwork" update-ref -d refs/remotes/origin/main; fi
+
+# A node that is a directory, or a symlink to one, passes -r: awk must never
+# get it, nor a redirect open it (issue #1061). The awk shim logs what reaches
+# it, since mawk prints no name and gawk prints it raw.
+_ddshim="${TMP}/awkshim"
+mkdir -p "$_ddshim"
+_ddreal="$(command -v awk)"
+cat >"${_ddshim}/awk" <<SHIM
+#!/usr/bin/env bash
+: >"${_ddshim}/ran"
+for a in "\$@"; do
+  case "\$a" in
+    docs/* | */docs/*) [ -d "\$a" ] && printf '%s\n' "\$a" >>"${_ddshim}/log" ;;
+  esac
+done
+exec "${_ddreal}" "\$@"
+SHIM
+chmod +x "${_ddshim}/awk"
+: >"${_ddshim}/log"
+_dmain="$(git -C "$lwork" rev-parse -q --verify refs/remotes/origin/main)" || _dmain=""
+_dhead="$(git -C "$lwork" rev-parse HEAD)"
+git -C "$lwork" update-ref refs/remotes/origin/main HEAD
+mkdir -p "${lwork}/ddtarget"
+printf 'x\n' >"${lwork}/ddtarget/f"
+_ddlinks=1
+for _d in plans research handover product; do
+  mkdir -p "${lwork}/docs/${_d}/d${_dc}y.md"
+  printf 'x\n' >"${lwork}/docs/${_d}/d${_dc}y.md/f"
+  ln -s ../../ddtarget "${lwork}/docs/${_d}/s${_dc}y.md" 2>/dev/null || _ddlinks=0
+done
+printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
+commit_all "$lwork" "directory nodes"
+full="$(PATH="${_ddshim}:${PATH}" CLAUDE_PROJECT_DIR="$lwork" \
+  JOHARNESS_CONF="${lwork}/joharness.conf" GITHUB_ACTIONS='' \
+  "${lwork}/joharness.sh" ci -v 2>&1)"
+out="$(lint_section "$full")"
+expect "the awk shim is the awk ci ran" "ran" "$(ls "$_ddshim")"
+expect "directory node: the awk log is empty" "log=[]" "log=[$(cat "${_ddshim}/log")]"
+refute "directory node: no shell read error" "Is a directory" "$full"
+refute "directory node: no gawk warning" "is a directory: skipped" "$full"
+refute "directory node: no raw C1 bytes" "$_dc" "$full"
+for _d in plans research handover; do
+  expect "graph lint names the ${_d} directory node escaped" "docs/${_d}/d?y.md" "$out"
+  if [ "$_ddlinks" -eq 1 ]; then
+    expect "and the ${_d} symlink to one" "docs/${_d}/s?y.md" "$out"
+  else
+    skip "a ${_d} symlink to a directory is named escaped" "no symlinks here"
+  fi
+done
+git -C "$lwork" reset -q --hard "$_dhead"
+rm -rf "${lwork}/joharness.conf" "${lwork}/ddtarget" \
+  "${lwork}"/docs/*/"d${_dc}y.md" "${lwork}"/docs/*/"s${_dc}y.md"
+mkdir -p "${lwork}/docs/plans" "${lwork}/docs/handover"
+if [ -n "$_dmain" ]; then git -C "$lwork" update-ref refs/remotes/origin/main "$_dmain"
+else git -C "$lwork" update-ref -d refs/remotes/origin/main; fi

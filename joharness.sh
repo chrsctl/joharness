@@ -1113,7 +1113,8 @@ lint_nodes() {
 # per file; non-zero when it printed one.
 lint_frontmatter() {
   local hit
-  [ -r "${ROOT}/$1" ] || return 0
+  # -f: a directory passes -r, and awk prints its name raw (issue 1061).
+  [ -f "${ROOT}/$1" ] && [ -r "${ROOT}/$1" ] || return 0
   hit="$(awk -v first="${2:-}" '
     function marker(   h, c) {
       h = substr($0, 1, 7); c = substr($0, 8, 1)
@@ -1150,10 +1151,11 @@ lint_shallow() {
 
 lint_stem() { local s="${1##*/}"; printf '%s' "${s%.md}"; }
 
-# What to open for node <rel-path>: /dev/null when it cannot be opened (a
-# dangling symlink), whose shell and awk errors would print the name raw.
+# What to open for node <rel-path>: /dev/null when it is no readable file (a
+# dangling symlink, or a directory: issue 1061), whose shell and awk errors
+# would print the name raw.
 node_in() {
-  if [ -r "${ROOT}/$1" ]; then printf '%s' "${ROOT}/$1"
+  if [ -f "${ROOT}/$1" ] && [ -r "${ROOT}/$1" ]; then printf '%s' "${ROOT}/$1"
   else printf '/dev/null'; fi
 }
 
@@ -1417,7 +1419,7 @@ lint_symbol() {
 
 lint_anchors() {
   local f="$1" p sym
-  [ -r "${ROOT}/$f" ] || return 0
+  [ -f "${ROOT}/$f" ] && [ -r "${ROOT}/$f" ] || return 0
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     [ -e "${ROOT}/${p}" ] ||
