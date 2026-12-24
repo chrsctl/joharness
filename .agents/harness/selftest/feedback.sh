@@ -382,8 +382,7 @@ expect "a trailing period after the verdict still counts" "fixed" \
 
 # Finding text and the path are file text: each prints with bidi controls as
 # `?` (issue #1050). Byte escapes: `\u202e` writes literal text in a POSIX
-# locale. The finding sits on a plain name: git quotes a non-ASCII one in
-# `fb_fix_map`, so it matches only under core.quotepath=false, set below.
+# locale. The finding sits on a plain name, so it runs on every filesystem.
 edge hostile theta cold.sh 7 $'- r200: text\t\342\200\256 end. (fixed)\r'
 for _q in "" --quiet; do
   out="$(jf feedback cold.sh $_q)"
@@ -402,14 +401,12 @@ if [ "$HAVE_ODD_NAMES" = 1 ]; then
   git -C "$fwork" push -q origin main
   edge hostile-one iota "$_fbidi" 8 "- r201: on the hostile name. (fixed)"
   edge hostile-two kappa "$_fbidi" 9 "- r202: again. (fixed)"
-  git -C "$fwork" config core.quotepath false
   out="$(jf feedback "$_fbidi")"
   expect "feedback: the header's path prints, controls as ?" "== feedback: b?.sh" "$out"
   refute "feedback: no bidi override under that header" $'\342\200\256' "$out"
   out="$(jf feedback)"
   expect "feedback: a hot spot's path prints, controls as ?" "edges  b?.sh" "$out"
   refute "feedback: no bidi override in the hot spots" $'\342\200\256' "$out"
-  git -C "$fwork" config --unset core.quotepath
 else
   skip "feedback: the header's path prints, controls as ?" \
     "no odd filenames on this filesystem"
