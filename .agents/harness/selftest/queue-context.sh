@@ -240,6 +240,23 @@ commit_all "$qqwork" "a lone byte and a letter holding one"
 out="$(CLAUDE_PROJECT_DIR="$qqwork" LC_ALL=C.UTF-8 bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
 expect "a lone 0x9B in a plan name prints as ?" "lone?byte" "$out"
 expect "a letter and a dash holding such a byte stay" "Ā—kept" "$out"
+# A requirement's needs: on a non-ASCII stem holds, as a plan's does.
+printf -- '---\nplan: café\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/café.md"
+mkdir -p "${qqwork}/docs/product"
+printf -- '---\nrequirement: waits\nurgency: normal\nneeds: café\n---\n\n## Satisfied when\n\n- x\n' \
+  >"${qqwork}/docs/product/waits.md"
+commit_all "$qqwork" "a requirement needing it"
+out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
+expect "a requirement needs: a non-ASCII stem" "blocked by: café" "$out"
+# The block's next: names such a stem as a whole token.
+qq_names() { bash -c "$(sed -n '/^next_names() {$/,/^}$/p' "${ROOT}/joharness.sh")"'
+  next_names "$1" "$2"' _ "$1" "$2"; }
+if qq_names 'decision: waits on café.' café && ! qq_names 'decision: waits on caf' café; then
+  pass "a block names a non-ASCII stem"
+else
+  fail "a block names a non-ASCII stem"
+fi
 # The two context hooks carry one filter.
 qq_safe() { sed -n '/^show_safe() {$/,/^}$/p' "${ROOT}/.agents/harness/$1"; }
 if [ -n "$(qq_safe queue-context.sh)" ] &&

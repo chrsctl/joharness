@@ -4447,7 +4447,7 @@ release_write() {
         # line: a branch can carry two claims.
         rnext="$(printf '%s\n' "$blob" | gr_field_raw next)"
         if ! release_reason_ok "$rnext" || ! next_names "$rnext" "$rstem"; then
-          printf 'skip      : %s  %s — its own next: is not a block on %s the queue can answer\n' "$want" "$f" "$rstem"
+          printf 'skip      : %s  %s — its own next: is not a block on %s the queue can answer\n' "$want" "$(name_show "$f")" "$rstem"
           continue
         fi
         rwhy="held by needs: ${rstem}; the queue holds the plan"
@@ -4462,7 +4462,7 @@ release_write() {
         GIT_INDEX_FILE="$idx" git -C "$ROOT" update-index --cacheinfo "100644,${newblob},${f}" || continue
         n=$((n + 1))
         [ -n "$subj" ] || subj="$rsubj"
-        printf 'release   : %s  %s  plan %s  held by needs: %s%s\n' "$want" "$f" "$plan" "$rstem" \
+        printf 'release   : %s  %s  plan %s  held by needs: %s%s\n' "$want" "$(name_show "$f")" "$(stem_show "$plan")" "$rstem" \
           "$([ "$rheld" != held ] || printf ', now retired')"
       done < <(guard_workstreams "$tip")
     else
@@ -6464,7 +6464,7 @@ retro_queue_block() {
       oreq="$(lint_stem "$(git -C "$ROOT" show "${base}:docs/plans/${own}.md" \
         </dev/null 2>/dev/null | gr_field requirement)")"
     fi
-    for t in $(printf '%s\n' "$nx" | tr -c 'A-Za-z0-9._-' ' '); do
+    for t in $(printf '%s\n' "$nx" | LC_ALL=C tr -c 'A-Za-z0-9._\200-\377-' ' '); do
       t="${t%.}"; t="${t%.md}"
       { [ -n "$t" ] && [ "$t" != "$own" ] && [ "$t" != "$oreq" ]; } || continue
       if grep -qxF -- "$t" <<<"$open"; then
@@ -6610,7 +6610,7 @@ retro_due() {
       RETRO_ROWS=""; return 0
     fi
     RETRO_QB="$qb"
-    RETRO_DUE="due ${qb%%$'\t'*} is blocked on '${qb##*$'\t'}', an open item the queue can hold, not a human's question — ${age}h since ${base_word} (of ${hours}h)"
+    RETRO_DUE="due ${qb%%$'\t'*} is blocked on '$(fast_lane_show "${qb##*$'\t'}")', an open item the queue can hold, not a human's question — ${age}h since ${base_word} (of ${hours}h)"
     return 0
   fi
   if [ -z "$(printf 'x' | conduct_sha1)" ]; then
@@ -9629,7 +9629,7 @@ release_reason_ok() {
 # the plan on counts, as retro_queue_block reads it.
 next_names() {
   local t
-  for t in $(printf '%s\n' "${1#*:}" | tr -c 'A-Za-z0-9._-' ' '); do
+  for t in $(printf '%s\n' "${1#*:}" | LC_ALL=C tr -c 'A-Za-z0-9._\200-\377-' ' '); do
     t="${t%.}"; t="${t%.md}"
     [ "$t" != "$2" ] || return 0
   done
@@ -9660,7 +9660,7 @@ release_edge() {
   done < <(printf '%s\n' "$dstems" | tr ',' '\n')
   while IFS= read -r s; do
     s="$(lint_stem "$s")"
-    case "$s" in '' | none | *[!A-Za-z0-9._-]*) continue ;; esac
+    case "$(stem_show "$s")" in '' | none) continue ;; "$s") ;; *) continue ;; esac
     next_names "$4" "$s" || continue
     item_retired "$s" || continue
     ets="$(needs_edge_ts "$1" "$s")"

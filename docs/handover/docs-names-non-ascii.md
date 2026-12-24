@@ -8,7 +8,7 @@ issue: 1053
 session: https://claude.ai/code/session_01J1YMK75Tq2VmKr9LKBmWDB
 agent: sonnet
 updated: 2026-12-24
-next: Verify assumptions A1-A6, then build per plan Scope with a failing test per Acceptance case
+next: Re-pass verifier on the fix commit, run ci and verify, then finish
 ---
 
 ## Goal
@@ -21,6 +21,10 @@ Plan docs-names-non-ascii: non-ASCII and non-UTF-8 names under docs/ read and pr
 - queue-context.sh queue_files greps also run under LC_ALL=C: the 0x9B acceptance case needs the name listed.
 
 ## Review
+
+- r1: (verifier) requirement `needs:` on a non-ASCII stem was dropped by queue-context.sh (fixed)
+- r2: (verifier) `next_names`, `retro_queue_block`, `release_edge` cut a non-ASCII stem, so a block naming it never matched (fixed)
+- r3: (verifier) bidi escaping of retro, audit, dispatch and `release --human` rows had no case (fixed)
 
 ## Blockers
 

@@ -598,7 +598,7 @@ if [ -n "$reqs" ]; then
       if [ -n "$rneeds" ]; then
         read -ra rneed_list <<<"${rneeds//,/ }"
         for n in "${rneed_list[@]}"; do
-          n="$(stem "$n" | tr -cd 'A-Za-z0-9._-')"
+          n="$(stem "$n" | LC_ALL=C tr -cd 'A-Za-z0-9._\200-\377-')"
           { [ -n "$n" ] && [ "$n" != "none" ]; } || continue
           grep -qxF -- "$n" <<<"$qc_need_stems" &&
             rblock="${rblock:+${rblock}, }${n}"

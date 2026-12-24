@@ -804,3 +804,25 @@ out="$(narun --audit)"
 refute "retro --audit: and is none once the ledger names it" "café session" "$out"
 expect "retro --audit: its cost counts under the plan's agent" "sonnet 1.00" "$out"
 expect "retro: its CONCERN is read from that row" "concern   : café " "$(narun)"
+
+# A bidi override in a stem is admitted as high bytes and shown as `?`.
+na_bidi="a"$'\342\200\256'"b"
+mkdir -p "${na}/docs/handover"
+printf -- '---\nworkstream: x\nstatus: blocked\nbranch: main\nsession: https://claude.ai/code/session_Bidi2\n---\n' \
+  >"${na}/docs/handover/${na_bidi}.md"
+commit_all "$na" "claim bidi"
+git -C "$na" rm -q "docs/handover/${na_bidi}.md"
+git -C "$na" commit -qm "retire bidi"
+git -C "$na" push -q origin main
+out="$(narun --audit)"
+expect "retro --audit: a bidi stem prints as ?" "a?b session" "$out"
+refute "retro --audit: and no such bytes" $'\342\200\256' "$out"
+out="$(narun)"
+expect "retro: and in the trace sample" ":docs/handover/a?b.md" "$out"
+refute "retro: with no such bytes" $'\342\200\256' "$out"
+printf '| 2026-01-14 | %s | CONCERN | - |\n' "$na_bidi" >>"${na}/docs/conduct-log.md"
+commit_all "$na" "an older concern"
+git -C "$na" push -q origin main
+out="$(narun)"
+expect "retro: an older CONCERN on it prints as ?" "concern   : a?b " "$out"
+refute "retro: the concern line carries no such bytes" $'\342\200\256' "$out"

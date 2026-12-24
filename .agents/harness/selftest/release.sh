@@ -811,9 +811,18 @@ expect "a non-ASCII workstream path prints whole" \
 expect "and its plan: still names the plan file" \
   "holds: docs/plans/café.md, out of the queue while this claim stands" "$out"
 refute "with no typo line for it" "docs/plans/caf.md" "$out"
+expect "dispatch prints both release rows the same way" \
+  "docs/handover/café.md" "$(jdsp | grep '^release   : mgr-cafe' || :)"
+out="$(jdsp)"
+refute "and dispatch prints no bidi bytes" $'\342\200\256' "$out"
+expect "its bidi row shown as ?" "docs/handover/a?b.md" "$out"
 out="$( cd "$jwork" && env JOHARNESS_CONF="$jconf" ./joharness.sh release mgr-rlo 2>&1 )"
 expect "release <branch> shows a bidi override as ?" \
   "release   : mgr-rlo  docs/handover/a?b.md" "$out"
 refute "and prints no such bytes" $'\342\200\256' "$out"
-git -C "$jwork" push -q origin --delete mgr-cafe mgr-rlo
-git -C "$jwork" branch -qD mgr-cafe mgr-rlo
+jname mgr-human "c"$'\342\200\256'"d" ghostplan
+out="$( cd "$jwork" && env JOHARNESS_CONF="$jconf" ./joharness.sh release --human mgr-human 2>&1 )"
+expect "release --human shows it as ? too" "docs/handover/c?d.md" "$out"
+refute "with no such bytes" $'\342\200\256' "$out"
+git -C "$jwork" push -q origin --delete mgr-cafe mgr-rlo mgr-human
+git -C "$jwork" branch -qD mgr-cafe mgr-rlo mgr-human
