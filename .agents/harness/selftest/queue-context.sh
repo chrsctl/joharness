@@ -231,6 +231,65 @@ commit_all "$qqwork" "a plan"
 out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
 expect "lists a non-ASCII plan name" "café" "$out"
 refute "a bidi override in a plan name never prints" $'\342\200\256' "$out"
+# A lone C1 byte is a terminal control; inside a letter or a dash it stays.
+printf -- '---\nplan: lone\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/lone"$'\233'"byte.md"
+printf -- '---\nplan: kept\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/Ā—kept.md"
+commit_all "$qqwork" "a lone byte and a letter holding one"
+out="$(CLAUDE_PROJECT_DIR="$qqwork" LC_ALL=C.UTF-8 bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
+expect "a lone 0x9B in a plan name prints as ?" "lone?byte" "$out"
+expect "a letter and a dash holding such a byte stay" "Ā—kept" "$out"
+# A requirement's needs: on a non-ASCII stem holds, as a plan's does.
+printf -- '---\nplan: café\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/café.md"
+mkdir -p "${qqwork}/docs/product"
+printf -- '---\nrequirement: waits\nurgency: normal\nneeds: café\n---\n\n## Satisfied when\n\n- x\n' \
+  >"${qqwork}/docs/product/waits.md"
+commit_all "$qqwork" "a requirement needing it"
+out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
+expect "a requirement needs: a non-ASCII stem" "blocked by: café" "$out"
+# The block's next: names such a stem as a whole token.
+qq_names() { bash -c "$(sed -n '/^next_names() {$/,/^}$/p' "${ROOT}/joharness.sh")"'
+  next_names "$1" "$2"' _ "$1" "$2"; }
+if qq_names 'decision: waits on café.' café && ! qq_names 'decision: waits on caf' café; then
+  pass "a block names a non-ASCII stem"
+else
+  fail "a block names a non-ASCII stem"
+fi
+# retro_queue_block and release_edge's retired-edge reader keep such a stem.
+printf -- '---\nplan: waiter\nneeds: café\n---\n' >"${qqwork}/docs/plans/waiter.md"
+mkdir -p "${qqwork}/docs/handover"
+printf -- '---\nstatus: blocked\nnext: decision: pending café\n---\n' \
+  >"${qqwork}/docs/handover/parked.md"
+git -C "$qqwork" config core.quotePath false
+commit_all "$qqwork" "a parked block"
+git -C "$qqwork" update-ref refs/remotes/origin/main HEAD
+git -C "$qqwork" update-ref refs/remotes/origin/park HEAD
+qq_fns() {
+  local f
+  for f in "$@"; do sed -n "/^${f}() {.*}\$/p;/^${f}() {[^}]*\$/,/^}\$/p" "${ROOT}/joharness.sh"; done
+}
+out="$(ROOT="$qqwork" bash -c "$(qq_fns retro_queue_block lint_stem)"'
+  retro_candidates() { printf "park\ts\tx:docs/handover/parked.md\n"; }
+  gr_field() { sed -n "s/^$1: //p"; }
+  gr_field_raw() { gr_field "$1"; }
+  retro_queue_block')"
+expect "a queue-held block names a non-ASCII stem" "park"$'\t'"s"$'\t'"café" "$out"
+out="$(ROOT="$qqwork" bash -c "$(qq_fns release_edge next_names stem_show lint_stem fast_lane_show fast_lane_seqs utf8_seq)"'
+  gr_field() { sed -n "s/^$1: //p"; }
+  item_retired() { return 0; }
+  needs_edge_ts() { echo 20; }
+  release_edge docs/plans/waiter.md "[x]" 10 "decision: pending café"')"
+expect "a retired needs: edge on a non-ASCII stem releases" "café"$'\t'"20"$'\t'"held" "$out"
+# The two context hooks carry one filter.
+qq_safe() { sed -n '/^show_safe() {$/,/^}$/p' "${ROOT}/.agents/harness/$1"; }
+if [ -n "$(qq_safe queue-context.sh)" ] &&
+   [ "$(qq_safe queue-context.sh)" = "$(qq_safe handover-context.sh)" ]; then
+  pass "both context hooks filter names the same way"
+else
+  fail "both context hooks filter names the same way"
+fi
 # The filtering re-run keeps a failed run's status (dispatch: UNREADABLE).
 # shellcheck disable=SC2016  # a literal pattern
 sed 's/^cd "\$PROJECT_DIR".*/&\nexit 7/' "${ROOT}/.agents/harness/queue-context.sh" \

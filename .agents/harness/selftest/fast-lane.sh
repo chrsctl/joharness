@@ -542,7 +542,7 @@ git -C "$fwork" checkout -q main
 
 # fast_lane_show byte by byte (issue #1050): 0x80-0x9F outside a valid UTF-8
 # sequence is `?`; inside one it stays.
-fls() { bash -c "$(sed -n '/^fast_lane_show() {/,/^}/p;/^fast_lane_seqs() {/,/^}/p' \
+fls() { bash -c "$(sed -n '/^fast_lane_show() {/,/^}/p;/^fast_lane_seqs() {/,/^}/p;/^utf8_seq() {/,/^}/p' \
   "${ROOT}/joharness.sh")"'
   fast_lane_show "$1"' _ "$1"; }
 # <case> <input> <expected>: compared whole.
