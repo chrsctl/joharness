@@ -8,7 +8,7 @@ issue: 1065
 session: https://claude.ai/code/session_01J1YMK5XyEHVB9eeS1qrBtp
 agent: sonnet
 updated: 2026-12-24
-next: Run ci and verify, verifier at sonnet, retire, PR
+next: verify, re-pass, retire, PR
 ---
 
 ## Goal
@@ -26,6 +26,11 @@ must red `ci` (issue 1065).
 ## Rejected
 
 ## Review
+
+- r1: (verifier) pass over 7b96e042..dc27430e: clean (no change)
+- r2: /code-review: a directory posing as a handover file still passes `ci` (wontfix: the plan puts the handover loop out of scope, filed #1069)
+- r3: /code-review: a dangling link under `docs/research/` now reds, research.md said a document lints green (fixed: research.md says it reds)
+- r4: /code-review: no selftest expect for the plan or consumer research symlink (fixed)
 
 ## Blockers
 

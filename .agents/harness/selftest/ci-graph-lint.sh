@@ -1774,6 +1774,7 @@ expect "directory node: the plan reds" "docs/plans/d?y.md: unreadable" "$out"
 expect "directory node: the requirement reds" "docs/product/d?y.md: unreadable" "$out"
 if [ "$_ddlinks" -eq 1 ]; then
   expect "and the requirement symlink to one reds" "docs/product/s?y.md: unreadable" "$out"
+  expect "and the plan symlink to one reds" "docs/plans/s?y.md: unreadable" "$out"
 else
   skip "a requirement symlink to a directory reds" "no symlinks here"
 fi
@@ -1784,6 +1785,11 @@ out="$(lint_section "$(CLAUDE_PROJECT_DIR="$lwork" \
   JOHARNESS_CONF="${lwork}/joharness.conf" GITHUB_ACTIONS='' \
   "${lwork}/joharness.sh" ci -v 2>&1)")"
 expect "directory node, consumer: the research node reds" "docs/research/d?y.md: unreadable" "$out"
+if [ "$_ddlinks" -eq 1 ]; then
+  expect "and the research symlink to one reds" "docs/research/s?y.md: unreadable" "$out"
+else
+  skip "a research symlink to a directory reds" "no symlinks here"
+fi
 git -C "$lwork" reset -q --hard "$_dhead"
 rm -rf "${lwork}/joharness.conf" "${lwork}/ddtarget" \
   "${lwork}"/docs/*/"d${_dc}y.md" "${lwork}"/docs/*/"s${_dc}y.md"
