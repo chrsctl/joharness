@@ -18,9 +18,13 @@ mkdir -p "${rwork}/.agents/harness" "${rwork}/.agents/env/none" \
 cp "${ROOT}/joharness.sh" "${rwork}/joharness.sh"
 printf '#!/usr/bin/env bash\nprintf "1 passed, 0 failed\\n"\nexit 0\n' >"${rwork}/.agents/harness/selftest.sh"
 chmod +x "${rwork}/.agents/harness/selftest.sh" "${rwork}/joharness.sh"
-for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39; do
+for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40; do
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
+done
+# Names git quotes (cases 42 and 44).
+for _s in café $'a\eb'; do
+  printf -- '---\nplan: x\n---\n' >"${rwork}/docs/plans/${_s}.md"
 done
 printf 'line one\nline two\n' >"${rwork}/docs/plans/RETIRED.md"
 git init -q "$rwork"
@@ -431,4 +435,17 @@ git -C "$rwork" add -A
 git -C "$rwork" commit -qF "${TMP}/roo-big-message"
 out="$(roo_section "$(rj ci -v)")"
 expect "41: a stray line ahead of 300 KB is named" "not in the final trailer paragraph" "$out"
+git -C "$rwork" checkout -q main
+
+# 42 to 44: a name git quotes is judged, and no branch name is printed raw
+# (issue #1000).
+out="$(roo_case c42 café '' src.txt)"
+expect "42: a non-ASCII plan stem is judged" "with no Outcome: trailer" "$out"
+out="$(roo_case c43 p40 'Outcome: no-op' $'a\eb.txt')"
+expect "43: a code name prints without its escape byte" "the branch changes a?b.txt" "$out"
+refute "43: no escape byte" $'\e' "$out"
+out="$(roo_case c44 $'a\eb' '' src.txt)"
+expect "44: a plan name prints without its escape byte" "deletes docs/plans/a?b.md with no Outcome: trailer" "$out"
+expect "44: the hint's stem too" "-m 'Outcome of a?b'" "$out"
+refute "44: no escape byte" $'\e' "$out"
 git -C "$rwork" checkout -q main
