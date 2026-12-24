@@ -2102,12 +2102,13 @@ lint_ws_in_diff() {
 }
 
 # From git, not the working tree. HEAD first; for a file this branch retired,
-# the commit before the one that removed it.
+# the commit before the one that removed it, searched from <tip> (merge_ref_tip
+# for a merge ref: from HEAD the walk follows the base parent and finds none).
 lint_ws_content() {
-  local ws="$1" content c
+  local ws="$1" tip="${2:-HEAD}" content c
   content="$(git -C "$ROOT" show "HEAD:${ws}" 2>/dev/null)" || content=""
   if [ -z "$content" ]; then
-    c="$(git -C "$ROOT" rev-list -1 HEAD -- "$ws" 2>/dev/null)"
+    c="$(git -C "$ROOT" rev-list -1 "$tip" -- "$ws" 2>/dev/null)"
     if [ -n "$c" ]; then
       content="$(git -C "$ROOT" show "${c}^:${ws}" 2>/dev/null)" || content=""
     fi
@@ -2127,8 +2128,11 @@ lint_review_bullets() {
 # Findings in this branch's OWN workstream files (fin_own_ws) with no verdict
 # (fb_marker).
 lint_finding_markers() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base ws content text
+  local over main tip base ws content text
   local unmarked=0 seen=0 here short
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
+  tip="$(merge_ref_tip "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s; unrelated history)\n' "$over"
@@ -2136,7 +2140,7 @@ lint_finding_markers() {
   fi
   while IFS= read -r ws; do
     [ -n "$ws" ] || continue
-    content="$(lint_ws_content "$ws")"
+    content="$(lint_ws_content "$ws" "$tip")"
     [ -n "$content" ] || continue
     seen=$((seen + 1))
     here=0
@@ -2161,7 +2165,7 @@ lint_finding_markers() {
       if [ -n "$short" ]; then printf '    %s …\n' "$short"
       else printf '    %s\n' "$text"; fi
     done <<<"$(printf '%s\n' "$content" | fb_findings)"
-  done <<<"$(fin_own_ws "$base")"
+  done <<<"$(fin_own_ws "$base" "$tip" "$main")"
 
   if [ "$seen" -eq 0 ]; then
     printf '  no workstream file in this branch'"'"'s diff\n'
@@ -2309,8 +2313,11 @@ fr_routed() {
 }
 
 lint_finding_routes() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base ws content text
+  local over main tip base ws content text
   local bad=0 seen=0 here short verdict mark lo up
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
+  tip="$(merge_ref_tip "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base with %s; unrelated history)\n' "$over"
@@ -2318,7 +2325,7 @@ lint_finding_routes() {
   fi
   while IFS= read -r ws; do
     [ -n "$ws" ] || continue
-    content="$(lint_ws_content "$ws")"
+    content="$(lint_ws_content "$ws" "$tip")"
     [ -n "$content" ] || continue
     seen=$((seen + 1))
     here=0
@@ -2365,7 +2372,7 @@ lint_finding_routes() {
       if [ -n "$short" ]; then printf '    %s …\n' "$short"
       else printf '    %s\n' "$text"; fi
     done <<<"$(printf '%s\n' "$content" | fb_findings)"
-  done <<<"$(fin_own_ws "$base")"
+  done <<<"$(fin_own_ws "$base" "$tip" "$main")"
 
   if [ "$seen" -eq 0 ]; then
     printf '  no workstream file in this branch'"'"'s diff\n'
@@ -2449,8 +2456,11 @@ lint_retro_reads() {
 }
 
 lint_finding_ids() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base ws content c line
+  local over main tip base ws content c line
   local flag text short bad=0 seen=0 here
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
+  tip="$(merge_ref_tip "$over")"
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
   if [ -z "$base" ]; then
     # Churn's doctrine: a check that cannot see the history it needs says so
@@ -2462,7 +2472,7 @@ lint_finding_ids() {
   while IFS= read -r ws; do
     [ -n "$ws" ] || continue
     # From git, not from the working tree.
-    content="$(lint_ws_content "$ws")"
+    content="$(lint_ws_content "$ws" "$tip")"
     [ -n "$content" ] || continue
     seen=$((seen + 1))
     here=0
@@ -2493,7 +2503,7 @@ lint_finding_ids() {
       fi
       [ "$flag" = "1" ] && printf '      ^ indented; the map keys a bullet at column 0 only\n'
     done <<<"$(lint_review_bullets "$content")"
-  done <<<"$(fin_own_ws "$base")"
+  done <<<"$(fin_own_ws "$base" "$tip" "$main")"
 
   if [ "$seen" -eq 0 ]; then
     printf '  no workstream file in this branch'"'"'s diff\n'
@@ -2542,15 +2552,17 @@ review_at_edge() {
 # surviving version in git: the retire commit deletes it before `finish` runs.
 # Prints the owed line and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
-  local over main base head doc line id
+  local over main base tip doc line id
   local first="" last="" range="" c="" at
   over="$(lint_base_ref)"
   # Stacked: main's commits are not this branch's (see lint_retire_outcome).
   main="$(lint_stacked_main "$over")"
-  base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)" || return 0
-  head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || return 0
-  [ -n "$base" ] && [ "$base" != "$head" ] || return 0
-  doc="$(fb_workstream "$base" "$head" "$main")" || return 0
+  # A merge ref is read from the branch head it merges (issue #1011): from the
+  # ref itself, simplification follows the base parent past a retired file.
+  tip="$(git -C "$ROOT" rev-parse "$(merge_ref_tip "$over")" 2>/dev/null)" || return 0
+  base="$(git -C "$ROOT" merge-base "$tip" "$over" 2>/dev/null)" || return 0
+  [ -n "$base" ] && [ "$base" != "$tip" ] || return 0
+  doc="$(fb_workstream "$base" "$tip" "$main")" || return 0
   while IFS= read -r line; do
     # Only a bullet that BEGINS as a pass line clears the debt, never a
     # finding whose prose quotes one.
@@ -2566,7 +2578,7 @@ review_repass_owed() {
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
   c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
-    "${base}..${head}" ${main:+--full-history "^$main"} -- docs/handover 2>/dev/null | head -1)"
+    "${base}..${tip}" ${main:+--full-history "^$main"} -- docs/handover 2>/dev/null | head -1)"
   at="$base"
   if [ -n "$c" ]; then
     at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
@@ -2798,9 +2810,8 @@ fb_label() {
 
 # Last surviving version of the branch's workstream file.
 fb_workstream() {
-  # <not>: a stacked review's main, whose commits are not the branch's. There
-  # the tip is a merge ref, and simplification would follow the base parent
-  # past a file the branch wrote and retired.
+  # <not>: a stacked review's main, whose commits are not the branch's; the
+  # walk then takes full history, so simplification drops no file on a merge.
   local base="$1" tip="$2" not="${3:-}" f c
   while IFS= read -r f; do
     [ -n "$f" ] || continue
@@ -2808,7 +2819,7 @@ fb_workstream() {
       "${base}..${tip}" ${not:+--full-history "^$not"} -- "$f" 2>/dev/null)"
     [ -n "$c" ] || continue
     git -C "$ROOT" show "${c}:${f}" 2>/dev/null && return 0
-  done <<<"$(git -C "$ROOT" log --format='' --name-only "${base}..${tip}" \
+  done <<<"$(git -C "$ROOT" -c core.quotePath=false log --format='' --name-only "${base}..${tip}" \
     ${not:+--full-history "^$not"} -- docs/handover 2>/dev/null |
     awk 'NF && /\.md$/ && !/\/(TEMPLATE|README|RETIRED)\.md$/' | sort -u)"
   return 1
@@ -7642,9 +7653,10 @@ fin_adds_at() {
 }
 
 # Workstream files THIS branch added — present or already retired, one per
-# line.
+# line. <tip>: where the walk ends, merge_ref_tip on a merge ref. <not>: a
+# stacked head's main, whose commits are not the branch's.
 fin_own_ws() {
-  local base="$1" inherited f
+  local base="$1" tip="${2:-HEAD}" not="${3:-}" inherited f
   inherited="$(git -C "$ROOT" -c core.quotePath=false ls-tree -r --name-only \
     "$base" -- docs/handover 2>/dev/null)"
   while IFS= read -r f; do
@@ -7652,7 +7664,8 @@ fin_own_ws() {
     grep -qxF -- "$f" <<<"$inherited" && continue
     printf '%s\n' "$f"
   done <<<"$(git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames \
-    --format= --name-only --diff-filter=A "${base}..HEAD" -- docs/handover \
+    --format= --name-only --diff-filter=A "${base}..${tip}" \
+    ${not:+--full-history "^$not"} -- docs/handover \
     2>/dev/null | sort -u | gr_docs)"
 }
 
@@ -10038,8 +10051,8 @@ dispatch_retired_edges() {
         # unreachable from the base.
         base_mb_v "$r"; base="$MBV"
         if [ -z "$base" ]; then unver=$((unver + 1)); continue; fi
-        git -C "$ROOT" diff --name-only --diff-filter=ACMRT "$base" "$r" \
-          -- docs/handover 2>/dev/null | gr_docs | grep -q . && continue
+        [ -n "$(git -C "$ROOT" diff --name-only --diff-filter=ACMRT "$base" "$r" \
+          -- docs/handover 2>/dev/null | gr_docs)" ] && continue
         # EVERY item, not the first.
         items="$(git -C "$ROOT" diff --name-only --diff-filter=D "$base" "$r" \
           -- docs/plans docs/research 2>/dev/null | gr_docs | grep -v ' ' |
