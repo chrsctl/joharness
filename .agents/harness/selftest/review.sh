@@ -1687,6 +1687,51 @@ git -C "$rwork" merge -q --no-ff --no-edit rmm-apart-clone
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "two sides that never met: the head's own debt stays" "verifier re-pass owed: r7" "$out"
 
+# A clone settled two edits by taking one side whole, retired, and is pulled.
+# <branch> <the side taken> <the side dropped>
+rm_settled() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-other"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the side dropped"
+  git -C "$rwork" checkout -qb "${1}-clone" "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the side taken"
+  git -C "$rwork" merge -q --no-ff --no-edit -X ours "${1}-other"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the clone retires"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+rm_settled rmm-settledfix "$rm_r7" '- r2: z (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "the side a clone's merge took owes" "verifier re-pass owed: r7" "$out"
+rm_settled rmm-settledpass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "the side a clone's merge dropped owes nothing" "re-pass owed" "$out"
+
+# The file still there is what counts, whatever a merge dropped.
+# <branch> <the head's bullets, kept> <the clone's, dropped>
+rm_kept() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the clone's version"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" merge -q --no-ff --no-edit -s ours "${1}-clone"
+}
+rm_kept rmm-keptfix "$rm_r7" "${rm_r7}"$'\n'"$rm_pass"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a pass line a merge dropped clears no debt" "verifier re-pass owed: r7" "$out"
+rm_kept rmm-keptclean '- r1: x (no change)' "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a fix a merge dropped owes nothing" "re-pass owed" "$out"
+
 # main uses the head's file name and retires it, both merged into the branch.
 # <branch> <the head's bullets> <main's bullets>
 rm_reuse() {

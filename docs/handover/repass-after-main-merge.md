@@ -25,19 +25,17 @@ that changed something under `docs/handover/` (issue 1031).
 - One FILE is the branch's own: one its first-parent line added or edited, never
   one it only deleted. No such file = any the range wrote, so a taken-over debt
   survives a merge of main too.
-- Its last VERSION is decided by ancestry (`fb_workstream_at`): the write no
-  later write descends from (`git merge-base --independent`). A write differs
-  from every parent, so a merge that carries a version is none. main's writes are
-  outside the range. Two sides that never met: the one the own line held last.
+- Its last VERSION is carried from parent to child over the whole range
+  (`fb_last_write`): written here, or a parent's, or kept once the file is gone.
+  At a merge that has none, the write that came after the other, else the first
+  parent's. No date, retire or merge order is read. main's version is ignored.
 - Every `fb_workstream` caller changes. Findings read over all 874 merges of
   d8509ae0 (scratch loop over `fb_workstream | fb_findings`, 2026-12-24): 6623
-  before, 6687 now; no edge reads fewer than any earlier version of the fix.
-- Fuzz (scratch script, random head/clone/main histories against a second
-  implementation of the rule, 2026-12-24): 798 histories, 1 mismatch, a file only a
-  merge commit wrote (plan `merge-commit-finding-reads`).
-- Churn research: every rule that named the last version by a proxy (first
-  parents, commit date, the retire, the merge) lost to a stale clone that did the
-  same thing later. Only ancestry says "later than" with no clock.
+  before, 6687 now; no edge reads fewer than before.
+- Churn research: every rule that picked the last version afterwards by a proxy
+  (first parents, commit date, the retire, the merge, a tie-break) lost to a
+  history where a stale side did the same later. Carrying it needs no pick,
+  except where two sides that never met both retired: the branch's own side.
 
 ## Rejected
 
@@ -47,8 +45,8 @@ that changed something under `docs/handover/` (issue 1031).
   the retire on the second parent, so the merge base came out after the fix and
   the content stale (r8, r9).
 - The newest edit by commit date (r22), the tree before the newest ordinary retire
-  (r28, r29), the retired version written or merged last (r34, r35): each loses a
-  debt to a stale clone or to main.
+  (r28, r29), the retired version written or merged last (r34, r35), the write no
+  other descends from (r39, r40): each loses a debt to a stale clone or to main.
 
 ## Review
 
@@ -89,6 +87,12 @@ that changed something under `docs/handover/` (issue 1031).
 - r35: (verifier) main reuses the name, retires it, both merged: main's record read as the branch's (fixed: rmm-reusefix and rmm-reusepass cases)
 - r36: (verifier) both sides edited and retired: the later clone hid the head's debt (fixed: rmm-apart case)
 - r37: (verifier) rmm-mretire merged an empty main commit against the plan's Acceptance (fixed: main brings a record)
+- r38: (verifier) pass over c02bec93..63dd46be: 5 findings (no change)
+- r39: (verifier) a clone that settled two edits and retired: the dropped side was read, debt lost or false (fixed: rmm-settledfix and rmm-settledpass cases)
+- r40: (verifier) the file live at the tip was not what was read (fixed: rmm-keptfix and rmm-keptclean cases)
+- r41: (verifier) rm_reuse does not bring the record the plan's Acceptance asks for (fixed: Acceptance names the exception, main's own.md is that case's subject)
+- r42: (verifier) the fuzz number cannot be re-run (fixed: claim removed)
+- r43: (verifier) "only ancestry" overstated the code, a tie-break was a proxy (fixed: tie-break gone, text rewritten)
 
 ## Blockers
 

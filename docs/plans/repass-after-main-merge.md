@@ -36,11 +36,11 @@ that changed something under `docs/handover/` (issue 1031).
   branches: a real debt lost, a false one added, a merge base too old —
   evidence: that patch fails the rmm-clean, rmm-owes and rmm-late cases
   (2026-12-24) — confidence: high
-- A4: "the branch's own" = a file its first-parent line added or edited, at the
-  write no later write descends from; two sides that never met = the version the
-  own line held last. A branch whose line wrote none answers for any record its
-  range wrote. `fb_workstream` changes for every caller. — evidence: the rmm-
-  cases, 874 merged edges, none reading fewer findings — confidence: high
+- A4: "the branch's own" = a file its first-parent line added or edited, in the
+  version the tip holds or held last, carried through each merge. A branch whose
+  line wrote none answers for any record its range wrote. `fb_workstream` changes
+  for every caller. — evidence: the rmm- cases, 874 merged edges, none reading
+  fewer findings — confidence: high
 
 ## Out of scope
 
@@ -68,7 +68,8 @@ that changed something under `docs/handover/` (issue 1031).
 - New selftest case: an unretired side record whose `r7` was merged before the
   branch wrote its own — the debt stays, the printed `merge base` is the parent
   of the branch's own commit. FAILS with a plain `--full-history` `-S` walk.
-- In every case that merges `main` unstacked, `main` brings a record sorting before `own.md`, with a fixed
+- In every case that merges `main` unstacked, but where `main` reuses the name
+  `own.md` itself, `main` brings a record sorting before `own.md`, with a fixed
   `(verifier)` line; `aside.md` is retired on the side branch unless named
   unretired.
 - `./joharness.sh ci` — `ci: pass`.

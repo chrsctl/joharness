@@ -2828,48 +2828,74 @@ fb_label() {
   printf '%s' "${1:0:7}"
 }
 
-# "<commit><TAB><file>": the write of the branch's workstream file no later
-# write supersedes. WHICH file: one its own line (first parents) added or
-# edited, never one it only deleted, so neither a merged main nor a merged side
-# branch names it (issue #1031); no such file = any the range wrote. WHICH
-# version: by ancestry, never by date, retire or merge, as each of those can be
-# a stale clone's. A write differs from EVERY parent, so a merge that carries a
-# version is none, and one that joins two edits is. Two sides that never met =
-# the version the branch's own line held last. <not>: a stacked review's main,
-# whose commits are not the branch's.
+# "<commit><TAB><file>": the commit that wrote the last version of the branch's
+# workstream file. WHICH file: one its own line (first parents) added or edited,
+# never one it only deleted, so neither a merged main nor a merged side branch
+# names it (issue #1031); no such file = any the range wrote. <not>: a stacked
+# review's main, whose commits are not the branch's.
 fb_workstream_at() {
-  local base="$1" tip="$2" not="${3:-}" f c own any writes last held w
+  local base="$1" tip="$2" not="${3:-}" f c own any graph
   own="$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
     --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
     ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
   any="$(git -C "$ROOT" -c core.quotePath=false log --full-history --no-renames \
     --diff-filter=AM --format='' --name-only "${base}..${tip}" \
     ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
+  [ -n "${own}${any}" ] || return 1
+  graph="$(git -C "$ROOT" rev-list --topo-order --reverse --parents \
+    "${base}..${tip}" ${not:+"^$not"} 2>/dev/null)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    writes="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --topo-order --full-history \
-      --diff-merges=combined --no-renames --diff-filter=AM --name-only --format='@%H' \
-      "${base}..${tip}" ${not:+"^$not"} -- "$f" 2>/dev/null |
-      awk '/^@/ { c = substr($0, 2); next } NF && c { print c; c = "" }')"
-    [ -n "$writes" ] || continue
-    # shellcheck disable=SC2086  # one commit per word
-    last="$(git -C "$ROOT" merge-base --independent $writes 2>/dev/null)"
-    c="${last%%$'\n'*}"
+    c="$(fb_last_write "$f" <<<"$graph")"
     [ -n "$c" ] || continue
-    if [ "$c" != "$last" ]; then
-      held="$(git -C "$ROOT" rev-parse --verify --quiet "${tip}:${f}" 2>/dev/null)" ||
-        held="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --first-parent \
-          --diff-merges=first-parent --no-renames --diff-filter=D --raw --no-abbrev \
-          --format='' "${base}..${tip}" -- "$f" 2>/dev/null | awk '/^:/ { print $3 }')"
-      while IFS= read -r w; do
-        [ "$(git -C "$ROOT" rev-parse --verify --quiet "${w}:${f}" 2>/dev/null)" != "$held" ] ||
-          { c="$w"; break; }
-      done <<<"$last"
-    fi
     printf '%s\t%s\n' "$c" "$f"
     return 0
   done <<<"${own}"$'\n'"${any}"
   return 1
+}
+
+# <file>, `rev-list --parents` lines on stdin, parents first: the commit whose
+# version of <file> the last line holds, or held last. Carried from parent to
+# child, never picked by date, retire or merge order: a stale clone can be last
+# in each. The file is there and
+#   differs from every parent = this commit wrote it;
+#   equals a parent's = that parent's answer;
+#   equals only what came from outside the range = main's, read as not there.
+# Not there = the parent's answer; at a merge the one whose write came after
+# the other's in history, else the first parent's: the branch's own side.
+fb_last_write() {
+  local graph
+  graph="$(cat)"
+  {
+    printf '%s\n' "$graph" | tr ' ' '\n' | sort -u | awk -v f="$1" 'NF { print $0 ":" f }' |
+      git -C "$ROOT" cat-file --batch-check='%(objectname)' 2>/dev/null |
+      awk '{ print (/ missing$/ ? "-" : $1) }' |
+      paste -d ' ' <(printf '%s\n' "$graph" | tr ' ' '\n' | sort -u | awk 'NF') - |
+      sed 's/^/= /'
+    printf '%s\n' "$graph"
+  } | awk '
+    function pick(   i, v) {
+      v = ""
+      for (i = 2; i <= NF; i++)
+        if (last[$i] != "" && (v == "" || index(past[last[$i]], v))) v = last[$i]
+      return v
+    }
+    $1 == "=" { blob[$2] = $3; next }
+    NF {
+      c = $1; b = blob[c]; seen[c] = 1; same = ""; theirs = 0
+      for (i = 2; i <= NF; i++) {
+        n = split(past[$i], w, " ")
+        for (k = 1; k <= n; k++) if (!index(past[c], w[k])) past[c] = past[c] " " w[k]
+        if (b == "-" || blob[$i] != b) continue
+        if (($i in seen) && !main[$i]) { if (same == "") same = last[$i] }
+        else theirs = 1
+      }
+      if (b == "-") last[c] = pick()
+      else if (same != "") last[c] = same
+      else if (theirs) { main[c] = 1; last[c] = pick() }
+      else { last[c] = c; past[c] = past[c] " " c }
+    }
+    END { print last[c] }'
 }
 
 # Last surviving version of the branch's workstream file.
