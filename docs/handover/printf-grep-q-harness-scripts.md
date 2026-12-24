@@ -27,6 +27,23 @@ printf-grep-q-harness-scripts).
 
 ## Review
 
+- r1: (verifier) spawn prompt carried more than plan stem, branch, base (fixed: re-pass prompt carries only those)
+- r2: (verifier) one-line function bodies missed (fixed: planted case)
+- r3: (verifier) printf out of, or grep into, a for/if/case/while compound missed (fixed: compound commands are frames, planted cases)
+- r4: (verifier) `$( )` in an unquoted heredoc skipped (fixed: planted case)
+- r5: (verifier) redirect before the command word hid it (fixed: planted cases)
+- r6: (verifier) env/nice/timeout option arguments hid grep; xargs not listed, its grep reads files (fixed: planted cases)
+- r7: (verifier) sudo before grep still missed (wontfix: no script here or in the plan's shapes uses it)
+- r8: (verifier) a group's printf leaked past `&&` to the next line (fixed: fixture lines)
+- r9: (verifier) quoted `-q` or `grep` missed (fixed: planted case)
+- r10: (verifier) false "unread" on a quote in "${ }" and a delimiter with a blank (fixed: planted cases)
+- r11: (verifier) `printf -v` flagged (fixed: fixture line)
+- r12: (verifier) `printf x >f | grep -q` flagged (wontfix: errs loud, no real use)
+- r13: (verifier) finder excluded its own file on a false reason (fixed: exclusion dropped)
+- r14: (verifier) a planted case passed on an "unread" line (fixed: rejected)
+- r15: (verifier) dead code in the end-of-line block (fixed)
+- r16: (verifier) an empty file list or dead awk passed silently (fixed)
+
 ## Blockers
 
 None.

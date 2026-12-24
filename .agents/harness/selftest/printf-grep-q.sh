@@ -15,44 +15,57 @@ step "printf into grep -q"
 
 # <file>: each pipeline that pipes a printf into grep -q, as `line: text`.
 # A small shell reader, not a line match: quotes, comments and heredoc bodies
-# are skipped; `{ }`, `( )` and `$( )` nest. A group's printf feeds the pipe
-# after it, a group after a pipe is fed by it, a `$( )` starts clean. A file
+# are skipped. A compound command's printf feeds the pipe after it, and one
+# after a pipe is fed by it; a `$( )` starts clean. A file
 # it cannot read to the end is reported too: silence must mean clean.
 printf_grep_q_sites() {
   awk '
     function push(k) {
-      d++; kind[d] = k; q[d] = ""; word[d] = ""; nw[d] = 0; cases[d] = 0
+      d++; kind[d] = k; q[d] = ""; word[d] = ""; nw[d] = 0; name[d] = 0; skip[d] = 0; patt[d] = 0
       fed[d] = 0; up[d] = 0; here[d] = 0; made[d] = 0; at[d] = 0
     }
     function endword(   w) {
       w = word[d]; word[d] = ""
       if (!has[d]) return
       has[d] = 0
+      if (skip[d]) { skip[d] = 0; return }
+      if (patt[d]) { if (w == "esac") close_(); return }
       if (nw[d] == 0) {
-        if (w ~ /^(if|then|elif|else|while|until|do|!|\{|time)$/) {
-          if (w == "{") group("{")
-          return
-        }
+        if (w ~ /^(then|elif|else|do|!|time)$/) return
+        if (w == "{") { group("{"); return }
+        if (w ~ /^(if|while|until|for|select)$/) { group("kw"); return }
+        if (w == "case") { group("case"); patt[d] = 1; return }
         if (w == "}" && kind[d] == "{") { close_(); return }
-        if (w == "esac") { if (cases[d]) cases[d]--; return }
+        if ((w ~ /^(fi|done)$/ && kind[d] == "kw") || (w == "esac" && kind[d] == "case")) {
+          close_(); return
+        }
+        if (w == "function") { name[d] = 1; return }
+        if (name[d]) { name[d] = 0; return }
       }
       if (nw[d] == 0) at[d] = NR
       words[d, ++nw[d]] = w
-      if (nw[d] == 1 && w == "case") cases[d]++
     }
     # The command words so far are complete: who is it, and is it fed?
-    function judge(   i, w, c) {
+    function judge(   i, w, c, t) {
       for (i = 1; i <= nw[d]; i++) {
         w = words[d, i]
         if (w ~ /^[[:alpha:]_][[:alnum:]_]*\+?=/) continue
-        if (w ~ /^(command|builtin|env|exec|nice|nohup)$/) { c = w; continue }
-        if (c != "" && w ~ /^-/) continue
+        if (w ~ /^(command|builtin|env|exec|nice|nohup|stdbuf|timeout)$/) {
+          c = w; if (w == "timeout") t = 1
+          continue
+        }
+        if (c != "" && w ~ /^-/) {
+          if ((c == "env" && w ~ /^-[uCS]$/) || (c == "nice" && w == "-n") ||
+              (c == "timeout" && w ~ /^-[ks]$/)) i++
+          continue
+        }
+        if (t) { t = 0; continue }
         break
       }
       if (i > nw[d]) return
       w = words[d, i]
       sub(/^.*\//, "", w)
-      if (w == "printf") made[d] = 1
+      if (w == "printf" && (i == nw[d] || words[d, i + 1] != "-v")) made[d] = 1
       if (w !~ /^[ef]?grep$/ || !(up[d] || fed[d])) return
       for (i++; i <= nw[d]; i++) {
         w = words[d, i]
@@ -65,26 +78,28 @@ printf_grep_q_sites() {
     }
     # End of a command; pipe says whether its output goes on.
     function cut(pipe) {
-      endword(); judge(); nw[d] = 0
+      endword(); judge(); nw[d] = 0; skip[d] = 0
       if (pipe) { if (made[d] || here[d]) up[d] = 1; here[d] = 0 }
       else { if (made[d] || here[d]) out[d] = 1; made[d] = 0; here[d] = 0; up[d] = 0 }
     }
     function group(k,   f) {
-      f = up[d] || fed[d]
+      f = up[d] || fed[d]; wait_ = 0
       push(k); out[d] = 0; has[d] = 0
-      if (k == "{" || k == "(") fed[d] = f
+      if (k == "{" || k == "(" || k == "kw" || k == "case") fed[d] = f
     }
     function close_(   o, k) {
-      cut(0); o = out[d]; k = kind[d]; d--
-      if ((k == "{" || k == "(") && o) here[d] = 1
+      cut(0); o = out[d]; k = kind[d]; d--; wait_ = 0
+      if ((k == "{" || k == "(" || k == "kw" || k == "case") && o) here[d] = 1
     }
-    function put(c) { word[d] = word[d] c; has[d] = 1 }
-    BEGIN { push(""); has[d] = 0; out[d] = 0 }
+    function put(c) { word[d] = word[d] c; has[d] = 1; wait_ = 0 }
+    BEGIN { push(""); has[d] = 0; out[d] = 0; wait_ = 0 }
     { src[NR] = $0 }
     nh {
+      if (live[1] && $0 ~ /\$\(.*printf .*[|].*grep([[:space:]].*)?[[:space:]]-[[:alnum:]]*q/)
+        printf "%d: %s\n", NR, $0
       t = $0; if (dash[1]) sub(/^\t+/, "", t)
       if (t == end[1]) {
-        for (i = 1; i < nh; i++) { end[i] = end[i + 1]; dash[i] = dash[i + 1] }
+        for (i = 1; i < nh; i++) { end[i] = end[i + 1]; dash[i] = dash[i + 1]; live[i] = live[i + 1] }
         nh--
       }
       next
@@ -93,26 +108,26 @@ printf_grep_q_sites() {
       n = length($0); joined = 0
       for (i = 1; i <= n; i++) {
         c = substr($0, i, 1); c2 = substr($0, i, 2); m = q[d]
-        if (m == "\047") { if (c == "\047") q[d] = ""; else put("Q"); continue }
+        if (m == "\047") { if (c == "\047") q[d] = ""; else put(c); continue }
         if (m == "$\047") {
           if (c == "\\") i++; else if (c == "\047") q[d] = ""
           continue
         }
         if (c == "\\") {
           if (i == n) { joined = 1; continue }
-          i++; put(m == "\"" ? "Q" : substr($0, i, 1)); continue
+          i++; put(substr($0, i, 1)); continue
         }
         if (substr($0, i, 3) == "$((") { put("Q"); push("$(("); has[d] = 0; i += 2; continue }
         if (c2 == "$(") { put("Q"); group("$("); i++; continue }
-        if (c2 == "${") { put("Q"); push("${"); has[d] = 0; i++; continue }
+        if (c2 == "${") { put("Q"); push("${"); has[d] = 0; dq[d] = m == "\""; i++; continue }
         if (c == "`") {
           if (kind[d] == "`") close_(); else { put("Q"); group("`") }
           continue
         }
-        if (m == "\"") { if (c == "\"") q[d] = ""; else put("Q"); continue }
+        if (m == "\"") { if (c == "\"") q[d] = ""; else put(c); continue }
         if (c == "\"") { q[d] = "\""; put(""); continue }
         if (c2 == "$\047") { q[d] = "$\047"; put("Q"); i++; continue }
-        if (c == "\047") { q[d] = "\047"; put(""); continue }
+        if (c == "\047" && !(kind[d] == "${" && dq[d])) { q[d] = "\047"; put(""); continue }
         if (kind[d] == "${") { if (c == "}") d--; continue }
         if (kind[d] == "$((" || kind[d] == "((") {
           if (c == "(") par[d]++
@@ -130,25 +145,36 @@ printf_grep_q_sites() {
           nh++; dash[nh] = substr($0, i, 1) == "-"
           rest = substr($0, i + dash[nh]); sub(/^[[:space:]]+/, "", rest)
           i = n - length(rest)
-          match(rest, /^[\\\047"]?[^[:space:];&|<>()\047"]+[\047"]?/)
-          w = substr(rest, 1, RLENGTH); i += RLENGTH; gsub(/[\\\047"]/, "", w)
+          match(rest, /^(\047[^\047]*\047|"[^"]*"|\\?[^[:space:];&|<>()\047"]+)/)
+          w = substr(rest, 1, RLENGTH); i += RLENGTH; live[nh] = w !~ /[\\\047"]/; gsub(/[\\\047"]/, "", w)
           end[nh] = w
           continue
         }
         if (c == "<" || c == ">") {
+          if (has[d] && word[d] ~ /^[0-9]+$/) { word[d] = ""; has[d] = 0 }
           endword()
-          if (substr($0, i + 1, 1) == "(") { group("<("); i++; continue }
+          if (substr($0, i + 1, 1) == "(") { skip[d] = 0; group("<("); i++; continue }
           if (substr($0, i + 1, 1) ~ /[&|>]/) i++
+          skip[d] = 1
           continue
         }
-        if (c2 == "&>") { endword(); i++; continue }
-        if (c2 == "&&" || c2 == "||" || c2 == ";;") { cut(0); wait_ = c2 != ";;"; i++; continue }
+        if (c2 == "&>") { endword(); skip[d] = 1; i++; continue }
+        if (patt[d] && (c == "|" || c == "(")) { endword(); continue }
+        if (c2 == ";;" || c2 == ";&") {
+          cut(0); if (kind[d] == "case") patt[d] = 1
+          i++; if (substr($0, i + 1, 1) == "&") i++
+          continue
+        }
+        if (c2 == "&&" || c2 == "||") { cut(0); wait_ = 1; i++; continue }
         if (c == "|") { cut(1); if (c2 == "|&") i++; wait_ = 1; continue }
         if (c == ";" || c == "&") { cut(0); continue }
+        if (c == "(" && substr($0, i + 1) ~ /^[[:space:]]*\)/) {
+          endword(); nw[d] = 0; i += index(substr($0, i + 1), ")"); continue
+        }
         if (c == "(") { endword(); group("("); continue }
         if (c == ")") {
           endword()
-          if (cases[d] || d == 1) { nw[d] = 0; continue }
+          if (patt[d] || d == 1) { patt[d] = 0; nw[d] = 0; continue }
           close_(); continue
         }
         put(c)
@@ -158,7 +184,6 @@ printf_grep_q_sites() {
       if (kind[d] == "[[" || kind[d] == "((" || kind[d] == "$((" || kind[d] == "${") next
       endword()
       # A trailing pipe, && or || carries the command to a later line.
-      t = $0; sub(/[[:space:]]+#[^|&]*$/, "", t)
       if (nw[d] == 0 && wait_) next
       wait_ = 0
       cut(0)
@@ -170,13 +195,13 @@ printf_grep_q_sites() {
   ' "$1"
 }
 
-# Every tracked script, not joharness.sh alone. This file is left out: its
-# planted cases are sites on purpose.
-pgq_found="$(cd "$ROOT" && git ls-files -z -- '*.sh' \
-  ':(exclude).agents/harness/selftest/printf-grep-q.sh' |
+# Every tracked script, not joharness.sh alone. An empty list or a reader that
+# died is not a clean tree.
+pgq_found="$(cd "$ROOT" && git ls-files -z -- '*.sh' |
   while IFS= read -r -d '' f; do
-    printf_grep_q_sites "$f" | sed "s|^|${f}:|"
+    { printf_grep_q_sites "$f" || echo 'reader failed'; } | sed "s|^|${f}:|"
   done)"
+[ -n "$(git -C "$ROOT" ls-files -- '*.sh')" ] || pgq_found="no tracked script listed"
 if [ -z "$pgq_found" ]; then
   pass "no tracked script pipes a printf into grep -q"
 else
@@ -190,7 +215,9 @@ fi
 pgq_fix="${TMP}/printf-grep-q.fixture"
 pgq_case() {
   printf '%s\n' "${@:2}" >"$pgq_fix"
-  if [ -n "$(printf_grep_q_sites "$pgq_fix")" ]; then
+  local got
+  got="$(printf_grep_q_sites "$pgq_fix")"
+  if [ -n "$got" ] && [[ "$got" != *"unread:"* ]]; then
     pass "finds $1"
   else
     fail "finds $1"
@@ -239,7 +266,39 @@ pgq_case "a site inside \$( ) inside a string" \
   "  v=\"\$(printf x | grep -q x && echo y)\""
 pgq_case "a site after a heredoc and a case" \
   "cat <<'EOF'" "don't (" "EOF" "case \$a in" "  b) printf x | grep -q x ;;" "esac"
-pgq_case "a file left open" "  printf 'a"
+pgq_case "a site after a case pattern named while" \
+  "case \$a in" "  while) : ;;" "esac" "printf x | grep -q x"
+pgq_case "a site after a loop fed by <( )" \
+  "for a in b; do :; done < <(echo)" "printf x | grep -q x"
+pgq_case "a one-line function body" \
+  "has() { printf x | grep -q x; }"
+pgq_case "a function keyword body" \
+  "function has { printf x | grep -q x; }"
+pgq_case "a loop into grep" \
+  "for a in b; do" "  printf '%s\\n' \"\$a\"" "done | grep -q b"
+pgq_case "an if into grep" \
+  "if a; then printf x; fi | grep -q x"
+pgq_case "a case into grep" \
+  "case a in a) printf x ;; esac | grep -q x"
+pgq_case "a grep in a fed loop" \
+  "printf x | while read -r l; do grep -q x; done"
+pgq_case "a \$( ) in an unquoted heredoc" \
+  "cat <<EOF" "\$(printf x | grep -q x)" "EOF"
+pgq_case "a redirect before printf" "2>/dev/null printf x | grep -q x"
+pgq_case "a redirect before grep" "printf x | >/dev/null grep -q x"
+pgq_case "an env option's word" "printf x | env -u FOO grep -q x"
+pgq_case "grep behind nice and timeout" \
+  "printf x | nice -n 5 timeout 5 grep -q x"
+pgq_case "a quoted -q" "printf x | grep '-q' x"
+pgq_case "a site after a quote in \"\${ }\"" \
+  "echo \"\${a:-'}\"; printf x | grep -q x"
+pgq_case "a site after a quoted delimiter with a blank" \
+  "cat << 'E F'" "'" "E F" "printf x | grep -q x"
+
+printf '%s' "printf 'a" >"$pgq_fix"
+expect "a file left open is reported, not passed" \
+  "1: unread: quote, group or heredoc left open" \
+  "$(printf_grep_q_sites "$pgq_fix")"
 
 printf '%s\n' \
   "  # printf '%s' \"\$x\" | grep -q y" \
@@ -248,7 +307,12 @@ printf '%s\n' \
   "  n=\"\$(printf '%s\\n' \"\$x\" | grep -c .)\"" \
   "  [ \"\$(printf '%s\\n' \"\$x\" | grep -c .)\" -eq 1 ]" \
   "  git show \"\$(printf '%s\\n' \"\$x\" | awk '{ print }')\" | grep -q y" \
-  "  { printf a; }; grep -q a f" >"$pgq_fix"
+  "  { printf a; }; grep -q a f" \
+  "  true && { printf a; }" \
+  "  echo b | grep -q b" \
+  "  printf -v a x | grep -q x" \
+  "  has() { printf a; }" \
+  "  a=(); echo b | grep -q b" >"$pgq_fix"
 pgq_found="$(printf_grep_q_sites "$pgq_fix")"
 if [ -z "$pgq_found" ]; then
   pass "passes a comment, a here-string, an || and a counting grep"
