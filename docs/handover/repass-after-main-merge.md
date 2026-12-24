@@ -1,6 +1,6 @@
 ---
 workstream: repass-after-main-merge
-status: blocked
+status: in-progress
 branch: claude/repass-after-main-merge
 pr: none
 plan: repass-after-main-merge
@@ -8,7 +8,7 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK3uWxstz46UWTiFViZ
 agent: opus
 updated: 2026-12-24
-next: "product: may the last verifier re-pass run again, and is the churn ceiling on review.sh lifted for this branch? [asked 1031]"
+next: "Answered from control session session_01J1YMK42WeUQJnMpc5SAkXa (Cleaning up issues): option 1, run the re-pass once more and lift the churn ceiling for this branch only (JOHARNESS_CHURN_LIMIT=0, on the record), then merge if both are clean."
 rests: none
 ---
 
