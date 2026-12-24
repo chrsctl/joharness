@@ -1,0 +1,42 @@
+---
+workstream: churn-warning-names-the-record
+status: in-progress
+branch: manage/churn-warning-names-the-record
+pr: none
+plan: churn-warning-names-the-record
+issue: none
+session: https://claude.ai/code/session_01J1YMK6pbNyN4JHroNfJzxz
+agent: sonnet
+updated: 2026-12-24
+next: Verify, review with verifier, finish
+---
+
+## Goal
+
+The `== churn` warning names no record form; make it print the
+`Churn-research:` trailer (plan of the same stem).
+
+## Decisions
+
+- A1: confirmed — only the ceiling branch of `ci_churn` printed the trailer form; the record line names the trailer only once a record exists.
+- A2: confirmed — `churn_top` calls `apply` whether or not `rec` is set, so `LOOP?` in dispatch honours the trailer.
+- Built directly, no worker: five lines in two files, smaller than a worker prompt.
+
+## Rejected
+
+- None.
+
+## Review
+
+- r1: warning did not say the commit must touch the path, ceiling message neither (fixed) (verifier)
+- r2: neither message said the trailer sits in the last paragraph, so a later attribution paragraph drops it silently (fixed) (verifier)
+- r3: "last paragraph" alone is not enough, prose in that paragraph hides the trailer (fixed) (verifier)
+- r4: ceiling message read "trailers: trailer" (fixed) (verifier)
+
+## Blockers
+
+None.
+
+## Where to look
+
+- `joharness.sh:ci_churn` — both messages.
