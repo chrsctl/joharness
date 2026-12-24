@@ -21,13 +21,17 @@ another file that sorts before it (issue 1046).
   pick the record by ownership, not by sort order. Keep its two lists and their
   order (`own`, the first-parent line, before `any`). Inside each list: a file
   the branch added goes before a file that was already held; then the file
-  written last; then name order (two files written in one commit). "Already
-  held" = present at the merge base, or, on a stacked head, at the `main` merge
-  base the function computes. So a renamed file's new name beats its old name,
+  written last; then name order (two files written in one commit). "Written
+  last" = the later line of the function's topological graph, never a date.
+  "Already held" = present at the merge base, or, on a stacked head, at any
+  `merge-base --all <tip> <not>`, which the function must compute. So a renamed file's new name beats its old name,
   before and after the retire commit.
 - `joharness.sh:review_repass_owed` — its `git log -S` walk for the fix commit
-  must follow the picked file's old names too. Today the walk for a renamed
-  file starts at the rename commit, and the printed merge base hides the fix.
+  must follow the picked file's old names too, through every rename. Old name =
+  what git's rename detection pairs in the commit that brought the finding, at
+  1% similarity, when that file held the finding. Today, when the new name is
+  picked, the walk starts at the rename commit and the printed merge base hides
+  the fix.
 - `.agents/harness/selftest/review.sh` — the `review` cases under Acceptance.
 - `.agents/harness/selftest/feedback.sh` — the `feedback` case.
 
@@ -58,7 +62,9 @@ another file that sorts before it (issue 1046).
 - New selftest case: the A2 shape — no `re-pass owed` line. FAILS without the
   fix.
 - New selftest case: a branch that only edits an inherited record holding a
-  `(verifier) ... (fixed)` line still prints `verifier re-pass owed`.
+  `(verifier) ... (fixed)` line still prints `verifier re-pass owed`. Green today; a guard.
+- New selftest case: the record renamed to a name that sorts first, no pass
+  line — `merge base` is the parent of the fix. FAILS without the fix.
 - New selftest case: `own.md` holds `r1 (fixed)` from commit F, then is
   renamed to `zown.md` with no pass line — the debt is printed and its `merge
   base` is the parent of F. Green today; guards the pick change.
