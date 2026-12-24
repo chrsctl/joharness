@@ -30,7 +30,7 @@ next: ci and verify running on 21e8098d; when green, retire, open PR, finish
 ## Review
 
 - r1: (verifier) clean pass at 0cbe169a, tree-state equal on all four lines (no change)
-- r2: /code-review: a skipped unreadable or dangling node is in no `curate` count or line (wontfix: plan Out of scope bars a new line in curate; ci graph lint reds directory and dangling nodes)
+- r2: /code-review: a skipped unreadable or dangling node is in no `curate` count or line (wontfix: silent skip is this diff's design; ci graph lint already reds directory and dangling nodes, so a second line costs more than it catches)
 
 ## Blockers
 
