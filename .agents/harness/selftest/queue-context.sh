@@ -231,3 +231,12 @@ commit_all "$qqwork" "a plan"
 out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
 expect "lists a non-ASCII plan name" "café" "$out"
 refute "a bidi override in a plan name never prints" $'\342\200\256' "$out"
+# The filtering re-run keeps a failed run's status (dispatch: UNREADABLE).
+sed 's/^cd "\$PROJECT_DIR".*/&\nexit 7/' "${ROOT}/.agents/harness/queue-context.sh" \
+  >"${TMP}/queue-context-exit7.sh"
+CLAUDE_PROJECT_DIR="$qqwork" bash "${TMP}/queue-context-exit7.sh" >/dev/null 2>&1; rc=$?
+if [ "$rc" -eq 7 ]; then
+  pass "a failing queue hook exits with its own status"
+else
+  fail "a failing queue hook exits with its own status (rc=${rc})"
+fi

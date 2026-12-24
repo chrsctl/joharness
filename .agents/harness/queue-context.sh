@@ -34,7 +34,8 @@ show_safe() {
 # The whole report through it, by running again: it prints in many places.
 if [ "${1:-}" != --raw ]; then
   bash "${BASH_SOURCE[0]}" --raw | show_safe
-  exit 0
+  # The run's own status: dispatch reads a failed hook as UNREADABLE.
+  exit "${PIPESTATUS[0]}"
 fi
 
 cd "$PROJECT_DIR" 2>/dev/null || exit 0

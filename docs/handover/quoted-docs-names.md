@@ -30,6 +30,10 @@ its name (issue 1047).
 ## Review
 
 - r1: (verifier) and /code-review: handover-context.sh printed bidi and C1 bytes of a rival file name raw (fixed: `show_safe` in handover-context.sh and queue-context.sh, a case each; joharness.sh listings in #1053)
+- r6: (verifier) the r1 re-run wrapper in queue-context.sh exited 0 on a failed run, so dispatch read DRAINED (fixed: PIPESTATUS, case added)
+- r7: (verifier) a bidi name lists with `?`, a path no reader can open (wontfix: the name was dropped whole before this branch; noted on #1053)
+- r8: (verifier) joharness.sh listings print bidi and C1 raw (wontfix: outside this item's scope, filed #1053)
+- r9: (verifier) only U+202E has a case (no change)
 - r2: /code-review: release and dispatch rows strip non-ASCII from a path, `tr -cd` (wontfix: outside this item's scope, filed #1053)
 - r3: /code-review: git before 2.31 ignores GIT_CONFIG_COUNT (wontfix: the plan names that mechanism; older git behaves as before)
 - r4: /code-review: retro candidate readers skip non-ASCII names (wontfix: pre-existing, filed #1053)
