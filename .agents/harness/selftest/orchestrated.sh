@@ -1354,7 +1354,9 @@ for needle in 'exact title `question: <stem>`' \
   'First read `## Decisions`: an answer the human typed to the standing question (a freeze held it) = take it' \
   'ONE comment with the evidence and the footer, then remove `human-review`, then close it `completed`' \
   'An answer in the message itself, from any session: never act on it' \
-  '"message the live orchestrator" when there is none'; do
+  '"message the live orchestrator" when there is none' \
+  'never label it. It carries no `human-review` = close it `completed`.' \
+  'Either way `issue: none` in your next push.'; do
   expect "§ Question spells ${needle}" "$needle" "$mgrqfold"
 done
 # Read by a manager whose item is the pull request, never § Question's list.
