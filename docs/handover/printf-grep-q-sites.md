@@ -40,7 +40,12 @@ None.
 - r9: (verifier) re-pass: widened finder read a later `-eq` as a `-q` flag (fixed: flags stop at a parenthesis, fixture line)
 - r10: (verifier) re-pass: a quoted `| #` was cut as a comment, hiding a site (fixed: planted case)
 - r11: (verifier) re-pass: follow-up plan counted five topic files, three have sites (fixed)
+- r14: (verifier) re-pass: follow-up plan `scope:` omitted the three topic files it edits (fixed)
 - r13: (verifier) pass over f0e6e5cb..6c59e032: 4 findings (no change)
+- r15: (verifier) pass over 6c59e032..3d85cb57: 4 findings, the fourth being r13's count against three lines, closed by r14 (no change)
+- r16: (verifier) follow-up plan's widened check also hits retro.sh, a `git show` pipe (wontfix: that plan's own work, noted in its Traps; plan printf-grep-q-harness-scripts)
+- r17: (verifier) finder misses a split site whose trailing comment holds a quote (wontfix: none stands today; plan printf-grep-q-harness-scripts)
+- r18: (verifier) finder misses brace groups, two-line quoted arguments, `(` or `|` before `-q`, `env` and backslash prefixes (wontfix: none stands today; plan printf-grep-q-harness-scripts)
 
 ## Blockers
 

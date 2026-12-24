@@ -24,7 +24,11 @@ only. The same race is left where `printf` feeds `grep -q` elsewhere.
   and the topics under `.agents/harness/selftest/` — each `printf … | grep -q`
   site reads with a here-string or a captured `[ -n "$(…)" ]`, same answer.
 - `.agents/harness/selftest/printf-grep-q.sh` — the check reads every tracked
-  `.sh` file, not `joharness.sh` alone.
+  `.sh` file, not `joharness.sh` alone. It also finds the shapes it misses:
+  a comment holding a quote after a trailing `|`; `{ printf …; } | grep -q`
+  over lines; a quoted argument over two lines; `| { grep -q …; }`; a pattern
+  with `(` or `|` before `-q`; `| env … grep -q`; `| \grep -q`. Each gets a
+  planted case.
 
 ## Assumptions
 
@@ -48,6 +52,8 @@ only. The same race is left where `printf` feeds `grep -q` elsewhere.
 
 ## Traps
 
+- `selftest/retro.sh` is flagged too, though `git show` feeds its `grep -q`
+  (a `printf` sits inside an earlier `$( )`). The finder must pass it.
 - A negated assertion can pass today because of the race; a rewrite may turn
   it red. Fix the cause, never the assertion.
 - The fixtures in `printf-grep-q.sh` must stay findable and stay out of the
