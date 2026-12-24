@@ -1436,6 +1436,22 @@ out="$(rs_ref rsc-top rsc)"
 refute "stacked: a fix main brought owes no re-pass" "re-pass owed" "$out"
 expect "stacked: main's file is named as inherited" "docs/handover/rsmain.md: inherited" "$out"
 
+# A main-based merge ref (issue #1011): the retired file is read there too, and
+# the merge base named is the branch head's, not the base that moved on.
+git -C "$rwork" checkout -q main
+rs_head rsm-own main
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
+commit_all "$rwork" "the head fixes r7"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q main
+git -C "$rwork" commit -q --allow-empty -m "main moves on"
+git -C "$rwork" push -q origin main
+out="$(rs_ref rsm-own main)"
+expect "main-based merge ref: the head's own retired fix still owes" "verifier re-pass owed: r7" "$out"
+expect "main-based merge ref: and names the commit before the fix" "merge base ${rs_at}" "$out"
+
 # Not stacked: an inherited empty record on main reads as it always did.
 git -C "$rwork" checkout -q main
 write_ws rsempty.md review none "agent: sonnet" ''
