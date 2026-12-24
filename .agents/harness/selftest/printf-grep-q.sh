@@ -65,6 +65,7 @@ printf_grep_q_sites() {
       if (i > nw[d]) return
       w = words[d, i]
       sub(/^.*\//, "", w)
+      if (w == "gr_docs") made[d] = 1
       if (w == "printf" && (i == nw[d] || words[d, i + 1] != "-v")) made[d] = 1
       if (w !~ /^[ef]?grep$/ || !(up[d] || fed[d])) return
       for (i++; i <= nw[d]; i++) {
@@ -195,13 +196,16 @@ printf_grep_q_sites() {
   ' "$1"
 }
 
-# Every tracked script, not joharness.sh alone. An empty list or a reader that
-# died is not a clean tree.
-pgq_found="$(cd "$ROOT" && git ls-files -z -- '*.sh' |
-  while IFS= read -r -d '' f; do
-    { printf_grep_q_sites "$f" || echo 'reader failed'; } | sed "s|^|${f}:|"
-  done)"
-[ -n "$(git -C "$ROOT" ls-files -- '*.sh')" ] || pgq_found="no tracked script listed"
+# <dir>: the sites in every tracked script of that checkout, not joharness.sh
+# alone. An empty list or a reader that died is not a clean tree.
+pgq_tree() {
+  [ -n "$(git -C "$1" ls-files -- '*.sh')" ] || { echo "no tracked script listed"; return; }
+  (cd "$1" && git ls-files -z -- '*.sh' |
+    while IFS= read -r -d '' f; do
+      { printf_grep_q_sites "$f" || echo 'reader failed'; } | sed "s|^|${f}:|"
+    done)
+}
+pgq_found="$(pgq_tree "$ROOT")"
 if [ -z "$pgq_found" ]; then
   pass "no tracked script pipes a printf into grep -q"
 else
@@ -270,6 +274,8 @@ pgq_case "a site after a case pattern named while" \
   "case \$a in" "  while) : ;;" "esac" "printf x | grep -q x"
 pgq_case "a site after a loop fed by <( )" \
   "for a in b; do :; done < <(echo)" "printf x | grep -q x"
+pgq_case "gr_docs into grep, fed by git" \
+  "git diff --name-only | gr_docs | grep -q . && continue"
 pgq_case "a one-line function body" \
   "has() { printf x | grep -q x; }"
 pgq_case "a function keyword body" \
@@ -320,3 +326,13 @@ else
   fail "passes a comment, a here-string, an || and a counting grep"
   indent "$pgq_found"
 fi
+
+pgq_repo="${TMP}/printf-grep-q.repo"
+git init -q "$pgq_repo"
+expect "a checkout with no script is not a clean one" \
+  "no tracked script listed" "$(pgq_tree "$pgq_repo")"
+mkdir -p "${pgq_repo}/deep"
+printf '%s\n' "printf x | grep -q x" >"${pgq_repo}/deep/other.sh"
+git -C "$pgq_repo" add deep/other.sh
+expect "the scan reads a tracked script below the root" \
+  "deep/other.sh:1: " "$(pgq_tree "$pgq_repo")"
