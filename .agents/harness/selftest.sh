@@ -131,8 +131,8 @@ step() { printf '\n== %s\n' "$*"; }
 #
 # selftest_only_assigns is not a bash parser. It reads quotes, brackets, a
 # `case` at command position and a heredoc body. It can misread a comment in
-# backticks, an indented `<<-` terminator there, or `case` after an escaped
-# `\;`. What that leaves open reads as a command: a false red, never silent.
+# backticks, an indented `<<-` terminator there, `case` after an escaped
+# `\;`, `!` or `time`, or a `$((` that is really a subshell. What that leaves open reads as a command: a false red, never silent.
 # So does any last output line quoting a script's path and `: line N`: the
 # line is not anchored, since bash's own can follow output with no newline.
 #
@@ -181,7 +181,7 @@ selftest_only_assigns() {
         '(' | c)
           # Only a `case` or `esac` needs the text before it: copying that
           # at every character is slow on a long capture.
-          if [[ "$c" == [ce] ]]; then
+          if [[ "${s:i:4}" == case || "${s:i:4}" == esac ]]; then
             before="${s:0:i}"
             before="${before%"${before##*[![:blank:]]}"}"
             case "${before: -1}" in

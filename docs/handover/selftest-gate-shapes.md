@@ -37,6 +37,9 @@ The selftest fixture gate reports a failed fixture command and only that (issue 
 - r8: (verifier) indented `<<-` terminator in backticks reds (wontfix: same, said in the comment)
 - r9: (verifier) `\;` before `case` reds (wontfix: same, said in the comment)
 - r10: (verifier) a full output line quoting a script path and `: line N` reds (wontfix: partial lines need the unanchored read; said in the comment)
+- r11: (verifier) pass over 85250b56..4d982329: 3 findings (no change)
+- r12: (verifier) r6 partly fixed: text was still copied at every `c` or `e` (fixed)
+- r13: (verifier) gate comment missed `! case`, `time case`, a no-blank `$((` subshell (fixed)
 
 ## Blockers
 
