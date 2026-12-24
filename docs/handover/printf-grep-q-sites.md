@@ -36,9 +36,11 @@ None.
 - r6: (verifier) comment said every planted case stood here (fixed)
 - r7: `git … | gr_docs | grep -q .` in joharness.sh has the same race, outside this plan's scope (wontfix: out of scope; plan printf-grep-q-harness-scripts)
 - r8: printf into grep -q stays in handover-context.sh, handover-guard.sh and selftest topics, outside this plan's scope (wontfix: out of scope; plan printf-grep-q-harness-scripts)
+- r12: (verifier) pass over 8875093a..f0e6e5cb: 4 findings (no change)
 - r9: (verifier) re-pass: widened finder read a later `-eq` as a `-q` flag (fixed: flags stop at a parenthesis, fixture line)
 - r10: (verifier) re-pass: a quoted `| #` was cut as a comment, hiding a site (fixed: planted case)
 - r11: (verifier) re-pass: follow-up plan counted five topic files, three have sites (fixed)
+- r13: (verifier) pass over f0e6e5cb..6c59e032: 4 findings (no change)
 
 ## Blockers
 
