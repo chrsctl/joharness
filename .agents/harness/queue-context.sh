@@ -29,7 +29,38 @@ MAX_ENTRIES="${QUEUE_MAX_ENTRIES:-10}"
 # would reach the session raw: shown as `?` (joharness.sh:fast_lane_show).
 show_safe() {
   LC_ALL=C sed -e $'s/\302[\200-\237]/?/g' -e $'s/\330\234/?/g' \
-    -e $'s/\342\200[\216\217\252-\256]/?/g' -e $'s/\342\201[\246-\251]/?/g'
+    -e $'s/\342\200[\216\217\252-\256]/?/g' -e $'s/\342\201[\246-\251]/?/g' |
+    LC_ALL=C awk '
+      BEGIN { for (i = 128; i < 256; i++) ord[sprintf("%c", i)] = i }
+      function cont(c) { return (c in ord) && ord[c] < 192 }
+      # The length of the valid UTF-8 sequence opening at i; 0 = none.
+      # A plain read of an absent key creates it, and `in` then lies.
+      function val(c) { return (c in ord) ? ord[c] : 0 }
+      function seq(s, i,   b, n, c, k) {
+        b = val(substr(s, i, 1)); c = val(substr(s, i + 1, 1))
+        if (b >= 194 && b <= 223) n = 2
+        else if (b >= 224 && b <= 239) n = 3
+        else if (b >= 240 && b <= 244) n = 4
+        else return 0
+        for (k = 1; k < n; k++) if (!cont(substr(s, i + k, 1))) return 0
+        if ((b == 224 && c < 160) || (b == 237 && c > 159) ||
+            (b == 240 && c < 144) || (b == 244 && c > 143)) return 0
+        return n
+      }
+      !/[\200-\237]/ { print; next }
+      {
+        out = ""; len = length($0)
+        for (i = 1; i <= len; i += n) {
+          ch = substr($0, i, 1); n = 1
+          if (ch in ord) {
+            k = seq($0, i)
+            if (k) n = k
+            else if (ord[ch] < 160) { out = out "?"; continue }
+          }
+          out = out substr($0, i, n)
+        }
+        print out
+      }'
 }
 # The whole report through it, by running again: it prints in many places.
 if [ "${1:-}" != --raw ]; then
@@ -84,7 +115,7 @@ stem() {
 
 queue_files() {
   git ls-tree -r --name-only "$ref" -- "$1" 2>/dev/null |
-    grep -E '\.md$' | grep -vE '/(TEMPLATE|README|VISION|SCOUT|RETIRED)\.md$'
+    LC_ALL=C grep -E '\.md$' | LC_ALL=C grep -vE '/(TEMPLATE|README|VISION|SCOUT|RETIRED)\.md$'
 }
 
 plans="$(queue_files "$PLANS_DIR")"
@@ -567,7 +598,7 @@ if [ -n "$reqs" ]; then
       if [ -n "$rneeds" ]; then
         read -ra rneed_list <<<"${rneeds//,/ }"
         for n in "${rneed_list[@]}"; do
-          n="$(stem "$n" | tr -cd 'A-Za-z0-9._-')"
+          n="$(stem "$n" | LC_ALL=C tr -cd 'A-Za-z0-9._\200-\377-')"
           { [ -n "$n" ] && [ "$n" != "none" ]; } || continue
           grep -qxF -- "$n" <<<"$qc_need_stems" &&
             rblock="${rblock:+${rblock}, }${n}"

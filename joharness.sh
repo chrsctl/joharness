@@ -418,8 +418,8 @@ cmd_upgrade() {
           git -C "$ROOT" diff --name-only --diff-filter=A --cached -- docs/handover
           git -C "$ROOT" ls-files --others --exclude-standard -- docs/handover
         } 2>/dev/null |
-          { grep -E '^docs/handover/[^/]+\.md$' || :; } |
-          { grep -vE '/(TEMPLATE|README|RETIRED)\.md$' || :; } | sort -u | head -1
+          { LC_ALL=C grep -E '^docs/handover/[^/]+\.md$' || :; } |
+          { LC_ALL=C grep -vE '/(TEMPLATE|README|RETIRED)\.md$' || :; } | sort -u | head -1
       )"
       [ -z "$ws" ] || ws="${ROOT}/${ws}"
     else
@@ -2514,7 +2514,10 @@ lint_quoted_names() {
   local -a odd=() was=()
   while IFS= read -r -d '' f; do
     case "$f" in
-      *.md) case "$f" in *'"'* | *\\* | *[[:cntrl:]]*) odd+=("$f") ;; esac ;;
+      *.md) case "$f" in
+          *'"'* | *\\* | *[[:cntrl:]]*) odd+=("$f") ;;
+          *) utf8_valid "$f" || odd+=("$f") ;;
+        esac ;;
     esac
   done < <(git -C "$ROOT" ls-files -z -- "${dirs[@]}" 2>/dev/null)
   [ "${#odd[@]}" -gt 0 ] || return 0
@@ -2537,16 +2540,22 @@ lint_quoted_names() {
     for w in ${was[@]+"${was[@]}"}; do
       [ "$w" != "$f" ] || { held=1; break; }
     done
+    # git quotes `"`, backslash and control names; a name that is only not
+    # UTF-8 it does not, and `grep` in a UTF-8 locale drops it.
+    case "$f" in
+      *'"'* | *\\* | *[[:cntrl:]]*) w='git quotes this name' ;;
+      *) w='this name is not UTF-8' ;;
+    esac
     if [ -z "$base" ]; then
-      printf '  %s: git quotes this name; rename it\n' "$(fast_lane_show "$f")"
+      printf '  %s: %s; rename it\n' "$(fast_lane_show "$f")" "$w"
       printf '  not measurable here (no merge-base with %s; unrelated history)\n' "$over"
     elif [ "$held" -eq 1 ]; then
-      printf '  %s: git quotes this name; rename it\n' "$(fast_lane_show "$f")"
+      printf '  %s: %s; rename it\n' "$(fast_lane_show "$f")" "$w"
       printf '  Reported, not failed: the merge base already holds it\n'
     else
       bad=1
-      printf '  %s: git quotes this name, so name readers drop the file. Rename it.\n' \
-        "$(fast_lane_show "$f")"
+      printf '  %s: %s, so name readers drop the file. Rename it.\n' \
+        "$(fast_lane_show "$f")" "$w"
     fi
   done
   return "$bad"
@@ -4360,6 +4369,8 @@ release_push() {
 # and the lease; refuse any other with the reason. Stale and done claims:
 # the caller proves each session ARCHIVED or not found first. git only.
 release_write() {
+  # Bytes, as cmd_dispatch: its lines are matched here (issue 1053).
+  local -x LC_ALL=C
   local want tip rc=0 stale needs="" noclaim="" noclaim_read=0 need_dsp=0 out today why
   local idx tree n wrote=0 b path reason f blob newblob plan st rpr rstem rheld rwhy rsubj rnext subj stems
   local usage="usage: $0 release <branch>... (each listed by ./joharness.sh release)"
@@ -4421,16 +4432,16 @@ release_write() {
         # No frontmatter the awk can read (none, unterminated, CRLF): an
         # identical blob would push a release that releases nothing.
         if [ "$newblob" = "$(printf '%s\n' "$blob" | git -C "$ROOT" hash-object --stdin)" ]; then
-          printf 'skip      : %s  %s — no frontmatter to write status: abandoned into; release it by hand\n' "$want" "$path"
+          printf 'skip      : %s  %s — no frontmatter to write status: abandoned into; release it by hand\n' "$want" "$(name_show "$path")"
           continue
         fi
         GIT_INDEX_FILE="$idx" git -C "$ROOT" update-index --cacheinfo "100644,${newblob},${path}" || continue
         n=$((n + 1))
         plan="$(printf '%s\n' "$blob" | gr_field plan)"
-        plan="$(lint_stem "$plan" | tr -cd 'A-Za-z0-9._-')"
+        plan="$(stem_show "$plan")"
         case "$plan" in
-          '' | none) printf 'release   : %s  %s  %s\n' "$want" "$path" "$reason" ;;
-          *) printf 'release   : %s  %s  %s  plan %s\n' "$want" "$path" "$reason" "$plan" ;;
+          '' | none) printf 'release   : %s  %s  %s\n' "$want" "$(name_show "$path")" "$reason" ;;
+          *) printf 'release   : %s  %s  %s  plan %s\n' "$want" "$(name_show "$path")" "$reason" "$plan" ;;
         esac
         if [ -z "$subj" ]; then
           case "$reason" in
@@ -4455,7 +4466,7 @@ release_write() {
         # line: a branch can carry two claims.
         rnext="$(printf '%s\n' "$blob" | gr_field_raw next)"
         if ! release_reason_ok "$rnext" || ! next_names "$rnext" "$rstem"; then
-          printf 'skip      : %s  %s — its own next: is not a block on %s the queue can answer\n' "$want" "$f" "$rstem"
+          printf 'skip      : %s  %s — its own next: is not a block on %s the queue can answer\n' "$want" "$(name_show "$f")" "$rstem"
           continue
         fi
         rwhy="held by needs: ${rstem}; the queue holds the plan"
@@ -4470,7 +4481,7 @@ release_write() {
         GIT_INDEX_FILE="$idx" git -C "$ROOT" update-index --cacheinfo "100644,${newblob},${f}" || continue
         n=$((n + 1))
         [ -n "$subj" ] || subj="$rsubj"
-        printf 'release   : %s  %s  plan %s  held by needs: %s%s\n' "$want" "$f" "$plan" "$rstem" \
+        printf 'release   : %s  %s  plan %s  held by needs: %s%s\n' "$want" "$(name_show "$f")" "$(stem_show "$plan")" "$rstem" \
           "$([ "$rheld" != held ] || printf ', now retired')"
       done < <(guard_workstreams "$tip")
     else
@@ -4580,16 +4591,16 @@ release_human() {
       if [ "$newblob" = "$(printf '%s\n' "$blob" | git -C "$ROOT" hash-object --stdin)" ]; then
         if [ "$src" = "${tip}:${path}" ] &&
            [ "$(printf '%s\n' "$blob" | gr_field status)" = abandoned ]; then
-          printf 'skip      : %s  %s — already released; nothing to write\n' "$want" "$path"
+          printf 'skip      : %s  %s — already released; nothing to write\n' "$want" "$(name_show "$path")"
           done_n=$((done_n + 1))
         else
-          printf 'skip      : %s  %s — no frontmatter to write status: abandoned into; release it by hand\n' "$want" "$path"
+          printf 'skip      : %s  %s — no frontmatter to write status: abandoned into; release it by hand\n' "$want" "$(name_show "$path")"
         fi
         continue
       fi
       GIT_INDEX_FILE="$idx" git -C "$ROOT" update-index --add --cacheinfo "100644,${newblob},${path}" || continue
       n=$((n + 1))
-      printf 'release   : %s  %s\n' "$want" "$path"
+      printf 'release   : %s  %s\n' "$want" "$(name_show "$path")"
     done <<<"$files"
     if [ "$n" -eq 0 ]; then
       rm -f "$idx"
@@ -4613,6 +4624,8 @@ release_human() {
 # each, and every other stale claim indented with why it is never released.
 # Push age only: liveness is the control plane's, never this output's.
 release_report() {
+  # Bytes: a plan name that is not UTF-8 keeps its rows (issue 1053).
+  local -x LC_ALL=C
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" stale_s out rows claims
   local branch path doc plan status pr session age agetext reason stems
   local n_cand=0 n_young=0 n_released=0 held onbranch cand had_plan cands="" line n
@@ -4648,17 +4661,17 @@ release_report() {
     if [ -n "$reason" ]; then
       case " ${cands} " in *" ${branch} "*) ;; *) cands="${cands} ${branch}" ;; esac
       printf 'release   : %s  %s  %s  %s  pushed %s\n' "$branch" "$reason" \
-        "$(printf '%s' "$path" | tr -cd 'A-Za-z0-9._/-')" "${status:-?}" "$agetext"
+        "$(name_show "$path")" "${status:-?}" "$agetext"
     else
       printf '  %s  %s  %s  pushed %s\n' "$branch" \
-        "$(printf '%s' "$path" | tr -cd 'A-Za-z0-9._/-')" "${status:-?}" "$agetext"
+        "$(name_show "$path")" "${status:-?}" "$agetext"
     fi
     # A stem, never the raw field: a workstream file may spell its claim as a
     # path, and `docs/plans/docs/plans/x.md.md` is what printing it raw gets.
     plan="$(lint_stem "$plan")"
     # SANITISED: branch-controlled frontmatter printed straight out.
     had_plan=""; [ -z "$plan" ] || had_plan=1
-    plan="$(printf '%s' "$plan" | tr -cd 'A-Za-z0-9._-')"
+    plan="$(stem_show "$plan")"
     pr="$(printf '%s' "$pr" | tr -cd 'A-Za-z0-9._#-')"
     session="$(printf '%s' "$session" | tr -cd 'A-Za-z0-9._:/#?=&%-')"
     # WHICH path, then WHERE it is.
@@ -5859,7 +5872,7 @@ conduct_rows() {
 # `stem\tagent` per stem on stdin: the plan's `agent:` (lower case) at the
 # parent of the stem's newest retire, `none` when no plan or no agent.
 conduct_agents() {
-  local s sha rev p a
+  local s sha rev p a high=$'\200-\377'
   while IFS= read -r s; do
     [ -n "$s" ] || continue
     a=none
@@ -5870,7 +5883,8 @@ conduct_agents() {
       rev="${sha}^"
       p="$(printf '%s:docs/handover/%s.md %s\n' "$rev" "$s" "$s" | conduct_fm plan | awk -F'\t' '{ print $2; exit }')"
       p="${p#docs/plans/}"; p="${p%.md}"
-      case "$p" in '' | none | *[!A-Za-z0-9._-]*) ;; *)
+      local LC_ALL=C
+      case "$p" in '' | none | *[!A-Za-z0-9._$high-]*) ;; *)
         a="$(printf '%s:docs/plans/%s.md %s\n' "$rev" "$p" "$s" | conduct_fm agent | awk -F'\t' '{ print tolower($2); exit }')"
         case "$a" in haiku | sonnet | opus | fable) ;; *) a=none ;; esac ;;
       esac
@@ -5934,13 +5948,13 @@ conduct_candidates() {
   fi
   logged="$(printf '%s\n' "$ledger" | conduct_rows | cut -f2)"
   # Multi-line values travel in the environment: BSD awk rejects a newline in -v.
-  printf '%s\n' "$log" | standing="$standing" logged="$logged" awk '
+  printf '%s\n' "$log" | standing="$standing" logged="$logged" LC_ALL=C awk '
     BEGIN {
       n = split(ENVIRON["standing"], a, "\n"); for (i = 1; i <= n; i++) skip[a[i]] = 1
       n = split(ENVIRON["logged"], a, "\n");   for (i = 1; i <= n; i++) done[a[i]] = 1
     }
     /^C [0-9a-f]+$/ { sha = substr($0, 3); next }
-    /^docs\/handover\/[A-Za-z0-9._-]+\.md$/ {
+    /^docs\/handover\/[A-Za-z0-9._\200-\377-]+\.md$/ {
       if (skip[$0]) next
       s = $0; sub(/^docs\/handover\//, "", s); sub(/\.md$/, "", s)
       # Role sessions carry a date in the stem (scout-, clerk-, janitor- and
@@ -6005,7 +6019,7 @@ conduct_ranked() {
   cands="$(cat)"
   plans="$(printf '%s\n' "$cands" | awk -F'\t' 'NF >= 2 { print $2 "^:docs/handover/" $1 ".md " $1 }' |
     conduct_fm plan)" || { printf '?\n'; return 0; }
-  agents="$(printf '%s\n' "$cands" | plans="$plans" awk -F'\t' '
+  agents="$(printf '%s\n' "$cands" | plans="$plans" LC_ALL=C awk -F'\t' '
     BEGIN {
       n = split(ENVIRON["plans"], a, "\n")
       for (i = 1; i <= n; i++) {
@@ -6013,7 +6027,7 @@ conduct_ranked() {
         sub(/^docs\/plans\//, "", v); sub(/\.md$/, "", v); p[k] = v
       }
     }
-    NF >= 2 && ($1 in p) && p[$1] ~ /^[A-Za-z0-9._-]+$/ && p[$1] != "none" {
+    NF >= 2 && ($1 in p) && p[$1] ~ /^[A-Za-z0-9._\200-\377-]+$/ && p[$1] != "none" {
       print $2 "^:docs/plans/" p[$1] ".md " $1
     }' | conduct_fm agent)" || { printf '?\n'; return 0; }
   while IFS=$'\t' read -r s r; do
@@ -6276,7 +6290,7 @@ cmd_conduct() {
            "$(printf '%s\n' "$s" | awk 'END { print NR + 0 }')"
          while IFS= read -r b; do
            [ -n "$b" ] || continue
-           printf '            %s session %s\n' "$b" "$(retro_concern_session "$b" 9999-12-31 | sed 's/^?$/none/')"
+           printf '            %s session %s\n' "$(fast_lane_show "$b")" "$(retro_concern_session "$b" 9999-12-31 | sed 's/^?$/none/')"
          done <<<"$s" ;;
   esac
   printf '\n'
@@ -6336,9 +6350,9 @@ retro_candidates() {
   # One cat-file process reads every touched file at its commit; %(rest)
   # carries the key through, a deleted file prints `missing`. Framed by
   # %(objectsize): a body line that looks like a header is still body.
-  printf '%s\n' "$log" | awk '
+  printf '%s\n' "$log" | LC_ALL=C awk '
     /^C [0-9a-f]+$/ { sha = $2; next }
-    /^docs\/handover\/[A-Za-z0-9._-]+\.md$/ {
+    /^docs\/handover\/[A-Za-z0-9._\200-\377-]+\.md$/ {
       if ($0 ~ /\/(README|TEMPLATE|RETIRED)\.md$/) next
       # Role sessions carry a date in the stem, as conduct_candidates reads.
       if ($0 ~ /-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) next
@@ -6350,7 +6364,7 @@ retro_candidates() {
       function ok(b, s, k) {
         return s ~ /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/ &&
           b ~ /^[A-Za-z0-9][A-Za-z0-9._\/-]*$/ && b !~ /\.\./ &&
-          k ~ /^[0-9a-f]+:docs\/handover\/[A-Za-z0-9._-]+\.md$/
+          k ~ /^[0-9a-f]+:docs\/handover\/[A-Za-z0-9._\200-\377-]+\.md$/
       }
       function flush(   i, p) {
         if (!on) return
@@ -6442,8 +6456,8 @@ retro_queue_block() {
   local base="refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}" open cands b s k p doc st nx own oreq t
   open="$(git -C "$ROOT" ls-tree -r --name-only "$base" -- docs/plans/ docs/product/ \
     </dev/null 2>/dev/null)" || { printf '?\n'; return 0; }
-  open="$(printf '%s\n' "$open" | grep -E '\.md$' |
-    grep -vE '/(TEMPLATE|README|VISION|SCOUT|RETIRED)\.md$' | sed 's#.*/##; s#\.md$##')"
+  open="$(printf '%s\n' "$open" | LC_ALL=C grep -E '\.md$' |
+    LC_ALL=C grep -vE '/(TEMPLATE|README|VISION|SCOUT|RETIRED)\.md$' | LC_ALL=C sed 's#.*/##; s#\.md$##')"
   [ -n "$open" ] || return 0
   cands="$(retro_candidates)"
   case "$cands" in '?') printf '?\n'; return 0 ;; '') return 0 ;; esac
@@ -6471,7 +6485,7 @@ retro_queue_block() {
       oreq="$(lint_stem "$(git -C "$ROOT" show "${base}:docs/plans/${own}.md" \
         </dev/null 2>/dev/null | gr_field requirement)")"
     fi
-    for t in $(printf '%s\n' "$nx" | tr -c 'A-Za-z0-9._-' ' '); do
+    for t in $(printf '%s\n' "$nx" | LC_ALL=C tr -c 'A-Za-z0-9._\200-\377-' ' '); do
       t="${t%.}"; t="${t%.md}"
       { [ -n "$t" ] && [ "$t" != "$own" ] && [ "$t" != "$oreq" ]; } || continue
       if grep -qxF -- "$t" <<<"$open"; then
@@ -6535,7 +6549,7 @@ retro_due_early() {
       '?') RETRO_DUE="unreadable ${CONDUCT_LEDGER} or ${RETRO_LEDGER} could not be read"
            RETRO_ROWS=""; return 0 ;;
       '')  ;;
-      *)   why="an audit CONCERN is not yet traced ($(printf '%s\n' "$con" | head -1 | cut -f1))" ;;
+      *)   why="an audit CONCERN is not yet traced ($(fast_lane_show "$(printf '%s\n' "$con" | head -1 | cut -f1)"))" ;;
     esac
   fi
   if [ -z "$why" ]; then
@@ -6617,7 +6631,7 @@ retro_due() {
       RETRO_ROWS=""; return 0
     fi
     RETRO_QB="$qb"
-    RETRO_DUE="due ${qb%%$'\t'*} is blocked on '${qb##*$'\t'}', an open item the queue can hold, not a human's question — ${age}h since ${base_word} (of ${hours}h)"
+    RETRO_DUE="due ${qb%%$'\t'*} is blocked on '$(fast_lane_show "${qb##*$'\t'}")', an open item the queue can hold, not a human's question — ${age}h since ${base_word} (of ${hours}h)"
     return 0
   fi
   if [ -z "$(printf 'x' | conduct_sha1)" ]; then
@@ -6661,9 +6675,9 @@ retro_concerns() {
   fi
   [ "$arc" -eq 0 ] || return 0
   logged="$(printf '%s\n' "$trace" | retro_logged)"
-  printf '%s\n' "$audit" | conduct_rows | logged="$logged" awk -F'\t' '
+  printf '%s\n' "$audit" | conduct_rows | logged="$logged" LC_ALL=C awk -F'\t' '
     BEGIN { n = split(ENVIRON["logged"], a, "\n"); for (i = 1; i <= n; i++) done[a[i]] = 1 }
-    $1 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ || $2 !~ /^[A-Za-z0-9._-]+$/ { next }
+    $1 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ || $2 !~ /^[A-Za-z0-9._\200-\377-]+$/ { next }
     {
       c = 0; for (i = 3; i <= NF; i++) if ($i ~ /=CONCERN$/) c = 1
       k = "concern:" $1 ":" $2
@@ -6740,7 +6754,10 @@ cmd_retro() {
     '')  printf 'sample    : none — every session that blocked, was abandoned or was killed is in the ledger\n' ;;
     *)   printf 'sample    : %s session(s), lowest sha1(<session URL>) first — review exactly these, <branch> <session URL> <sha>:<workstream file>\n' \
            "$(printf '%s\n' "$s" | awk 'END { print NR + 0 }')"
-         printf '%s\n' "$s" | sed 's/^/            /' ;;
+         local row
+         while IFS= read -r row; do
+           printf '            %s\n' "$(fast_lane_show "$row")"
+         done <<<"$s" ;;
   esac
   printf '\n'
   # At most ONE CONCERN a run, the oldest: failures never starve it, and it
@@ -6760,7 +6777,7 @@ cmd_retro() {
       else
         [ "$se" != none ] || se='session none'
         printf 'concern   : %s %s %s — trace it from the plan and the workstream file ## Review at the retire'"'"'s parent; log it under %s\n' \
-          "$cs" "$cd" "$se" "$k"
+          "$(fast_lane_show "$cs")" "$cd" "$se" "$(fast_lane_show "$k")"
       fi ;;
   esac
 }
@@ -9633,7 +9650,7 @@ release_reason_ok() {
 # the plan on counts, as retro_queue_block reads it.
 next_names() {
   local t
-  for t in $(printf '%s\n' "${1#*:}" | tr -c 'A-Za-z0-9._-' ' '); do
+  for t in $(printf '%s\n' "${1#*:}" | LC_ALL=C tr -c 'A-Za-z0-9._\200-\377-' ' '); do
     t="${t%.}"; t="${t%.md}"
     [ "$t" != "$2" ] || return 0
   done
@@ -9664,7 +9681,7 @@ release_edge() {
   done < <(printf '%s\n' "$dstems" | tr ',' '\n')
   while IFS= read -r s; do
     s="$(lint_stem "$s")"
-    case "$s" in '' | none | *[!A-Za-z0-9._-]*) continue ;; esac
+    case "$(stem_show "$s")" in '' | none) continue ;; "$s") ;; *) continue ;; esac
     next_names "$4" "$s" || continue
     item_retired "$s" || continue
     ets="$(needs_edge_ts "$1" "$s")"
@@ -10227,7 +10244,7 @@ dispatch_retired_edges() {
                 plan="$(git -C "$ROOT" show "${c}^:${cand}" 2>/dev/null |
                   gr_field plan)"
                 plan="${plan##*/}"; plan="${plan%.md}"
-                plan="$(printf '%s' "$plan" | tr -cd 'A-Za-z0-9._-')"
+                plan="$(stem_show "$plan")"
                 case "$plan" in '' | none) continue ;; esac
                 # A plan or question of the stem wins, as at every site.
                 # A plan the branch CHANGED and kept is a split awaiting its
@@ -11315,10 +11332,7 @@ fast_lane_show() {
     *) fast_lane_seqs "$1"; return ;;
   esac
   s="$(fast_lane_seqs "$1")"
-  local high=$'[\200-\377]' t=$'[\200-\277]' out="" run n
-  local l2=$'[\302-\337]' e0=$'\340' a0=$'[\240-\277]' e1=$'[\341-\354\356\357]'
-  local ed=$'\355' d8=$'[\200-\237]' f0=$'\360' b0=$'[\220-\277]'
-  local f1=$'[\361-\363]' f4=$'\364' b4=$'[\200-\217]'
+  local high=$'[\200-\377]' out="" run n
   while [ -n "$s" ]; do
     # ASCII up to the next high byte, in one step.
     # shellcheck disable=SC2295 # $high is a pattern, meant to match as one
@@ -11326,17 +11340,59 @@ fast_lane_show() {
     out+="$run"
     s="${s:${#run}}"
     [ -n "$s" ] || break
-    n=1
-    case "$s" in
-      $l2$t*) n=2 ;;
-      $e0$a0$t* | $e1$t$t* | $ed$d8$t*) n=3 ;;
-      $f0$b0$t$t* | $f1$t$t$t* | $f4$b4$t$t*) n=4 ;;
-      $c1*) out+='?'; s="${s:1}"; continue ;;
-    esac
+    utf8_seq "$s"
+    n="$UTF8_N"
+    if [ "$n" -eq 0 ]; then
+      case "$s" in $c1*) out+='?'; s="${s:1}"; continue ;; esac
+      n=1
+    fi
     out+="${s:0:n}"
     s="${s:n}"
   done
   printf '%s' "$out"
+}
+
+# A workstream path or plan stem from a branch, as a line prints it or a claim
+# compares it: bytes 0x80-0xFF are letters and stay, any other character
+# outside the name set turns `?` (path) or drops (stem), then fast_lane_show,
+# skipped for printable ASCII. `-` stays LAST in each set: `/-\200` is a range.
+name_show() {
+  local LC_ALL=C s
+  s="$(printf '%s' "$1" | tr -c 'A-Za-z0-9._/\200-\377-' '?')"
+  case "$s" in *[!\ -~]*) fast_lane_show "$s" ;; *) printf '%s' "$s" ;; esac
+}
+stem_show() {
+  local LC_ALL=C s
+  s="$(lint_stem "$1" | tr -cd 'A-Za-z0-9._\200-\377-')"
+  case "$s" in *[!\ -~]*) fast_lane_show "$s" ;; *) printf '%s' "$s" ;; esac
+}
+
+# Into UTF8_N: the byte length of the valid UTF-8 sequence that opens <s>, a
+# high byte first; 0 = none does.
+UTF8_N=0
+utf8_seq() {
+  local LC_ALL=C t=$'[\200-\277]'
+  local l2=$'[\302-\337]' e0=$'\340' a0=$'[\240-\277]' e1=$'[\341-\354\356\357]'
+  local ed=$'\355' d8=$'[\200-\237]' f0=$'\360' b0=$'[\220-\277]'
+  local f1=$'[\361-\363]' f4=$'\364' b4=$'[\200-\217]'
+  case "$1" in
+    $l2$t*) UTF8_N=2 ;;
+    $e0$a0$t* | $e1$t$t* | $ed$d8$t*) UTF8_N=3 ;;
+    $f0$b0$t$t* | $f1$t$t$t* | $f4$b4$t$t*) UTF8_N=4 ;;
+    *) UTF8_N=0 ;;
+  esac
+}
+utf8_valid() {
+  local LC_ALL=C s="$1" high=$'[\200-\377]' run
+  while :; do
+    # shellcheck disable=SC2295 # $high is a pattern, meant to match as one
+    run="${s%%$high*}"
+    s="${s:${#run}}"
+    [ -n "$s" ] || return 0
+    utf8_seq "$s"
+    [ "$UTF8_N" -gt 0 ] || return 1
+    s="${s:$UTF8_N}"
+  done
 }
 
 # fast_lane_show's whole-sequence half.
@@ -11498,7 +11554,7 @@ dispatch_done_evidence() {
         { read -r wplan; read -r wstat; } \
           < <(printf '%s\n' "$doc" | gr_fields plan status)
         if [ "$wstat" = "done" ]; then
-          wplan="$(lint_stem "$wplan" | tr -cd 'A-Za-z0-9._-')"
+          wplan="$(stem_show "$wplan")"
           [ "$wplan" != none ] || wplan=""
         else
           wplan=""
@@ -11548,7 +11604,7 @@ dispatch_tip_holds() {
     doc="$(git -C "$ROOT" show "$f" </dev/null 2>/dev/null)" || continue
     { read -r wplan; read -r wstat; } \
       < <(printf '%s\n' "$doc" | gr_fields plan status)
-    [ "$(lint_stem "$wplan" | tr -cd 'A-Za-z0-9._-')" = "$stem" ] || continue
+    [ "$(stem_show "$wplan")" = "$stem" ] || continue
     named=1
     [ "$wstat" = "done" ] && return 0
   done < <(git -c core.quotePath=false -C "$ROOT" grep -l -F -e "$stem" "$ref" \
@@ -11623,7 +11679,7 @@ dispatch_branch_plans() {
           [ "${npr:-0}" -gt 0 ] && mpr="${npr}:${wpr}"
         fi ;;
       esac
-      wplan="$(lint_stem "$wplan" | tr -cd 'A-Za-z0-9._-')"
+      wplan="$(stem_show "$wplan")"
       [ -z "$wplan" ] || [ "$wplan" = none ] || own="${own}${wplan} "
     done <<<"$wfs"
     [ "$abandoned" -eq 0 ] || [ -n "$only" ] || continue
@@ -11639,7 +11695,7 @@ dispatch_branch_plans() {
     fi
     while IFS= read -r p; do
       [ -n "$p" ] || continue
-      stem="$(lint_stem "$p" | tr -cd 'A-Za-z0-9._-')"
+      stem="$(stem_show "$p")"
       [ -n "$stem" ] || continue
       [ -n "$only" ] || [ "${own#* "${stem}" }" = "$own" ] || continue
       # Already on the base under the same path: the queue has its row.
@@ -12015,6 +12071,8 @@ claim_file_of() {
 }
 
 cmd_dispatch() {
+  # Bytes: a plan name that is not UTF-8 keeps its rows (issue 1053).
+  local -x LC_ALL=C
   local cap stall health passes respawn churnt churnl hout qout rows wavemap edge req
   local path label branch ws doc status session next age agetext flag tier
   local pr hours cage_min n_ceiling=0
@@ -12824,7 +12882,7 @@ cmd_dispatch() {
   while IFS=$'\t' read -r rb rk rstat; do
     [ -n "$rb" ] || continue
     rel_line="$(release_unlanded "$rb")"
-    printf 'release   : %s  %s  %s' "$rb" "$rstat" "$(printf '%s' "$rk" | tr -cd 'A-Za-z0-9._/-')"
+    printf 'release   : %s  %s  %s' "$rb" "$rstat" "$(name_show "$rk")"
     [ -z "$rel_line" ] || printf '  plans not landed: %s' "$rel_line"
     [ "$fetch_failed" -eq 0 ] ||
       printf ' (or this clone is stale: fetch failed, DISPATCH_FETCH=0, or a remote.origin.fetch that does not reach refs/heads/*)'
