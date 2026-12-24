@@ -703,12 +703,23 @@ BW_SUBSTR=("@sk""ip" "pytest.mark.sk""ip" "unittest.sk""ip" "it.sk""ip(" "descri
   "test.sk""ip(" "x""it(" "x""describe(" ".on""ly(" "t.Sk""ip(" "#[ig""nore]")
 
 # Paths this branch's own `## Review` waives: a bullet naming `window <path>`
-# and closing with `(wontfix: <reason>)`, reason non-empty.
+# and closing with `(wontfix: <reason>)`, reason non-empty. On a merge ref the
+# head's retired files, read from merge_ref_tip, are ADDED (issue #1028): the
+# walk from HEAD still counts a stacked base's live waivers.
 bw_waived() {
-  local base="$1" ws content flag text path
-  while IFS= read -r ws; do
+  local base="$1" tip over main own ws at content flag text path list
+  list="$(fin_own_ws "$base" | sed "s/^/HEAD${TAB}/")"
+  over="$(lint_base_ref)"
+  tip="$(merge_ref_tip "$over")"
+  if [ "$tip" != HEAD ]; then
+    main="$(lint_stacked_main "$over")"
+    own="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
+    [ -z "$own" ] ||
+      list="${list}"$'\n'"$(fin_own_ws "$own" "$tip" "$main" | sed "s/^/${tip}${TAB}/")"
+  fi
+  while IFS="$TAB" read -r at ws; do
     [ -n "$ws" ] || continue
-    content="$(lint_ws_content "$ws")"
+    content="$(lint_ws_content "$ws" "$at")"
     [ -n "$content" ] || continue
     while IFS="$TAB" read -r flag text; do
       [ -n "$text" ] || continue
@@ -719,7 +730,7 @@ bw_waived() {
         sed -E 's/^.*window[[:space:]]+`?//; s/[,;.:]+$//')"
       [ -z "$path" ] || printf '%s\n' "$path"
     done <<<"$(lint_review_bullets "$content")"
-  done <<<"$(fin_own_ws "$base")"
+  done <<<"$list"
 }
 
 # "path:line: marker" for every unwaived hit on an added line.
@@ -2102,7 +2113,7 @@ review_recipe() {
 
 # Findings this branch recorded that nothing can ever serve back.
 lint_ws_in_diff() {
-  git -C "$ROOT" log --format= --name-only --diff-filter=ACMRT \
+  git -C "$ROOT" -c core.quotePath=false log --format= --name-only --diff-filter=ACMRT \
     "${1}..HEAD" -- docs/handover 2>/dev/null | sort -u | gr_docs
 }
 
@@ -7658,10 +7669,12 @@ fin_adds_at() {
 }
 
 # Workstream files THIS branch added — present or already retired, one per
-# line. <tip>: where the walk ends, merge_ref_tip on a merge ref. <not>: a
-# stacked head's main, whose commits are not the branch's. --full-history:
-# path simplification drops the branch's own commits once a merge of main
-# brings another docs/handover/ change (issue #1027).
+# line. A merge commit's own add counts when new against EVERY parent, so what
+# a merge of the base brought does not (issue #1028). <tip>: where the walk
+# ends, merge_ref_tip on a merge ref. <not>: a stacked head's main, whose
+# commits are not the branch's. --full-history, both walks: path
+# simplification drops the branch's own commits once a merge of main brings
+# another docs/handover/ change (issue #1027).
 fin_own_ws() {
   local base="$1" tip="${2:-HEAD}" not="${3:-}" inherited f
   inherited="$(git -C "$ROOT" -c core.quotePath=false ls-tree -r --name-only \
@@ -7670,10 +7683,14 @@ fin_own_ws() {
     [ -n "$f" ] || continue
     grep -qxF -- "$f" <<<"$inherited" && continue
     printf '%s\n' "$f"
-  done <<<"$(git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames \
-    --full-history --format= --name-only --diff-filter=A "${base}..${tip}" \
-    ${not:+"^$not"} -- docs/handover \
-    2>/dev/null | sort -u | gr_docs)"
+  done <<<"$({
+    git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames \
+      --full-history --format= --name-only --diff-filter=A "${base}..${tip}" \
+      ${not:+"^$not"} -- docs/handover
+    git -C "$ROOT" -c core.quotePath=false log --merges --diff-merges=combined \
+      --no-renames --full-history --format= --name-only --diff-filter=A \
+      "${base}..${tip}" ${not:+"^$not"} -- docs/handover
+  } 2>/dev/null | sort -u | gr_docs)"
 }
 
 # Paths that can carry a promotion, filtered from a name-only diff: an
