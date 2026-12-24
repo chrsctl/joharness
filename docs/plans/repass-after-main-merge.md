@@ -70,7 +70,7 @@ that changed something under `docs/handover/` (issue 1031).
 - New selftest case: an unretired side record whose `r7` was merged before the
   branch wrote its own — the debt stays, the printed `merge base` is the parent
   of the branch's own commit. FAILS with a plain `--full-history` `-S` walk.
-- In every case `main` brings a record sorting before `own.md`, with a fixed
+- In every case that merges `main` unstacked, `main` brings a record sorting before `own.md`, with a fixed
   `(verifier)` line; `aside.md` is retired on the side branch unless named
   unretired.
 - `./joharness.sh ci` — `ci: pass`.

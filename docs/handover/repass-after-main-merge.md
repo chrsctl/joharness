@@ -53,6 +53,12 @@ that changed something under `docs/handover/` (issue 1031).
 - r12: correctness pass: a taken-over debt lost after a merge of main (fixed: rmm-takeover case)
 - r13: correctness pass: an old record left open beside the branch's new one owes nothing (wontfix: intended; it has the shape of a merged side record, which the plan requires to owe nothing)
 - r14: security pass: no new issue; a finding id prints raw, escapes included (no change: pre-existing, plan show-infile-text)
+- r15: (verifier) pass over d8509ae0..7dd16174: 5 findings (no change)
+- r16: (verifier) a pull that brings a new fix and the retire loses the debt (fixed: `fb_workstream_at`, same as r9)
+- r17: (verifier) a pull that brings the pass and the retire leaves a false debt (fixed: rmm-pull case, same as r9)
+- r18: (verifier) the merge base is the pull merge, after the fix (fixed: rmm-pullfix case, same as r8)
+- r19: (verifier) plan text "in every case main brings a record" is false for the pull case (fixed)
+- r20: (verifier) a comment misstates when the second walk runs (fixed: comment rewritten with the code)
 
 ## Blockers
 
