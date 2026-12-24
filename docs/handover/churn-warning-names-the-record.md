@@ -28,6 +28,9 @@ The `== churn` warning names no record form; make it print the
 
 ## Review
 
+- r1: warning did not say the commit must touch the path, ceiling message neither (fixed) (verifier)
+- r2: neither message said the trailer sits in the last paragraph, so a later attribution paragraph drops it silently (fixed) (verifier)
+
 ## Blockers
 
 None.

@@ -676,7 +676,8 @@ ci_churn() {
     printf '  Past the ceiling this is churn, not a judgment call. Stop\n'
     printf '  patching — take the research step at a raised tier or effort\n'
     printf '  (.agents/docs/agent-selection.md, review churn), then record it on\n'
-    printf '  the fix commit: trailer Churn-research: <path>: <req> vs <req>.\n'
+    printf '  a fix commit that touches <path>, among its last-paragraph trailers:\n'
+    printf '  trailer Churn-research: <path>: <req> vs <req>.\n'
     printf '  The count restarts there, once per pair. Genuine large rework?\n'
     printf '  JOHARNESS_CHURN_LIMIT=0 lifts the gate, on the record.\n'
     return 1
@@ -684,7 +685,8 @@ ci_churn() {
     printf '  %s touched in %s commits on this branch\n' "$churn_f" "$churn_n"
     printf '  Fix undoing an earlier fix? Stop patching — research step at raised\n'
     printf '  tier or effort first (.agents/docs/agent-selection.md, review churn).\n'
-    printf '  Step taken? Record it on the fix commit, not in the workstream file:\n'
+    printf '  Step taken? Record it on a fix commit that touches <path>, not in the\n'
+    printf '  workstream file, in the last paragraph beside the other trailers:\n'
     printf '  trailer Churn-research: <path>: <requirement> vs <requirement>.\n'
     printf '  The count for that file restarts there, once per pair.\n'
   else
