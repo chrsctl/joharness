@@ -8,7 +8,7 @@ issue: 1014
 session: https://claude.ai/code/session_01J1YMK6BXRsycfq6A42vMDs
 agent: sonnet
 updated: 2026-12-24
-next: Verifier pass, then retire and open the pull request
+next: Retire, open the pull request, run finish, merge
 ---
 
 ## Goal
@@ -45,6 +45,7 @@ The selftest fixture gate reports a failed fixture command and only that (issue 
 - r16: (verifier) r12 slowed text with few `c`/`e`; `[ce]` pre-check added: 10800 chars, C.UTF-8, `selftest_only_assigns` alone, 2026-12-24: `abdfghij ` 1.5 s before r12 and now, `ec ec ec ` 18 s before r12, 3 s now (fixed)
 - r17: (verifier) r11 counts 3 findings, two bullets follow: r13 holds two of them (no change)
 - r18: (verifier) gate comment line not rewrapped (fixed)
+- r19: (verifier) pass over 1fde8436..47b8dee0: 0 findings (no change)
 
 ## Blockers
 
