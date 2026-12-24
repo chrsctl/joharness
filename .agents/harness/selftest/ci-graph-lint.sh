@@ -1772,9 +1772,11 @@ done
 # directory must red (issue #1065).
 expect "directory node: the plan reds" "docs/plans/d?y.md: unreadable" "$out"
 expect "directory node: the requirement reds" "docs/product/d?y.md: unreadable" "$out"
+expect "directory node: the handover reds" "docs/handover/d?y.md: unreadable" "$out"
 if [ "$_ddlinks" -eq 1 ]; then
   expect "and the requirement symlink to one reds" "docs/product/s?y.md: unreadable" "$out"
   expect "and the plan symlink to one reds" "docs/plans/s?y.md: unreadable" "$out"
+  expect "and the handover symlink to one reds" "docs/handover/s?y.md: unreadable" "$out"
 else
   skip "a requirement symlink to a directory reds" "no symlinks here"
 fi

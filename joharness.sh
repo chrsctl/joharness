@@ -1838,6 +1838,11 @@ lint_graph() {
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     workstreams=$((workstreams + 1))
+    # A directory or dead symlink here reads no claim (issue 1069), as research does.
+    if ! { [ -f "${ROOT}/${rel}" ] && [ -r "${ROOT}/${rel}" ]; }; then
+      lint_red "${rel}: unreadable — not a readable file, so no claim is read from it"
+      continue
+    fi
     lint_frontmatter "$rel" || :
     { read -r val; read -r agent; read -r p; read -r iss; } \
       <<<"$(gr_fields status agent plan issue <"$(node_in "$rel")")"
