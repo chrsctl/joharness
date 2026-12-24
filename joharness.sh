@@ -2593,7 +2593,10 @@ review_repass_owed() {
     last="$id"
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
-  c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
+  # The branch's own line first, as fb_workstream reads.
+  c="$(git -C "$ROOT" log --first-parent --no-merges --reverse --format='%H' -S"- ${first}:" \
+    "${base}..${tip}" ${main:+"^$main"} -- docs/handover 2>/dev/null | head -1)"
+  [ -n "$c" ] || c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
     "${base}..${tip}" ${main:+--full-history "^$main"} -- docs/handover 2>/dev/null | head -1)"
   at="$base"
   if [ -n "$c" ]; then
@@ -2825,10 +2828,23 @@ fb_label() {
 }
 
 # Last surviving version of the branch's workstream file.
+# The branch's own line first: first parents, so simplification follows neither
+# a merged main past a retired file nor a merged side branch to its record
+# (issue #1031). Only a file that line never wrote is looked for on every line.
 fb_workstream() {
   # <not>: a stacked review's main, whose commits are not the branch's; the
-  # walk then takes full history, so simplification drops no file on a merge.
+  # second walk then takes full history, so it drops no file on a merge.
   local base="$1" tip="$2" not="${3:-}" f c
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    # Merges count here: one can bring a newer version of the branch's own file.
+    c="$(git -C "$ROOT" log -1 --first-parent --format='%H' --diff-filter=AM \
+      "${base}..${tip}" ${not:+"^$not"} -- "$f" 2>/dev/null)"
+    [ -n "$c" ] || continue
+    git -C "$ROOT" show "${c}:${f}" 2>/dev/null && return 0
+  done <<<"$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
+    --format='' --name-only "${base}..${tip}" ${not:+"^$not"} -- docs/handover \
+    2>/dev/null | gr_docs | sort -u)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     c="$(git -C "$ROOT" log -1 --format='%H' --diff-filter=AM \
@@ -2836,8 +2852,7 @@ fb_workstream() {
     [ -n "$c" ] || continue
     git -C "$ROOT" show "${c}:${f}" 2>/dev/null && return 0
   done <<<"$(git -C "$ROOT" -c core.quotePath=false log --format='' --name-only "${base}..${tip}" \
-    ${not:+--full-history "^$not"} -- docs/handover 2>/dev/null |
-    awk 'NF && /\.md$/ && !/\/(TEMPLATE|README|RETIRED)\.md$/' | sort -u)"
+    ${not:+--full-history "^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
   return 1
 }
 
