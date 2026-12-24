@@ -17,6 +17,8 @@ next: verify and review; do NOT run finish (requester's instruction)
 
 ## Decisions
 
+- Requester: "Add it to the protocol to skip on harness sync": step 7 now says a
+  harness sync pull request skips `finish`; `ci` and `verify` stand in.
 - Emoji prefix each sync report line; label text unchanged, so readers matching
   `AHEAD   <path>` or `layer   <name>` still match. stderr log/warn lines untouched.
 

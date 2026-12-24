@@ -409,11 +409,9 @@ breaks:
   job. Read the run; otherwise run it.
 - The consumer's own suites: a sync can narrow an enum or tighten a guard
   that consumer files then fail.
-- `./joharness.sh finish` — a sync branch carries no workstream file by design
-  (`handover.md`, "When NOT to write one"). Under local mode with no
-  `local-check` it is red (§ Local checks), and committing one onto the
-  bot-owned sync branch is wiped by the next run: land `local-check` in its
-  own pull request first, then re-run the sync.
+- NOT `./joharness.sh finish`: a sync skips it (`.agents/harness/AGENTS.md`
+  step 7). `ci` and `verify` above stand in, local-checks mode included; run
+  the consumer's own suites yourself.
 
 Read the diff against canonical: the report says what was copied, not what it means.
 
