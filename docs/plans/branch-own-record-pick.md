@@ -6,7 +6,7 @@ effort: high
 needs: repass-after-main-merge
 requirement: none
 serves: all
-issue: 1046
+issue: 1046, 1071
 scope: shared:joharness.sh, shared:.agents/harness/selftest/review.sh, .agents/harness/selftest/feedback.sh
 ---
 
