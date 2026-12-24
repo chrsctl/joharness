@@ -8,7 +8,7 @@ issue: 1053
 session: https://claude.ai/code/session_01J1YMK75Tq2VmKr9LKBmWDB
 agent: sonnet
 updated: 2026-12-24
-next: Re-pass verifier on the fix commit, run ci and verify, then finish
+next: Verifier pass over the test-case commit, run ci and verify, then finish
 ---
 
 ## Goal
@@ -25,6 +25,9 @@ Plan docs-names-non-ascii: non-ASCII and non-UTF-8 names under docs/ read and pr
 - r1: (verifier) requirement `needs:` on a non-ASCII stem was dropped by queue-context.sh (fixed)
 - r2: (verifier) `next_names`, `retro_queue_block`, `release_edge` cut a non-ASCII stem, so a block naming it never matched (fixed)
 - r3: (verifier) bidi escaping of retro, audit, dispatch and `release --human` rows had no case (fixed)
+- r4: (verifier) dispatch and release hook-output readers lose a non-UTF-8 plan's rows under a UTF-8 locale (wontfix: outside this plan's Scope list and ci refuses new such names; filed as plan non-utf8-dispatch-rows)
+- r5: (verifier) retro_queue_block and release_edge had no non-ASCII case (fixed)
+- r6: (verifier) pass over 20ddd281..fbcdf47f: 2 findings (no change)
 
 ## Blockers
 

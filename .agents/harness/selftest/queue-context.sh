@@ -257,6 +257,31 @@ if qq_names 'decision: waits on café.' café && ! qq_names 'decision: waits on 
 else
   fail "a block names a non-ASCII stem"
 fi
+# retro_queue_block and release_edge's retired-edge reader keep such a stem.
+printf -- '---\nplan: waiter\nneeds: café\n---\n' >"${qqwork}/docs/plans/waiter.md"
+mkdir -p "${qqwork}/docs/handover"
+printf -- '---\nstatus: blocked\nnext: decision: waits on café\n---\n' \
+  >"${qqwork}/docs/handover/parked.md"
+git -C "$qqwork" config core.quotePath false
+commit_all "$qqwork" "a parked block"
+git -C "$qqwork" update-ref refs/remotes/origin/main HEAD
+git -C "$qqwork" update-ref refs/remotes/origin/park HEAD
+qq_fns() {
+  local f
+  for f in "$@"; do sed -n "/^${f}() {.*}\$/p;/^${f}() {[^}]*\$/,/^}\$/p" "${ROOT}/joharness.sh"; done
+}
+out="$(ROOT="$qqwork" bash -c "$(qq_fns retro_queue_block lint_stem)"'
+  retro_candidates() { printf "park\ts\tx:docs/handover/parked.md\n"; }
+  gr_field() { sed -n "s/^$1: //p"; }
+  gr_field_raw() { gr_field "$1"; }
+  retro_queue_block')"
+expect "a queue-held block names a non-ASCII stem" "park"$'\t'"s"$'\t'"café" "$out"
+out="$(ROOT="$qqwork" bash -c "$(qq_fns release_edge next_names stem_show lint_stem fast_lane_show fast_lane_seqs utf8_seq)"'
+  gr_field() { sed -n "s/^$1: //p"; }
+  item_retired() { return 0; }
+  needs_edge_ts() { echo 20; }
+  release_edge docs/plans/waiter.md "[x]" 10 "decision: waits on café"')"
+expect "a retired needs: edge on a non-ASCII stem releases" "café"$'\t'"20"$'\t'"held" "$out"
 # The two context hooks carry one filter.
 qq_safe() { sed -n '/^show_safe() {$/,/^}$/p' "${ROOT}/.agents/harness/$1"; }
 if [ -n "$(qq_safe queue-context.sh)" ] &&
