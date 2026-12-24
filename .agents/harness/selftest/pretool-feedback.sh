@@ -216,6 +216,11 @@ ptf_dir="$ptf_raw"
 out="$(ptf_hook j2 '{"session_id":"s12b","tool_name":"Edit","tool_input":{"file_path":"ctrl.txt"}}')"
 ptf_dir="$ptf"
 expect "a control character goes out as its JSON escape" '\u000c' "$out"
+if LC_ALL=C grep -q '[[:cntrl:]]' <<<"$out"; then
+  fail "the encoder leaves no raw control character"
+else
+  pass "the encoder leaves no raw control character"
+fi
 
 # The absolute-path arm is the ONLY one production ever takes — Claude Code
 # sends an absolute file_path — and it was the one arm no case exercised. Both

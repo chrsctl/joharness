@@ -1012,8 +1012,25 @@ if [ "$HAVE_ODD_NAMES" = 1 ]; then
   expect "retest: the first path prints, controls as ?" \
     "path(s) to retest, first rt?.txt" "$out"
   refute "retest: no bidi override" $'\342\200\256' "$out"
+  # A path neither side changed, added by the merge commit itself, is named in
+  # the refusal's reason.
+  JOHARNESS_CHECKS=local kc_finish >/dev/null || :
   git -C "$kcwork" checkout -q main
-  git -C "$kcwork" rm -q "$_kcrt"
+  printf 'x\n' >"${kcwork}/rt-base.txt"
+  commit_all "$kcwork" "main: disjoint"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -q kcrt
+  git -C "$kcwork" merge -q --no-commit --no-ff main >/dev/null 2>&1
+  _kcst=$'st\342\200\256.txt'
+  printf 'stray\n' >"${kcwork}/${_kcst}"
+  commit_all "$kcwork" "a merge that adds a file"
+  git -C "$kcwork" push -q origin HEAD 2>/dev/null
+  out="$(JOHARNESS_CHECKS=local kc_finish)"
+  expect "no catch-up: the reason's path prints, controls as ?" \
+    "HEAD changed st?.txt, which neither side" "$out"
+  refute "no catch-up: no bidi override" $'\342\200\256' "$out"
+  git -C "$kcwork" checkout -q main
+  git -C "$kcwork" rm -q "$_kcrt" rt-base.txt
   commit_all "$kcwork" "main: drop the bidi fixture"
   git -C "$kcwork" push -q origin main 2>/dev/null
   rm -f "$(git -C "$kcwork" rev-parse --absolute-git-dir)/joharness-finish-cert"

@@ -3250,7 +3250,7 @@ fb_report_path() {
     label="${line%%	*}"
     text="${line#*	}"
     # Layout, not controls: a CRLF file's CR and a tab are not `?`.
-    text="${text%$'\r'}"
+    text="${text//$'\r'/}"
     text="${text//$'\t'/ }"
     printf '  %s  %s\n\n' "$(fb_show "$label")" "$(fb_show "$text")"
   done <<<"$matched"
@@ -8393,7 +8393,7 @@ checks_local_check() {
       *)
         [ -z "$kept" ] || [ -z "$CHECKS_RESUME_WHY" ] ||
           printf '  RESUME: %s kept unit(s) from %s dropped: %s\n' \
-            "$n" "${kh:0:9}" "$(fast_lane_show "$CHECKS_RESUME_WHY")"
+            "$n" "${kh:0:9}" "$CHECKS_RESUME_WHY"
         ;;
     esac
     if [ -z "$shape" ]; then
@@ -8616,7 +8616,7 @@ checks_outrun() {
       # Which refusal, not "past the bound or no certificate": a manager read
       # that as the bound when local-check itself had changed (gx, 2026-12-02).
       printf '               (counts as finish behind: no catch-up from here, so the full run:\n'
-      printf '               %s)\n' "$(fast_lane_show "${CHECKS_REACH_WHY:-reason not recorded}")"
+      printf '               %s)\n' "${CHECKS_REACH_WHY:-reason not recorded}"
     fi
   else
     printf '  NOT OUTRUN   no green run covers this head (last run red, unfinished, never\n'
@@ -8837,12 +8837,12 @@ checks_catch_up() {
         stray="$(LC_ALL=C comm -23 <(printf '%s\n' "$resolved" | grep -v '^$') \
           <(printf '%s\n' "$known"))"
         if [ -n "$stray" ]; then
-          reason="HEAD changed ${stray%%$'\n'*}, which neither side nor the merge did: something else changed"
+          reason="HEAD changed $(fast_lane_show "${stray%%$'\n'*}"), which neither side nor the merge did: something else changed"
         else
           rset="$({ LC_ALL=C comm -12 <(printf '%s\n' "$branch") <(printf '%s\n' "$base")
                     printf '%s\n' "$conflicted" "$resolved"; } | grep -v '^$' | LC_ALL=C sort -u)"
           if grep -q '^"' <<<"$rset"; then
-            reason="a path git quotes is in the retest set: ${rset%%$'\n'*}"
+            reason="a path git quotes is in the retest set: $(fast_lane_show "${rset%%$'\n'*}")"
           fi
         fi
       fi
@@ -8865,8 +8865,7 @@ checks_catch_up() {
     reason="the suites this branch feeds changed since, or could not be read"
   fi
   if [ -n "$reason" ]; then
-    printf '  full run     certified %s found, no catch-up: %s\n' "${ch:0:9}" \
-      "$(fast_lane_show "$reason")"
+    printf '  full run     certified %s found, no catch-up: %s\n' "${ch:0:9}" "$reason"
     [ -z "$CHECKS_SCOPE_SAID" ] ||
       printf '               why: %s\n' "$CHECKS_SCOPE_SAID"
     return 1

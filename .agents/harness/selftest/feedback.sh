@@ -383,12 +383,14 @@ expect "a trailing period after the verdict still counts" "fixed" \
 # Finding text and the path are file text: each prints with bidi controls as
 # `?` (issue #1050). Byte escapes: `\u202e` writes literal text in a POSIX
 # locale. The finding sits on a plain name, so it runs on every filesystem.
-edge hostile theta cold.sh 7 $'- r200: text\t\342\200\256 end. (fixed)\r'
+edge hostile theta cold.sh 7 $'- r200: text\t\342\200\256 end. (fixed)\r' \
+  $'- r203: first\r\n  second\r\n  third (fixed)\r'
 for _q in "" --quiet; do
   out="$(jf feedback cold.sh $_q)"
   expect "feedback ${_q}: a finding prints, controls as ?" "r200: text ? end. (fixed)" "$out"
   refute "feedback ${_q}: no bidi override" $'\342\200\256' "$out"
   refute "feedback ${_q}: a CRLF line gains no ?" "(fixed)?" "$out"
+  expect "feedback ${_q}: nor a folded CRLF finding" "r203: first second third (fixed)" "$out"
 done
 out="$(jf feedback $'n\342\200\256.sh')"
 expect "feedback: a path with no finding prints, controls as ?" "== feedback: n?.sh" "$out"
