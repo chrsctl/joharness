@@ -10879,7 +10879,7 @@ retire_outcome_stray() {
 # <plan path> <first code path, may be empty>: the repair, one command.
 retire_outcome_hint() {
   local st="${1##*/}" v=shipped
-  st="${st%.md}"
+  st="$(fast_lane_show "${st%.md}" | tr "'" '?')"
   [ -n "$2" ] || v=no-op
   printf '    pushed already? one more commit, no new branch:\n'
   printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: %s'\n" "$st" "$v"
@@ -10976,7 +10976,7 @@ lint_from_main() {
 # `Outcome: shipped|no-op` trailer, or a later empty commit carries it, and the branch's diff agrees with it (.agents/docs/plans.md,
 # Lifecycle). Merge commits are not judged.
 lint_retire_outcome() {
-  local over base sha short rel main merged f
+  local over base sha short rel shown main merged f
   over="$(lint_base_ref)"
   main="$(lint_stacked_main "$over")"
   local vals lvals v n code later stray tip bad=0
@@ -10997,11 +10997,17 @@ lint_retire_outcome() {
   tip="$(merge_ref_tip "$over")"
   while IFS= read -r sha; do
     [ -n "$sha" ] || continue
-    rel="$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r \
-      --no-renames --diff-filter=D "$sha" 2>/dev/null |
-      grep -E '^docs/plans/[^/]+\.md$' |
-      grep -Ev '^docs/plans/(RETIRED|TEMPLATE|README)\.md$' | head -n 1)"
+    # NUL, as above: a quoted name matches no plan path.
+    rel=""
+    while IFS= read -r -d '' f; do
+      case "$f" in
+        docs/plans/*/* | docs/plans/RETIRED.md | docs/plans/TEMPLATE.md | docs/plans/README.md) ;;
+        docs/plans/?*.md) rel="$f"; break ;;
+      esac
+    done < <(git -C "$ROOT" diff-tree -z --no-commit-id --name-only -r \
+      --no-renames --diff-filter=D "$sha" 2>/dev/null)
     [ -n "$rel" ] || continue
+    shown="$(fast_lane_show "$rel")"
     short="${sha:0:8}"
     vals="$(retire_outcome_vals "$sha")"
     n=0
@@ -11045,16 +11051,16 @@ lint_retire_outcome() {
       bad=$((bad + 1))
       if [ -n "$stray" ]; then
         printf '  %s: Outcome: line is not in the final trailer paragraph (put it with Co-Authored-By)' "$stray"
-        [ "$stray" = "${sha:0:8}" ] || printf '; for %s, deleted in %s' "$rel" "${sha:0:8}"
+        [ "$stray" = "${sha:0:8}" ] || printf '; for %s, deleted in %s' "$shown" "${sha:0:8}"
         printf '\n'
       else
-        printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$rel"
+        printf '  %s: deletes %s with no Outcome: trailer (shipped|no-op)\n' "$short" "$shown"
       fi
       retire_outcome_hint "$rel" "$code"
       continue
     elif [ "$n" -gt 1 ]; then
       bad=$((bad + 1))
-      printf '  %s: deletes %s with %s Outcome: trailers, exactly one (shipped|no-op)\n' "$short" "$rel" "$n"
+      printf '  %s: deletes %s with %s Outcome: trailers, exactly one (shipped|no-op)\n' "$short" "$shown" "$n"
       retire_outcome_hint "$rel" "$code"
       continue
     fi
@@ -11069,12 +11075,12 @@ lint_retire_outcome() {
       no-op)
         if [ -n "$code" ]; then
           bad=$((bad + 1))
-          printf '  %s: Outcome: no-op but the branch changes %s\n' "$short" "$code"
+          printf '  %s: Outcome: no-op but the branch changes %s\n' "$short" "$(fast_lane_show "$code")"
           retire_outcome_hint "$rel" "$code"
         fi ;;
       *)
         bad=$((bad + 1))
-        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$rel" "$v"
+        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$shown" "$(fast_lane_show "$v")"
         retire_outcome_hint "$rel" "$code" ;;
     esac
   done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" ${main:+"^$main"} 2>/dev/null)

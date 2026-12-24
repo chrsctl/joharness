@@ -365,9 +365,9 @@ lands on `ci` alone — gx merged ten regressions that way (gx #797). Clear it
 by committing `local-check` running the consumer's own suites (the ones its
 workflow runs); `exit 0` clears it too and gates nothing, which edge review
 reads as a weakening. The canonical repository (`JOHARNESS_CANONICAL=1`)
-has no suites of a consumer's: there it stays a note and green. The sync
-delivering this red is itself red in such a consumer: land `local-check`
-first (§ "Before merging one"). `finish` names the rest of
+has no suites of a consumer's: there it stays a note and green. A sync skips
+`finish` (§ "Before merging one"), so the next product `finish` is where this
+red first shows. `finish` names the rest of
 the gap only in general ("Not covered here: any job in .github/workflows/ that
 ci does not run"); no role runs those jobs on a clock or files their failures. A workflow that INVOKES a suite
 proves nothing while the key holds. Local mode is a posture for an outage,
@@ -399,21 +399,20 @@ request carrying no checks.
 
 ### Before merging one
 
-A sync diff is harness-owned files only; the consumer's own suites are what
-breaks:
+A sync diff is harness-owned files only:
 
 - `./joharness.sh ci` — the harness's own bar.
 - `./joharness.sh verify` — on the paths `.agents/harness/AGENTS.md` step 7
   names; a sync usually touches them. CI runs it only where the selected layer
   is CI-runnable (`.agents/env/README.md`) AND this repo's `ci.yml` carries the
   job. Read the run; otherwise run it.
-- The consumer's own suites: a sync can narrow an enum or tighten a guard
-  that consumer files then fail.
-- `./joharness.sh finish` — a sync branch carries no workstream file by design
-  (`handover.md`, "When NOT to write one"). Under local mode with no
-  `local-check` it is red (§ Local checks), and committing one onto the
-  bot-owned sync branch is wiped by the next run: land `local-check` in its
-  own pull request first, then re-run the sync.
+- The consumer's own suites run for a sync in GitHub checks only. Without
+  them a break lands unseen until the next FULL `local-check`: a CATCH-UP or
+  scoped `finish` can pass over it.
+- NEVER `./joharness.sh finish` on a consumer sync: no `local-check`. Wherever
+  step 7 asks for it (local checks, a skipped `lint`), `ci` and `verify` green
+  on the pushed head, clean tree, no `shellcheck SKIPPED`, stand in; every
+  other step 7 condition holds.
 
 Read the diff against canonical: the report says what was copied, not what it means.
 
