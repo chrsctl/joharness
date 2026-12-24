@@ -1568,10 +1568,51 @@ fixture_rm "$lwork" "drop them" docs/plans/side-a.md docs/plans/side-b.md docs/p
   docs/handover/torn-ws.md docs/plans/twice.md docs/plans/top.md docs/research/top-q.md docs/plans/quoter.md \
   docs/plans/half-1.md docs/plans/half-2.md docs/plans/half-3.md docs/product/torn-r.md docs/research/torn-q.md
 
+# A docs/ name git quotes even with core.quotePath=false (issue 1047). Its own
+# fixture: it needs an origin, and $lwork is read by later topics.
+qnwork="${TMP}/qnwork"
+git init -q --bare "${TMP}/qnorigin.git"
+git init -q "$qnwork"
+git -C "$qnwork" symbolic-ref HEAD refs/heads/main
+mkdir -p "${qnwork}/.agents/harness" "${qnwork}/.agents/env/none"
+cp "${ROOT}/joharness.sh" "${qnwork}/joharness.sh"
+cp "${lwork}/.agents/harness/selftest.sh" "${qnwork}/.agents/harness/selftest.sh"
+commit_all "$qnwork" "scratch harness"
+git -C "$qnwork" remote add origin "${TMP}/qnorigin.git"
+git -C "$qnwork" push -qu origin main
+git -C "$qnwork" checkout -qb qnfeat
+qn_ci() { CLAUDE_PROJECT_DIR="$qnwork" JOHARNESS_CONF="${qnwork}/joharness.conf" \
+  GITHUB_ACTIONS='' "${qnwork}/joharness.sh" ci 2>&1; }
+
+mkdir -p "${qnwork}/docs/handover" "${qnwork}/docs/plans"
+printf -- '---\nworkstream: q\nstatus: in-progress\n---\n' >"${qnwork}/docs/handover/a\"b.md"
+commit_all "$qnwork" "a quoted workstream name"
+out="$(qn_ci)"
+expect "a docs/handover name holding a quote reds ci" "ci: FAIL (1: quoted names)" "$out"
+expect "and is named" 'docs/handover/a"b.md: git quotes this name' "$out"
+git -C "$qnwork" rm -q 'docs/handover/a"b.md'
+git -C "$qnwork" commit -qm "drop it"
+
+mkdir -p "${qnwork}/docs/plans"
+printf -- '---\nplan: t\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qnwork}/docs/plans/a"$'\t'"b.md"
+commit_all "$qnwork" "a plan name holding a tab"
+out="$(qn_ci)"
+expect "a plan name holding a tab reds ci" "ci: FAIL (1: quoted names)" "$out"
+expect "and is named, the tab shown as ?" "docs/plans/a?b.md: git quotes this name" "$out"
+
+git -C "$qnwork" push -q origin qnfeat:main
+git -C "$qnwork" fetch -q origin
+printf 'more\n' >"${qnwork}/code.txt"
+commit_all "$qnwork" "work after the base holds it"
+out="$(qn_ci)"
+expect "a quoted name the merge base holds is warned" \
+  "Reported, not failed: the merge base already holds it" "$out"
+expect "and ci passes" "ci: pass" "$out"
+
 # Bidi and C1 bytes in node text and names print as `?` (issue #1049): every
 # finding, and the plan stem and scope text `plans on this branch`, `ship
-# scope` print. `core.quotePath=false`: with git's default the two diff-reading
-# stages never see such a name at all, and the case would pass vacuously.
+# scope` print.
 _gb=$'\342\200\256'
 _gmain="$(git -C "$lwork" rev-parse -q --verify refs/remotes/origin/main)" || _gmain=""
 git -C "$lwork" update-ref refs/remotes/origin/main HEAD
@@ -1587,7 +1628,6 @@ _gs="bi${_gb}di"
 mkdir -p "${lwork}/.agents/scripts"
 cp "${ROOT}/.agents/scripts/sync-to-consumer.sh" "${lwork}/.agents/scripts/"
 printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
-git -C "$lwork" config core.quotePath false
 printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: e%s\nscope: joharness.sh, .agents/harness/%s.sh\n---\n\n## Where to look\n\n- `gone/%s.sh`\n' \
   "$_gs" "$_gb" "$_gs" "$_gs" >"${lwork}/docs/plans/${_gs}.md"
 printf -- '- %s PR%s\n' "$_gs" "$_gb" >"${lwork}/docs/plans/RETIRED.md"
@@ -1610,7 +1650,6 @@ out="$(lint_ci)"
 expect "the base ledger line is escaped" \
   "bi?di: already retired by PR? (docs/plans/RETIRED.md on origin/main)" "$out"
 refute "and that run holds no bidi bytes either" "$_gb" "$out"
-git -C "$lwork" config --unset core.quotePath
 git -C "$lwork" reset -q --hard "$_ghead"
 rm -rf "${lwork}/.agents/scripts" "${lwork}/joharness.conf"
 # The reset takes a directory it emptied with it, and clerk writes into these.

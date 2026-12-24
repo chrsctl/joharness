@@ -83,6 +83,18 @@
 
 set -uo pipefail
 
+# core.quotePath=false for every git call from here, appended so the caller's
+# own GIT_CONFIG_* entries stay: quoted, a non-ASCII name ends in `"`, not
+# `.md`, and the name readers drop it (issue 1047).
+qp_n="${GIT_CONFIG_COUNT:-0}"
+case "$qp_n" in
+  *[!0-9]*) ;; # git refuses this itself
+  *) qp_n=$((10#$qp_n))
+    export "GIT_CONFIG_KEY_${qp_n}=core.quotePath" \
+      "GIT_CONFIG_VALUE_${qp_n}=false" "GIT_CONFIG_COUNT=$((qp_n + 1))" ;;
+esac
+unset qp_n
+
 ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 CONF="${JOHARNESS_CONF:-${ROOT}/joharness.conf}"
 # Both layers hang off one detectable root. Nothing outside .agents/ is a
@@ -495,6 +507,7 @@ check_call() {
     ci_selftest) ci_selftest "$@" ;;
     lint_glossary) lint_glossary "$@" ;;
     lint_graph) lint_graph "$@" ;;
+    lint_quoted_names) lint_quoted_names "$@" ;;
     lint_plans_in_diff) lint_plans_in_diff "$@" ;;
     lint_retire_outcome) lint_retire_outcome "$@" ;;
     lint_fast_lane) lint_fast_lane "$@" ;;
@@ -817,6 +830,7 @@ cmd_ci() {
   run_check "harness selftest" ci_selftest
   run_check glossary lint_glossary
   run_check "graph lint" lint_graph
+  run_check "quoted names" lint_quoted_names
   run_check "plans on this branch" lint_plans_in_diff
   run_check "retire outcome" lint_retire_outcome
   run_check "fast lane" lint_fast_lane
@@ -2474,6 +2488,55 @@ lint_retro_reads() {
   return 1
 }
 
+# A docs/ node name git quotes even with core.quotePath=false (`"`, backslash,
+# control character) ends in `"`, not `.md`, and the name readers drop the file
+# (issue 1047). Red for a name the merge base lacks; one it holds is a warning,
+# so an old file does not stop every branch.
+lint_quoted_names() {
+  local over main base rev f w held bad=0
+  local LC_ALL=C
+  local -a dirs=(docs/handover docs/plans docs/research docs/product)
+  local -a odd=() was=()
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      *.md) case "$f" in *'"'* | *\\* | *[[:cntrl:]]*) odd+=("$f") ;; esac ;;
+    esac
+  done < <(git -C "$ROOT" ls-files -z -- "${dirs[@]}" 2>/dev/null)
+  [ "${#odd[@]}" -gt 0 ] || return 0
+
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
+  base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
+  if [ -n "$base" ]; then
+    # A stacked head also holds what it merged from main.
+    [ -z "$main" ] || main="$(git -C "$ROOT" merge-base HEAD "$main" 2>/dev/null)"
+    for rev in "$base" $main; do
+      while IFS= read -r -d '' f; do
+        was+=("$f")
+      done < <(git -C "$ROOT" ls-tree -r -z --name-only "$rev" -- "${dirs[@]}" 2>/dev/null)
+    done
+  fi
+
+  for f in "${odd[@]}"; do
+    held=0
+    for w in ${was[@]+"${was[@]}"}; do
+      [ "$w" != "$f" ] || { held=1; break; }
+    done
+    if [ -z "$base" ]; then
+      printf '  %s: git quotes this name; rename it\n' "$(fast_lane_show "$f")"
+      printf '  not measurable here (no merge-base with %s; unrelated history)\n' "$over"
+    elif [ "$held" -eq 1 ]; then
+      printf '  %s: git quotes this name; rename it\n' "$(fast_lane_show "$f")"
+      printf '  Reported, not failed: the merge base already holds it\n'
+    else
+      bad=1
+      printf '  %s: git quotes this name, so name readers drop the file. Rename it.\n' \
+        "$(fast_lane_show "$f")"
+    fi
+  done
+  return "$bad"
+}
+
 lint_finding_ids() {
   local over main tip base ws content c line
   local flag text short bad=0 seen=0 here
@@ -3126,7 +3189,7 @@ EOF
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     any=1
-    printf '  %s edges  %s\n' "${line%%	*}" "${line#*	}"
+    printf '  %s edges  %s\n' "${line%%	*}" "$(fb_show "${line#*	}")"
   done <<<"$(fb_hotspots | head -8)"
   [ "$any" -eq 1 ] || printf '  none yet — no file has drawn findings on two edges\n'
 
@@ -3135,6 +3198,16 @@ EOF
   # A loop nobody can see the output of is a loop that does not close, so the
   # honest limit gets printed with the numbers: only what merged is here.
   printf '\nread at merge time only — an open branch has recorded nothing yet\n'
+}
+
+# fast_lane_show, skipped for printable ASCII: one call a finding is what the
+# edit hook waits on.
+fb_show() {
+  local LC_ALL=C
+  case "$1" in
+    *[!\ -~]*) fast_lane_show "$1" ;;
+    *) printf '%s' "$1" ;;
+  esac
 }
 
 # Every finding from merged history whose own fix commit touched this path.
@@ -3148,11 +3221,11 @@ fb_report_path() {
 
   if [ -z "$keys" ]; then
     [ "$quiet" -eq 1 ] && return 0
-    printf '== feedback: %s\n\n' "$resolved"
+    printf '== feedback: %s\n\n' "$(fast_lane_show "$resolved")"
     printf '  no merged edge recorded a finding whose fix touched this file\n'
     return 0
   fi
-  [ "$quiet" -eq 1 ] || printf '== feedback: %s\n\n' "$resolved"
+  [ "$quiet" -eq 1 ] || printf '== feedback: %s\n\n' "$(fast_lane_show "$resolved")"
   # ONE awk over both lists.
   local matched
   matched="$(
@@ -3172,10 +3245,16 @@ fb_report_path() {
     printf 'This file has drawn review findings before. They are attributed by\n'
     printf 'COMMIT, so some may concern another file the same fix touched:\n\n'
   fi
+  local label text
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     n=$((n + 1))
-    printf '  %s  %s\n\n' "${line%%	*}" "${line#*	}"
+    label="${line%%	*}"
+    text="${line#*	}"
+    # Layout, not controls: a CRLF file's CR and a tab are not `?`.
+    text="${text//$'\r'/}"
+    text="${text//$'\t'/ }"
+    printf '  %s  %s\n\n' "$(fb_show "$label")" "$(fb_show "$text")"
   done <<<"$matched"
   edges="$(printf '%s\n' "$keys" | cut -f1 | sort -u | grep -c .)"
   printf '  %d findings from %d merged edges\n' "$n" "$edges"
@@ -8308,7 +8387,7 @@ checks_local_check() {
             "$qf" "$n" "${kh:0:9}"
           printf '          JOHARNESS_RESUME_RETEST_PATHS=%s (%s path(s) the merge of %s could have\n' \
             "$pf" "$(printf '%s\n' "$CHECKS_RESUME_SET" | wc -l | tr -d ' ')" "$ref"
-          printf '          changed, first %s): skip no unit they feed\n' "${CHECKS_RESUME_SET%%$'\n'*}"
+          printf '          changed, first %s): skip no unit they feed\n' "$(fast_lane_show "${CHECKS_RESUME_SET%%$'\n'*}")"
         else
           shape=""
         fi
@@ -8760,12 +8839,12 @@ checks_catch_up() {
         stray="$(LC_ALL=C comm -23 <(printf '%s\n' "$resolved" | grep -v '^$') \
           <(printf '%s\n' "$known"))"
         if [ -n "$stray" ]; then
-          reason="HEAD changed ${stray%%$'\n'*}, which neither side nor the merge did: something else changed"
+          reason="HEAD changed $(fast_lane_show "${stray%%$'\n'*}"), which neither side nor the merge did: something else changed"
         else
           rset="$({ LC_ALL=C comm -12 <(printf '%s\n' "$branch") <(printf '%s\n' "$base")
                     printf '%s\n' "$conflicted" "$resolved"; } | grep -v '^$' | LC_ALL=C sort -u)"
           if grep -q '^"' <<<"$rset"; then
-            reason="a path git quotes is in the retest set: ${rset%%$'\n'*}"
+            reason="a path git quotes is in the retest set: $(fast_lane_show "${rset%%$'\n'*}")"
           fi
         fi
       fi
@@ -8811,7 +8890,8 @@ checks_catch_up() {
     CHECKS_RETEST_SET="$rset"
     CHECKS_RETEST_FROM="$ch"
     printf '  RETEST       HEAD = certified %s%s + %s commit(s) (%s first-parent merge(s)) of %s, %s path(s) to retest%s, first %s\n' \
-      "${ch:0:9}" "$by" "$n" "$m" "$ref" "$k" "$carried" "${rset%%$'\n'*}"
+      "${ch:0:9}" "$by" "$n" "$m" "$ref" "$k" "$carried" \
+      "$(fast_lane_show "${rset%%$'\n'*}")"
     printf '               ci re-runs, %s runs with JOHARNESS_RETEST_PATHS and may scope\n' \
       "$CHECKS_LOCAL_FILE"
     printf '               to them; the certificate stays at %s (.agents/docs/consumer-repos.md\n' \
@@ -8899,7 +8979,7 @@ checks_gate() {
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     n=$((n + 1))
-    printf '  UNCOMMITTED  %s\n' "$f"
+    printf '  UNCOMMITTED  %s\n' "$(fast_lane_show "$f")"
   done <<<"$extra"
   if [ "$n" -gt 0 ]; then
     printf '\n  %d path(s) here are not in HEAD, so ci and verify would read a\n' "$n"
@@ -11209,9 +11289,42 @@ fast_lane_name() {
 }
 
 # A path as ci prints it: control characters (a newline most of all), the
-# UTF-8 C1 controls and the bidi controls as `?`. Whole byte sequences under
-# LC_ALL=C: a lone 0x80-0x9F byte is part of many letters and dashes.
+# UTF-8 C1 controls, the bidi controls and a lone C1 byte as `?`. Byte by byte
+# under LC_ALL=C: 0x80-0x9F inside a valid UTF-8 sequence is part of many
+# letters and dashes, and stays.
 fast_lane_show() {
+  local LC_ALL=C s c1=$'[\200-\237]'
+  case "$1" in
+    *$c1*) ;;
+    *) fast_lane_seqs "$1"; return ;;
+  esac
+  s="$(fast_lane_seqs "$1")"
+  local high=$'[\200-\377]' t=$'[\200-\277]' out="" run n
+  local l2=$'[\302-\337]' e0=$'\340' a0=$'[\240-\277]' e1=$'[\341-\354\356\357]'
+  local ed=$'\355' d8=$'[\200-\237]' f0=$'\360' b0=$'[\220-\277]'
+  local f1=$'[\361-\363]' f4=$'\364' b4=$'[\200-\217]'
+  while [ -n "$s" ]; do
+    # ASCII up to the next high byte, in one step.
+    # shellcheck disable=SC2295 # $high is a pattern, meant to match as one
+    run="${s%%$high*}"
+    out+="$run"
+    s="${s:${#run}}"
+    [ -n "$s" ] || break
+    n=1
+    case "$s" in
+      $l2$t*) n=2 ;;
+      $e0$a0$t* | $e1$t$t* | $ed$d8$t*) n=3 ;;
+      $f0$b0$t$t* | $f1$t$t$t* | $f4$b4$t$t*) n=4 ;;
+      $c1*) out+='?'; s="${s:1}"; continue ;;
+    esac
+    out+="${s:0:n}"
+    s="${s:n}"
+  done
+  printf '%s' "$out"
+}
+
+# fast_lane_show's whole-sequence half.
+fast_lane_seqs() {
   printf '%s' "$1" | LC_ALL=C tr '\000-\037\177' '?' | LC_ALL=C sed \
     -e $'s/\302[\200-\237]/?/g' \
     -e $'s/\330\234/?/g' \

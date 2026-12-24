@@ -465,6 +465,19 @@ else
   skip "an untracked path is refused, whole" "no odd filenames on this filesystem"
 fi
 
+# The path is file text (issue #1050). Byte escapes: `\u202e` writes literal
+# text in a POSIX locale.
+if [ "$HAVE_ODD_NAMES" = 1 ]; then
+  _kcbidi=$'u\342\200\256.md'
+  printf 'scratch\n' >"${kcwork}/${_kcbidi}"
+  out="$(JOHARNESS_CHECKS=local kc_finish)"
+  expect "an untracked bidi path prints as ?" "UNCOMMITTED  u?.md" "$out"
+  refute "no bidi override in the refusal" $'\342\200\256' "$out"
+  rm -f "${kcwork}/${_kcbidi}"
+else
+  skip "an untracked bidi path prints as ?" "no odd filenames on this filesystem"
+fi
+
 # A head nobody pushed is not a merge candidate.
 printf 'unpushed\n' >>"${kcwork}/docs/note.md"
 commit_all "$kcwork" "a commit that stays here"
@@ -974,6 +987,56 @@ git -C "$kcwork" rm -q kccr.txt docs-d.txt
 commit_all "$kcwork" "main: drop the race fixture"
 git -C "$kcwork" push -q origin main 2>/dev/null
 rm -rf "$kccr_clone" "${TMP}/kccr-once"
+
+# The first retest path is file text (issue #1050).
+if [ "$HAVE_ODD_NAMES" = 1 ]; then
+  _kcrt=$'rt\342\200\256.txt'
+  git -C "$kcwork" checkout -q main
+  seq 1 10 >"${kcwork}/${_kcrt}"
+  commit_all "$kcwork" "main: a bidi file both sides touch"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -qb kcrt main
+  printf 'exit 0\n' >"${kcwork}/local-check"
+  sed -i '1s/.*/one/' "${kcwork}/${_kcrt}"
+  commit_all "$kcwork" "kcrt: own edit"
+  git -C "$kcwork" push -qu origin kcrt 2>/dev/null
+  JOHARNESS_CHECKS=local kc_finish >/dev/null || :
+  git -C "$kcwork" checkout -q main
+  sed -i '10s/.*/TEN/' "${kcwork}/${_kcrt}"
+  commit_all "$kcwork" "main: edits it too"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -q kcrt
+  git -C "$kcwork" merge -q --no-edit main >/dev/null 2>&1
+  git -C "$kcwork" push -q origin HEAD 2>/dev/null
+  out="$(JOHARNESS_CHECKS=local kc_finish)"
+  expect "retest: the first path prints, controls as ?" \
+    "path(s) to retest, first rt?.txt" "$out"
+  refute "retest: no bidi override" $'\342\200\256' "$out"
+  # A path neither side changed, added by the merge commit itself, is named in
+  # the refusal's reason.
+  JOHARNESS_CHECKS=local kc_finish >/dev/null || :
+  git -C "$kcwork" checkout -q main
+  printf 'x\n' >"${kcwork}/rt-base.txt"
+  commit_all "$kcwork" "main: disjoint"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -q kcrt
+  git -C "$kcwork" merge -q --no-commit --no-ff main >/dev/null 2>&1
+  _kcst=$'st\342\200\256.txt'
+  printf 'stray\n' >"${kcwork}/${_kcst}"
+  commit_all "$kcwork" "a merge that adds a file"
+  git -C "$kcwork" push -q origin HEAD 2>/dev/null
+  out="$(JOHARNESS_CHECKS=local kc_finish)"
+  expect "no catch-up: the reason's path prints, controls as ?" \
+    "HEAD changed st?.txt, which neither side" "$out"
+  refute "no catch-up: no bidi override" $'\342\200\256' "$out"
+  git -C "$kcwork" checkout -q main
+  git -C "$kcwork" rm -q "$_kcrt" rt-base.txt
+  commit_all "$kcwork" "main: drop the bidi fixture"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  rm -f "$(git -C "$kcwork" rev-parse --absolute-git-dir)/joharness-finish-cert"
+else
+  skip "retest: the first path prints, controls as ?" "no odd filenames on this filesystem"
+fi
 
 # A commit landing on the branch mid-run is a head no suite saw: no
 # certificate names it.

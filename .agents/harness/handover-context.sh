@@ -3,6 +3,18 @@
 
 set -uo pipefail
 
+# core.quotePath=false for every git call from here, appended so the caller's
+# own GIT_CONFIG_* entries stay: quoted, a non-ASCII name ends in `"`, not
+# `.md`, and the name readers drop it (issue 1047).
+qp_n="${GIT_CONFIG_COUNT:-0}"
+case "$qp_n" in
+  *[!0-9]*) ;; # git refuses this itself
+  *) qp_n=$((10#$qp_n))
+    export "GIT_CONFIG_KEY_${qp_n}=core.quotePath" \
+      "GIT_CONFIG_VALUE_${qp_n}=false" "GIT_CONFIG_COUNT=$((qp_n + 1))" ;;
+esac
+unset qp_n
+
 # Two levels: this lives at .agents/harness/, so the repo root is two
 # up (see queue-context.sh for what one level costs).
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -40,6 +52,13 @@ if [ "${HANDOVER_FETCH:-1}" = "1" ]; then
     tmo 15 git fetch --quiet --prune origin >/dev/null 2>&1 || true
   fi
 fi
+
+# Names print unquoted, so bidi and C1 bytes in another branch's file name
+# would reach the session raw: shown as `?` (joharness.sh:fast_lane_show).
+show_safe() {
+  LC_ALL=C sed -e $'s/\302[\200-\237]/?/g' -e $'s/\330\234/?/g' \
+    -e $'s/\342\200[\216\217\252-\256]/?/g' -e $'s/\342\201[\246-\251]/?/g'
+}
 
 OUT=""
 add() { OUT="${OUT}${1}"$'\n'; }
@@ -251,7 +270,7 @@ fi
 # The branch-only view stops here. Everything below walks every remote ref,
 # and nothing at a session start reads the result — dispatch does.
 if [ "${HANDOVER_SCOPE:-all}" = "branch" ]; then
-  printf '%s' "$OUT"
+  printf '%s' "$OUT" | show_safe
   exit 0
 fi
 
@@ -650,5 +669,5 @@ if [ "$stale_count" -gt 0 ]; then
   fi
 fi
 
-printf '%s' "$OUT"
+printf '%s' "$OUT" | show_safe
 exit 0
