@@ -27,6 +27,7 @@ its file name and prints no branch file name raw.
 - r1: (verifier) a `'` in a plan name ended the quoting of the repair command the hint prints; on origin/main too; also /code-review (fixed: quote shows as `?`; case 45)
 - r2: (verifier) the `Outcome:` trailer value printed with its control bytes; on origin/main too; also /code-review (fixed: through fast_lane_show; case 46)
 - r3: /code-review: `fast_lane_show` leaves UTF-8 C1 and bidi characters raw (wontfix: guard shared by several checks, outside this item; #1021)
+- r4: (verifier) re-pass over the r1 and r2 fix commits: clean (no change)
 
 ## Blockers
 
