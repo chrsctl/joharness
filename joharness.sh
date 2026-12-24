@@ -10038,8 +10038,8 @@ dispatch_retired_edges() {
         # unreachable from the base.
         base_mb_v "$r"; base="$MBV"
         if [ -z "$base" ]; then unver=$((unver + 1)); continue; fi
-        git -C "$ROOT" diff --name-only --diff-filter=ACMRT "$base" "$r" \
-          -- docs/handover 2>/dev/null | gr_docs | grep -q . && continue
+        [ -n "$(git -C "$ROOT" diff --name-only --diff-filter=ACMRT "$base" "$r" \
+          -- docs/handover 2>/dev/null | gr_docs)" ] && continue
         # EVERY item, not the first.
         items="$(git -C "$ROOT" diff --name-only --diff-filter=D "$base" "$r" \
           -- docs/plans docs/research 2>/dev/null | gr_docs | grep -v ' ' |

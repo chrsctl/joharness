@@ -177,8 +177,8 @@ dfplan own-b none
 dfpush 3 "own-b"
 dfpark park-b own-b 'product: which one? @@RESUME1@@ PARKED #21 RESUME' 2
 out="$(dfx)"
-if printf '%s\n' "$out" | grep '^  docs/plans/own-b.md' | grep -q 'BLOCKED: the human'"'"'s' &&
-   ! printf '%s\n' "$out" | grep '^  docs/plans/own-b.md' | grep -q 'PARKED'; then
+if grep -q 'BLOCKED: the human'"'"'s' <<<"$(grep '^  docs/plans/own-b.md' <<<"$out")" &&
+   ! grep -q 'PARKED' <<<"$(grep '^  docs/plans/own-b.md' <<<"$out")"; then
   pass "a branch's own text cannot forge a RESUME row"
 else
   fail "a branch's own text cannot forge a RESUME row"; indent "$(printf '%s\n' "$out")"; printf '\n'
@@ -609,7 +609,7 @@ dfpark park-w own-w 'core path: waiting on #77: merge the settings edit' 2
 dfpark park-v own-v 'core path: waiting on #7: merge the conf edit' 2
 dfpark park-u own-u 'product: waiting on #77: which one?' 2
 out="$(dfx)"
-if printf '%s\n' "$out" | grep '^  docs/plans/own-w.md' | grep -q 'BLOCKED: the human'"'"'s'; then
+if grep -q 'BLOCKED: the human'"'"'s' <<<"$(grep '^  docs/plans/own-w.md' <<<"$out")"; then
   pass "awaited PR open: the core path: block stays the human's"
 else
   fail "awaited PR open: the core path: block stays the human's"; indent "$(printf '%s\n' "$out")"; printf '\n'
@@ -632,13 +632,13 @@ expect "awaited PR merged: listed under the verdict" \
   "            PARKED #77 RESUME own-w (park-w): #77 merged, resume it this pass" "$out"
 expect "awaited PR merged: it leaves the wait line" \
   "            1 pull request(s) wait on a human merge: #7 (own-v)" "$out"
-if printf '%s\n' "$out" | grep '^  docs/plans/own-v.md' | grep -q 'BLOCKED: the human'"'"'s' &&
-   ! printf '%s\n' "$out" | grep -q 'PARKED #7 '; then
+if grep -q 'BLOCKED: the human'"'"'s' <<<"$(grep '^  docs/plans/own-v.md' <<<"$out")" &&
+   ! grep -q 'PARKED #7 ' <<<"$out"; then
   pass "awaited PR #7 is not #77: still the human's"
 else
   fail "awaited PR #7 is not #77: still the human's"; indent "$(printf '%s\n' "$out")"; printf '\n'
 fi
-if printf '%s\n' "$out" | grep '^  docs/plans/own-u.md' | grep -q 'BLOCKED: the human'"'"'s'; then
+if grep -q 'BLOCKED: the human'"'"'s' <<<"$(grep '^  docs/plans/own-u.md' <<<"$out")"; then
   pass "awaited PR on another reason: never resumes"
 else
   fail "awaited PR on another reason: never resumes"; indent "$(printf '%s\n' "$out")"; printf '\n'
@@ -1800,8 +1800,8 @@ expect "the second STARVED block is still under the bound: resume 2/2" \
 refute "STARVED under the bound, base unmoved: not offered" "PARKED #902 RESUME" "$out"
 expect "and it waits, not the human's" \
   "            PARKED #902 STARVED own-t (park-t): resume 1/2, waits for the base to move" "$out"
-if printf '%s\n' "$out" | grep '^  docs/plans/own-q.md' | grep -q 'BLOCKED: the human'"'"'s' &&
-   ! printf '%s\n' "$out" | grep -q 'PARKED #903'; then
+if grep -q 'BLOCKED: the human'"'"'s' <<<"$(grep '^  docs/plans/own-q.md' <<<"$out")" &&
+   ! grep -q 'PARKED #903' <<<"$out"; then
   pass "STARVED past the bound (3 blocks, next: says 1/2): the human's, git counts"
 else
   fail "STARVED past the bound (3 blocks, next: says 1/2): the human's, git counts"; indent "$(printf '%s\n' "$out")"; printf '\n'

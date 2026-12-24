@@ -187,7 +187,7 @@ fi
 # holds money and mode, .github holds the merge gate. A boundary excluding
 # any of them is switched off from inside.
 for must in joharness.conf .claude/settings.json .github; do
-  if printf '%s\n' "$actual_paths" | tr ' ' '\n' | grep -qxF -- "$must"; then
+  if grep -qxF -- "$must" <<<"$(tr ' ' '\n' <<<"$actual_paths")"; then
     pass "the boundary covers core path ${must}"
   else
     fail "the boundary covers core path ${must}"
@@ -199,7 +199,7 @@ done
 # protocol tree creeping back into the list re-blocks the canonical's whole
 # queue, so that is pinned too.
 for released in joharness.sh .agents/harness .claude/agents .claude/commands .claude/skills; do
-  if printf '%s\n' "$actual_paths" | tr ' ' '\n' | grep -qxF -- "$released"; then
+  if grep -qxF -- "$released" <<<"$(tr ' ' '\n' <<<"$actual_paths")"; then
     fail "${released} stays outside the core boundary"
   else
     pass "${released} stays outside the core boundary"
@@ -469,7 +469,7 @@ else
     # matching a hard-coded indent made every directory `continue`.
     grep -qE "^[[:space:]]*${rel}[[:space:]]*\$" \
       "${ROOT}/.agents/scripts/sync-to-consumer.sh" || continue
-    printf '%s\n' "$listed" | grep -qx -- "$rel" || continue
+    grep -qx -- "$rel" <<<"$listed" || continue
     relisted="${relisted}${relisted:+ }${rel}"
   done
   if [ -z "$relisted" ]; then

@@ -15,8 +15,7 @@ git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 # Hook input arrives as JSON on stdin. Only one key matters here; a full
 # parser for one boolean is a dependency, not a feature.
 input="$(cat 2>/dev/null || true)"
-if printf '%s' "$input" |
-  grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
+if grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*true' <<<"$input"; then
   exit 0
 fi
 
@@ -107,12 +106,10 @@ if [ -n "$base" ]; then
       awk 'NR == 1 && /^---[[:space:]]*$/ { f = 1; next }
            f && /^---[[:space:]]*$/ { exit }
            f { print }')"
-    printf '%s\n' "$fm" |
-      grep -qE "^status:[[:space:]]*([\"']?)blocked\\1[[:space:]]*(#.*)?\$" || continue
+    grep -qE "^status:[[:space:]]*([\"']?)blocked\\1[[:space:]]*(#.*)?\$" <<<"$fm" || continue
     [ -n "$(git log --diff-filter=D --format=%H -1 "${base}..HEAD" -- "$ws" 2>/dev/null)" ] ||
       continue
-    printf '%s\n' "$fm" |
-      grep -qE "^drafted:[[:space:]]*([\"']?)#?[0-9]+\\1[[:space:]]*(#.*)?\$" && continue
+    grep -qE "^drafted:[[:space:]]*([\"']?)#?[0-9]+\\1[[:space:]]*(#.*)?\$" <<<"$fm" && continue
     undrafted=$((undrafted + 1))
   done <<EOF
 $(git ls-tree -r --name-only HEAD -- docs/handover 2>/dev/null)

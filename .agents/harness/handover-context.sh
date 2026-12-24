@@ -423,8 +423,7 @@ edge_facts() {
   case "$pr" in
     '' | *[!0-9]* ) ;;
     * )
-      if printf '%s\n' "$base_merges" |
-        grep -q "^Merge pull request #${pr} from "; then
+      if grep -q "^Merge pull request #${pr} from " <<<"$base_merges"; then
         n="$(git rev-list --count "origin/${BASE_BRANCH}..${ref}" 2>/dev/null)"
         [ -n "$n" ] && [ "$n" -gt 0 ] &&
           out="${n} commit(s) after merged PR #${pr}"
