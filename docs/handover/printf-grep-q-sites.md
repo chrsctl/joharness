@@ -30,6 +30,12 @@ None.
 
 - r1: ci shellcheck SC2143 red on the filter-in-the-middle line (fixed: one grep, no pipe)
 - r2: checker missed `LC_ALL=C grep`, `command grep`, `egrep`, `|&`, `-m 1 -q` (fixed: regex widened, two planted cases)
+- r3: (verifier) ci red on SC2143 at the split filter site (fixed: r1)
+- r4: (verifier) finder missed prefixed grep forms, a comment after the pipe and a blank line in a split (fixed: r2, comment and blank lines skipped, one planted case)
+- r5: (verifier) finder flags `printf …; git … | grep -q` on one line, where only git feeds grep; it errs loud (no change)
+- r6: (verifier) comment said every planted case stood here (fixed)
+- r7: `git … | gr_docs | grep -q .` in joharness.sh has the same race, outside this plan's scope (wontfix: out of scope; plan printf-grep-q-harness-scripts)
+- r8: printf into grep -q stays in handover-context.sh, handover-guard.sh and selftest topics, outside this plan's scope (wontfix: out of scope; plan printf-grep-q-harness-scripts)
 
 ## Blockers
 

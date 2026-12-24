@@ -15,7 +15,7 @@ step "printf into grep -q"
 
 # <file>: each statement that pipes a printf into grep -q, as `line: text`.
 # A statement is a line and the lines its trailing `|` or `\` carries it to;
-# comment lines are no statement.
+# comment and blank lines neither start a statement nor end one.
 printf_grep_q_sites() {
   awk '
     function judge() {
@@ -23,11 +23,12 @@ printf_grep_q_sites() {
         printf "%d: %s\n", start, stmt
       stmt = ""
     }
-    /^[[:space:]]*#/ { next }
+    /^[[:space:]]*(#.*)?$/ { next }
     {
       if (stmt == "") start = NR
       line = $0
       more = 0
+      sub(/[|][[:space:]]+#.*$/, "|", line)
       if (line ~ /\\$/) { sub(/\\$/, "", line); more = 1 }
       else if (line ~ /[|][[:space:]]*$/) more = 1
       stmt = stmt line
@@ -46,7 +47,8 @@ else
 fi
 
 # The finder itself: a finder that matches nothing would pass the case above
-# for ever. One planted statement each, every one a shape that stood here.
+# for ever. One planted statement each: a shape that stood here, or one that
+# would slip back past a narrower match.
 pgq_fix="${TMP}/printf-grep-q.fixture"
 pgq_case() {
   printf '%s\n' "${@:2}" >"$pgq_fix"
@@ -75,6 +77,9 @@ pgq_case "an assignment before grep" \
   "  printf '%s\\n' \"\$a\" | LC_ALL=C grep -qxF -- x"
 pgq_case "an option's argument before -q" \
   "  printf '%s\\n' \"\$a\" |& command egrep -m 1 -q x"
+
+pgq_case "a comment after the pipe, then a blank line" \
+  "  printf '%s\\n' \"\$a\" |  # why" "" "    grep -q x"
 
 printf '%s\n' \
   "  # printf '%s' \"\$x\" | grep -q y" \
