@@ -4,6 +4,18 @@
 
 set -uo pipefail
 
+# core.quotePath=false for every git call from here, appended so the caller's
+# own GIT_CONFIG_* entries stay: quoted, a non-ASCII name ends in `"`, not
+# `.md`, and the name readers drop it (issue 1047).
+qp_n="${GIT_CONFIG_COUNT:-0}"
+case "$qp_n" in
+  *[!0-9]*) ;; # git refuses this itself
+  *) qp_n=$((10#$qp_n))
+    export "GIT_CONFIG_KEY_${qp_n}=core.quotePath" \
+      "GIT_CONFIG_VALUE_${qp_n}=false" "GIT_CONFIG_COUNT=$((qp_n + 1))" ;;
+esac
+unset qp_n
+
 # Two levels: this lives at .agents/harness/, so the repo root is two
 # up (see queue-context.sh for what one level costs).
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"

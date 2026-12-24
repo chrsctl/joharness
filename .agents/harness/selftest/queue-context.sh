@@ -217,3 +217,14 @@ fixture_rm "$work" "drop the partly planned fixtures" docs/product/part-req.md \
 git -C "$work" push -q origin main
 git -C "$work" checkout -q feature
 git -C "$work" fetch -q origin
+
+# A non-ASCII plan name on the base branch (issue 1047).
+qqwork="${TMP}/qqwork"
+git init -q "$qqwork"
+git -C "$qqwork" symbolic-ref HEAD refs/heads/main
+mkdir -p "${qqwork}/docs/plans"
+printf -- '---\nplan: café\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/café.md"
+commit_all "$qqwork" "a plan"
+out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
+expect "lists a non-ASCII plan name" "café" "$out"

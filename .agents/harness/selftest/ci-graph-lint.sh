@@ -1567,3 +1567,44 @@ rm -f "${lwork}/joharness.conf"
 fixture_rm "$lwork" "drop them" docs/plans/side-a.md docs/plans/side-b.md docs/plans/torn.md \
   docs/handover/torn-ws.md docs/plans/twice.md docs/plans/top.md docs/research/top-q.md docs/plans/quoter.md \
   docs/plans/half-1.md docs/plans/half-2.md docs/plans/half-3.md docs/product/torn-r.md docs/research/torn-q.md
+
+# A docs/ name git quotes even with core.quotePath=false (issue 1047). Its own
+# fixture: it needs an origin, and $lwork is read by later topics.
+qnwork="${TMP}/qnwork"
+git init -q --bare "${TMP}/qnorigin.git"
+git init -q "$qnwork"
+git -C "$qnwork" symbolic-ref HEAD refs/heads/main
+mkdir -p "${qnwork}/.agents/harness" "${qnwork}/.agents/env/none"
+cp "${ROOT}/joharness.sh" "${qnwork}/joharness.sh"
+cp "${lwork}/.agents/harness/selftest.sh" "${qnwork}/.agents/harness/selftest.sh"
+commit_all "$qnwork" "scratch harness"
+git -C "$qnwork" remote add origin "${TMP}/qnorigin.git"
+git -C "$qnwork" push -qu origin main
+git -C "$qnwork" checkout -qb qnfeat
+qn_ci() { CLAUDE_PROJECT_DIR="$qnwork" JOHARNESS_CONF="${qnwork}/joharness.conf" \
+  GITHUB_ACTIONS='' "${qnwork}/joharness.sh" ci 2>&1; }
+
+mkdir -p "${qnwork}/docs/handover" "${qnwork}/docs/plans"
+printf -- '---\nworkstream: q\nstatus: in-progress\n---\n' >"${qnwork}/docs/handover/a\"b.md"
+commit_all "$qnwork" "a quoted workstream name"
+out="$(qn_ci)"
+expect "a docs/handover name holding a quote reds ci" "ci: FAIL (1: quoted names)" "$out"
+expect "and is named" 'docs/handover/a"b.md: git quotes this name' "$out"
+git -C "$qnwork" rm -q 'docs/handover/a"b.md'
+git -C "$qnwork" commit -qm "drop it"
+
+mkdir -p "${qnwork}/docs/plans"
+printf -- '---\nplan: t\n---\n' >"${qnwork}/docs/plans/a"$'\t'"b.md"
+commit_all "$qnwork" "a plan name holding a tab"
+out="$(qn_ci)"
+expect "a plan name holding a tab reds ci" "ci: FAIL (1: quoted names)" "$out"
+expect "and is named, the tab shown as ?" "docs/plans/a?b.md: git quotes this name" "$out"
+
+git -C "$qnwork" push -q origin qnfeat:main
+git -C "$qnwork" fetch -q origin
+printf 'more\n' >"${qnwork}/code.txt"
+commit_all "$qnwork" "work after the base holds it"
+out="$(qn_ci)"
+expect "a quoted name the merge base holds is warned" \
+  "Reported, not failed: the merge base already holds it" "$out"
+expect "and ci passes" "ci: pass" "$out"
