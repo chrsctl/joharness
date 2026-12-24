@@ -227,3 +227,51 @@ commit_all "$cawork" "rename a plan"
 out="$(caci)"
 refute "a renamed plan is read as added (not 'no plan added')" \
   "no plan added on this branch" "$(caplans "$out")"
+
+# --- a directory plan node never reaches awk (issue #1064) -------------------
+# A directory, or a symlink to one, passes -r. The shim logs what reaches awk,
+# since mawk prints no name; a redirect it cannot log shows as the shell's or
+# awk's `Is a directory`.
+git -C "$cawork" checkout -qf main
+git -C "$cawork" reset -q --hard origin/main
+git -C "$cawork" clean -qfd -- docs
+_cashim="${TMP}/curateawkshim"
+mkdir -p "$_cashim"
+_careal="$(command -v awk)"
+cat >"${_cashim}/awk" <<SHIM
+#!/usr/bin/env bash
+: >"${_cashim}/ran"
+for a in "\$@"; do
+  case "\$a" in
+    docs/* | */docs/*) [ -d "\$a" ] && printf '%s\n' "\$a" >>"${_cashim}/log" ;;
+  esac
+done
+exec "${_careal}" "\$@"
+SHIM
+chmod +x "${_cashim}/awk"
+: >"${_cashim}/log"
+_cac="$(printf '\302\233')"
+mkdir -p "${cawork}/docs/plans/d${_cac}y.md" "${cawork}/cadir"
+printf 'x\n' >"${cawork}/docs/plans/d${_cac}y.md/f"
+printf 'x\n' >"${cawork}/cadir/f"
+ln -s ../../cadir "${cawork}/docs/plans/s${_cac}y.md" 2>/dev/null ||
+  skip "a symlink to a directory plan node" "no symlinks here"
+# Two plans naming a gone requirement: both requirement-peer loops run.
+for _p in gone-a gone-b; do
+  caplan "$_p" src/pkg/a.py src/pkg/a.py
+  sed -i 's/^requirement: none/requirement: gone/' "${cawork}/docs/plans/${_p}.md"
+done
+for _a in '' --apply; do
+  # shellcheck disable=SC2086
+  out="$(PATH="${_cashim}:${PATH}" cacur $_a)"
+  _n="curate ${_a:-(report)}: directory node"
+  expect "${_n}: the peer loops ran" "2 plans still name it" "$out"
+  expect "${_n}: not counted as a plan" "plans     : 6 free" "$out"
+  refute "${_n}: no read error" "Is a directory" "$out"
+  refute "${_n}: no gawk warning" "is a directory: skipped" "$out"
+  refute "${_n}: no raw C1 bytes" "$_cac" "$out"
+done
+expect "the awk shim is the awk curate ran" "ran" "$(ls "$_cashim")"
+expect "directory node: the awk log is empty" "log=[]" "log=[$(cat "${_cashim}/log")]"
+git -C "$cawork" reset -q --hard origin/main
+git -C "$cawork" clean -qfd -- docs cadir
