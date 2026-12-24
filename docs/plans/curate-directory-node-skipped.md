@@ -18,11 +18,15 @@ it reach the terminal (issue 1064).
 
 ## Scope
 
-- `joharness.sh` — `cmd_curate` and `curate_counts`: every loop fed by
-  `lint_nodes docs/plans` skips a node that is not a regular readable file
-  (`[ -f "${ROOT}/${rel}" ] && [ -r "${ROOT}/${rel}" ] || continue`), before
-  any `awk`, redirect or reader takes it. That covers the `--apply` loop, the
-  findings loop, the two requirement-peer loops and `curate_counts`.
+- `joharness.sh:cmd_curate` — skip a node that is not a regular readable file
+  before any `awk` or redirect opens it, in three loops fed by
+  `lint_nodes docs/plans`:
+  - the findings loop:
+    `[ -f "${ROOT}/${rel}" ] && [ -r "${ROOT}/${rel}" ] || continue`;
+  - BOTH requirement-peer loops (count and stems): the same test on `${prel}`,
+    not `${rel}`, which there names the outer plan.
+  The `--apply` loop and `curate_counts` need no edit: they read through
+  `curate_scope_list`, which already uses `node_in`.
 - `.agents/harness/selftest/curate-apply.sh` — the cases under Acceptance.
 
 ## Assumptions
@@ -51,6 +55,11 @@ it reach the terminal (issue 1064).
   symlink to a directory; `curate` and `curate --apply` run with the `awk`
   shim `ci-graph-lint.sh` uses for issue 1061 — the shim log is empty and the
   output holds no `Is a directory`. FAILS without the fix.
+- The same fixture also holds two regular plans with `requirement: gone` and no
+  `docs/product/gone.md` (`caplan` writes `requirement: none`; write these by
+  hand). The peer loops open the node by redirect, which the shim cannot log:
+  the `Is a directory` check is what catches it. FAILS with only the two peer
+  guards removed.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships: a consumer runs
   `./joharness.sh curate` and sees no `awk` error for such a node.
@@ -63,9 +72,8 @@ it reach the terminal (issue 1064).
 
 ## Where to look
 
-- `joharness.sh:cmd_curate` — the loops.
-- `joharness.sh:curate_counts` — the fifth loop.
-- `joharness.sh:node_in` — the same file test, already used by
+- `joharness.sh:cmd_curate` — the three loops.
+- `joharness.sh:node_in` — the same file test, used by
   `curate_scope_list`.
 - `.agents/harness/selftest/ci-graph-lint.sh:awkshim` — the shim to copy.
 
