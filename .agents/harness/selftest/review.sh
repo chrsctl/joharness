@@ -1617,6 +1617,79 @@ commit_all "$rwork" "merge main and retire"
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a record retired in a merge commit still owes" "verifier re-pass owed: r7" "$out"
 
+# A merge commit's own add is the branch's (issue #1040). An ordinary commit
+# comes first, so the merge's first parent is not the branch's base.
+# <branch> <status> <own bullets...>: own.md first written in a merge commit.
+rm_added() {
+  local top="$1" st="$2"; shift 2
+  rs_head "$top" main
+  git -C "$rwork" checkout -qb "${top}-side" main
+  git -C "$rwork" commit -q --allow-empty -m side
+  git -C "$rwork" checkout -q "$top"
+  rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+  git -C "$rwork" merge -q --no-ff --no-commit "${top}-side"
+  write_ws own.md "$st" none "agent: sonnet" "$@"
+  commit_all "$rwork" "a record added in a merge commit"
+}
+rm_added rmm-addtag review '- r1: x (no change)'
+expect "the fixture's record is in a merge commit" "1" \
+  "$(git -C "$rwork" rev-list --merges --count main..HEAD)"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a record a merge commit added answers for its tag" \
+  "none of them tagged (verifier), and this is the edge" "$out"
+
+rm_added rmm-addfix in-progress "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a fix in a record a merge commit added owes" "verifier re-pass owed: r7" "$out"
+expect "and names the merge's first parent" "merge base ${rs_at}" "$out"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "retire"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "retired, it still owes" "verifier re-pass owed: r7" "$out"
+expect "retired, the merge base is still the merge's first parent" "merge base ${rs_at}" "$out"
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "restore"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "restored, the retire commit is not the merge base" "merge base ${rs_at}" "$out"
+
+# Taken over by a merge: the add is on the second parent only.
+rs_head rmm-addover main
+git -C "$rwork" merge -q --no-ff --no-edit rmm-addfix~2
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a merge-added record taken over still owes" "verifier re-pass owed: r7" "$out"
+
+# The fix alone written in a merge commit, to a record already there.
+rs_head rmm-editfix main
+write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "the head's own record"
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+git -C "$rwork" checkout -qb rmm-editfix-side main
+git -C "$rwork" commit -q --allow-empty -m side
+git -C "$rwork" checkout -q rmm-editfix
+git -C "$rwork" merge -q --no-ff --no-commit rmm-editfix-side
+write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)' "$rm_r7"
+commit_all "$rwork" "the fix in a merge commit"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a fix recorded only in a merge commit names its first parent" "merge base ${rs_at}" "$out"
+
+# What a merge of main brought is main's: untagged at the edge, and fixed.
+rs_head rmm-brought main
+git -C "$rwork" checkout -q main
+write_ws bmain.md review none "agent: sonnet" '- r1: x (no change)'
+write_ws cmain.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "main brings two records"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rmm-brought
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a record a merge of main brought stays inherited" "none tagged (verifier) — inherited from" "$out"
+refute "and answers for no tag" "none of them tagged" "$out"
+refute "and a fix in it owes no re-pass" "re-pass owed" "$out"
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/bmain.md docs/handover/cmain.md
+commit_all "$rwork" "main drops them"
+git -C "$rwork" push -q origin main
+
 # Both sides of a pull retire the record, the stale side last.
 # <branch> <the head's bullets> <the shared bullets>
 rm_twice() {

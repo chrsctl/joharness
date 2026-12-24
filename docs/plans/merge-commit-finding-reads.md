@@ -24,7 +24,8 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 - `joharness.sh:review_repass_owed` — its `git log -S` walk shows no merge
   diffs: a fix recorded in a merge commit is not found. The printed merge base
   is then the branch's base, too old; or, with the file retired and restored
-  later, the retire commit, which hides the fix from the re-pass.
+  later, the retire commit, which hides the fix from the re-pass. The walk
+  finds a fix in any merge commit, one to an existing file too.
 - `.agents/harness/selftest/review.sh` — the cases under Acceptance.
 
 ## Assumptions
@@ -40,9 +41,11 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 
 ## Out of scope
 
-- A `## Review` change made only in a merge commit to an existing file, and a
-  git without `--diff-merges=combined`: comments on issue 1040 outside its
-  body, not built here. The pull request says `Refs #1040`, so #1040 keeps them.
+- A git without `--diff-merges=combined`: a comment on issue 1040 outside its
+  body, not built here. The pull request says `Refs #1040`, so #1040 keeps it.
+  Its other comment, a `## Review` change made only in a merge commit to an
+  existing file: #1031 made the debt read, the walk above names its merge base.
+- WHICH of several files is the branch's own: plan `branch-own-record-pick`.
 - `lint_ws_content`'s reads.
 
 ## Acceptance
@@ -51,12 +54,18 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
   (verifier), and this is the edge`. FAILS without the fix.
 - New selftest case: the A2 shape — output holds `verifier re-pass owed: r1`.
   FAILS without the fix.
+- Every A2 case: an ordinary commit on the branch BEFORE the merge, so that the
+  merge's first parent is not the branch's base.
 - New selftest case: the A2 shape, then the file retired in an ordinary
   commit — the printed `merge base` is the merge commit's first parent, not the
   branch's base. FAILS with only `fb_workstream_at` fixed.
 - New selftest case: that shape, the file then restored in an ordinary commit —
   the same `merge base`, not the retire commit. FAILS without the fix.
-- New selftest case: a file a merge of `main` brought stays `inherited`.
+- New selftest case: a file a merge of `main` brought stays `inherited`, and a
+  fix in it owes no re-pass. Green today; guards both list changes. Fails as
+  `none of them tagged`, or as an owed line.
+- New selftest case: a fix written to an existing file only in a merge commit —
+  the `merge base` is that commit's first parent. FAILS without the fix.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
 
@@ -70,6 +79,8 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 
 - A test for a fix must FAIL without it.
 - NEVER skip, disable or quarantine a test to get green.
-- `git log -1 --format=%H --diff-merges=combined` also prints a merge's patch:
-  `$c` turns multi-line, `git show` fails unseen, no debt is reported.
+- `git log --format=%H --diff-merges=combined` also prints a merge's patch
+  after the hash: add `--name-only`, and read the first line only.
+- Queued `branch-own-record-pick` edits the same lists and the same walk: the
+  later one to merge reconciles.
 - A merge of `main` into a stacked head brings files that are not the head's.

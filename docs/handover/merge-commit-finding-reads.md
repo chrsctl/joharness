@@ -8,7 +8,7 @@ issue: 1040
 session: https://claude.ai/code/session_01J1YMK4HJeCG1k9FdqnUYyf
 agent: opus
 updated: 2026-12-24
-next: Settle the plan-checker's findings, then build the three walks and the cases in review.sh
+next: Run ci and verify, then spawn the verifier at opus on the committed head
 ---
 
 ## Goal
@@ -28,6 +28,12 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 ## Rejected
 
 ## Review
+
+- r1: (plan-checker) scope and out of scope disagree on a fix written to an existing file in a merge commit (fixed: in scope for the walk, a case added)
+- r2: (plan-checker) the `git log -1` trap describes the code before #1031 (fixed: plan Traps)
+- r3: (plan-checker) no order stated: with no commit before the merge the merge base case cannot fail (fixed: plan Acceptance)
+- r4: (plan-checker) the inherited case does not say how it fails, and covers one of two lists (fixed: plan Acceptance)
+- r5: (plan-checker) queued `branch-own-record-pick` edits the same lines, not named (fixed: plan Traps)
 
 ## Blockers
 
