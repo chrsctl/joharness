@@ -4367,6 +4367,8 @@ release_push() {
 # and the lease; refuse any other with the reason. Stale and done claims:
 # the caller proves each session ARCHIVED or not found first. git only.
 release_write() {
+  # Bytes, as cmd_dispatch: its lines are matched here (issue 1053).
+  local -x LC_ALL=C
   local want tip rc=0 stale needs="" noclaim="" noclaim_read=0 need_dsp=0 out today why
   local idx tree n wrote=0 b path reason f blob newblob plan st rpr rstem rheld rwhy rsubj rnext subj stems
   local usage="usage: $0 release <branch>... (each listed by ./joharness.sh release)"

@@ -8,7 +8,7 @@ issue: 1053
 session: https://claude.ai/code/session_01J1YMK75Tq2VmKr9LKBmWDB
 agent: sonnet
 updated: 2026-12-24
-next: ci, verify, record the verifier pass over 6ee0791d..HEAD, finish
+next: Verifier pass over the release_write fix, then retire, PR, finish
 ---
 
 ## Goal
@@ -31,6 +31,9 @@ Plan docs-names-non-ascii: non-ASCII and non-UTF-8 names under docs/ read and pr
 - r7: (verifier) the retro_queue_block case's next: also named the open stem `waits`, so it was red and did not discriminate (fixed)
 - r8: (verifier) r4 was deferred as out of scope, but the plan's release rows bullet covers it (fixed)
 - r9: (verifier) pass over fbcdf47f..6ee0791d: 2 findings (no change)
+- r10: (verifier) under gawk, release_write's awk missed a non-UTF-8 plan row, so `release <branch>` refused it (fixed)
+- r11: (verifier) a commit landed while the pass's ci run was live; the tree hash is unchanged (no change: empty commit)
+- r12: (verifier) pass over 6ee0791d..270f6b32: 2 findings (no change)
 
 ## Blockers
 

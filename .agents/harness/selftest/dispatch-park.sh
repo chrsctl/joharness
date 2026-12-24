@@ -2202,6 +2202,12 @@ if : 2>/dev/null >"${dfwork}/docs/plans/${dfu}.md"; then
   expect "and release lists it under queue" \
     "release   : park-rel-u  queue holds it by needs: dep-u  plan rel-u" \
     "$(sed -n '/^queue (/,/^no claim/p' <<<"$out")"
+  # Red without the fix only where `awk` is gawk; mawk matches such bytes.
+  out="$(cd "$dfwork" && LC_ALL=C.UTF-8 JOHARNESS_CONF="$dfconf" DRAIN_FETCH=0 \
+    DISPATCH_FETCH=0 ./joharness.sh release park-rel-u 2>&1)"
+  refute "and release <branch> finds it there" "not in the release report" "$out"
+  expect "and writes the release" "status: abandoned" \
+    "$(git -C "$dforigin" show "park-rel-u:docs/handover/${dfu}.md")"
 else
   skip "a non-UTF-8 plan name keeps its release row" "the filesystem refuses the name"
 fi
