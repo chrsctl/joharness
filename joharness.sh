@@ -1672,7 +1672,7 @@ lint_graph() {
       <<<"$(gr_fields urgency agent effort needs requirement research plan scope issue <"$(node_in "$rel")")"
     lint_required "$rel" plan "$pstem"
     lint_not_fast "$rel"
-    [ -r "${ROOT}/${rel}" ] ||
+    { [ -f "${ROOT}/${rel}" ] && [ -r "${ROOT}/${rel}" ]; } ||
       lint_red "${rel}: unreadable — its edges are missing from the needs-cycle walk"
     cyc="${cyc}P${cyt}$(lint_stem "$rel")
 "
@@ -1772,6 +1772,12 @@ lint_graph() {
   # Research nodes.
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
+    # Before the node-or-document split: a consumer counts a document in
+    # silence, and a directory reads as one (issue #1065).
+    if ! { [ -f "${ROOT}/${rel}" ] && [ -r "${ROOT}/${rel}" ]; }; then
+      lint_red "${rel}: unreadable — not a readable file, so it is neither node nor document"
+      continue
+    fi
     { read -r urgency; read -r agent; read -r effort; read -r grad
       read -r rstem; } \
       <<<"$(gr_fields urgency agent effort graduates research <"$(node_in "$rel")")"
@@ -1876,7 +1882,7 @@ lint_graph() {
       <<<"$(gr_fields priority needs hold <"$(node_in "$rel")")"
     lint_enum "$rel" priority "$val" normal urgent
     rfst="$(lint_stem "$rel")"
-    [ -r "${ROOT}/${rel}" ] ||
+    { [ -f "${ROOT}/${rel}" ] && [ -r "${ROOT}/${rel}" ]; } ||
       lint_red "${rel}: unreadable — its edges are missing from the needs-cycle walk"
     cyc="${cyc}Q${cyt}${rfst}
 "
@@ -2658,7 +2664,7 @@ review_at_edge() {
 # surviving version in git: the retire commit deletes it before `finish` runs.
 # Prints the owed line and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
-  local over main base tip doc line id
+  local over main base tip ws doc line id
   local first="" last="" range="" c="" at
   over="$(lint_base_ref)"
   # Stacked: main's commits are not this branch's (see lint_retire_outcome).
@@ -2668,7 +2674,8 @@ review_repass_owed() {
   tip="$(git -C "$ROOT" rev-parse "$(merge_ref_tip "$over")" 2>/dev/null)" || return 0
   base="$(git -C "$ROOT" merge-base "$tip" "$over" 2>/dev/null)" || return 0
   [ -n "$base" ] && [ "$base" != "$tip" ] || return 0
-  doc="$(fb_workstream "$base" "$tip" "$main")" || return 0
+  ws="$(fb_workstream_at "$base" "$tip" "$main")" || return 0
+  doc="$(git -C "$ROOT" show "${ws%%$'\t'*}:${ws#*$'\t'}" 2>/dev/null)" || return 0
   while IFS= read -r line; do
     # Only a bullet that BEGINS as a pass line clears the debt, never a
     # finding whose prose quotes one.
@@ -2683,8 +2690,11 @@ review_repass_owed() {
     last="$id"
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
-  c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
-    "${base}..${tip}" ${main:+--full-history "^$main"} -- docs/handover 2>/dev/null | head -1)"
+  # That file only, and never the commit that deletes it: a base after the fix
+  # would hide the fix from the pass.
+  c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
+    --no-renames --diff-filter=AM --format='%H' -S"- ${first}:" "${base}..${tip}" \
+    ${main:+"^$main"} -- "${ws#*$'\t'}" 2>/dev/null | head -1)"
   at="$base"
   if [ -n "$c" ]; then
     at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
@@ -2915,21 +2925,96 @@ fb_label() {
   printf '%s' "${1:0:7}"
 }
 
-# Last surviving version of the branch's workstream file.
-fb_workstream() {
-  # <not>: a stacked review's main, whose commits are not the branch's; the
-  # walk then takes full history, so simplification drops no file on a merge.
-  local base="$1" tip="$2" not="${3:-}" f c
+# "<commit><TAB><file>": the commit that wrote the last version of the branch's
+# workstream file. WHICH file: one its own line (first parents) added or edited,
+# never one it only deleted, so neither a merged main nor a merged side branch
+# names it (issue #1031); no such file = any the range wrote. <not>: a stacked
+# review's main, whose commits are not the branch's.
+fb_workstream_at() {
+  local base="$1" tip="$2" not="${3:-}" f c own any graph
+  own="$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
+    --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
+    ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
+  any="$(git -C "$ROOT" -c core.quotePath=false log --full-history --no-renames \
+    --diff-filter=AM --format='' --name-only "${base}..${tip}" \
+    ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
+  [ -n "${own}${any}" ] || return 1
+  graph="$(git -C "$ROOT" rev-list --topo-order --reverse --parents \
+    "${base}..${tip}" ${not:+"^$not"} 2>/dev/null)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    c="$(git -C "$ROOT" log -1 --format='%H' --diff-filter=AM \
-      "${base}..${tip}" ${not:+--full-history "^$not"} -- "$f" 2>/dev/null)"
+    c="$(fb_last_write "$f" <<<"$graph")"
     [ -n "$c" ] || continue
-    git -C "$ROOT" show "${c}:${f}" 2>/dev/null && return 0
-  done <<<"$(git -C "$ROOT" -c core.quotePath=false log --format='' --name-only "${base}..${tip}" \
-    ${not:+--full-history "^$not"} -- docs/handover 2>/dev/null |
-    awk 'NF && /\.md$/ && !/\/(TEMPLATE|README|RETIRED)\.md$/' | sort -u)"
+    printf '%s\t%s\n' "$c" "$f"
+    return 0
+  done <<<"${own}"$'\n'"${any}"
   return 1
+}
+
+# <file>, `rev-list --parents` lines on stdin, parents first: the commit whose
+# version of <file> the last line holds, or held last. Carried from parent to
+# child, never picked by date, retire or merge order: a stale clone can be last
+# in each. The file is there and
+#   differs from every parent = this commit wrote it;
+#   equals a parent's = that parent's answer;
+#   equals only what came from outside the range = main's, read as not there.
+# Not there = the parent's answer. At a merge whose parents answer differently,
+# git's own three-way rule, as if the retire had kept the file: the side whose
+# version is not the merge base's. Both moved = a conflict nobody settled: the
+# first parent's. Known limit: git merges several merge bases into one first,
+# this does not. A side equal to ANY of them has not moved, so where they
+# disagree the answer can be the wrong side's: a debt missed, or one not owed.
+fb_last_write() {
+  local graph
+  graph="$(cat)"
+  {
+    printf '%s\n' "$graph" | tr ' ' '\n' | sort -u | awk -v f="$1" 'NF { print $0 ":" f }' |
+      git -C "$ROOT" cat-file --batch-check='%(objectname)' 2>/dev/null |
+      awk '{ print (/ missing$/ ? "-" : $1) }' |
+      paste -d ' ' <(printf '%s\n' "$graph" | tr ' ' '\n' | sort -u | awk 'NF') - |
+      sed 's/^/= /'
+    printf '%s\n' "$graph"
+  } | FB_ROOT="$ROOT" awk '
+    # Has <side> moved past every merge base of the two? Content, as git compares.
+    function moved(side, bases,   n, i, w) {
+      n = split(bases, w, " ")
+      for (i = 1; i <= n; i++) if (blob[last[w[i]]] == blob[last[side]]) return 0
+      return 1
+    }
+    function pick(   i, at, cmd, line, bases) {
+      at = ""
+      for (i = 2; i <= NF; i++) {
+        if (last[$i] == "" || last[$i] == last[at]) continue
+        if (at == "") { at = $i; continue }
+        cmd = "git -C \"$FB_ROOT\" merge-base --all " at " " $i " 2>/dev/null"
+        bases = ""
+        while ((cmd | getline line) > 0) bases = bases " " line
+        close(cmd)
+        if (!moved(at, bases) && moved($i, bases)) at = $i
+      }
+      return at == "" ? "" : last[at]
+    }
+    $1 == "=" { blob[$2] = $3; next }
+    NF {
+      c = $1; b = blob[c]; seen[c] = 1; same = ""; theirs = 0
+      for (i = 2; i <= NF; i++) {
+        if (b == "-" || blob[$i] != b) continue
+        if (($i in seen) && !main[$i]) { if (same == "") same = last[$i] }
+        else theirs = 1
+      }
+      if (b == "-") last[c] = pick()
+      else if (same != "") last[c] = same
+      else if (theirs) { main[c] = 1; last[c] = pick() }
+      else last[c] = c
+    }
+    END { print last[c] }'
+}
+
+# Last surviving version of the branch's workstream file.
+fb_workstream() {
+  local at
+  at="$(fb_workstream_at "$@")" || return 1
+  git -C "$ROOT" show "${at%%$'\t'*}:${at#*$'\t'}" 2>/dev/null
 }
 
 fb_findings() {

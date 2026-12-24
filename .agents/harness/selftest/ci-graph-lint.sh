@@ -1768,6 +1768,28 @@ for _d in plans research handover; do
     skip "a ${_d} symlink to a directory is named escaped" "no symlinks here"
   fi
 done
+# Named is not enough: a plan, requirement or research node that is a
+# directory must red (issue #1065).
+expect "directory node: the plan reds" "docs/plans/d?y.md: unreadable" "$out"
+expect "directory node: the requirement reds" "docs/product/d?y.md: unreadable" "$out"
+if [ "$_ddlinks" -eq 1 ]; then
+  expect "and the requirement symlink to one reds" "docs/product/s?y.md: unreadable" "$out"
+  expect "and the plan symlink to one reds" "docs/plans/s?y.md: unreadable" "$out"
+else
+  skip "a requirement symlink to a directory reds" "no symlinks here"
+fi
+# A consumer counts a research file with no key as a document: red there too.
+: >"${lwork}/joharness.conf"
+commit_all "$lwork" "directory nodes, consumer"
+out="$(lint_section "$(CLAUDE_PROJECT_DIR="$lwork" \
+  JOHARNESS_CONF="${lwork}/joharness.conf" GITHUB_ACTIONS='' \
+  "${lwork}/joharness.sh" ci -v 2>&1)")"
+expect "directory node, consumer: the research node reds" "docs/research/d?y.md: unreadable" "$out"
+if [ "$_ddlinks" -eq 1 ]; then
+  expect "and the research symlink to one reds" "docs/research/s?y.md: unreadable" "$out"
+else
+  skip "a research symlink to a directory reds" "no symlinks here"
+fi
 git -C "$lwork" reset -q --hard "$_dhead"
 rm -rf "${lwork}/joharness.conf" "${lwork}/ddtarget" \
   "${lwork}"/docs/*/"d${_dc}y.md" "${lwork}"/docs/*/"s${_dc}y.md"

@@ -1464,6 +1464,478 @@ out="$(rs_ref rsm-own main)"
 expect "main-based merge ref: the head's own retired fix still owes" "verifier re-pass owed: r7" "$out"
 expect "main-based merge ref: and names the commit before the fix" "merge base ${rs_at}" "$out"
 
+# The branch merges a main that changed docs/handover/ (issue #1031): its
+# retired file is still read, from its own line only, never a side branch's.
+# <branch> <own bullets...>: own.md written, retired, not yet merged with main.
+rm_own() {
+  rs_head "$1" main; shift
+  rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+  write_ws own.md in-progress none "agent: sonnet" "$@"
+  commit_all "$rwork" "the head's own record"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "retire"
+}
+# <branch> <side bullets...>: a side branch's aside.md, retired there, merged in.
+rm_side() {
+  local top="$1"; shift
+  git -C "$rwork" checkout -qb "${top}-side" main
+  write_ws aside.md in-progress none "agent: sonnet" "$@"
+  commit_all "$rwork" "the side record"
+  git -C "$rwork" rm -q docs/handover/aside.md
+  commit_all "$rwork" "the side retires"
+  git -C "$rwork" checkout -q "$top"
+  git -C "$rwork" merge -q --no-ff --no-edit "${top}-side"
+}
+# <branch>: main writes a record that sorts before own.md, the branch merges it.
+rm_main() {
+  git -C "$rwork" checkout -q main
+  write_ws amain.md in-progress none "agent: sonnet" "- r1: (verifier) $1 (fixed)"
+  commit_all "$rwork" "main changes docs/handover for $1"
+  git -C "$rwork" push -q origin main
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" merge -q --no-ff --no-edit main
+}
+rm_pass='- r8: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)'
+
+rm_own rmm-own '- r7: (verifier) y (fixed)'
+rm_main rmm-own
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "after a merge of main: the retired fix still owes" "verifier re-pass owed: r7" "$out"
+expect "after a merge of main: and names the commit before the fix" "merge base ${rs_at}" "$out"
+out="$(rs_ref rmm-own main)"
+expect "after a merge of main, on its merge ref: still owes" "verifier re-pass owed: r7" "$out"
+
+rm_own rmm-clean '- r7: (verifier) y (fixed)' "$rm_pass"
+rm_side rmm-clean '- r1: (verifier) x (fixed)'
+rm_main rmm-clean
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a merged side branch's fix owes this branch nothing" "re-pass owed" "$out"
+
+rm_own rmm-owes '- r7: (verifier) y (fixed)'
+rm_side rmm-owes '- r7: (verifier) x (fixed)' "$rm_pass"
+rm_main rmm-owes
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a merged side branch's pass line clears no debt here" "verifier re-pass owed: r7" "$out"
+expect "a merged side branch's r7 does not move the merge base" "merge base ${rs_at}" "$out"
+
+# The side record still there, its r7 merged before the branch writes its own.
+rs_head rmm-late main
+git -C "$rwork" checkout -qb rmm-late-side main
+write_ws aside.md in-progress none "agent: sonnet" '- r7: (verifier) x (fixed)' "$rm_pass"
+commit_all "$rwork" "the side record"
+git -C "$rwork" checkout -q rmm-late
+git -C "$rwork" merge -q --no-ff --no-edit rmm-late-side
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
+commit_all "$rwork" "the head's own record"
+rm_main rmm-late
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "an unretired side record clears no debt here" "verifier re-pass owed: r7" "$out"
+expect "a side branch's earlier r7 is not the fix commit" "merge base ${rs_at}" "$out"
+
+# The branch's retire commit deletes the side's and main's records with its own.
+git -C "$rwork" rm -q docs/handover/aside.md docs/handover/amain.md docs/handover/own.md
+commit_all "$rwork" "retire all three"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a record this line only deleted is not its own" "verifier re-pass owed: r7" "$out"
+expect "nor does its deletion move the merge base" "merge base ${rs_at}" "$out"
+
+# A pull of the same branch: another clone's commits are on the second parent.
+# <branch> <own bullets> <the clone's bullets>: the clone retires, then the pull.
+rm_pull() {
+  rs_head "$1" main
+  rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's own record"
+  [[ "$2" == *'- r7:'* ]] || rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the clone's version"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+}
+rm_r7='- r7: (verifier) y (fixed)'
+
+rm_pull rmm-pull "$rm_r7" "${rm_r7}"$'\n'"$rm_pass"
+git -C "$rwork" checkout -q rmm-pull-clone
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the clone retires"
+git -C "$rwork" checkout -q rmm-pull
+git -C "$rwork" merge -q --no-ff --no-edit rmm-pull-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a pass line pulled in with the retire clears the debt" "re-pass owed" "$out"
+
+rm_pull rmm-pullfix '- r1: x (no change)' "$rm_r7"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-pullfix-clone
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "retire after the pull"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a fix pulled in still owes" "verifier re-pass owed: r7" "$out"
+expect "and the merge base is before the pulled fix" "merge base ${rs_at}" "$out"
+
+# Both sides edited the record: the merged file counts, not the newer side.
+# <branch> <the clone's bullets> <date of the head's edit> <the shared bullets>
+rm_both() {
+  rs_head "$1" main
+  write_ws own.md in-progress none $'agent: sonnet\nplan: none\nissue: none\nnext: a' "$4"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none $'agent: sonnet\nplan: none\nissue: none\nnext: a' "$2"
+  commit_all "$rwork" "review bullets"
+  git -C "$rwork" checkout -q "$1"
+  sed -i.bak 's/^status: .*/status: review/' "${rwork}/docs/handover/own.md"
+  rm -f "${rwork}/docs/handover/own.md.bak"
+  GIT_COMMITTER_DATE="$3" commit_all "$rwork" "an edit elsewhere in the file"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+for rm_when in "2001-01-01T00:00:00Z" "2037-01-01T00:00:00Z"; do
+  rm_n="${rm_when%%-*}"
+  rm_both "rmm-bothfix${rm_n}" "$rm_r7" "$rm_when" '- r1: x (no change)'
+  out="$(JOHARNESS_REVIEW=on jr review)"
+  expect "a clean merge of two edits owes its fix (${rm_n})" "verifier re-pass owed: r7" "$out"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "retire"
+  out="$(JOHARNESS_REVIEW=on jr review)"
+  expect "and still owes it once retired (${rm_n})" "verifier re-pass owed: r7" "$out"
+  rm_both "rmm-bothpass${rm_n}" "${rm_r7}"$'\n'"$rm_pass" "$rm_when" "$rm_r7"
+  out="$(JOHARNESS_REVIEW=on jr review)"
+  refute "a clean merge of two edits keeps its pass line (${rm_n})" "re-pass owed" "$out"
+done
+
+# The merge of main itself retires the record.
+rs_head rmm-mretire main
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "the head's own record"
+git -C "$rwork" checkout -q main
+write_ws amain.md in-progress none "agent: sonnet" "- r1: (verifier) mretire (fixed)"
+commit_all "$rwork" "main changes docs/handover for rmm-mretire"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rmm-mretire
+git -C "$rwork" merge -q --no-ff --no-commit main
+git -C "$rwork" rm -qf docs/handover/own.md
+commit_all "$rwork" "merge main and retire"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a record retired in a merge commit still owes" "verifier re-pass owed: r7" "$out"
+
+# Both sides of a pull retire the record, the stale side last.
+# <branch> <the head's bullets> <the shared bullets>
+rm_twice() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  git -C "$rwork" rm -q docs/handover/own.md
+  GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" commit_all "$rwork" "the stale side retires"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's version"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the head retires"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+rm_twice rmm-twicefix "$rm_r7" '- r1: x (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a stale side's later retire hides no debt" "verifier re-pass owed: r7" "$out"
+rm_twice rmm-twicepass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a stale side's later retire makes no debt" "re-pass owed" "$out"
+
+# The stale side merges after the head's fix: carrying a version writes none.
+# <branch> <the head's bullets> <the shared bullets>
+rm_carry() {
+  rs_head "$1" main
+  git -C "$rwork" checkout -qb "${1}-clone"
+  git -C "$rwork" commit -q --allow-empty -m "the clone's own work"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" branch "${1}-pushed"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's version"
+  git -C "$rwork" checkout -q "${1}-clone"
+  GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" \
+    git -C "$rwork" merge -q --no-ff --no-edit "${1}-pushed"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the head retires"
+  git -C "$rwork" merge -q --no-ff --no-commit "${1}-clone" >/dev/null 2>&1 || :
+  git -C "$rwork" rm -qf --ignore-unmatch docs/handover/own.md
+  commit_all "$rwork" "the pull, the record stays retired"
+}
+rm_carry rmm-carryfix "$rm_r7" '- r1: x (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a stale side's later merge hides no debt" "verifier re-pass owed: r7" "$out"
+rm_carry rmm-carrypass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a stale side's later merge makes no debt" "re-pass owed" "$out"
+
+# Both sides edited and retired, neither saw the other: the head's own counts.
+rs_head rmm-apart main
+write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "the shared record"
+git -C "$rwork" checkout -qb rmm-apart-clone
+write_ws own.md review none "agent: sonnet" '- r1: x (no change)'
+GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" commit_all "$rwork" "the clone's edit"
+git -C "$rwork" rm -q docs/handover/own.md
+GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" commit_all "$rwork" "the clone retires"
+git -C "$rwork" checkout -q rmm-apart
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "the head's version"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the head retires"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-apart-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "two sides that never met: the head's own debt stays" "verifier re-pass owed: r7" "$out"
+
+# A clone settled two edits by taking one side whole, retired, and is pulled.
+# <branch> <the side taken> <the side dropped>
+rm_settled() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-other"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the side dropped"
+  git -C "$rwork" checkout -qb "${1}-clone" "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the side taken"
+  git -C "$rwork" merge -q --no-ff --no-edit -X ours "${1}-other"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the clone retires"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+rm_settled rmm-settledfix "$rm_r7" '- r2: z (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "the side a clone's merge took owes" "verifier re-pass owed: r7" "$out"
+rm_settled rmm-settledpass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "the side a clone's merge dropped owes nothing" "re-pass owed" "$out"
+
+# The same, the side dropped being the head's own.
+# <branch> <the clone's bullets, taken> <the head's, dropped>
+rm_overruled() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the clone's version"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the head's version"
+  git -C "$rwork" checkout -q "${1}-clone"
+  git -C "$rwork" merge -q --no-ff --no-edit -X ours "$1"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the clone retires"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+}
+rm_overruled rmm-overfix "$rm_r7" '- r2: z (no change)'
+git -C "$rwork" merge -q --no-ff --no-edit rmm-overfix-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a clone's merge that dropped the head's version stands" "verifier re-pass owed: r7" "$out"
+rm_overruled rmm-overpass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-overpass-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "and its pass line clears the head's debt" "re-pass owed" "$out"
+# The dropped side retires too, then pulls.
+rm_overruled rmm-overback '- r2: z (no change)' "$rm_r7"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the dropped side retires"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-overback-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a dropped side that pulls owes nothing" "re-pass owed" "$out"
+
+# A clone that knew the head's newer version kept its own whole, then retired.
+# <branch> <the version kept> <the head's newer one, dropped>
+rm_refused() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  git -C "$rwork" commit -q --allow-empty -m "the clone's own work"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the head's newer version"
+  git -C "$rwork" checkout -q "${1}-clone"
+  git -C "$rwork" merge -q --no-ff --no-edit -s ours "$1"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the clone retires"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+rm_refused rmm-refusedpass "$rm_r7" "${rm_r7}"$'\n'"$rm_pass"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a pass line a clone's merge refused clears no debt" "verifier re-pass owed: r7" "$out"
+rm_refused rmm-refusedfix '- r1: x (no change)' "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a fix a clone's merge refused owes nothing" "re-pass owed" "$out"
+
+# The file still there is what counts, whatever a merge dropped.
+# <branch> <the head's bullets, kept> <the clone's, dropped>
+rm_kept() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the clone's version"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" merge -q --no-ff --no-edit -s ours "${1}-clone"
+}
+rm_kept rmm-keptfix "$rm_r7" "${rm_r7}"$'\n'"$rm_pass"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a pass line a merge dropped clears no debt" "verifier re-pass owed: r7" "$out"
+rm_kept rmm-keptclean '- r1: x (no change)' "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a fix a merge dropped owes nothing" "re-pass owed" "$out"
+
+# main uses the head's file name and retires it, both merged into the branch.
+# <branch> <the head's bullets> <main's bullets>
+rm_reuse() {
+  rm_own "$1" "$2"
+  git -C "$rwork" checkout -q main
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "main uses the name"
+  git -C "$rwork" push -q origin main
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" merge -q --no-ff --no-edit main
+  git -C "$rwork" checkout -q main
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "main retires it"
+  git -C "$rwork" push -q origin main
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" merge -q --no-ff --no-edit main
+}
+rm_reuse rmm-reusefix "$rm_r7" '- r1: x (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "main's retired file of the same name hides no debt" "verifier re-pass owed: r7" "$out"
+rm_reuse rmm-reusepass "${rm_r7}"$'\n'"$rm_pass" '- r3: (verifier) z (fixed)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "main's retired file of the same name makes no debt" "re-pass owed" "$out"
+
+# Two clones of the branch both merge main, then meet: main's tip is a second
+# merge base, and what it did to the file name says nothing about the branch's.
+# <branch>: the stale clone retires and merges main, the other owes r7 and does
+# the same; the stale one, checked out, pulls it.
+rm_crossmain() {
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "- r1: ${1} (no change)"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-other"
+  write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+  commit_all "$rwork" "the other clone's fix"
+  local side
+  for side in "${1}-other" "$1"; do
+    git -C "$rwork" checkout -q "$side"
+    git -C "$rwork" rm -q docs/handover/own.md
+    commit_all "$rwork" "${side} retires"
+    git -C "$rwork" merge -q --no-ff --no-edit main
+  done
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-other"
+}
+git -C "$rwork" checkout -q main
+write_ws own.md in-progress none "agent: sonnet" '- r1: inherited (no change)'
+commit_all "$rwork" "main holds a record"
+git -C "$rwork" push -q origin main
+rs_head rmm-inherited main
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "main retires the inherited record"
+git -C "$rwork" push -q origin main
+rm_crossmain rmm-inherited
+expect "two clones that merged main have two merge bases" "2" \
+  "$(git -C "$rwork" merge-base --all rmm-inherited^1 rmm-inherited^2 | grep -c .)"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "main retiring an inherited record hides no debt from two clones" "verifier re-pass owed: r7" "$out"
+
+rs_head rmm-crossreuse main
+git -C "$rwork" checkout -q main
+write_ws own.md in-progress none "agent: sonnet" '- r1: reused (no change)'
+commit_all "$rwork" "main uses the name again"
+git -C "$rwork" push -q origin main
+rm_crossmain rmm-crossreuse
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "main reusing the file name hides no debt from two clones" "verifier re-pass owed: r7" "$out"
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "main retires it again"
+git -C "$rwork" push -q origin main
+
+# Three merge bases, each holding a different or older version: the newest one
+# is the stale clone's, so the other's fix counts. Dates fix the order git
+# lists the bases in.
+rs_head rmm-three main
+write_ws own.md in-progress none "agent: sonnet" '- r1: a (no change)'
+commit_all "$rwork" "the shared record"
+git -C "$rwork" checkout -qb rmm-three-b1
+GIT_COMMITTER_DATE="2036-01-03T00:00:00Z" git -C "$rwork" commit -q --allow-empty -m "base 1"
+git -C "$rwork" checkout -qb rmm-three-b2 rmm-three
+write_ws own.md in-progress none "agent: sonnet" '- r1: b (no change)'
+commit_all "$rwork" "a second version"
+git -C "$rwork" checkout -qb rmm-three-b3
+GIT_COMMITTER_DATE="2036-01-02T00:00:00Z" git -C "$rwork" commit -q --allow-empty -m "base 2"
+git -C "$rwork" checkout -q rmm-three-b2
+write_ws own.md in-progress none "agent: sonnet" '- r1: c (no change)'
+GIT_COMMITTER_DATE="2036-01-01T00:00:00Z" commit_all "$rwork" "base 3, a third version"
+git -C "$rwork" checkout -qb rmm-three-other rmm-three
+for rm_side_at in rmm-three-other rmm-three; do
+  git -C "$rwork" checkout -q "$rm_side_at"
+  git -C "$rwork" commit -q --allow-empty -m "work on ${rm_side_at}"
+  for rm_from in rmm-three-b1 rmm-three-b3 rmm-three-b2; do
+    git -C "$rwork" merge -q --no-ff --no-edit "$rm_from"
+  done
+  if [ "$rm_side_at" = rmm-three-other ]; then
+    write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+    commit_all "$rwork" "the other clone's fix"
+  fi
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "${rm_side_at} retires"
+done
+git -C "$rwork" merge -q --no-ff --no-edit rmm-three-other
+expect "the three-base fixture has three merge bases" "3" \
+  "$(git -C "$rwork" merge-base --all rmm-three^1 rmm-three^2 | grep -c .)"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "three merge bases hide no debt" "verifier re-pass owed: r7" "$out"
+
+# A branch that took over another's work wrote no record of its own.
+rm_own rmm-old "$rm_r7"
+rs_head rmm-takeover main
+git -C "$rwork" merge -q --no-ff --no-edit rmm-old
+rm_main rmm-takeover
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a debt taken over survives a merge of main" "verifier re-pass owed: r7" "$out"
+expect "and names the commit before the taken-over fix" "merge base ${rs_at}" "$out"
+# Stacked, and main later reuses the head's file name: main's is not the head's.
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb rmm-base
+printf 'x\n' >"${rwork}/rmm-base.txt"
+commit_all "$rwork" "base work"
+git -C "$rwork" push -q origin rmm-base
+rs_head rmm-name rmm-base
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "the head's own record"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q main
+write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "main reuses the name"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rmm-name
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(rs_ref rmm-name rmm-base)"
+expect "stacked: main's file of the same name clears no debt" "verifier re-pass owed: r7" "$out"
+expect "stacked: nor moves the merge base" "merge base ${rs_at}" "$out"
+
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/amain.md docs/handover/own.md
+commit_all "$rwork" "main retires it"
+git -C "$rwork" push -q origin main
+
 # Not stacked: an inherited empty record on main reads as it always did.
 git -C "$rwork" checkout -q main
 write_ws rsempty.md review none "agent: sonnet" ''
