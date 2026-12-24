@@ -43,6 +43,7 @@ printf-grep-q-harness-scripts).
 - r14: (verifier) a planted case passed on an "unread" line (fixed: rejected)
 - r15: (verifier) dead code in the end-of-line block (fixed)
 - r16: (verifier) an empty file list or dead awk passed silently (fixed)
+- r26: (verifier) pass over 6681ccce..2e0a525e: 5 findings (no change)
 - r17: (verifier) re-pass: script text in a quoted heredoc or `-c` string no longer read (wontfix: data, not code of the file; no such site in the tree)
 - r18: (verifier) re-pass: nothing failed without the gr_docs fix (fixed: finder counts gr_docs as a printer, planted case)
 - r19: (verifier) re-pass: no case asserted the scan width (fixed: pgq_tree cases)
