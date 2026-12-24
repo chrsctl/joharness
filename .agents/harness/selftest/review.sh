@@ -1521,20 +1521,78 @@ out="$(JOHARNESS_REVIEW=on jr review)"
 expect "an unretired side record clears no debt here" "verifier re-pass owed: r7" "$out"
 expect "a side branch's earlier r7 is not the fix commit" "merge base ${rs_at}" "$out"
 
-# A pull of the same branch: the newer version is on the second parent.
-rs_head rmm-pull main
-write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
-commit_all "$rwork" "the head's own record"
-git -C "$rwork" checkout -qb rmm-pull-remote
-write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)' "$rm_pass"
-commit_all "$rwork" "the pass, pushed elsewhere"
-git -C "$rwork" checkout -q rmm-pull
-git -C "$rwork" commit -q --allow-empty -m "local work"
-git -C "$rwork" merge -q --no-ff --no-edit rmm-pull-remote
+# The branch's retire commit deletes the side's and main's records with its own.
+git -C "$rwork" rm -q docs/handover/aside.md docs/handover/amain.md docs/handover/own.md
+commit_all "$rwork" "retire all three"
 out="$(JOHARNESS_REVIEW=on jr review)"
-refute "a pass line a pull brought clears the debt" "re-pass owed" "$out"
+expect "a record this line only deleted is not its own" "verifier re-pass owed: r7" "$out"
+expect "nor does its deletion move the merge base" "merge base ${rs_at}" "$out"
+
+# A pull of the same branch: another clone's commits are on the second parent.
+# <branch> <own bullets> <the clone's bullets>: the clone retires, then the pull.
+rm_pull() {
+  rs_head "$1" main
+  rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's own record"
+  [[ "$2" == *'- r7:'* ]] || rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the clone's version"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+}
+rm_r7='- r7: (verifier) y (fixed)'
+
+rm_pull rmm-pull "$rm_r7" "${rm_r7}"$'\n'"$rm_pass"
+git -C "$rwork" checkout -q rmm-pull-clone
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the clone retires"
+git -C "$rwork" checkout -q rmm-pull
+git -C "$rwork" merge -q --no-ff --no-edit rmm-pull-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a pass line pulled in with the retire clears the debt" "re-pass owed" "$out"
+
+rm_pull rmm-pullfix '- r1: x (no change)' "$rm_r7"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-pullfix-clone
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "retire after the pull"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a fix pulled in still owes" "verifier re-pass owed: r7" "$out"
+expect "and the merge base is before the pulled fix" "merge base ${rs_at}" "$out"
+
+# A branch that took over another's work wrote no record of its own.
+rm_own rmm-old "$rm_r7"
+rs_head rmm-takeover main
+git -C "$rwork" merge -q --no-ff --no-edit rmm-old
+rm_main rmm-takeover
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a debt taken over survives a merge of main" "verifier re-pass owed: r7" "$out"
+expect "and names the commit before the taken-over fix" "merge base ${rs_at}" "$out"
+# Stacked, and main later reuses the head's file name: main's is not the head's.
 git -C "$rwork" checkout -q main
-git -C "$rwork" rm -q docs/handover/amain.md
+git -C "$rwork" checkout -qb rmm-base
+printf 'x\n' >"${rwork}/rmm-base.txt"
+commit_all "$rwork" "base work"
+git -C "$rwork" push -q origin rmm-base
+rs_head rmm-name rmm-base
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "the head's own record"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q main
+write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "main reuses the name"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rmm-name
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(rs_ref rmm-name rmm-base)"
+expect "stacked: main's file of the same name clears no debt" "verifier re-pass owed: r7" "$out"
+expect "stacked: nor moves the merge base" "merge base ${rs_at}" "$out"
+
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/amain.md docs/handover/own.md
 commit_all "$rwork" "main retires it"
 git -C "$rwork" push -q origin main
 

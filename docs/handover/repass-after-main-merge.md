@@ -22,17 +22,20 @@ that changed something under `docs/handover/` (issue 1031).
 - A2: confirmed — same walks, first parents only, find the file and the commit.
 - A3: confirmed for the false and the lost debt — that patch fails 3 of the new
   cases.
-- Read the branch's own line (`--first-parent`) before the old walk, which stays
-  as the fallback. In `fb_workstream` for every caller, so `feedback` and
-  `upstream` recover such a record too (150 edges: 1354 -> 1355 findings, rest
-  equal, 2026-12-24).
-- Content is read with merges, names without: a pull of the same branch can
-  bring the newer version, a merge of main must not bring its names.
+- One FILE is the branch's own: one its first-parent line added or edited, never
+  one it only deleted. Content and fix commit of that file come from every line
+  not main's (`fb_workstream_at`). No such file = any the range holds, full
+  history, so a taken-over debt survives a merge of main too.
+- Every `fb_workstream` caller changes. `feedback` over 150 edges and `cleanup`
+  print the same as before (2026-12-24).
 
 ## Rejected
 
 - `--full-history ^origin/main` on every base: reads records of merged side
   branches (plan A3).
+- First parents for the content and the `-S` walk too: a pull brings the fix or
+  the retire on the second parent, so the merge base came out after the fix and
+  the content stale (r8, r9).
 
 ## Review
 
@@ -43,6 +46,13 @@ that changed something under `docs/handover/` (issue 1031).
 - r5: (plan-checker) A1 with `TEMPLATE.md` misses a fix that reads main's records (fixed: main now brings a fixed finding in `amain.md`)
 - r6: (plan-checker) only one Acceptance item says what fails (wontfix: measured on the old code and the A3 patch, see Decisions)
 - r7: (plan-checker) queued `show-infile-text` edits `review_repass_owed` too (no change: both `shared:`)
+- r8: correctness pass: a fix pulled in by a merge gave a merge base AFTER the fix (fixed: rmm-pullfix case)
+- r9: correctness pass: a pull that brings the retire read the stale version, debt lost or false (fixed: rmm-pull case)
+- r10: correctness pass: a main or side record the branch only deletes was read as its own (fixed: "retire all three" case)
+- r11: correctness pass: stacked, main reusing the file name lost the debt (fixed: rmm-name case)
+- r12: correctness pass: a taken-over debt lost after a merge of main (fixed: rmm-takeover case)
+- r13: correctness pass: an old record left open beside the branch's new one owes nothing (wontfix: same shape as a merged side record, plan Acceptance refuses that debt)
+- r14: security pass: no new issue; a finding id prints raw, escapes included (no change: pre-existing, plan show-infile-text)
 
 ## Blockers
 

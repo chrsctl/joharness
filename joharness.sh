@@ -2568,7 +2568,7 @@ review_at_edge() {
 # surviving version in git: the retire commit deletes it before `finish` runs.
 # Prints the owed line and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
-  local over main base tip doc line id
+  local over main base tip ws doc line id
   local first="" last="" range="" c="" at
   over="$(lint_base_ref)"
   # Stacked: main's commits are not this branch's (see lint_retire_outcome).
@@ -2578,7 +2578,8 @@ review_repass_owed() {
   tip="$(git -C "$ROOT" rev-parse "$(merge_ref_tip "$over")" 2>/dev/null)" || return 0
   base="$(git -C "$ROOT" merge-base "$tip" "$over" 2>/dev/null)" || return 0
   [ -n "$base" ] && [ "$base" != "$tip" ] || return 0
-  doc="$(fb_workstream "$base" "$tip" "$main")" || return 0
+  ws="$(fb_workstream_at "$base" "$tip" "$main")" || return 0
+  doc="$(git -C "$ROOT" show "${ws%%$'\t'*}:${ws#*$'\t'}" 2>/dev/null)" || return 0
   while IFS= read -r line; do
     # Only a bullet that BEGINS as a pass line clears the debt, never a
     # finding whose prose quotes one.
@@ -2593,11 +2594,11 @@ review_repass_owed() {
     last="$id"
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
-  # The branch's own line first, as fb_workstream reads.
-  c="$(git -C "$ROOT" log --first-parent --no-merges --reverse --format='%H' -S"- ${first}:" \
-    "${base}..${tip}" ${main:+"^$main"} -- docs/handover 2>/dev/null | head -1)"
-  [ -n "$c" ] || c="$(git -C "$ROOT" log --reverse --format='%H' -S"- ${first}:" \
-    "${base}..${tip}" ${main:+--full-history "^$main"} -- docs/handover 2>/dev/null | head -1)"
+  # That file only, and never the commit that deletes it: a base after the fix
+  # would hide the fix from the pass.
+  c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
+    --no-renames --diff-filter=AM --format='%H' -S"- ${first}:" "${base}..${tip}" \
+    ${main:+"^$main"} -- "${ws#*$'\t'}" 2>/dev/null | head -1)"
   at="$base"
   if [ -n "$c" ]; then
     at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
@@ -2827,33 +2828,37 @@ fb_label() {
   printf '%s' "${1:0:7}"
 }
 
-# Last surviving version of the branch's workstream file.
-# The branch's own line first: first parents, so simplification follows neither
-# a merged main past a retired file nor a merged side branch to its record
-# (issue #1031). Only a file that line never wrote is looked for on every line.
-fb_workstream() {
-  # <not>: a stacked review's main, whose commits are not the branch's; the
-  # second walk then takes full history, so it drops no file on a merge.
-  local base="$1" tip="$2" not="${3:-}" f c
+# "<commit><TAB><file>": the branch's workstream file, at the commit that wrote
+# its last version. WHICH file: one its own line (first parents) added or
+# edited, never one it only deleted, so neither a merged main nor a merged side
+# branch names it (issue #1031); no such file = any the range holds. Its
+# CONTENT: from every line, as a pull brings a newer version and the retire.
+# <not>: a stacked review's main, whose commits are not the branch's.
+fb_workstream_at() {
+  local base="$1" tip="$2" not="${3:-}" f c own any
+  own="$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
+    --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
+    ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
+  any="$(git -C "$ROOT" -c core.quotePath=false log --full-history --format='' \
+    --name-only "${base}..${tip}" ${not:+"^$not"} -- docs/handover 2>/dev/null |
+    gr_docs | sort -u)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    # Merges count here: one can bring a newer version of the branch's own file.
-    c="$(git -C "$ROOT" log -1 --first-parent --format='%H' --diff-filter=AM \
-      "${base}..${tip}" ${not:+"^$not"} -- "$f" 2>/dev/null)"
+    c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --date-order --full-history \
+      --no-renames --format='%H' --diff-filter=AM "${base}..${tip}" \
+      ${not:+"^$not"} -- "$f" 2>/dev/null)"
     [ -n "$c" ] || continue
-    git -C "$ROOT" show "${c}:${f}" 2>/dev/null && return 0
-  done <<<"$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
-    --format='' --name-only "${base}..${tip}" ${not:+"^$not"} -- docs/handover \
-    2>/dev/null | gr_docs | sort -u)"
-  while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    c="$(git -C "$ROOT" log -1 --format='%H' --diff-filter=AM \
-      "${base}..${tip}" ${not:+--full-history "^$not"} -- "$f" 2>/dev/null)"
-    [ -n "$c" ] || continue
-    git -C "$ROOT" show "${c}:${f}" 2>/dev/null && return 0
-  done <<<"$(git -C "$ROOT" -c core.quotePath=false log --format='' --name-only "${base}..${tip}" \
-    ${not:+--full-history "^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
+    printf '%s\t%s\n' "$c" "$f"
+    return 0
+  done <<<"${own}"$'\n'"${any}"
   return 1
+}
+
+# Last surviving version of the branch's workstream file.
+fb_workstream() {
+  local at
+  at="$(fb_workstream_at "$@")" || return 1
+  git -C "$ROOT" show "${at%%$'\t'*}:${at#*$'\t'}" 2>/dev/null
 }
 
 fb_findings() {
