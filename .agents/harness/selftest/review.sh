@@ -1669,3 +1669,19 @@ commit_all "$rwork" "letters whose bytes are in the C1 range"
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "review: valid UTF-8 prints unchanged" "bidi.md [é—€Û " "$out"
 git -C "$rwork" checkout -q main
+
+# A dangling symlink workstream file is read as empty: no shell error names it
+# raw (issue #1056).
+_vc=$'\302\233'
+git -C "$rwork" checkout -qb dangling main
+mkdir -p "${rwork}/docs/handover"
+if ln -s /nonexistent "${rwork}/docs/handover/x${_vc}y.md" 2>/dev/null; then
+  commit_all "$rwork" "a dangling workstream file"
+  out="$(JOHARNESS_REVIEW=on jr ci -v | sed -n '/== review/,/^$/p')"
+  expect "review names the dangling file escaped" "docs/handover/x?y.md [" "$out"
+  refute "review: dangling file, no raw C1 bytes" "$_vc" "$out"
+  refute "review: dangling file, no shell open error" "No such file" "$out"
+else
+  skip "a dangling workstream file prints no raw name" "no symlinks here"
+fi
+git -C "$rwork" checkout -q main

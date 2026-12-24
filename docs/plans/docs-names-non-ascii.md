@@ -7,7 +7,7 @@ needs: quoted-docs-names, gate-output-escaped
 requirement: none
 serves: all
 issue: 1053
-scope: shared:joharness.sh, .agents/harness/handover-guard.sh, .agents/harness/queue-context.sh, .agents/harness/handover-context.sh, shared:.agents/harness/selftest/ci-graph-lint.sh, .agents/harness/selftest/release.sh, .agents/harness/selftest/retro.sh, .agents/harness/selftest/handover-guard.sh, .agents/harness/selftest/queue-context.sh
+scope: shared:joharness.sh, .agents/harness/handover-guard.sh, .agents/harness/queue-context.sh, .agents/harness/handover-context.sh, shared:.agents/harness/selftest/ci-graph-lint.sh, .agents/harness/selftest/release.sh, shared:.agents/harness/selftest/retro.sh, .agents/harness/selftest/handover-guard.sh, .agents/harness/selftest/queue-context.sh
 ---
 
 ## Goal

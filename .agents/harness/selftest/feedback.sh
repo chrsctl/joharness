@@ -355,7 +355,7 @@ expect "=10 is not canonical" "consumer" "$out"
 out="$(PE_CONF="${TMP}/pe_canon1.conf" pe_fn conf_get is_canonical -- 'is_canonical && echo canonical || echo consumer')"
 expect "spaced =1 with a comment is canonical" "canonical" "$out"
 # shellcheck disable=SC2016
-out="$(pe_fn ci_churn -- 'num_knob() { case "$1" in JOHARNESS_CHURN_THRESHOLD) echo 0;; *) echo "${2:-0}";; esac; }; churn_top() { printf "9\thot.sh\n"; }; ci_churn')"
+out="$(pe_fn ci_churn fast_lane_show fast_lane_seqs -- 'num_knob() { case "$1" in JOHARNESS_CHURN_THRESHOLD) echo 0;; *) echo "${2:-0}";; esac; }; churn_top() { printf "9\thot.sh\n"; }; ci_churn')"
 refute "CHURN_THRESHOLD=0 lifts the warning" "touched in" "$out"
 expect "CHURN_THRESHOLD=0 reads quiet" "quiet" "$out"
 out="$(pe_fn issue_verdict -- 'issue_verdict "#000"')"

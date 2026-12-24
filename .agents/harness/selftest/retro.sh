@@ -682,6 +682,15 @@ out="$(rr)"
 refute "retro reads: an earlier row edited on the branch is not its read" "$(rt_url Old1)" "$out"
 expect "retro reads: an empty session cell is no exemption" "1 row(s) in docs/retro-log.md without a full read" "$out"
 refute "retro reads: a count wider than the cap passes" "$(rt_url Wide8)" "$out"
+# Cells holding a bidi byte print as `?` (issue #1056).
+_rb=$'\342\200\256'
+git -C "$rr_work" checkout -q -- docs/retro-log.md
+printf '| 2026-01-02 | bidi | se%sss | no%sthing |\n' "$_rb" "$_rb" >>"${rr_work}/docs/retro-log.md"
+out="$(rr)"
+expect "retro reads: a bidi session cell shows '?'" "se?ss" "$out"
+expect "retro reads: a bidi outcome cell shows '?'" "no?thing" "$out"
+refute "retro reads: no bidi bytes" "$_rb" "$out"
+git -C "$rr_work" checkout -q -- docs/retro-log.md
 
 # Audit records the session's cost (plan audit-records-session-cost): a
 # `cost` ledger column, summed by the tally and per plan tier; each sample
