@@ -8,7 +8,7 @@ issue: 1021
 session: https://claude.ai/code/session_01J1YMK6Ta63b3SFCJB16qxt
 agent: sonnet
 updated: 2026-12-24
-next: Read the two-topic selftest results (with and without the fix), then ci, verify, verifier, retire, merge
+next: ci and verify running on the pushed head; then verifier, retire, merge
 ---
 
 ## Goal
