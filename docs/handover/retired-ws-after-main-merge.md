@@ -8,7 +8,7 @@ issue: 1027
 session: https://claude.ai/code/session_01J1YMK4Zn6JEsrK85jtMisz
 agent: sonnet
 updated: 2026-12-24
-next: Confirm A1-A3, then fix fin_own_ws and add the selftest case
+next: Read both verify runs (with and without the fix), then ci, review, verifier
 ---
 
 ## Goal
@@ -16,6 +16,8 @@ next: Confirm A1-A3, then fix fin_own_ws and add the selftest case
 A branch still answers for a retired workstream file after it merges `main` (issue 1027).
 
 ## Decisions
+
+- `--full-history` unconditional on the one walk, as the plan's Scope says; stacked heads keep their `^main` exclusion.
 
 ## Review
 
