@@ -375,7 +375,7 @@ read_blob() {
 }
 
 unreadable() {
-  printf '  UNREADABLE %s\n' "$1"
+  printf '  ❌ UNREADABLE %s\n' "$1"
   warn "${1}: consumer copy could not be hashed; NOT overwritten, NOT" \
     "classified. Make it readable, then re-run."
   UNREADABLE=$((UNREADABLE + 1))
@@ -432,7 +432,7 @@ sync_file() {
   fi
   if [ ! -f "$dst" ]; then
     place "$src" "$dst"
-    printf '  new     %s\n' "$rel"
+    printf '  ✨ new     %s\n' "$rel"
     NEW=$((NEW + 1))
     return 0
   fi
@@ -441,7 +441,7 @@ sync_file() {
     # bit fails 'ci' while the sync claims the copy is current.
     if mode_differs "$src" "$dst"; then
       [ "$DRY" -eq 0 ] && copy_mode "$src" "$dst"
-      printf '  update  %s (mode only)\n' "$rel"
+      printf '  🔄 update  %s (mode only)\n' "$rel"
       UPDATED=$((UPDATED + 1))
     else
       SAME=$((SAME + 1))
@@ -453,7 +453,7 @@ sync_file() {
       sync_settings
       return 0
     fi
-    printf '  note    %s: jq absent; compared whole, so a key of the consumer'"'"'s own reads AHEAD\n' "$rel"
+    printf '  📝 note    %s: jq absent; compared whole, so a key of the consumer'"'"'s own reads AHEAD\n' "$rel"
   fi
   if ! blob="$(read_blob "$rel" "$dst")"; then
     unreadable "$rel"
@@ -461,10 +461,10 @@ sync_file() {
   fi
   if in_history "$rel" "$blob"; then
     place "$src" "$dst"
-    printf '  update  %s\n' "$rel"
+    printf '  🔄 update  %s\n' "$rel"
     UPDATED=$((UPDATED + 1))
   else
-    printf '  AHEAD   %s\n' "$rel"
+    printf '  🚨 AHEAD   %s\n' "$rel"
     warn "${rel}: consumer content not in canonical history; NOT overwritten." \
       "Land the fix in joharness first (.agents/docs/product.md," \
       "Reconciliation) — or fetch a current canonical."
@@ -490,7 +490,7 @@ sync_settings() {
   fi
   # Empty is not JSON either: jq reads no value and prints nothing.
   if ! have="$(jq -S -c '.hooks' "$dst" 2>/dev/null)" || [ -z "$have" ]; then
-    printf '  AHEAD   %s (not valid JSON)\n' "$SETTINGS"
+    printf '  🚨 AHEAD   %s (not valid JSON)\n' "$SETTINGS"
     warn "${SETTINGS}: consumer copy is not valid JSON; NOT overwritten."
     AHEAD=$((AHEAD + 1))
     return 0
@@ -511,7 +511,7 @@ sync_settings() {
     done < <(git -C "$ROOT" rev-list --full-history HEAD -- "$SETTINGS")
   fi
   if [ "$known" -eq 0 ]; then
-    printf '  AHEAD   %s (hooks)\n' "$SETTINGS"
+    printf '  🚨 AHEAD   %s (hooks)\n' "$SETTINGS"
     warn "${SETTINGS}: consumer hooks not in canonical history; NOT" \
       "overwritten. Land the fix in joharness first, or fetch a current" \
       "canonical. Keys other than hooks are the consumer's and never AHEAD."
@@ -524,7 +524,7 @@ sync_settings() {
     'if $h == null then del(.hooks) else .hooks = $h end' "$dst" \
     >"${SCRATCH}/settings.json"
   place "${SCRATCH}/settings.json" "$dst"
-  printf '  update  %s (hooks; consumer keys kept)\n' "$SETTINGS"
+  printf '  🔄 update  %s (hooks; consumer keys kept)\n' "$SETTINGS"
   UPDATED=$((UPDATED + 1))
 }
 
@@ -556,7 +556,7 @@ sync_dir() {
   while IFS= read -r f; do
     rel="${f#"$DEST"/}"
     if [[ $'\n'"${tracked}"$'\n' != *$'\n'"${rel}"$'\n'* ]]; then
-      printf '  consumer-only %s (left in place)\n' "$rel"
+      printf '  🏠 consumer-only %s (left in place)\n' "$rel"
       ONLY=$((ONLY + 1))
     fi
   done < <(find "${DEST}/${dir}" \( -type f -o -type l \) \
@@ -574,7 +574,7 @@ sync_agents_md() {
     # Bootstrap: a consumer without the file gets canonical whole, its
     # Part 2 template included; the consumer rewrites below the marker.
     place "$src" "$dst"
-    printf '  new     AGENTS.md (write your Part 2 below the marker)\n'
+    printf '  ✨ new     AGENTS.md (write your Part 2 below the marker)\n'
     NEW=$((NEW + 1))
     return 0
   fi
@@ -609,7 +609,7 @@ sync_agents_md() {
     fi
   done < <(git -C "$ROOT" rev-list --full-history HEAD -- AGENTS.md)
   if [ "$known" -eq 0 ]; then
-    printf '  AHEAD   AGENTS.md (above marker)\n'
+    printf '  🚨 AHEAD   AGENTS.md (above marker)\n'
     warn "AGENTS.md: consumer harness section not in canonical history;" \
       "NOT overwritten. Land the fix in joharness first, or fetch a" \
       "current canonical."
@@ -628,7 +628,7 @@ sync_agents_md() {
     mv "$wtmp" "$dst"
     TRAP_TMP=""
   fi
-  printf '  update  AGENTS.md (above marker; consumer Part 2 kept)\n'
+  printf '  🔄 update  AGENTS.md (above marker; consumer Part 2 kept)\n'
   UPDATED=$((UPDATED + 1))
 }
 
@@ -646,11 +646,11 @@ if git -C "$ROOT" -c core.quotepath=off ls-files -- \
 fi
 
 if [ "$DRY" -eq 1 ]; then
-  printf '== sync %s -> %s (dry run, nothing written)\n' "$ROOT" "$DEST"
+  printf '🚀 == sync %s -> %s (dry run, nothing written)\n' "$ROOT" "$DEST"
 else
-  printf '== sync %s -> %s\n' "$ROOT" "$DEST"
+  printf '🚀 == sync %s -> %s\n' "$ROOT" "$DEST"
 fi
-printf '  layer   %s%s\n' "$LAYER" \
+printf '  📦 layer   %s%s\n' "$LAYER" \
   "$([ "$LAYER_IN_CANONICAL" -eq 1 ] || printf ' (not in canonical; nothing ships for it)')"
 
 # A hard kill (SIGKILL, power loss) can strand a stage file no trap ever
@@ -700,7 +700,7 @@ sync_agents_md
 for rel in "${FILES[@]}"; do sync_file "$rel"; done
 for dir in "${DIRS[@]}"; do sync_dir "$dir"; done
 
-printf '%d updated, %d new, %d ahead, %d consumer-only, %d same\n' \
+printf '📊 %d updated, %d new, %d ahead, %d consumer-only, %d same\n' \
   "$UPDATED" "$NEW" "$AHEAD" "$ONLY" "$SAME"
 
 # AHEAD is reported even when MISSING wins the exit code — a caller fixing
@@ -744,15 +744,15 @@ report_unused_layers() {
     from_canonical "${ENV_REL}/${name}/AGENTS.md" || rc=$?
     case "$rc" in
       0)
-        printf '  unused  %s/%s (canonical'"'"'s; nothing here reads it)\n' "$ENV_REL" "$name"
+        printf '  💤 unused  %s/%s (canonical'"'"'s; nothing here reads it)\n' "$ENV_REL" "$name"
         vouched="${vouched}${vouched:+ }${ENV_REL}/${name}"
         ;;
       2)
-        printf '  unused  %s/%s (UNREADABLE AGENTS.md; not classified, left in place)\n' "$ENV_REL" "$name"
+        printf '  💤 unused  %s/%s (UNREADABLE AGENTS.md; not classified, left in place)\n' "$ENV_REL" "$name"
         UNREADABLE=$((UNREADABLE + 1))
         ;;
       *)
-        printf '  unused  %s/%s (not canonical'"'"'s; left in place)\n' "$ENV_REL" "$name"
+        printf '  💤 unused  %s/%s (not canonical'"'"'s; left in place)\n' "$ENV_REL" "$name"
         ;;
     esac
   done
@@ -776,11 +776,11 @@ report_canonical_only() {
     from_canonical "$rel" || rc=$?
     case "$rc" in
       0)
-        printf '  canonical-only %s (nothing here runs it)\n' "$rel"
+        printf '  🔒 canonical-only %s (nothing here runs it)\n' "$rel"
         vouched="${vouched}${vouched:+ }${rel}"
         ;;
       2) unreadable "$rel" ;;
-      *) printf '  canonical-only %s (not canonical'"'"'s; left in place)\n' "$rel" ;;
+      *) printf '  🔒 canonical-only %s (not canonical'"'"'s; left in place)\n' "$rel" ;;
     esac
   done
   for dir in "${CANONICAL_ONLY_DIRS[@]}"; do
@@ -793,11 +793,11 @@ report_canonical_only() {
       case "$rc" in
         0) found=1 ;;
         2) unreadable "$rel" ;;
-        *) printf '  canonical-only %s (not canonical'"'"'s; left in place)\n' "$rel" ;;
+        *) printf '  🔒 canonical-only %s (not canonical'"'"'s; left in place)\n' "$rel" ;;
       esac
     done < <(find "${DEST}/${dir}" -type f | sort)
     if [ "$found" -eq 1 ]; then
-      printf '  canonical-only %s/ (nothing here runs it)\n' "$dir"
+      printf '  🔒 canonical-only %s/ (nothing here runs it)\n' "$dir"
       vouched="${vouched}${vouched:+ }${dir}"
     fi
   done
@@ -842,13 +842,13 @@ report_conf_keys() {
   # in a consumer tree is untrusted input — the same shape that once aimed a
   # purge outside the target here. Named and skipped, never followed.
   if [ -e "$conf" ] && { [ -h "$conf" ] || [ ! -f "$conf" ]; }; then
-    printf '\n== settings this repo does not answer\n'
+    printf '\n🔧 == settings this repo does not answer\n'
     printf '  joharness.conf is not a regular file; not read and not written\n'
     return 0
   fi
   missing="$(conf_keys_missing_from "$conf")"
   [ -n "$missing" ] || return 0
-  printf '\n== settings this repo does not answer\n'
+  printf '\n🔧 == settings this repo does not answer\n'
   while IFS= read -r key; do
     [ -n "$key" ] || continue
     printf '  %s (default %s)\n' "$key" "$(conf_key_default "$key")"
@@ -902,7 +902,7 @@ report_conf_keys() {
       printf '%s=%s\n' "$key" "$def"
     } >>"$conf"
     wrote=1
-    printf '  wrote   %s=%s\n' "$key" "$def" >&2
+    printf '  ✅ wrote   %s=%s\n' "$key" "$def" >&2
   done
   [ "$wrote" -eq 1 ] || printf '  nothing written\n' >&2
 }

@@ -655,8 +655,8 @@ bootstrap_fresh() {
     if [ "$pre" -ne 0 ]; then
       # The engine's notes ride along: "jq absent" is the fix for a
       # settings.json AHEAD, and no advice below can stand in for it.
-      if awk '$1 == "AHEAD" || $1 == "UNREADABLE" { f = 1 }
-        $1 == "AHEAD" || $1 == "UNREADABLE" || $1 == "note" { print }
+      if awk '$2 == "AHEAD" || $2 == "UNREADABLE" { f = 1 }
+        $2 == "AHEAD" || $2 == "UNREADABLE" || $2 == "note" { print }
         END { exit !f }' "${SCRATCH}/preflight" >&2; then
         die "bootstrap refused, nothing written: the harness would overwrite the path(s) above. CLAUDE.md: move its content into AGENTS.md below '${MARKER}', the repo's own section (CLAUDE.md only imports AGENTS.md). Any other AHEAD file: move it aside, bootstrap, then merge your lines back by hand — later syncs report it AHEAD and keep it. UNREADABLE: make it readable. Then re-run."
       fi
