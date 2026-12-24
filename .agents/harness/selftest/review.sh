@@ -1936,6 +1936,91 @@ git -C "$rwork" rm -q docs/handover/amain.md docs/handover/own.md
 commit_all "$rwork" "main retires it"
 git -C "$rwork" push -q origin main
 
+# Of several records the branch's own is read, whatever sorts first (issue
+# #1046). A rename: the new name is the record, before and after it retires.
+# <branch> <bullets under the old name> <bullets under the new one>
+rn_rename() {
+  rs_head "$1" main
+  rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the record"
+  git -C "$rwork" mv docs/handover/own.md docs/handover/zown.md
+  write_ws zown.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "renamed"
+}
+rn_r1='- r1: (verifier) x (fixed)'
+rn_pass='- r2: (verifier) pass over aaaaaaaa..bbbbbbbb: 0 findings (no change)'
+rn_rename rn-pass "$rn_r1" "${rn_r1}"$'\n'"$rn_pass"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "the renamed record is listed" "docs/handover/zown.md [" "$out"
+refute "a pass line written with a rename clears the debt" "re-pass owed" "$out"
+git -C "$rwork" rm -q docs/handover/zown.md
+commit_all "$rwork" "retire"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "the renamed record is retired" "docs/handover/zown.md [" "$out"
+refute "and it stays clear once the new name is retired" "re-pass owed" "$out"
+
+rn_rename rn-owes "$rn_r1" "$rn_r1"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a renamed record with no pass line owes" "verifier re-pass owed: r1" "$out"
+expect "and the merge base is before the fix, not the rename" "merge base ${rs_at}" "$out"
+git -C "$rwork" mv docs/handover/zown.md docs/handover/bown.md
+commit_all "$rwork" "renamed again"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "two renames: the merge base is still before the fix" "merge base ${rs_at}" "$out"
+
+# The fix is recorded by the rename commit itself: that commit is in the range.
+rn_rename rn-late '- r5: y (no change)' "$rn_r1"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a fix the rename commit recorded: the merge base is its parent" \
+  "merge base $(git -C "$rwork" rev-parse --short=8 HEAD^)" "$out"
+
+# An inherited record that sorts first and is edited too is not the branch's.
+git -C "$rwork" checkout -q main
+write_ws aother.md in-progress none "agent: sonnet" '- r9: (verifier) z (fixed)'
+commit_all "$rwork" "main holds another record"
+git -C "$rwork" push -q origin main
+rs_head rn-other main
+write_ws own.md in-progress none "agent: sonnet" "$rn_r1" "$rn_pass"
+commit_all "$rwork" "the branch's own record"
+write_ws aother.md review 5 "agent: sonnet" '- r9: (verifier) z (fixed)'
+commit_all "$rwork" "an edit of the inherited record"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "the inherited record is listed" "docs/handover/aother.md [" "$out"
+refute "an edited inherited record's fix is not the branch's debt" "re-pass owed" "$out"
+
+rs_head rn-inherited main
+write_ws aother.md review 5 "agent: sonnet" '- r9: (verifier) z (fixed)'
+commit_all "$rwork" "only an edit of the inherited record"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a branch with no record but the inherited one owes its debt" \
+  "verifier re-pass owed: r9" "$out"
+
+# Stacked: main's record came with a merge, so the stack's merge base lacks it.
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/aother.md
+commit_all "$rwork" "main retires it"
+git -C "$rwork" push -q origin main
+rs_base rnb rnb.md in-progress '- r1: x (no change)'
+rs_head rnb-top rnb
+write_ws own.md in-progress none "agent: sonnet" "$rn_r1" "$rn_pass"
+commit_all "$rwork" "the head's own record"
+git -C "$rwork" checkout -q main
+write_ws aother.md in-progress none "agent: sonnet" '- r9: (verifier) z (fixed)'
+commit_all "$rwork" "main gains another record"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rnb-top
+git -C "$rwork" merge -q --no-ff --no-edit main
+write_ws aother.md review 5 "agent: sonnet" '- r9: (verifier) z (fixed)'
+commit_all "$rwork" "an edit of main's record"
+out="$(rs_ref rnb-top rnb)"
+expect "stacked: main's edited record is listed" "docs/handover/aother.md [" "$out"
+refute "stacked: main's edited record is not the head's debt" "re-pass owed" "$out"
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/aother.md
+commit_all "$rwork" "main retires it again"
+git -C "$rwork" push -q origin main
+
 # Not stacked: an inherited empty record on main reads as it always did.
 git -C "$rwork" checkout -q main
 write_ws rsempty.md review none "agent: sonnet" ''

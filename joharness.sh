@@ -2665,7 +2665,7 @@ review_at_edge() {
 # Prints the owed line and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
   local over main base tip ws doc line id
-  local first="" last="" range="" c="" at
+  local first="" last="" range="" c="" at f to
   over="$(lint_base_ref)"
   # Stacked: main's commits are not this branch's (see lint_retire_outcome).
   main="$(lint_stacked_main "$over")"
@@ -2691,10 +2691,23 @@ review_repass_owed() {
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
   # That file only, and never the commit that deletes it: a base after the fix
-  # would hide the fix from the pass.
-  c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
-    --no-renames --diff-filter=AM --format='%H' -S"- ${first}:" "${base}..${tip}" \
-    ${main:+"^$main"} -- "${ws#*$'\t'}" 2>/dev/null | head -1)"
+  # would hide the fix from the pass. A commit that renamed the file with the
+  # finding in it is not the fix: on, under the old name, before that commit.
+  f="${ws#*$'\t'}"; to="$tip"
+  while :; do
+    at="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
+      --no-renames --diff-filter=AM --format='%H' -S"- ${first}:" "${base}..${to}" \
+      ${main:+"^$main"} -- "$f" 2>/dev/null | head -1)"
+    [ -n "$at" ] || break
+    c="$at"
+    to="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^")" || break
+    # 1%: a rename that also rewrote the file is one; the finding must be there.
+    f="$(git -C "$ROOT" -c core.quotePath=false diff-tree -r -M1% -l0 --no-commit-id \
+      --name-status --diff-filter=R "$c" -- docs/handover 2>/dev/null |
+      F="$f" awk -F'\t' '$3 == ENVIRON["F"] { print $2 }')"
+    [ -n "$f" ] || break
+    git -C "$ROOT" show "${to}:${f}" 2>/dev/null | grep -F -- "- ${first}:" >/dev/null || break
+  done
   at="$base"
   if [ -n "$c" ]; then
     at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
@@ -2928,10 +2941,12 @@ fb_label() {
 # "<commit><TAB><file>": the commit that wrote the last version of the branch's
 # workstream file. WHICH file: one its own line (first parents) added or edited,
 # never one it only deleted, so neither a merged main nor a merged side branch
-# names it (issue #1031); no such file = any the range wrote. <not>: a stacked
-# review's main, whose commits are not the branch's.
+# names it (issue #1031); no such file = any the range wrote. Of several, one
+# the branch added beats one a merge base held, then the one written last, so a
+# new name beats its old one (issue #1046); one commit wrote both = name order.
+# <not>: a stacked review's main, whose commits are not the branch's.
 fb_workstream_at() {
-  local base="$1" tip="$2" not="${3:-}" f c own any graph
+  local base="$1" tip="$2" not="${3:-}" f c n m own any graph held list want at best bestn
   own="$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
     --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
     ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
@@ -2941,13 +2956,29 @@ fb_workstream_at() {
   [ -n "${own}${any}" ] || return 1
   graph="$(git -C "$ROOT" rev-list --topo-order --reverse --parents \
     "${base}..${tip}" ${not:+"^$not"} 2>/dev/null)"
-  while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    c="$(fb_last_write "$f" <<<"$graph")"
-    [ -n "$c" ] || continue
-    printf '%s\t%s\n' "$c" "$f"
-    return 0
-  done <<<"${own}"$'\n'"${any}"
+  held="$base"
+  [ -z "$not" ] || held="${base}"$'\n'"$(git -C "$ROOT" merge-base --all "$tip" "$not" 2>/dev/null)"
+  for list in "$own" "$any"; do
+    for want in added held; do
+      best=""; bestn=0
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        at=added
+        while IFS= read -r m; do
+          [ -n "$m" ] || continue
+          ! git -C "$ROOT" cat-file -e "${m}:${f}" 2>/dev/null || at=held
+        done <<<"$held"
+        [ "$at" = "$want" ] || continue
+        c="$(fb_last_write "$f" <<<"$graph")"
+        [ -n "$c" ] || continue
+        # The graph lists parents first, so a later line is never an older write.
+        n="$(awk -v c="$c" '$1 == c { print NR }' <<<"$graph")"
+        [ "${n:-0}" -gt "$bestn" ] || continue
+        best="${c}"$'\t'"${f}"; bestn="$n"
+      done <<<"$list"
+      [ -z "$best" ] || { printf '%s\n' "$best"; return 0; }
+    done
+  done
   return 1
 }
 
