@@ -1703,6 +1703,7 @@ if [ "$_dlinks" -eq 1 ]; then
   for _d in handover plans research product; do
     expect "graph lint names the dangling ${_d} node escaped" "docs/${_d}/x?y.md" "$out"
   done
+  expect "dangling node: the handover reds" "docs/handover/x?y.md: unreadable" "$out"
   _dp="$(sed -n '/== plans on this branch/,/^$/p' <<<"$full")"
   expect "plans on this branch prints, its added plan escaped" \
     'docs/plans/r?.md: no "## Assumptions" heading' "$_dp"

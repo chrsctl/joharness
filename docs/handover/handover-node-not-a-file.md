@@ -21,3 +21,8 @@ next: Run ci, verify and the edge review, then finish
 - A1: confirmed — scratch clone at origin/main c8bdb4e4, `lint_graph` alone on a committed directory `docs/handover/x.md/`: `warn … no status`, rc 0 (2026-12-24).
 - A2: confirmed — same run, symlink `docs/handover/y.md` to a directory: `warn … no status`, rc 0.
 - Consumer check: same fixture with the fixed `joharness.sh` reds both (`unreadable`), rc 1.
+
+## Review
+
+- r1: (verifier) the spawn prompt told the verifier what to focus on, which `subagents.md` forbids (no change: that pass ran and its finding stands as recorded; the re-pass prompt carries no focus)
+- r2: /code-review: nothing asserted that a dangling handover symlink reds, so narrowing the guard to `-d` stayed green (fixed: case added beside the dangling cases)
