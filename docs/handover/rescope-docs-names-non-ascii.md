@@ -28,10 +28,12 @@ docs-names-non-ascii on `.agents/harness/selftest/retro.sh`.
 
 ## Review
 
+- r1: (verifier) Where-to-look said shared on one side releases; wave_split_hit needs both sides (fixed)
+
 ## Blockers
 
 None.
 
 ## Where to look
 
-- `.agents/harness/queue-context.sh:wave_split_hit` — shared on one side releases.
+- `.agents/harness/queue-context.sh:wave_split_hit` — released only when both sides are shared.
