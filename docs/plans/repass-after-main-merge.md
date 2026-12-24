@@ -34,15 +34,14 @@ that changed something under `docs/handover/` (issue 1031).
   `joharness.sh:review_repass_owed` — confidence: high
 - A3: `--full-history ^origin/main` on every base reads records of merged side
   branches: a real debt lost, a false one added, a merge base too old —
-  evidence: scratch repo with that patch reproduced the false debt and the
-  lost debt (2026-12-24); the too-old merge base was not reproduced —
-  confidence: medium
+  evidence: that patch fails the rmm-clean, rmm-owes and rmm-late cases
+  (2026-12-24) — confidence: high
 
 - A4: "the branch's own" = a file its first-parent line added or edited, read at
-  the tip, else as it stood before its retire. A branch whose line wrote none
-  answers for any record its range wrote. `fb_workstream` changes for every
-  caller. — evidence: the pull, both-edited and takeover cases, `feedback` over
-  150 edges — confidence: high
+  the tip, else its last written version that a commit deleted. A branch whose
+  line wrote none answers for any record its range wrote. `fb_workstream` changes
+  for every caller. — evidence: the pull, both-edited, retired-twice and takeover
+  cases, 874 merged edges, none reading fewer findings — confidence: high
 
 ## Out of scope
 

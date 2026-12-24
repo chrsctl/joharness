@@ -2579,7 +2579,7 @@ review_repass_owed() {
   base="$(git -C "$ROOT" merge-base "$tip" "$over" 2>/dev/null)" || return 0
   [ -n "$base" ] && [ "$base" != "$tip" ] || return 0
   ws="$(fb_workstream_at "$base" "$tip" "$main")" || return 0
-  doc="$(git -C "$ROOT" show "${ws%%$'\t'*}:${ws#*$'\t'}" 2>/dev/null)" || return 0
+  doc="$(git -C "$ROOT" cat-file blob "${ws%%$'\t'*}" 2>/dev/null)" || return 0
   while IFS= read -r line; do
     # Only a bullet that BEGINS as a pass line clears the debt, never a
     # finding whose prose quotes one.
@@ -2828,16 +2828,17 @@ fb_label() {
   printf '%s' "${1:0:7}"
 }
 
-# "<commit><TAB><file>": the branch's workstream file, at a commit whose TREE
-# holds its last version. WHICH file: one its own line (first parents) added or
-# edited, never one it only deleted, so neither a merged main nor a merged side
-# branch names it (issue #1031); no such file = any the range wrote. WHICH
-# version: the tip's, else the one before the newest commit that retired it. A
-# tree, never a commit's diff: a pull that merges two edits, or brings the
-# retire, is read as it stands. A version main holds is main's: skipped.
-# <not>: a stacked review's main, whose commits are not the branch's.
+# "<blob><TAB><file>": the last version of the branch's workstream file.
+# WHICH file: one its own line (first parents) added or edited, never one it
+# only deleted, so neither a merged main nor a merged side branch names it
+# (issue #1031); no such file = any the range wrote. WHICH version: the tip's,
+# else, of all versions a commit deleted, the one written last. A merge is read
+# against each parent: it can retire the file, bring the retire, or merge two
+# edits, and both sides of a pull can retire it. A version main holds is
+# main's: skipped. <not>: a stacked review's main, whose commits are not the
+# branch's.
 fb_workstream_at() {
-  local base="$1" tip="$2" not="${3:-}" f c own any blob main=""
+  local base="$1" tip="$2" not="${3:-}" f own any blob main="" theirs
   own="$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
     --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
     ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
@@ -2847,19 +2848,22 @@ fb_workstream_at() {
   [ -z "$not" ] || main="$(git -C "$ROOT" merge-base "$tip" "$not" 2>/dev/null)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    while IFS= read -r c; do
-      [ -n "$c" ] || continue
-      blob="$(git -C "$ROOT" rev-parse --verify --quiet "${c}:${f}" 2>/dev/null)" || continue
-      [ "$blob" != "$(git -C "$ROOT" rev-parse --verify --quiet "${base}:${f}" 2>/dev/null)" ] ||
-        continue
-      [ -z "$main" ] ||
-        [ "$blob" != "$(git -C "$ROOT" rev-parse --verify --quiet "${main}:${f}" 2>/dev/null)" ] ||
-        continue
-      printf '%s\t%s\n' "$c" "$f"
-      return 0
-    done <<<"${tip}"$'\n'"$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --date-order \
-      --full-history --no-merges --no-renames --diff-filter=D --format='%H^' \
-      "${base}..${tip}" ${not:+"^$not"} -- "$f" 2>/dev/null)"
+    theirs=" $(git -C "$ROOT" rev-parse --verify --quiet "${base}:${f}" 2>/dev/null) "
+    [ -z "$main" ] ||
+      theirs="${theirs}$(git -C "$ROOT" rev-parse --verify --quiet "${main}:${f}" 2>/dev/null) "
+    blob="$(git -C "$ROOT" rev-parse --verify --quiet "${tip}:${f}" 2>/dev/null)" || blob=""
+    case "$theirs" in *" ${blob:-none} "*) blob="" ;; esac
+    # Raw lines, newest first: `:<mode> <mode> <old blob> <new blob> <status>`.
+    [ -n "$blob" ] || blob="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --date-order \
+      --full-history --diff-merges=separate --no-renames --raw --no-abbrev --format='' \
+      "${base}..${tip}" ${not:+"^$not"} -- "$f" 2>/dev/null |
+      awk -v theirs="$theirs" '
+        /^:/ { if ($5 == "D") { if (!index(theirs, " " $3 " ")) gone[$3] = 1 }
+               else wrote[++n] = $4 }
+        END  { for (i = 1; i <= n; i++) if (wrote[i] in gone) { print wrote[i]; exit } }')"
+    [ -n "$blob" ] || continue
+    printf '%s\t%s\n' "$blob" "$f"
+    return 0
   done <<<"${own}"$'\n'"${any}"
   return 1
 }
@@ -2868,7 +2872,7 @@ fb_workstream_at() {
 fb_workstream() {
   local at
   at="$(fb_workstream_at "$@")" || return 1
-  git -C "$ROOT" show "${at%%$'\t'*}:${at#*$'\t'}" 2>/dev/null
+  git -C "$ROOT" cat-file blob "${at%%$'\t'*}" 2>/dev/null
 }
 
 fb_findings() {

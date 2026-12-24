@@ -25,13 +25,16 @@ that changed something under `docs/handover/` (issue 1031).
 - One FILE is the branch's own: one its first-parent line added or edited, never
   one it only deleted. No such file = any the range wrote, so a taken-over debt
   survives a merge of main too.
-- Its last VERSION is read from a tree: the tip's, else the one before the commit
-  that retired it (`fb_workstream_at`). A version main holds is skipped.
-- Every `fb_workstream` caller changes. `JOHARNESS_FEEDBACK_EDGES=150
-  ./joharness.sh feedback` (2026-12-24): 1354 -> 1355 findings, rest equal.
-- Churn research: "a merge's content must be read" against "what a merge of main
-  brought must not". Walking diffs meets one or the other; reading a tree and
-  skipping main's own blob meets both.
+- Its last VERSION: the tip's, else, of all versions a commit deleted (a merge
+  read against each parent), the one written last (`fb_workstream_at`). A
+  version main holds is skipped.
+- Every `fb_workstream` caller changes. Findings read over all 874 merges of
+  d8509ae0 (scratch loop over `fb_workstream | fb_findings`, 2026-12-24): 6623
+  before, 6687 now; no edge reads fewer than any earlier version of the fix.
+- Churn research, two pairs. "A merge's content must be read" against "what a
+  merge of main brought must not": skip main's own blob. "The retire says which
+  version was last" against "a stale side may retire last": the retires only
+  offer versions, the newest write picks one.
 
 ## Rejected
 
@@ -40,6 +43,8 @@ that changed something under `docs/handover/` (issue 1031).
 - First parents for the content and the `-S` walk too: a pull brings the fix or
   the retire on the second parent, so the merge base came out after the fix and
   the content stale (r8, r9).
+- The newest edit by commit date (r22), or the tree before the newest ordinary
+  retire (r28, r29): each loses a debt on a merge.
 
 ## Review
 
@@ -69,6 +74,12 @@ that changed something under `docs/handover/` (issue 1031).
 - r24: (verifier) r16 to r20 were recorded after their fix commit, so the printed merge base hid the fix (no change: the pass got 7dd16174 by hand; later findings land with their fix)
 - r25: (verifier) the A3 count of failing cases was stale (fixed: cases named instead)
 - r26: (verifier) a renamed record, or another record edited, is read in place of the own one (wontfix: pre-existing, filed #1046)
+- r27: (verifier) pass over 3f75d848..67ab2451: 5 findings (no change)
+- r28: (verifier) a retire made in a merge commit loses the debt, three real edges too (fixed: rmm-mretire case, 874 edges compared)
+- r29: (verifier) both sides of a pull retire, the stale one last: debt lost or false (fixed: rmm-twicefix and rmm-twicepass cases)
+- r30: (verifier) the new cases retire in an ordinary commit on one side only (fixed: the r28 and r29 cases)
+- r31: (verifier) "rest equal" held inside the 150-edge window only (fixed: all 874 edges measured)
+- r32: (verifier) plan A3 says the too-old merge base was not reproduced, it was (fixed: plan A3)
 
 ## Blockers
 

@@ -1590,6 +1590,43 @@ for rm_when in "2001-01-01T00:00:00Z" "2037-01-01T00:00:00Z"; do
   refute "a clean merge of two edits keeps its pass line (${rm_n})" "re-pass owed" "$out"
 done
 
+# The merge of main itself retires the record.
+rs_head rmm-mretire main
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "the head's own record"
+git -C "$rwork" checkout -q main
+git -C "$rwork" commit -q --allow-empty -m "main moves on"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q rmm-mretire
+git -C "$rwork" merge -q --no-ff --no-commit main
+git -C "$rwork" rm -qf docs/handover/own.md
+commit_all "$rwork" "merge main and retire"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a record retired in a merge commit still owes" "verifier re-pass owed: r7" "$out"
+
+# Both sides of a pull retire the record, the stale side last.
+# <branch> <the head's bullets> <the shared bullets>
+rm_twice() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  git -C "$rwork" rm -q docs/handover/own.md
+  GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" commit_all "$rwork" "the stale side retires"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's version"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the head retires"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+rm_twice rmm-twicefix "$rm_r7" '- r1: x (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a stale side's later retire hides no debt" "verifier re-pass owed: r7" "$out"
+rm_twice rmm-twicepass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a stale side's later retire makes no debt" "re-pass owed" "$out"
+
 # A branch that took over another's work wrote no record of its own.
 rm_own rmm-old "$rm_r7"
 rs_head rmm-takeover main
