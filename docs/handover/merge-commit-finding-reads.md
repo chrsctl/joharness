@@ -8,7 +8,7 @@ issue: 1040
 session: https://claude.ai/code/session_01J1YMK4HJeCG1k9FdqnUYyf
 agent: opus
 updated: 2026-12-24
-next: Verifier re-pass over the fix commit for r14 and r15, then retire, pull request, finish
+next: Retire the plan and this file, open the pull request, run finish
 ---
 
 ## Goal
@@ -46,6 +46,7 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 - r13: (verifier) pass over 8d187e1c..a1f1dabd: 2 findings (no change)
 - r14: (verifier) the old-git case passes with the old flag back in `ws_merge_adds`: a later restore lists the file (fixed: read at the merge commit)
 - r15: (verifier) the comment above `fb_workstream_at` is not wrapped (fixed: wrapped)
+- r16: (verifier) pass over a1f1dabd..8ae1f4b3: 0 findings (no change)
 
 ## Blockers
 
