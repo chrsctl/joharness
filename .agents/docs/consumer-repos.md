@@ -399,19 +399,19 @@ request carrying no checks.
 
 ### Before merging one
 
-A sync diff is harness-owned files only; the consumer's own suites are what
-breaks:
+A sync diff is harness-owned files only:
 
 - `./joharness.sh ci` — the harness's own bar.
 - `./joharness.sh verify` — on the paths `.agents/harness/AGENTS.md` step 7
   names; a sync usually touches them. CI runs it only where the selected layer
   is CI-runnable (`.agents/env/README.md`) AND this repo's `ci.yml` carries the
   job. Read the run; otherwise run it.
-- The consumer's own suites: a sync can narrow an enum or tighten a guard
-  that consumer files then fail.
+- The consumer's own suites are not run for a sync outside GitHub checks: a
+  narrowed enum or tighter guard that consumer files fail shows at the next
+  product `finish`.
 - NOT `./joharness.sh finish`: a sync skips it (`.agents/harness/AGENTS.md`
-  step 7). `ci` and `verify` above stand in, local-checks mode included; run
-  the consumer's own suites yourself.
+  step 7), so no full run and no `local-check`. `ci` and `verify` above stand
+  in, local-checks mode included.
 
 Read the diff against canonical: the report says what was copied, not what it means.
 
