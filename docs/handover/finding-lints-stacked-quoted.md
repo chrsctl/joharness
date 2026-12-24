@@ -21,16 +21,16 @@ stacked merge ref, retired file on a merge ref, non-ASCII workstream name.
 - A1: confirmed — new case "stacked: the base's findings leave ... green" reds all three without the fix.
 - A2: confirmed — same case reds `finding routes` without the fix.
 - A3: confirmed — "a non-ascii workstream name owes a re-pass" fails without the fix.
-- Research on r8/r9 (fix undoing a fix): need a side branch's retired file, and only the
-  branch's own last version. "Last add/modify anywhere" breaks the second; the branch's own
-  delete commit, bounded `base..tip ^main`, then its parent, gives both.
+- Research on r8/r9/r11 (fix undoing a fix): "read a side branch's retired file" vs "read the
+  branch's own last version". History gives no one last version across two delete lines, and
+  the unstacked side-branch gap is pre-existing. So the fallback is gone; both shapes are #1027.
 - `lint_ws_content` and `fin_own_ws` take the tip and main as optional arguments, passed by
   the three lints only: `lint_plans_in_diff`, `fin_promote`, `bw_waived` keep their answers.
   The walk ends at `merge_ref_tip`, so a merge ref answers as the branch head does.
 
 ## Review
 
-- r1: (verifier) a stacked head's file added and retired on a side branch read empty in the three lints (fixed)
+- r1: (verifier) a stacked head's file added and retired on a side branch read empty in the three lints (wontfix: same history simplification as unstacked, filed #1027)
 - r2: (verifier) and /code-review: non-ASCII file with untagged findings reads as inherited, `lint_ws_in_diff` (wontfix: outside this item, filed #1028)
 - r3: /code-review: a window waiver retired before a merge ref is lost, `bw_waived` (wontfix: pre-existing, filed #1028)
 - r4: (verifier) a file first added in a merge commit escapes the three lints (wontfix: pre-existing, filed #1028)
@@ -40,6 +40,8 @@ stacked merge ref, retired file on a merge ref, non-ASCII workstream name.
 - r8: (verifier) the side-branch fallback read main's newer file of the same name (fixed)
 - r9: (verifier) the side-branch fallback read the version before a merge commit wrote the verdict (fixed)
 - r10: (verifier) not stacked, a side branch's retired file is never listed (wontfix: pre-existing, filed #1027)
+- r11: (verifier) the bounded delete search read an older version on two delete lines or a merge-commit removal, and dropped a file only a merge commit removed (fixed: fallback and search removed)
+- r12: (verifier) the merge-commit fallback and verdict cases did not test what they claimed (fixed: removed with the code)
 
 ## Blockers
 

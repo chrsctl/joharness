@@ -1477,62 +1477,6 @@ commit_all "$rwork" "retire"
 out="$(rs_ref fla-own fla)"
 fl_red "stacked: the head's own retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
 
-# A file added and retired on a side branch the head merged is still its own.
-rs_head fla-side fla
-git -C "$rwork" checkout -qb fla-side-b fla-side
-write_ws flside.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
-commit_all "$rwork" "findings on a side branch"
-git -C "$rwork" rm -q docs/handover/flside.md
-commit_all "$rwork" "retire"
-git -C "$rwork" checkout -q fla-side
-git -C "$rwork" commit -q --allow-empty -m "work beside it"
-git -C "$rwork" merge -q --no-ff --no-edit fla-side-b
-out="$(rs_ref fla-side fla)"
-fl_red "stacked: a side branch's retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
-
-# The version read is the head's own last one: not main's newer file of the
-# same name, and not the one before a merge commit wrote the verdict.
-rs_base fld fld.md in-progress '- r1: x (no change)'
-rs_head fld-top fld
-git -C "$rwork" checkout -qb fld-side-b fld-top
-write_ws flsame.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
-commit_all "$rwork" "findings on a side branch"
-git -C "$rwork" rm -q docs/handover/flsame.md
-commit_all "$rwork" "retire"
-git -C "$rwork" checkout -q fld-top
-git -C "$rwork" commit -q --allow-empty -m "work beside it"
-git -C "$rwork" merge -q --no-ff --no-edit fld-side-b
-git -C "$rwork" checkout -q main
-sleep 1
-write_ws flsame.md in-progress none "agent: sonnet" '- r1: x (no change)'
-commit_all "$rwork" "main's file of the same name"
-git -C "$rwork" rm -q docs/handover/flsame.md
-commit_all "$rwork" "main retires it"
-git -C "$rwork" push -q origin main
-git -C "$rwork" checkout -q fld-top
-git -C "$rwork" merge -q --no-ff --no-edit main
-out="$(rs_ref fld-top fld)"
-fl_red "stacked: main's newer file of the same name" "$out" 'finding ids' 'finding verdicts' 'finding routes'
-
-rs_head fld-mc fld
-git -C "$rwork" checkout -qb fld-mc-b fld-mc
-write_ws flmc.md in-progress none "agent: sonnet" '- r1: y'
-commit_all "$rwork" "a finding, no verdict yet"
-git -C "$rwork" checkout -qb fld-mc-c fld-mc
-git -C "$rwork" commit -q --allow-empty -m other
-git -C "$rwork" checkout -q fld-mc-b
-git -C "$rwork" merge -q --no-ff --no-commit fld-mc-c
-write_ws flmc.md in-progress none "agent: sonnet" '- r1: y (fixed)'
-commit_all "$rwork" "the merge commit writes the verdict"
-git -C "$rwork" rm -q docs/handover/flmc.md
-commit_all "$rwork" "retire"
-git -C "$rwork" checkout -q fld-mc
-git -C "$rwork" commit -q --allow-empty -m "work beside it"
-git -C "$rwork" merge -q --no-ff --no-edit fld-mc-b
-out="$(rs_ref fld-mc fld)"
-refute "stacked: a verdict a merge commit wrote is read" "finding verdicts" \
-  "$(grep -E '^ci: FAIL' <<<"$out")"
-
 # main's own findings, merged into a stacked head, are not the head's.
 rs_base flc flc.md in-progress '- r1: x (no change)'
 rs_head flc-top flc
