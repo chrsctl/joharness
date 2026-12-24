@@ -8,7 +8,7 @@ issue: 1007
 session: https://claude.ai/code/session_01J1YMK6YhQDqJipjjv91e4i
 agent: sonnet
 updated: 2026-12-24
-next: Rewrite the printf-into-grep-q sites in joharness.sh, then add the selftest topic
+next: Run ci and verify, then verifier, then finish
 ---
 
 ## Goal
@@ -17,7 +17,10 @@ A `printf` match never reads as "not found" under `pipefail` (issue 1007).
 
 ## Decisions
 
-None yet.
+- A1: confirmed — the plan's command printed 141 (2026-12-24, this container).
+- A2: confirmed — `grep -n '^set ' joharness.sh` prints `set -uo pipefail`.
+- A3: confirmed — bash appends one newline. The three `printf '%s'` sites (no newline) keep their answer: two patterns need a character, the third searches a non-empty stem.
+- Built here, no worker: one mechanical edit and one topic file.
 
 ## Rejected
 

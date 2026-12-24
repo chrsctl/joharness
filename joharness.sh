@@ -707,7 +707,7 @@ bw_waived() {
     [ -n "$content" ] || continue
     while IFS="$TAB" read -r flag text; do
       [ -n "$text" ] || continue
-      printf '%s' "$text" | grep -qE '\(wontfix:[[:space:]]*[^)[:space:]][^)]*\)' || continue
+      grep -qE '\(wontfix:[[:space:]]*[^)[:space:]][^)]*\)' <<<"$text" || continue
       # shellcheck disable=SC2016  # the backticks are literal, for sed
       path="$(printf '%s' "$text" |
         grep -oE '(^|[^[:alnum:]_])window[[:space:]]+`?[^[:space:]`]+' | head -n 1 |
@@ -996,18 +996,18 @@ lint_glossary() {
       END { if (!header) print "NOHEADER"; else if (!body) print "NOROWS" }
     ' "$gloss")"
 
-  if printf '%s\n' "$rows" | grep -q '^NOHEADER$'; then
+  if grep -q '^NOHEADER$' <<<"$rows"; then
     printf '  %s has no row table under the header this stage reads:\n' "$GLOSSARY_REL"
     printf '    | Canonical | Means | Defined in | Not this |\n'
     printf '  ^ without it nothing is enforced, which is a green ci and no gate\n'
     return 1
   fi
-  if printf '%s\n' "$rows" | grep -q '^MALFORMED'; then
+  if grep -q '^MALFORMED' <<<"$rows"; then
     printf '%s\n' "$rows" | sed -n "s/^MALFORMED${TAB}/  malformed row: /p"
     printf '  ^ a glossary row is four filled cells; a pipe inside one shifts them\n'
     return 1
   fi
-  if printf '%s\n' "$rows" | grep -q '^NOROWS$'; then
+  if grep -q '^NOROWS$' <<<"$rows"; then
     printf '  %s has the header and no rows; it enforces nothing\n' "$GLOSSARY_REL"
     return 1
   fi
@@ -1861,7 +1861,7 @@ lint_graph() {
     done < <(gr_edge_stems "$rneeds")
     case "$rhold" in '' | [Nn][Oo][Nn][Ee]) rhold="" ;; esac
     if { [ -n "$rhold" ] || [ -n "$(gr_edge_stems "$rneeds")" ]; } &&
-       printf '%s' "$qrefs" | grep -qxF -- "$rfst"; then
+       grep -qxF -- "$rfst" <<<"$qrefs"; then
       lint_warn "${rel}: held, but planned — its plans run regardless; the hold withholds planning only"
     fi
   done < <(lint_nodes docs/product)
@@ -2415,7 +2415,7 @@ lint_retro_reads() {
     outcome="$(printf '%s\n' "$line" | sed -E 's/^[[:space:]]*[|]([^|]*[|]){3}//; s/[[:space:]]*[|]?[[:space:]]*$//; s/^[[:space:]]+//')"
     # The header and the separator row only; an empty session cell reds.
     [ "$session" != session ] || continue
-    printf '%s\n' "$line" | grep -Eq '^[[:space:]]*[|][[:space:]]*:?-+:?[[:space:]]*[|]' && continue
+    grep -Eq '^[[:space:]]*[|][[:space:]]*:?-+:?[[:space:]]*[|]' <<<"$line" && continue
     case "$session" in concern:*) continue ;; esac
     [ -z "$session" ] || ! grep -qxF -- "$session" <<<"$gone" || continue
     seen=$((seen + 1))
@@ -4428,8 +4428,8 @@ release_human() {
                 @*) c="${cand#@}"; continue ;;
               esac
               [ -n "$c" ] || continue
-              printf '%s\n' "$cand" | gr_docs | grep -q . || continue
-              printf '%s\n' "$own" | grep -qxF -- "$cand" || continue
+              [ -n "$(gr_docs <<<"$cand")" ] || continue
+              grep -qxF -- "$cand" <<<"$own" || continue
               printf '%s\t%s^:%s\n' "$cand" "$c" "$cand"
               break
             done; })"
@@ -4610,8 +4610,8 @@ release_report() {
   while IFS= read -r line; do
     # The write's own shape, anchored: a path printed on a stale line cannot
     # pass for one.
-    printf '%s\n' "$line" |
-      grep -qE '^release   : [^ ]+  queue (holds|held) it by needs: [^ ]+  plan [^ ]+  since [0-9-]+$' || continue
+    grep -qE '^release   : [^ ]+  queue (holds|held) it by needs: [^ ]+  plan [^ ]+  since [0-9-]+$' \
+      <<<"$line" || continue
     n=$((n + 1)); printf '%s\n' "$line"
   done <<<"$out"
   [ "$n" -gt 0 ] || printf '  none\n'
@@ -4728,7 +4728,7 @@ scout_reviewer() {
   local v
   v="$(scout_base_conf JOHARNESS_SCOUT_REVIEWER)"
   # Rejected whole, never trimmed: a trimmed name is another account.
-  printf '%s' "$v" | grep -qx -E '[A-Za-z0-9](-?[A-Za-z0-9])*' || v=none
+  grep -qx -E '[A-Za-z0-9](-?[A-Za-z0-9])*' <<<"$v" || v=none
   printf '%s' "$v"
 }
 
@@ -5012,7 +5012,7 @@ clerk_due() {
   # A due cadence skips the early read; a clerk in flight needs it all the
   # same: one spawned on the cadence that never lands keeps the cadence due.
   if [ -z "$CLERK_EARLY" ] && [ "${CLERK_DUE%% *}" = due ] &&
-     printf '%s\n' "$CLERK_ROWS" | grep -q $'\tin-flight$'; then
+     grep -q $'\tin-flight$' <<<"$CLERK_ROWS"; then
     clerk_park_early "${noop%%$'\t'*}"
   fi
   [ -z "$CLERK_EARLY" ] || clerk_yield
@@ -5409,8 +5409,8 @@ clerk_replan_nums() {
       "${base_id}...${r}" -- 'docs/plans/*.md' </dev/null 2>/dev/null)"; then
       # No merge base (an orphan branch) is harmless only with no plan on it.
       files="$(git -C "$ROOT" ls-tree --name-only "$r" docs/plans/ </dev/null 2>/dev/null)" &&
-        ! printf '%s\n' "$files" | grep -v '^$' |
-          grep -qvE '/(RETIRED|TEMPLATE|README|INDEX)\.md$' && continue
+        [ -z "$(grep -v '^$' <<<"$files" |
+          grep -vE '/(RETIRED|TEMPLATE|README|INDEX)\.md$')" ] && continue
       printf 'clerk sweep: unreadable branch %s\n' "$name" >&2
       printf '?\n'
       return 0
@@ -7022,7 +7022,7 @@ role_twin_run() {
         printf 'GO %s\n' "$cur"; return 0
       fi
       if [ -n "$line" ]; then other="$line"
-      elif [ -z "$other" ] && printf '%s\n' "$rows" | grep -qxF -- "$cur"; then
+      elif [ -z "$other" ] && grep -qxF -- "$cur" <<<"$rows"; then
         if [ -n "$ordered" ]; then
           other="ordered, but $(role_ledger_path "$role") changed on ${HANDOVER_BASE_BRANCH:-main} since this branch was cut — another reviewer's rows may have landed"
         else
@@ -7231,8 +7231,8 @@ cmd_role() {
   # when VERIFIABLE, since cycle_unreadable would STOP on it. A failed
   # unshallow keeps the STOP.
   out="$(cmd_authority 2>&1)"
-  if { printf '%s\n' "$out" | grep -q '^verdict   : UNVERIFIED' &&
-       printf '%s\n' "$out" | grep -q 'shallow clone'; } ||
+  if { grep -q '^verdict   : UNVERIFIED' <<<"$out" &&
+       grep -q 'shallow clone' <<<"$out"; } ||
      [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
     if have timeout; then timeout 300 git -C "$ROOT" fetch -q --unshallow origin </dev/null 2>/dev/null || :
     else git -C "$ROOT" fetch -q --unshallow origin </dev/null 2>/dev/null || :; fi
@@ -7341,7 +7341,7 @@ cmd_cleanup() {
   printf 'workstream files on %s — the finish ritual should have deleted these\n' "$ref"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    if printf '%s\n' "$inflight" | grep -qxF -- "$f"; then
+    if grep -qxF -- "$f" <<<"$inflight"; then
       kept=$((kept + 1))
       printf '  keep     %s — an unmerged branch still carries it\n' "$f"
     elif [ ! -f "${ROOT}/${f}" ]; then
@@ -7404,7 +7404,7 @@ cmd_cleanup() {
     case "${rf##*/}" in VISION.md|SCOUT.md) continue ;; esac
     rq="$(git -C "$ROOT" show "${ref}:${rf}" 2>/dev/null | gr_field research)"
     rstem="$(lint_stem "$rf")"
-    if [ -n "$rq" ] || printf '%s\n' "$cl_rrefs" | grep -qxF -- "$rstem"; then
+    if [ -n "$rq" ] || grep -qxF -- "$rstem" <<<"$cl_rrefs"; then
       continue
     fi
     # A here-string, never a pipe: the same early `grep -q` (#939).
@@ -7637,7 +7637,7 @@ fin_adds_at() {
   base_docs="$(fin_docs_at "$ref")"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    printf '%s\n' "$base_docs" | grep -qxF -- "$f" && continue
+    grep -qxF -- "$f" <<<"$base_docs" && continue
     printf '%s\n' "$f"
   done <<<"$(fin_docs_at HEAD)"
 }
@@ -7650,7 +7650,7 @@ fin_own_ws() {
     "$base" -- docs/handover 2>/dev/null)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    printf '%s\n' "$inherited" | grep -qxF -- "$f" && continue
+    grep -qxF -- "$f" <<<"$inherited" && continue
     printf '%s\n' "$f"
   done <<<"$(git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames \
     --format= --name-only --diff-filter=A "${base}..HEAD" -- docs/handover \
@@ -8585,7 +8585,7 @@ checks_renumbered() {
   [ -n "$out" ] || return 0
   while IFS=$'\t' read -r st src dst; do
     [[ "$st" == R* && -n "$src" && -n "$dst" ]] || continue
-    printf '%s\n' "$3" | grep -qxF -- "$src" || continue
+    grep -qxF -- "$src" <<<"$3" || continue
     sd=""; dd=""
     [[ "$src" != */* ]] || sd="${src%/*}"
     [[ "$dst" != */* ]] || dd="${dst%/*}"
@@ -8693,7 +8693,7 @@ checks_catch_up() {
   elif ! branch="$(checks_paths "$mb" "$ch")" ||
        ! base="$(checks_paths "$mb" "$ref")"; then
     reason="git could not list the paths either side changed"
-  elif printf '%s\n' "$base" | grep -qxF -- "$CHECKS_LOCAL_FILE"; then
+  elif grep -qxF -- "$CHECKS_LOCAL_FILE" <<<"$base"; then
     reason="${ref} changed ${CHECKS_LOCAL_FILE} itself since"
   else
     mt="$(git -C "$ROOT" -c core.quotePath=false merge-tree --write-tree --name-only \
@@ -8724,7 +8724,7 @@ checks_catch_up() {
         else
           rset="$({ LC_ALL=C comm -12 <(printf '%s\n' "$branch") <(printf '%s\n' "$base")
                     printf '%s\n' "$conflicted" "$resolved"; } | grep -v '^$' | LC_ALL=C sort -u)"
-          if printf '%s\n' "$rset" | grep -q '^"'; then
+          if grep -q '^"' <<<"$rset"; then
             reason="a path git quotes is in the retest set: ${rset%%$'\n'*}"
           fi
         fi
@@ -9105,7 +9105,7 @@ finish_adds() {
   printf 'workstream files this merge would ADD to %s\n' "$ref"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    if printf '%s\n' "$base_docs" | grep -qxF -- "$f"; then
+    if grep -qxF -- "$f" <<<"$base_docs"; then
       pre=$((pre + 1))
       continue
     fi
@@ -10086,8 +10086,8 @@ dispatch_retired_edges() {
                   @*) c="${cand#@}"; continue ;;
                 esac
                 [ -n "$c" ] || continue
-                printf '%s\n' "$cand" | gr_docs | grep -q . || continue
-                printf '%s\n' "$own" | grep -qxF -- "$cand" || continue
+                [ -n "$(gr_docs <<<"$cand")" ] || continue
+                grep -qxF -- "$cand" <<<"$own" || continue
                 plan="$(git -C "$ROOT" show "${c}^:${cand}" 2>/dev/null |
                   gr_field plan)"
                 plan="${plan##*/}"; plan="${plan%.md}"
