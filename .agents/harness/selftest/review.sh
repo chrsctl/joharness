@@ -1535,3 +1535,25 @@ commit_all "$rwork" "a fixed finding in a non-ascii file"
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a non-ascii workstream name owes a re-pass" "verifier re-pass owed: r7" "$out"
 git -C "$rwork" checkout -q main
+
+# The tag gate reads the file as this branch's own, not inherited (issue #1028).
+git -C "$rwork" checkout -qb fl-utf-tag main
+write_ws 'café.md' review none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "an untagged finding in a non-ascii file"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a non-ascii workstream name owes its verifier tag" \
+  "none of them tagged (verifier), and this is the edge" \
+  "$(awk '/^  docs\/handover\//{f=/caf/} f' <<<"$out")"
+git -C "$rwork" checkout -q main
+
+# A file first added in a merge commit is the branch's own (issue #1028).
+git -C "$rwork" checkout -qb fl-merge main
+git -C "$rwork" checkout -qb fl-merge-side main
+git -C "$rwork" commit -q --allow-empty -m side
+git -C "$rwork" checkout -q fl-merge
+git -C "$rwork" merge -q --no-ff --no-commit fl-merge-side
+write_ws flevil.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "a file added in a merge commit"
+out="$(JOHARNESS_REVIEW=on jr ci)"
+fl_red "a file a merge commit added" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+git -C "$rwork" checkout -q main

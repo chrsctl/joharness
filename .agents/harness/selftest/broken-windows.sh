@@ -31,7 +31,7 @@ git -C "$bwwork" push -qu origin main
 
 # -v: a passing check prints its section too.
 ci_bw() { CLAUDE_PROJECT_DIR="$bwwork" JOHARNESS_CONF="${bwwork}/joharness.conf" \
-  GITHUB_ACTIONS='' "${bwwork}/joharness.sh" ci -v 2>&1 |
+  GITHUB_ACTIONS='' GITHUB_BASE_REF="${BW_BASE_REF:-}" "${bwwork}/joharness.sh" ci -v 2>&1 |
   sed -n '/== broken windows/,/^$/p'; }
 
 git -C "$bwwork" checkout -qb windows
@@ -84,3 +84,39 @@ printf -- '---\nworkstream: bw\n---\n\n## Review\n\n- r1: window words.js kept, 
 commit_all "$bwwork" "waiver with window in the prose after it"
 out="$(ci_bw)"
 expect "a later window in the prose does not move the path" "clean" "$out"
+
+# A waiver the head retired still waives on the merge ref `pull_request` checks
+# out, where the walk from HEAD follows the base parent (issue #1028).
+bw_waive='- r1: window late.js kept on purpose (wontfix: tracked upstream)'
+bw_record() { # <file>
+  mkdir -p "${bwwork}/docs/handover"
+  printf -- '---\nworkstream: %s\n---\n\n## Review\n\n%s\n' "${1%.md}" "$bw_waive" \
+    >"${bwwork}/docs/handover/$1"
+}
+git -C "$bwwork" checkout -q -f main
+git -C "$bwwork" checkout -qb bwretired
+printf '%s\n' "$bw_note" >"${bwwork}/late.js"
+bw_record late.md
+commit_all "$bwwork" "a waived note"
+git -C "$bwwork" rm -q docs/handover/late.md
+commit_all "$bwwork" "retire"
+git -C "$bwwork" checkout -q --detach main
+git -C "$bwwork" merge -q --no-ff --no-edit bwretired
+out="$(ci_bw)"
+expect "a retired waiver passes on the merge ref" "clean" "$out"
+
+# Stacked: the base's live waiver for its own marker still counts.
+git -C "$bwwork" checkout -q main
+git -C "$bwwork" checkout -qb bwbase
+printf '%s\n' "$bw_note" >"${bwwork}/late.js"
+bw_record base.md
+commit_all "$bwwork" "the base's marker and waiver"
+git -C "$bwwork" push -q origin bwbase
+git -C "$bwwork" checkout -qb bwtop
+printf 'x\n' >"${bwwork}/top.txt"
+commit_all "$bwwork" "stacked work"
+git -C "$bwwork" checkout -q --detach bwbase
+git -C "$bwwork" merge -q --no-ff --no-edit bwtop
+out="$(BW_BASE_REF=bwbase ci_bw)"
+expect "stacked merge ref: the base's live waiver still counts" "clean" "$out"
+git -C "$bwwork" checkout -q main
