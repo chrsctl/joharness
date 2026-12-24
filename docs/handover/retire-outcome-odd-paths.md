@@ -8,7 +8,7 @@ issue: 1000
 session: https://claude.ai/code/session_01J1YMK6HYbF9Am5V2xaHyGm
 agent: sonnet
 updated: 2026-12-24
-next: Cases 45 and 46 are red until the hint quote and trailer value fix lands in joharness.sh; then record review, run ci, finish
+next: Run ci, then finish: PR, retire, merge
 ---
 
 ## Goal
@@ -23,6 +23,10 @@ its file name and prints no branch file name raw.
 - Plan list read with a NUL loop, not `grep -z`: no new GNU dependency.
 
 ## Review
+
+- r1: (verifier) a `'` in a plan name ended the quoting of the repair command the hint prints; on origin/main too; also /code-review (fixed: quote shows as `?`; case 45)
+- r2: (verifier) the `Outcome:` trailer value printed with its control bytes; on origin/main too; also /code-review (fixed: through fast_lane_show; case 46)
+- r3: /code-review: `fast_lane_show` leaves UTF-8 C1 and bidi characters raw (wontfix: guard shared by several checks, outside this item; #1021)
 
 ## Blockers
 

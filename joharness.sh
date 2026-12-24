@@ -10880,7 +10880,7 @@ retire_outcome_stray() {
 # <plan path> <first code path, may be empty>: the repair, one command.
 retire_outcome_hint() {
   local st="${1##*/}" v=shipped
-  st="$(fast_lane_show "${st%.md}")"
+  st="$(fast_lane_show "${st%.md}" | tr "'" '?')"
   [ -n "$2" ] || v=no-op
   printf '    pushed already? one more commit, no new branch:\n'
   printf "    git commit --allow-empty -m 'Outcome of %s' -m 'Outcome: %s'\n" "$st" "$v"
@@ -11081,7 +11081,7 @@ lint_retire_outcome() {
         fi ;;
       *)
         bad=$((bad + 1))
-        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$shown" "$v"
+        printf "  %s: deletes %s with Outcome: '%s' is not shipped|no-op\n" "$short" "$shown" "$(fast_lane_show "$v")"
         retire_outcome_hint "$rel" "$code" ;;
     esac
   done < <(git -C "$ROOT" rev-list --no-merges "${base}..HEAD" ${main:+"^$main"} 2>/dev/null)
