@@ -51,7 +51,7 @@ that changed something under `docs/handover/` (issue 1031).
 - r10: correctness pass: a main or side record the branch only deletes was read as its own (fixed: "retire all three" case)
 - r11: correctness pass: stacked, main reusing the file name lost the debt (fixed: rmm-name case)
 - r12: correctness pass: a taken-over debt lost after a merge of main (fixed: rmm-takeover case)
-- r13: correctness pass: an old record left open beside the branch's new one owes nothing (wontfix: same shape as a merged side record, plan Acceptance refuses that debt)
+- r13: correctness pass: an old record left open beside the branch's new one owes nothing (wontfix: intended; it has the shape of a merged side record, which the plan requires to owe nothing)
 - r14: security pass: no new issue; a finding id prints raw, escapes included (no change: pre-existing, plan show-infile-text)
 
 ## Blockers
