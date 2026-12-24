@@ -32,6 +32,9 @@ The `== churn` warning names no record form; make it print the
 - r2: neither message said the trailer sits in the last paragraph, so a later attribution paragraph drops it silently (verifier) (fixed)
 - r3: "last paragraph" alone is not enough, prose in that paragraph hides the trailer (verifier) (fixed)
 - r4: ceiling message read "trailers: trailer" (verifier) (fixed)
+- r5: (verifier) pass over f34704f1..b00aa663: 2 findings (no change)
+- r6: (verifier) pass over b00aa663..4322d91d: 2 findings (no change)
+- r7: (verifier) pass over 4322d91d..61c49ecb: 0 findings (no change)
 
 ## Blockers
 
