@@ -1445,3 +1445,55 @@ rs_head rsd main
 out="$(JOHARNESS_REVIEW=on jr ci)"
 expect "on main's base an inherited empty record still reds" "ci: FAIL" "$(rs_red "$out")"
 git -C "$rwork" checkout -q main
+
+# --- review: the three finding lints on a merge ref (issue #1012) --------------
+# A branch answers for its own findings, all of them: not the stacked base's,
+# and not fewer because the merge ref's base parent hides a retired file.
+fl_red() { # <name> <output> <stage...>
+  local name="$1" got="$2" stage; shift 2
+  for stage in "$@"; do
+    expect "${name}: ${stage} is red" "${stage}" "$(grep -E '^ci: FAIL' <<<"$got")"
+  done
+}
+# One finding with no id and no verdict; one `lint_finding_routes` reds.
+fl_ids='- a finding with no id'
+fl_route='- r2: y (wontfix: pre-existing)'
+
+rs_base fla fla.md in-progress "${fl_ids}"$'\n'"${fl_route}"
+rs_head fla-top fla
+out="$(rs_ref fla-top fla)"
+for stage in 'finding ids' 'finding verdicts' 'finding routes'; do
+  refute "stacked: the base's findings leave ${stage} green" "${stage}" \
+    "$(grep -E '^ci: FAIL' <<<"$out")"
+done
+
+rs_head fla-own fla
+write_ws flown.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "the head's own findings"
+out="$(rs_ref fla-own fla)"
+fl_red "stacked: the head's own file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+git -C "$rwork" rm -q docs/handover/flown.md
+commit_all "$rwork" "retire"
+out="$(rs_ref fla-own fla)"
+fl_red "stacked: the head's own retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+
+# main moves on, so the merge ref is a real merge; the head retired its file.
+git -C "$rwork" checkout -q main
+git -C "$rwork" checkout -qb flm
+write_ws flmain.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "own findings"
+git -C "$rwork" rm -q docs/handover/flmain.md
+commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q --detach main
+git -C "$rwork" merge -q --no-ff --no-edit flm
+out="$(RV_BASE_REF=main JOHARNESS_REVIEW=on jr ci)"
+fl_red "main merge ref: a retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+git -C "$rwork" checkout -q main
+
+# A non-ASCII workstream name owes its re-pass like any other.
+git -C "$rwork" checkout -qb fl-utf main
+write_ws 'café.md' in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
+commit_all "$rwork" "a fixed finding in a non-ascii file"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a non-ascii workstream name owes a re-pass" "verifier re-pass owed: r7" "$out"
+git -C "$rwork" checkout -q main
