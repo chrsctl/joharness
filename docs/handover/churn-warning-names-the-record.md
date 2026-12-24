@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6pbNyN4JHroNfJzxz
 agent: sonnet
 updated: 2026-12-24
-next: Print the Churn-research trailer form in ci_churn's warning branch, add the warn-band case in ci-churn.sh
+next: Verify, review with verifier, finish
 ---
 
 ## Goal
@@ -18,7 +18,9 @@ The `== churn` warning names no record form; make it print the
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — only the ceiling branch of `ci_churn` printed the trailer form; the record line names the trailer only once a record exists.
+- A2: confirmed — `churn_top` calls `apply` whether or not `rec` is set, so `LOOP?` in dispatch honours the trailer.
+- Built directly, no worker: five lines in two files, smaller than a worker prompt.
 
 ## Rejected
 

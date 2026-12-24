@@ -43,6 +43,8 @@ out="$(ci_churn)"
 expect "churn names the hot file and count, space in the name whole" \
   "hot file.txt touched in 6 commits on this branch" "$out"
 expect "churn cites the escalation rule" "review churn" "$out"
+expect "the warning names the record form, not only the ceiling" \
+  "trailer Churn-research: <path>: <requirement> vs <requirement>" "$out"
 refute "workstream file commits are not the count" \
   "hammer-ws.md touched" "$out"
 

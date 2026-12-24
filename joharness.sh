@@ -684,6 +684,9 @@ ci_churn() {
     printf '  %s touched in %s commits on this branch\n' "$churn_f" "$churn_n"
     printf '  Fix undoing an earlier fix? Stop patching — research step at raised\n'
     printf '  tier or effort first (.agents/docs/agent-selection.md, review churn).\n'
+    printf '  Step taken? Record it on the fix commit, not in the workstream file:\n'
+    printf '  trailer Churn-research: <path>: <requirement> vs <requirement>.\n'
+    printf '  The count for that file restarts there, once per pair.\n'
   else
     printf '  quiet (max %s commits per file)\n' "${churn_n:-0}"
   fi
