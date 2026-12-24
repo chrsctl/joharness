@@ -18,7 +18,7 @@ bytes raw (issue 1049).
 
 ## Decisions
 
-- A1: confirmed — the new `agent: op`+U+202E case fails on origin/main's `joharness.sh` (8 of 8 new cases fail there, pass here: `ci-graph-lint` + `clerk` topics in a scratch clone, 2026-12-24).
+- A1: confirmed — the new `agent: op`+U+202E case fails on origin/main's `joharness.sh` (10 of 10 new cases fail there, pass here: `ci-graph-lint` + `clerk` topics in a scratch clone, 2026-12-24).
 - A2: confirmed — read every `lint_red`/`lint_warn` argument: joined lists use `, `, the cycle walk prints one line per call.
 - Also escaped: the ledger ref and `curate_repairs` text in `plans on this branch` (file text, same section).
 - Cases run with `core.quotePath=false`: with git's default the two diff-reading stages never list such a name.
@@ -32,6 +32,8 @@ bytes raw (issue 1049).
 - r3: (verifier) under default `core.quotePath` a bidi-named plan is not listed by `plans on this branch` or `ship scope` (wontfix: pre-existing, plan quoted-docs-names sets the setting)
 - r4: (verifier) a dangling symlink with a C1 name prints raw shell errors (wontfix: pre-existing, filed #1056)
 - r5: /code-review: the measured case count named no command or date (fixed)
+- r6: (verifier) the base-ledger case moved `origin/main`, so the reset left the bidi fixture in `$lwork` for `clerk` (fixed)
+- r7: (verifier) the A1 case count was stale, 10 not 8 (fixed)
 
 ## Blockers
 

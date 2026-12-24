@@ -1575,6 +1575,7 @@ fixture_rm "$lwork" "drop them" docs/plans/side-a.md docs/plans/side-b.md docs/p
 _gb=$'\342\200\256'
 _gmain="$(git -C "$lwork" rev-parse -q --verify refs/remotes/origin/main)" || _gmain=""
 git -C "$lwork" update-ref refs/remotes/origin/main HEAD
+_ghead="$(git -C "$lwork" rev-parse HEAD)"
 printf -- '---\nworkstream: bidi-ws\nstatus: in-progress\nagent: op%s\n---\n' "$_gb" \
   >"${lwork}/docs/handover/bidi-ws.md"
 out="$(lint_ci)"
@@ -1610,7 +1611,7 @@ expect "the base ledger line is escaped" \
   "bi?di: already retired by PR? (docs/plans/RETIRED.md on origin/main)" "$out"
 refute "and that run holds no bidi bytes either" "$_gb" "$out"
 git -C "$lwork" config --unset core.quotePath
-git -C "$lwork" reset -q --hard origin/main
+git -C "$lwork" reset -q --hard "$_ghead"
 rm -rf "${lwork}/.agents/scripts" "${lwork}/joharness.conf"
 # The reset takes a directory it emptied with it, and clerk writes into these.
 mkdir -p "${lwork}/docs/plans" "${lwork}/docs/handover"
