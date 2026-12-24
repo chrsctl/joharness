@@ -8,7 +8,7 @@ issue: 1064
 session: https://claude.ai/code/session_01J1YMK4z2qwZyZ3fc4vsKAK
 agent: sonnet
 updated: 2026-12-24
-next: run verifier, record review, retire, open PR
+next: merge origin/main, verify, retire, open PR
 ---
 
 ## Goal
@@ -28,6 +28,9 @@ next: run verifier, record review, retire, open PR
 ## Rejected
 
 ## Review
+
+- r1: (verifier) clean pass at 0cbe169a, tree-state equal on all four lines (no change)
+- r2: /code-review: a skipped unreadable or dangling node is in no `curate` count or line (wontfix: plan Out of scope bars a new line in curate; ci graph lint reds directory and dangling nodes)
 
 ## Blockers
 
