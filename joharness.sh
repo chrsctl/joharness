@@ -7654,7 +7654,9 @@ fin_adds_at() {
 
 # Workstream files THIS branch added — present or already retired, one per
 # line. <tip>: where the walk ends, merge_ref_tip on a merge ref. <not>: a
-# stacked head's main, whose commits are not the branch's.
+# stacked head's main, whose commits are not the branch's. --full-history:
+# path simplification drops the branch's own commits once a merge of main
+# brings another docs/handover/ change (issue #1027).
 fin_own_ws() {
   local base="$1" tip="${2:-HEAD}" not="${3:-}" inherited f
   inherited="$(git -C "$ROOT" -c core.quotePath=false ls-tree -r --name-only \
@@ -7664,8 +7666,8 @@ fin_own_ws() {
     grep -qxF -- "$f" <<<"$inherited" && continue
     printf '%s\n' "$f"
   done <<<"$(git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames \
-    --format= --name-only --diff-filter=A "${base}..${tip}" \
-    ${not:+--full-history "^$not"} -- docs/handover \
+    --full-history --format= --name-only --diff-filter=A "${base}..${tip}" \
+    ${not:+"^$not"} -- docs/handover \
     2>/dev/null | sort -u | gr_docs)"
 }
 
