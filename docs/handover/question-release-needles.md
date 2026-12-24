@@ -8,7 +8,7 @@ issue: 1008
 session: https://claude.ai/code/session_01J1YMK7a34L861cuj63Fvmt
 agent: sonnet
 updated: 2026-12-24
-next: Add the two needles to the § Question spells loop, prove each reds, verify
+next: Verifier pass, record review, retire and open the pull request
 ---
 
 ## Goal
@@ -18,7 +18,9 @@ selftest needle (issue 1008, r27).
 
 ## Decisions
 
-- None yet.
+- A1: confirmed — `grep -n 'Either way\|It carries no' .agents/harness/selftest/orchestrated.sh` printed nothing before the edit.
+- A2: confirmed — `mgrqfold` folds newlines; with both clauses deleted, `.agents/harness/selftest.sh` (2026-12-24) read 5792 passed, 2 failed, the two new needles.
+- First needle starts at `never label it.` so only the released-and-answered bullet can satisfy it.
 
 ## Rejected
 
