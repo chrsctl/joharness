@@ -5,10 +5,10 @@ branch: manage/nonascii-unretired-file
 pr: none
 plan: nonascii-unretired-file
 issue: 1039
-session: https://claude.ai/code/session_01J1YMK4Gbj5CnyQfYvSYUjK
+session: https://claude.ai/code/session_01J1YMK7G2aMg45TJQuwy1n7
 agent: sonnet
 updated: 2026-12-24
-next: Resume: read Blockers, `./joharness.sh ci`, continue the plan.
+next: Run ci and verify, edge review, then retire, PR, merge.
 ---
 
 ## Goal
