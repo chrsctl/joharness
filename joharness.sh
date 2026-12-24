@@ -7688,7 +7688,7 @@ gr_edge_stems() {
 
 # --- Finish gate
 fin_docs_at() {
-  git -C "$ROOT" ls-tree -r --name-only "$1" -- docs/handover 2>/dev/null | gr_docs
+  git -C "$ROOT" -c core.quotePath=false ls-tree -r --name-only "$1" -- docs/handover 2>/dev/null | gr_docs
 }
 
 # Workstream files THIS branch would add to the base ref, one per line.
