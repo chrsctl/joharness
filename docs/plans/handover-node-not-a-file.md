@@ -20,7 +20,7 @@ status" warning, so no claim is read from it and nothing stops the merge
 ## Scope
 
 - `joharness.sh:lint_graph` — in the loop fed by `lint_nodes docs/handover`,
-  after the count: a node failing `-f` and `-r` gets
+  after the count: a node that is not both `-f` and `-r` gets
   `lint_red "${rel}: unreadable — not a readable file, so no claim is read from it"`
   and `continue`. Same test as the research loop in the same function.
 - `.agents/harness/selftest/ci-graph-lint.sh` — the cases under Acceptance,
@@ -39,7 +39,7 @@ status" warning, so no claim is read from it and nothing stops the merge
 
 - The plan, research and requirement loops: they red this already.
 - `lint_ws_content`, `lint_ws_in_diff` and the other workstream readers.
-- `curate`: plan `curate-directory-node-skipped`.
+- `curate`: issue 1064 covered it.
 
 ## Acceptance
 
