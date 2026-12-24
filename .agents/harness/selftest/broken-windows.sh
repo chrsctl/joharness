@@ -120,3 +120,19 @@ git -C "$bwwork" merge -q --no-ff --no-edit bwtop
 out="$(BW_BASE_REF=bwbase ci_bw)"
 expect "stacked merge ref: the base's live waiver still counts" "clean" "$out"
 git -C "$bwwork" checkout -q main
+
+# Stacked: the head's own retired waiver counts on the merge ref too.
+git -C "$bwwork" checkout -qb bwplain main
+git -C "$bwwork" commit -q --allow-empty -m "stacked base"
+git -C "$bwwork" push -q origin bwplain
+git -C "$bwwork" checkout -qb bwown
+printf '%s\n' "$bw_note" >"${bwwork}/late.js"
+bw_record own.md
+commit_all "$bwwork" "a waived note"
+git -C "$bwwork" rm -q docs/handover/own.md
+commit_all "$bwwork" "retire"
+git -C "$bwwork" checkout -q --detach bwplain
+git -C "$bwwork" merge -q --no-ff --no-edit bwown
+out="$(BW_BASE_REF=bwplain ci_bw)"
+expect "stacked merge ref: the head's retired waiver passes" "clean" "$out"
+git -C "$bwwork" checkout -q main

@@ -8,7 +8,7 @@ issue: 1028
 session: https://claude.ai/code/session_01J1YMK6UXPNm7JX6oDuEVcs
 agent: sonnet
 updated: 2026-12-24
-next: Run verify, verifier and review, then finish
+next: Confirm the fld-top case fails without the merges-walk ^not, merge origin/main, open the PR
 ---
 
 ## Goal
@@ -28,6 +28,13 @@ merge ref, and a file first added in a merge commit escapes the finding lints.
 ## Rejected
 
 ## Review
+
+- r1: (verifier) no case covered `^not` on the merge-commit walk in `fin_own_ws` (fixed: fld-top case in review.sh)
+- r2: (verifier) `fin_own_ws` comment left unreflowed (fixed)
+- r3: /code-review: `lint_ws_in_diff` reads no merge-commit adds, so the tag gate calls such a file inherited (wontfix: the plan's Out of scope, filed #1040)
+- r4: /code-review: `finish` does not see a non-ascii workstream file, `fin_docs_at` (wontfix: pre-existing, filed #1039)
+- r5: /code-review: `fb_workstream` reads no merge-commit add, so no re-pass is owed (wontfix: pre-existing, filed #1040)
+- r6: /code-review: no case for a stacked head's own retired waiver (fixed: bwown case in broken-windows.sh)
 
 ## Blockers
 

@@ -1512,6 +1512,28 @@ git -C "$rwork" rm -q docs/handover/flbad.md
 commit_all "$rwork" "main retires them"
 git -C "$rwork" push -q origin main
 
+# Nor is a file main's own merge commit added.
+rs_base fld fld.md in-progress '- r1: x (no change)'
+rs_head fld-top fld
+git -C "$rwork" checkout -qb fld-side main
+git -C "$rwork" commit -q --allow-empty -m side
+git -C "$rwork" checkout -q main
+git -C "$rwork" merge -q --no-ff --no-commit fld-side
+write_ws flmm.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "main's merge commit adds bad findings"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q fld-top
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(rs_ref fld-top fld)"
+for stage in 'finding ids' 'finding verdicts' 'finding routes'; do
+  refute "stacked: main's merge-commit add leaves ${stage} green" "${stage}" \
+    "$(grep -E '^ci: FAIL' <<<"$out")"
+done
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/flmm.md
+commit_all "$rwork" "main retires it"
+git -C "$rwork" push -q origin main
+
 # main moves on, so the merge ref is a real merge; the head retired its file.
 git -C "$rwork" checkout -qb flm
 write_ws flmain.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"

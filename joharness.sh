@@ -7665,8 +7665,9 @@ fin_adds_at() {
 
 # Workstream files THIS branch added — present or already retired, one per
 # line. A merge commit's own add counts when new against EVERY parent, so what
-# a merge of the base brought does not (issue #1028). <tip>: where the walk ends, merge_ref_tip on a merge ref. <not>: a
-# stacked head's main, whose commits are not the branch's.
+# a merge of the base brought does not (issue #1028). <tip>: where the walk
+# ends, merge_ref_tip on a merge ref. <not>: a stacked head's main, whose
+# commits are not the branch's.
 fin_own_ws() {
   local base="$1" tip="${2:-HEAD}" not="${3:-}" inherited f
   inherited="$(git -C "$ROOT" -c core.quotePath=false ls-tree -r --name-only \
