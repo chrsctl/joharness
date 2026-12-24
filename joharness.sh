@@ -805,7 +805,7 @@ ci_broken_windows() {
   fi
   # One call a line: bw_hits stays raw, the waiver match compares its paths.
   while IFS= read -r hit; do
-    printf '%s\n' "$(fast_lane_show "$hit")"
+    printf '%s\n' "$(fb_show "$hit")"
   done <<<"$hits"
   printf '  Added line(s) above skip a test or leave an open-ended note. Remove\n'
   printf '  them, or waive the path in this branch'"'"'s workstream file under\n'

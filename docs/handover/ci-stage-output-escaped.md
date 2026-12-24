@@ -29,6 +29,14 @@ this branch and review must not print bidi or C1 bytes raw.
 
 ## Review
 
+- r1: (verifier) spawn prompt held more than subagents.md allows: example probes, no merge base sha (no change)
+- r2: (verifier) both new guards in `lint_plans_in_diff` unreachable for a dangling link (`plans_in_diff` needs `-f`); kept, they cover an unreadable plan file (no change)
+- r3: (verifier) the graph-lint case leaves the empty `docs/product` removed; no later case needs it (no change)
+- r4: a `.md` node that is a directory passes `-r`; gawk would name it raw (wontfix: pre-existing, outside the plan, #1061)
+- r5: `feedback.sh` runs extracted `ci_churn` without `fast_lane_show` (fixed)
+- r6: `ci_broken_windows` started `tr` and `sed` per hit; `fb_show` now (fixed)
+- r7: a `?` path cannot be copied into the waiver or trailer; the plan asks for `?`, raw name from `git diff --name-only` (no change)
+
 ## Blockers
 
 None.
