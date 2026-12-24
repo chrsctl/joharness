@@ -1,6 +1,6 @@
 ---
 workstream: repass-after-main-merge
-status: in-progress
+status: blocked
 branch: claude/repass-after-main-merge
 pr: none
 plan: repass-after-main-merge
@@ -8,7 +8,8 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK3uWxstz46UWTiFViZ
 agent: opus
 updated: 2026-12-24
-next: Ask the human how to ship after the re-pass found three regressions in 0d5137cf (Blockers)
+next: "product: may this branch go back to the version before its last code change (b6a85545), with disagreeing merge bases as a written limit, and merge after one more clean review pass? [asked 1031]"
+rests: none
 ---
 
 ## Goal
@@ -123,6 +124,7 @@ that changed something under `docs/handover/` (issue 1031).
 - r61: (verifier) r56 has no test that fails without it (blocked)
 - r62: (verifier) `ci` red on churn at 0d5137cf (no change)
 - r63: (verifier) the version rule was rewritten eight times and this round broke more: compare with git's own merge, not another patch (blocked)
+- r64: (challenger) no line on the base answers the question; the git-merge route belongs among the options (fixed: option 2)
 
 ## Blockers
 
@@ -130,6 +132,12 @@ that changed something under `docs/handover/` (issue 1031).
   regressions of 0d5137cf, all in the merging of several merge bases. b6a85545
   reads all three right and reads r54's shape wrong.
 - question: the last re-pass found three regressions in the newest commit; may this branch go back to the version before it (b6a85545), with several disagreeing merge bases as a written limit, and merge after a clean pass?
+- searched: criss, merge base(s) disagree, known limit, churn ceiling in docs/,
+  AGENTS.md, .agents/docs/: agent-selection.md Review churn, asks for research
+  before another fix, does not settle what may merge.
+- Options on the issue: 1 back to b6a85545 (joharness.sh as there, drop the
+  rmm-crosspass and rmm-crossfix cases, limit in Decisions), 2 research: git's own
+  merge, 3 stop. Each merge needs a clean re-pass.
 
 ## Where to look
 
