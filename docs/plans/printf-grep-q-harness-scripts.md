@@ -44,6 +44,7 @@ only. The same race is left where `printf` feeds `grep -q` elsewhere.
 
 - `./joharness.sh ci` — `ci: pass`, the widened check included.
 - `./joharness.sh verify` — 0 failed.
+- A consumer, after its sync: `./joharness.sh session-start` exits 0 with no shell error.
 
 ## Where to look
 
