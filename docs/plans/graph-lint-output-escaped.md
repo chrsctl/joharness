@@ -19,7 +19,11 @@ prints them too.
 ## Scope
 
 - `joharness.sh:lint_red`, `joharness.sh:lint_warn` — print the whole message
-  through `fast_lane_show`, so every caller is covered.
+  as `fast_lane_show "$*"` (`"$*"`: callers pass several arguments, and the
+  function reads only `$1`), so every caller is covered.
+- `joharness.sh:lint_ship`, `joharness.sh:lint_plans_in_diff` — print each plan
+  stem and `scope:` text through `fast_lane_show` too: `ci` prints both for a
+  plan on the branch.
 - `.agents/harness/selftest/ci-graph-lint.sh` — the cases under Acceptance.
 
 ## Assumptions
@@ -34,15 +38,17 @@ prints them too.
 ## Out of scope
 
 - `fast_lane_show`'s character set: plan `gate-output-escaped` changes it.
-- Output of stages that do not print through `lint_red` / `lint_warn`.
+- Output of any other `ci` stage.
 
 ## Acceptance
 
-- New selftest case: `agent:` value holding U+202E — `ci` output holds no
-  U+202E byte sequence and the `not one of` line shows `?`. FAILS without the
+- New selftest case: `agent:` value holding U+202E — `ci -v` output
+  holds no U+202E byte sequence and the `not one of` line shows `?`. FAILS without the
   fix.
 - New selftest case: the same for a plan whose file NAME holds U+202E and
-  whose `effort:` is invalid. FAILS without the fix.
+  whose `effort:` is invalid, committed on the branch — the graph lint, `plans
+  on this branch` and `ship scope` sections hold no such bytes. FAILS without
+  the fix.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships: a consumer runs
   `./joharness.sh ci` and sees `?` for such bytes.

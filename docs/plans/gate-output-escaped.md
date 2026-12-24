@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 1050
-scope: shared:joharness.sh, .agents/harness/selftest/checks.sh, shared:.agents/harness/selftest/analysis.sh, shared:.agents/harness/selftest/ci-graph-lint.sh
+scope: shared:joharness.sh, shared:.agents/harness/selftest/checks.sh, shared:.agents/harness/selftest/feedback.sh, shared:.agents/harness/selftest/review.sh, shared:.agents/harness/selftest/fast-lane.sh
 ---
 
 ## Goal
@@ -19,7 +19,9 @@ Three readers still let bidi or C1 bytes through (issue 1050): local-mode
 ## Scope
 
 - `joharness.sh:checks_gate` — print the `UNCOMMITTED` path through
-  `fast_lane_show`.
+  `fast_lane_show`; the same for the first retest path printed by
+  `joharness.sh:checks_catch_up` and `joharness.sh:checks_local_check`
+  (`first ...`).
 - `joharness.sh:fb_report_path` — print the finding text, the edge label and
   the path in both `== feedback:` headers through `fast_lane_show`. The tab
   between edge and text stays the split point.
@@ -27,8 +29,8 @@ Three readers still let bidi or C1 bytes through (issue 1050): local-mode
   part of a valid UTF-8 sequence. Bytes inside a valid sequence stay. Work
   byte by byte under `LC_ALL=C` (no `python`, no new dependency). Input that
   holds no byte 0x80-0x9F takes today's path, with no extra process.
-- The selftest files in `scope:` — the cases under Acceptance, each in the
-  file that already covers that function; widen `scope:` if it is another one.
+- The selftest files in `scope:` — the cases under Acceptance: `checks.sh`
+  (`finish`), `feedback.sh`, `review.sh`, `fast-lane.sh` (byte cases).
 
 ## Assumptions
 
@@ -44,7 +46,8 @@ Three readers still let bidi or C1 bytes through (issue 1050): local-mode
 ## Out of scope
 
 - `ci` graph lint output: plan `graph-lint-output-escaped`.
-- `dispatch` and `release` rows: plan `docs-names-non-ascii`.
+- `dispatch` and `release` rows, and the hooks' `show_safe` copy of the
+  guard: plan `docs-names-non-ascii`.
 - Removing printable non-ASCII text.
 
 ## Acceptance
