@@ -17,7 +17,9 @@ step "printf into grep -q"
 # A small shell reader, not a line match: quotes, comments and heredoc bodies
 # are skipped. A compound command's printf feeds the pipe after it, and one
 # after a pipe is fed by it; a `$( )` starts clean. A file
-# it cannot read to the end is reported too: silence must mean clean.
+# it cannot read to the end is reported too: silence must mean clean. Not
+# read: script text held in a quoted string or heredoc, a `trap` or `eval`
+# argument included.
 printf_grep_q_sites() {
   awk '
     function push(k) {
@@ -135,10 +137,13 @@ printf_grep_q_sites() {
           else if (c == ")") { if (par[d]) par[d]--; else { d--; i++ } }
           continue
         }
-        if (kind[d] == "[[") { if (c2 == "]]") { d--; i++ } continue }
+        if (kind[d] == "[[") {
+          if (c2 == "]]" && substr($0, i - 1, 1) ~ /^[ \t]?$/) { d--; i++ }
+          continue
+        }
         if (c == "#" && !has[d]) break
         if (c == " " || c == "\t") { endword(); continue }
-        if (c2 == "[[" && !has[d] && nw[d] == 0) { push("[["); has[d] = 0; i++; continue }
+        if (c2 == "[[" && !has[d] && nw[d] == 0 && substr($0, i + 2, 1) ~ /^[ \t]?$/) { push("[["); has[d] = 0; i++; continue }
         if (c2 == "((" && !has[d] && nw[d] == 0) { push("(("); has[d] = 0; par[d] = 0; i++; continue }
         if (substr($0, i, 3) == "<<<") { endword(); i += 2; continue }
         if (c2 == "<<") {
@@ -276,6 +281,12 @@ pgq_case "a site after a loop fed by <( )" \
   "for a in b; do :; done < <(echo)" "printf x | grep -q x"
 pgq_case "gr_docs into grep, fed by git" \
   "git diff --name-only | gr_docs | grep -q . && continue"
+pgq_case "a site after a [[ ]] holding a class and a #" \
+  "[[ \$x =~ [[:space:]]# ]] && printf x | grep -q x"
+pgq_case "a group around a [[ ]] ending a class in a paren" \
+  "{ printf x" "[[ \$x =~ ([[:digit:]]) ]]" "} | grep -q x"
+pgq_case "a site after a case pattern opening with a class" \
+  "case \$a in" "  [[:space:]]*) : ;;" "esac" "printf x | grep -q x"
 pgq_case "a one-line function body" \
   "has() { printf x | grep -q x; }"
 pgq_case "a function keyword body" \

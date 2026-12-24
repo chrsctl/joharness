@@ -48,6 +48,10 @@ printf-grep-q-harness-scripts).
 - r19: (verifier) re-pass: no case asserted the scan width (fixed: pgq_tree cases)
 - r20: (verifier) re-pass: `((…) || …)` subshell, `exec -a`, spaced `--signal`/`-o` still missed (wontfix: not in the plan's shapes, no such site in the tree)
 - r21: (verifier) re-pass: `a[1<<2]` reads unread and a grep on a here-string in a fed group is flagged (wontfix: errs loud)
+- r22: a `[[ ]]` closed at the `]]` of a `[[:class:]]`, hiding a later site (fixed: planted cases)
+- r23: backtick or split `$( )` in an unquoted heredoc missed (wontfix: no such site in the tree)
+- r24: a grep on a named file inside a fed group is flagged (wontfix: errs loud)
+- r25: `trap`/`eval` strings not read (fixed: header says so; reading them is wontfix, no such site)
 
 ## Blockers
 
