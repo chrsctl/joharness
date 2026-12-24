@@ -1607,7 +1607,8 @@ rs_head rmm-mretire main
 write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
 commit_all "$rwork" "the head's own record"
 git -C "$rwork" checkout -q main
-git -C "$rwork" commit -q --allow-empty -m "main moves on"
+write_ws amain.md in-progress none "agent: sonnet" "- r1: (verifier) mretire (fixed)"
+commit_all "$rwork" "main changes docs/handover for rmm-mretire"
 git -C "$rwork" push -q origin main
 git -C "$rwork" checkout -q rmm-mretire
 git -C "$rwork" merge -q --no-ff --no-commit main
@@ -1638,6 +1639,77 @@ expect "a stale side's later retire hides no debt" "verifier re-pass owed: r7" "
 rm_twice rmm-twicepass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
 out="$(JOHARNESS_REVIEW=on jr review)"
 refute "a stale side's later retire makes no debt" "re-pass owed" "$out"
+
+# The stale side merges after the head's fix: carrying a version writes none.
+# <branch> <the head's bullets> <the shared bullets>
+rm_carry() {
+  rs_head "$1" main
+  git -C "$rwork" checkout -qb "${1}-clone"
+  git -C "$rwork" commit -q --allow-empty -m "the clone's own work"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" branch "${1}-pushed"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the head's version"
+  git -C "$rwork" checkout -q "${1}-clone"
+  GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" \
+    git -C "$rwork" merge -q --no-ff --no-edit "${1}-pushed"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the head retires"
+  git -C "$rwork" merge -q --no-ff --no-commit "${1}-clone" >/dev/null 2>&1 || :
+  git -C "$rwork" rm -qf --ignore-unmatch docs/handover/own.md
+  commit_all "$rwork" "the pull, the record stays retired"
+}
+rm_carry rmm-carryfix "$rm_r7" '- r1: x (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a stale side's later merge hides no debt" "verifier re-pass owed: r7" "$out"
+rm_carry rmm-carrypass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a stale side's later merge makes no debt" "re-pass owed" "$out"
+
+# Both sides edited and retired, neither saw the other: the head's own counts.
+rs_head rmm-apart main
+write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "the shared record"
+git -C "$rwork" checkout -qb rmm-apart-clone
+write_ws own.md review none "agent: sonnet" '- r1: x (no change)'
+GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" commit_all "$rwork" "the clone's edit"
+git -C "$rwork" rm -q docs/handover/own.md
+GIT_COMMITTER_DATE="2037-01-01T00:00:00Z" commit_all "$rwork" "the clone retires"
+git -C "$rwork" checkout -q rmm-apart
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "the head's version"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the head retires"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-apart-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "two sides that never met: the head's own debt stays" "verifier re-pass owed: r7" "$out"
+
+# main uses the head's file name and retires it, both merged into the branch.
+# <branch> <the head's bullets> <main's bullets>
+rm_reuse() {
+  rm_own "$1" "$2"
+  git -C "$rwork" checkout -q main
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "main uses the name"
+  git -C "$rwork" push -q origin main
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" merge -q --no-ff --no-edit main
+  git -C "$rwork" checkout -q main
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "main retires it"
+  git -C "$rwork" push -q origin main
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" merge -q --no-ff --no-edit main
+}
+rm_reuse rmm-reusefix "$rm_r7" '- r1: x (no change)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "main's retired file of the same name hides no debt" "verifier re-pass owed: r7" "$out"
+rm_reuse rmm-reusepass "${rm_r7}"$'\n'"$rm_pass" '- r3: (verifier) z (fixed)'
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "main's retired file of the same name makes no debt" "re-pass owed" "$out"
 
 # A branch that took over another's work wrote no record of its own.
 rm_own rmm-old "$rm_r7"

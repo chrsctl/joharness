@@ -36,11 +36,10 @@ that changed something under `docs/handover/` (issue 1031).
   branches: a real debt lost, a false one added, a merge base too old —
   evidence: that patch fails the rmm-clean, rmm-owes and rmm-late cases
   (2026-12-24) — confidence: high
-
-- A4: "the branch's own" = a file its first-parent line added or edited, read at
-  the tip, else its last written version that a commit deleted. A branch whose
-  line wrote none answers for any record its range wrote. `fb_workstream` changes
-  for every caller. — evidence: the pull, both-edited, retired-twice and takeover
+- A4: "the branch's own" = a file its first-parent line added or edited, at the
+  write no later write descends from; two sides that never met = the version the
+  own line held last. A branch whose line wrote none answers for any record its
+  range wrote. `fb_workstream` changes for every caller. — evidence: the rmm-
   cases, 874 merged edges, none reading fewer findings — confidence: high
 
 ## Out of scope

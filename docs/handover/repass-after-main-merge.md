@@ -25,16 +25,19 @@ that changed something under `docs/handover/` (issue 1031).
 - One FILE is the branch's own: one its first-parent line added or edited, never
   one it only deleted. No such file = any the range wrote, so a taken-over debt
   survives a merge of main too.
-- Its last VERSION: the tip's, else, of all versions a commit deleted (a merge
-  read against each parent), the one written last (`fb_workstream_at`). A
-  version main holds is skipped.
+- Its last VERSION is decided by ancestry (`fb_workstream_at`): the write no
+  later write descends from (`git merge-base --independent`). A write differs
+  from every parent, so a merge that carries a version is none. main's writes are
+  outside the range. Two sides that never met: the one the own line held last.
 - Every `fb_workstream` caller changes. Findings read over all 874 merges of
   d8509ae0 (scratch loop over `fb_workstream | fb_findings`, 2026-12-24): 6623
   before, 6687 now; no edge reads fewer than any earlier version of the fix.
-- Churn research, two pairs. "A merge's content must be read" against "what a
-  merge of main brought must not": skip main's own blob. "The retire says which
-  version was last" against "a stale side may retire last": the retires only
-  offer versions, the newest write picks one.
+- Fuzz (scratch script, random head/clone/main histories against a second
+  implementation of the rule, 2026-12-24): 798 histories, 1 mismatch, a file only a
+  merge commit wrote (plan `merge-commit-finding-reads`).
+- Churn research: every rule that named the last version by a proxy (first
+  parents, commit date, the retire, the merge) lost to a stale clone that did the
+  same thing later. Only ancestry says "later than" with no clock.
 
 ## Rejected
 
@@ -43,8 +46,9 @@ that changed something under `docs/handover/` (issue 1031).
 - First parents for the content and the `-S` walk too: a pull brings the fix or
   the retire on the second parent, so the merge base came out after the fix and
   the content stale (r8, r9).
-- The newest edit by commit date (r22), or the tree before the newest ordinary
-  retire (r28, r29): each loses a debt on a merge.
+- The newest edit by commit date (r22), the tree before the newest ordinary retire
+  (r28, r29), the retired version written or merged last (r34, r35): each loses a
+  debt to a stale clone or to main.
 
 ## Review
 
@@ -80,6 +84,11 @@ that changed something under `docs/handover/` (issue 1031).
 - r30: (verifier) the new cases retire in an ordinary commit on one side only (fixed: the r28 and r29 cases)
 - r31: (verifier) "rest equal" held inside the 150-edge window only (fixed: all 874 edges measured)
 - r32: (verifier) plan A3 says the too-old merge base was not reproduced, it was (fixed: plan A3)
+- r33: (verifier) pass over 67ab2451..f5ec3aa1: 3 findings (no change)
+- r34: (verifier) a stale side's merge counts as a write, debt lost or false (fixed: rmm-carryfix and rmm-carrypass cases)
+- r35: (verifier) main reuses the name, retires it, both merged: main's record read as the branch's (fixed: rmm-reusefix and rmm-reusepass cases)
+- r36: (verifier) both sides edited and retired: the later clone hid the head's debt (fixed: rmm-apart case)
+- r37: (verifier) rmm-mretire merged an empty main commit against the plan's Acceptance (fixed: main brings a record)
 
 ## Blockers
 
