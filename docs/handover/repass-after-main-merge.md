@@ -8,7 +8,7 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK3uWxstz46UWTiFViZ
 agent: opus
 updated: 2026-12-24
-next: Take the re-pass over b6a85545..0d5137cf, then retire, open the pull request, finish with JOHARNESS_CHURN_LIMIT=0 and merge
+next: Ask the human how to ship after the re-pass found three regressions in 0d5137cf (Blockers)
 ---
 
 ## Goal
@@ -116,10 +116,20 @@ that changed something under `docs/handover/` (issue 1031).
 - r54: (verifier) two merge bases that disagree: the first parent was read though git merges the bases first, debt lost or false (fixed: rmm-crosspass and rmm-crossfix cases)
 - r55: (verifier) the comment called that shape an unsettled conflict (fixed: comment and Decisions rewritten)
 - r56: (verifier) a merge base outside the range was never compared (fixed: its content is read)
+- r57: (verifier) pass over b6a85545..0d5137cf: 6 findings, r58 to r60 reproduced (no change)
+- r58: (verifier) main retires an inherited record, both sides merge main: the owed fix is lost, b6a85545 kept it (blocked)
+- r59: (verifier) main reuses the file name, both sides merge main: the same loss (blocked)
+- r60: (verifier) three merge bases are merged each against the first, not one after another: the same loss (blocked)
+- r61: (verifier) r56 has no test that fails without it (blocked)
+- r62: (verifier) `ci` red on churn at 0d5137cf (no change)
+- r63: (verifier) the version rule was rewritten eight times and this round broke more: compare with git's own merge, not another patch (blocked)
 
 ## Blockers
 
-None.
+- The human's condition was both checks clean. The re-pass is not: r58 to r60 are
+  regressions of 0d5137cf, all in the merging of several merge bases. b6a85545
+  reads all three right and reads r54's shape wrong.
+- question: the last re-pass found three regressions in the newest commit; may this branch go back to the version before it (b6a85545), with several disagreeing merge bases as a written limit, and merge after a clean pass?
 
 ## Where to look
 
