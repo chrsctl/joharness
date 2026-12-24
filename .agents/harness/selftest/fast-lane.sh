@@ -508,7 +508,7 @@ printf -- '- no id, no verdict\n- r2: x (wontfix: pre-existing)\n- r3: no verdic
   >>"${fwork}/docs/handover/${_bidi}.md"
 commit_all "$fwork" "a claim under a bidi name"
 full="$(fj ci -v)"
-for _sec in "fast lane" "finding ids" "finding markers" "finding routes"; do
+for _sec in "fast lane" "finding ids" "finding verdicts" "finding routes"; do
   out="$(sed -n "/== ${_sec}/,/^\$/p" <<<"$full")"
   expect "${_sec}: the name prints, controls as ?" "b?c?-café.md" "$out"
   refute "${_sec}: no bidi override" $'\342\200\256' "$out"
