@@ -8,7 +8,7 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK7KDaCZJP6RTJzR34S
 agent: opus
 updated: 2026-12-24
-next: "Answered here by the human: option 1, back to b6a85545 with the limit written down, one more review pass, merge if review and checks are clean, churn ceiling lifted for this branch only"
+next: verifier re-pass, then ci, verify, retire, pull request
 ---
 
 ## Goal
@@ -27,9 +27,12 @@ that changed something under `docs/handover/` (issue 1031).
   survives a merge of main too.
 - Its last VERSION is carried from parent to child over the whole range
   (`fb_last_write`): written here, or a parent's, or kept once the file is gone.
-  At a merge where the file is gone and the sides disagree: the three-way rule
-  git merges by, several merge bases merged first, as if the retire had kept the
-  file. Whole versions, never lines. main's version is ignored.
+  At a merge where the file is gone and the sides disagree: the side whose
+  version is not the merge base's, as git merges. Whole versions, never lines.
+  main's version is ignored.
+- Limit, accepted by the human (option 1): several merge bases that disagree. git
+  merges them into one first, this does not: a side equal to any of them has not
+  moved, so the wrong side can be read, a debt missed or one not owed.
 - Limit: a conflict nobody settled (both moved, then retired apart) = the first
   parent's; a `-s ours` over a record already retired leaves no trace to read.
 - Every `fb_workstream` caller changes. Findings read over all 874 merges of
@@ -40,6 +43,11 @@ that changed something under `docs/handover/` (issue 1031).
   side had seen which) agreed with it on most histories and lost a debt on the
   rest. So the rule is now that merge's own, on whole versions.
 
+- Answered here by the human, 2026-12-24: option 1, back to b6a85545's rule with
+  the limit written down, one more review pass, merge if review and checks are
+  clean, churn ceiling lifted for this branch only (`JOHARNESS_CHURN_LIMIT=0`).
+- The three new cases (rmm-inherited, rmm-crossreuse, rmm-three) fail with
+  0d5137cf's rule and pass with this one (review topic alone, 2026-12-24).
 - The human answered the block in control session
   session_01J1YMK42WeUQJnMpc5SAkXa (question dialog, read there): option 1, one
   more re-pass and the churn ceiling lifted for this branch only
@@ -113,30 +121,21 @@ that changed something under `docs/handover/` (issue 1031).
 - r51: (verifier) the random-history number cannot be re-run (fixed: claim removed)
 - r52: (verifier) versions were compared by commit, not content (fixed: content, as git compares; the same text cherry-picked on both sides with no common version stays the limit above)
 - r53: (verifier) pass over dc69869e..b6a85545: 3 findings (no change)
-- r54: (verifier) two merge bases that disagree: the first parent was read though git merges the bases first, debt lost or false (fixed: rmm-crosspass and rmm-crossfix cases)
-- r55: (verifier) the comment called that shape an unsettled conflict (fixed: comment and Decisions rewritten)
-- r56: (verifier) a merge base outside the range was never compared (fixed: its content is read)
+- r54: (verifier) two merge bases that disagree: the first parent was read though git merges the bases first, debt lost or false (wontfix: the human accepted it as a limit, option 1; those two cases are gone)
+- r55: (verifier) the comment called that shape an unsettled conflict (fixed: the comment names it a known limit)
+- r56: (verifier) a merge base outside the range was never compared (wontfix: part of the same limit)
 - r57: (verifier) pass over b6a85545..0d5137cf: 6 findings, r58 to r60 reproduced (no change)
-- r58: (verifier) main retires an inherited record, both sides merge main: the owed fix is lost, b6a85545 kept it (blocked)
-- r59: (verifier) main reuses the file name, both sides merge main: the same loss (blocked)
-- r60: (verifier) three merge bases are merged each against the first, not one after another: the same loss (blocked)
-- r61: (verifier) r56 has no test that fails without it (blocked)
+- r58: (verifier) main retires an inherited record, both sides merge main: the owed fix is lost, b6a85545 kept it (fixed: b6a85545's rule back, rmm-inherited case)
+- r59: (verifier) main reuses the file name, both sides merge main: the same loss (fixed: rmm-crossreuse case)
+- r60: (verifier) three merge bases are merged each against the first, not one after another: the same loss (fixed: rmm-three case)
+- r61: (verifier) r56 has no test that fails without it (wontfix: that code is gone again; a base outside the range compares as no version, part of the limit)
 - r62: (verifier) `ci` red on churn at 0d5137cf (no change)
-- r63: (verifier) the version rule was rewritten eight times and this round broke more: compare with git's own merge, not another patch (blocked)
+- r63: (verifier) the version rule was rewritten eight times and this round broke more: compare with git's own merge, not another patch (wontfix: the human chose b6a85545's rule and a written limit, option 1)
 - r64: (challenger) no line on the base answers the question; the git-merge route belongs among the options (fixed: option 2)
 
 ## Blockers
 
-- The human's condition was both checks clean. The re-pass is not: r58 to r60 are
-  regressions of 0d5137cf, all in the merging of several merge bases. b6a85545
-  reads all three right and reads r54's shape wrong.
-- question: the last re-pass found three regressions in the newest commit; may this branch go back to the version before it (b6a85545), with several disagreeing merge bases as a written limit, and merge after a clean pass?
-- searched: criss, merge base(s) disagree, known limit, churn ceiling in docs/,
-  AGENTS.md, .agents/docs/: agent-selection.md Review churn, asks for research
-  before another fix, does not settle what may merge.
-- Options on the issue: 1 back to b6a85545 (joharness.sh as there, drop the
-  rmm-crosspass and rmm-crossfix cases, limit in Decisions), 2 research: git's own
-  merge, 3 stop. Each merge needs a clean re-pass.
+None.
 
 ## Where to look
 

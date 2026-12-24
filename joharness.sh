@@ -2953,9 +2953,11 @@ fb_workstream_at() {
 #   equals a parent's = that parent's answer;
 #   equals only what came from outside the range = main's, read as not there.
 # Not there = the parent's answer. At a merge whose parents answer differently,
-# the three-way rule git merges by, as if the retire had kept the file: the side
-# whose version is not the merge base's. Several merge bases are merged first, by
-# the same rule. Both sides moved = a conflict nobody settled: the first parent's.
+# git's own three-way rule, as if the retire had kept the file: the side whose
+# version is not the merge base's. Both moved = a conflict nobody settled: the
+# first parent's. Known limit: git merges several merge bases into one first,
+# this does not. A side equal to ANY of them has not moved, so where they
+# disagree the answer can be the wrong side's: a debt missed, or one not owed.
 fb_last_write() {
   local graph
   graph="$(cat)"
@@ -2966,40 +2968,23 @@ fb_last_write() {
       paste -d ' ' <(printf '%s\n' "$graph" | tr ' ' '\n' | sort -u | awk 'NF') - |
       sed 's/^/= /'
     printf '%s\n' "$graph"
-  } | FB_ROOT="$ROOT" FB_FILE="$1" awk '
-    function ask(args,   cmd, line, out) {
-      cmd = "git -C \"$FB_ROOT\" " args " 2>/dev/null"; out = ""
-      while ((cmd | getline line) > 0) out = out " " line
-      close(cmd)
-      return substr(out, 2)
+  } | FB_ROOT="$ROOT" awk '
+    # Has <side> moved past every merge base of the two? Content, as git compares.
+    function moved(side, bases,   n, i, w) {
+      n = split(bases, w, " ")
+      for (i = 1; i <= n; i++) if (blob[last[w[i]]] == blob[last[side]]) return 0
+      return 1
     }
-    # The content a commit holds or held last; outside the range, what it holds.
-    function held(c) {
-      if (c in seen) return last[c] == "" ? "-" : blob[last[c]]
-      if (!(c in blob)) blob[c] = ask("rev-parse --verify --quiet " c ":\"$FB_FILE\"")
-      return blob[c] == "" ? "-" : blob[c]
-    }
-    # The content of the merge base of two commits; "!" = its own merge conflicts.
-    function common(a, b,   n, i, w, v, x, m) {
-      n = split(ask("merge-base --all " a " " b), w, " ")
-      if (n == 0) return "-"
-      v = held(w[1])
-      for (i = 2; i <= n; i++) {
-        x = held(w[i])
-        if (x == v) continue
-        m = common(w[1], w[i])
-        if (v == m) v = x
-        else if (x != m) v = "!"
-      }
-      return v
-    }
-    function pick(   i, at, m) {
+    function pick(   i, at, cmd, line, bases) {
       at = ""
       for (i = 2; i <= NF; i++) {
         if (last[$i] == "" || last[$i] == last[at]) continue
         if (at == "") { at = $i; continue }
-        m = common(at, $i)
-        if (held(at) == m && held($i) != m) at = $i
+        cmd = "git -C \"$FB_ROOT\" merge-base --all " at " " $i " 2>/dev/null"
+        bases = ""
+        while ((cmd | getline line) > 0) bases = bases " " line
+        close(cmd)
+        if (!moved(at, bases) && moved($i, bases)) at = $i
       }
       return at == "" ? "" : last[at]
     }
