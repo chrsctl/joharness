@@ -8,7 +8,7 @@ issue: 1049
 session: https://claude.ai/code/session_01J1YMK7Z13kLbM4zuxn1gua
 agent: sonnet
 updated: 2026-12-24
-next: Re-pass on the fix commit, then verify, retire and PR
+next: Merge origin/main, ci, retire and PR
 ---
 
 ## Goal
@@ -34,6 +34,9 @@ bytes raw (issue 1049).
 - r5: /code-review: the measured case count named no command or date (fixed)
 - r6: (verifier) the base-ledger case moved `origin/main`, so the reset left the bidi fixture in `$lwork` for `clerk` (fixed)
 - r7: (verifier) the A1 case count was stale, 10 not 8 (fixed)
+- r8: (verifier) no case reds if the fixture reset goes back to `origin/main` (no change: fixture hygiene, no behaviour of `ci`)
+- r9: (verifier) pass over fdd68488..9b1fe419: 2 findings (no change)
+- r10: (verifier) pass over 9b1fe419..cba44c66: 1 findings (no change)
 
 ## Blockers
 
