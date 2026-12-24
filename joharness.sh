@@ -2102,22 +2102,23 @@ lint_ws_in_diff() {
 }
 
 # From git, not the working tree. HEAD first; for a file this branch retired,
-# the commit before the one that removed it, searched from <tip> (merge_ref_tip
-# for a merge ref: from HEAD the walk follows the base parent and finds none).
+# the commit before the one that removed it. The finding lints pass their walk
+# (<base> <tip> [<main>], as fin_own_ws): the delete is then the newest one in
+# the branch's own commits. From HEAD a merge ref's walk follows the base parent
+# and finds none, simplification drops a side branch's, and an unbounded walk
+# reads another branch's file of the same name.
 lint_ws_content() {
-  local ws="$1" tip="${2:-HEAD}" content c
+  local ws="$1" base="${2:-}" tip="${3:-HEAD}" main="${4:-}" content c=""
   content="$(git -C "$ROOT" show "HEAD:${ws}" 2>/dev/null)" || content=""
   if [ -z "$content" ]; then
-    c="$(git -C "$ROOT" rev-list -1 "$tip" -- "$ws" 2>/dev/null)"
+    [ -z "$base" ] ||
+      c="$(git -C "$ROOT" log -1 --format='%H' --full-history --no-merges \
+        --no-renames --diff-filter=D "${base}..${tip}" ${main:+"^$main"} \
+        -- "$ws" 2>/dev/null)"
+    # No delete of its own: a merge commit removed it.
+    [ -n "$c" ] || c="$(git -C "$ROOT" rev-list -1 "$tip" -- "$ws" 2>/dev/null)"
     if [ -n "$c" ]; then
       content="$(git -C "$ROOT" show "${c}^:${ws}" 2>/dev/null)" || content=""
-    elif [ -n "${2:-}" ]; then
-      # Added and retired on a side branch: path simplification drops both
-      # commits, so take the last version any commit wrote.
-      c="$(git -C "$ROOT" log -1 --format='%H' --diff-filter=AM --full-history \
-        "$tip" -- "$ws" 2>/dev/null)"
-      [ -z "$c" ] ||
-        content="$(git -C "$ROOT" show "${c}:${ws}" 2>/dev/null)" || content=""
     fi
   fi
   printf '%s' "$content"
@@ -2147,7 +2148,7 @@ lint_finding_markers() {
   fi
   while IFS= read -r ws; do
     [ -n "$ws" ] || continue
-    content="$(lint_ws_content "$ws" "$tip")"
+    content="$(lint_ws_content "$ws" "$base" "$tip" "$main")"
     [ -n "$content" ] || continue
     seen=$((seen + 1))
     here=0
@@ -2332,7 +2333,7 @@ lint_finding_routes() {
   fi
   while IFS= read -r ws; do
     [ -n "$ws" ] || continue
-    content="$(lint_ws_content "$ws" "$tip")"
+    content="$(lint_ws_content "$ws" "$base" "$tip" "$main")"
     [ -n "$content" ] || continue
     seen=$((seen + 1))
     here=0
@@ -2479,7 +2480,7 @@ lint_finding_ids() {
   while IFS= read -r ws; do
     [ -n "$ws" ] || continue
     # From git, not from the working tree.
-    content="$(lint_ws_content "$ws" "$tip")"
+    content="$(lint_ws_content "$ws" "$base" "$tip" "$main")"
     [ -n "$content" ] || continue
     seen=$((seen + 1))
     here=0
