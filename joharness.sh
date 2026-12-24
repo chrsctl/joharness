@@ -10908,6 +10908,9 @@ cmd_curate() {
 
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
+    # A directory, or a symlink to one, is no plan to read: gawk prints its
+    # name raw (issue 1064). ci's graph lint reds it.
+    { [ -f "${ROOT}/${rel}" ] && [ -r "${ROOT}/${rel}" ]; } || continue
     stem="$(lint_stem "$rel")"
     label="$(printf '%s\n' "$rows" | awk -F'|' -v r="$rel" '$1 == r { print $2; exit }')"
     case "$label" in
@@ -10939,6 +10942,7 @@ cmd_curate() {
       plans_for=0
       while IFS= read -r prel; do
         [ -n "$prel" ] || continue
+        { [ -f "${ROOT}/${prel}" ] && [ -r "${ROOT}/${prel}" ]; } || continue
         [ "$(lint_stem "$(gr_field requirement <"${ROOT}/${prel}")")" = "$reqstem" ] &&
           plans_for=$((plans_for + 1))
       done < <(lint_nodes docs/plans)
@@ -10953,6 +10957,7 @@ cmd_curate() {
         stems=""
         while IFS= read -r prel; do
           [ -n "$prel" ] || continue
+          { [ -f "${ROOT}/${prel}" ] && [ -r "${ROOT}/${prel}" ]; } || continue
           [ "$(lint_stem "$(gr_field requirement <"${ROOT}/${prel}")")" = "$reqstem" ] &&
             stems="${stems}${stems:+, }$(lint_stem "$prel")"
         done < <(lint_nodes docs/plans)
