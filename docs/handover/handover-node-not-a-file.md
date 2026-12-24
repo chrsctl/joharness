@@ -26,3 +26,4 @@ next: running 45m: ci and verify, output /tmp/claude-0/s/258404819812/scratchpad
 
 - r1: (verifier) the spawn prompt told the verifier what to focus on, which `subagents.md` forbids (no change: that pass ran and its finding stands as recorded; the re-pass prompt carries no focus)
 - r2: /code-review: nothing asserted that a dangling handover symlink reds, so narrowing the guard to `-d` stayed green (fixed: case added beside the dangling cases)
+- r3: (verifier) code diff clean on 471a74fc: the two new directory cases fail without the fix, 261 passed with it (no change)
