@@ -788,3 +788,32 @@ refute "a code path is seen however long the path list after it" \
   "release   : mgr-donebig" "$out"
 git -C "$jwork" push -q origin --delete mgr-donebig
 git -C "$jwork" branch -qD mgr-donebig
+
+# --- non-ASCII and bidi names in the release rows (issue 1053) ---------------
+jplan café
+jcommit "queue a non-ASCII plan" '2026-01-07T00:00:00Z'
+git -C "$jwork" push -q origin main
+# <branch> <workstream stem> <plan>
+jname() {
+  git -C "$jwork" checkout -qb "$1" main
+  mkdir -p "${jwork}/docs/handover"
+  printf -- '---\nworkstream: x\nstatus: in-progress\nbranch: %s\nplan: %s\npr: none\nsession: https://example.invalid/session_%s\nagent: sonnet\nupdated: 2026-01-08\nnext: Build it\n---\n' \
+    "$1" "$3" "$1" >"${jwork}/docs/handover/${2}.md"
+  jcommit "claim $1" '2026-01-08T00:00:00Z'
+  git -C "$jwork" push -qu origin "$1"
+  git -C "$jwork" checkout -q main
+}
+jname mgr-cafe café café
+jname mgr-rlo "a"$'\342\200\256'"b" ghostplan
+out="$(jan)"
+expect "a non-ASCII workstream path prints whole" \
+  "release   : mgr-cafe  stale, session gone?  docs/handover/café.md" "$out"
+expect "and its plan: still names the plan file" \
+  "holds: docs/plans/café.md, out of the queue while this claim stands" "$out"
+refute "with no typo line for it" "docs/plans/caf.md" "$out"
+out="$( cd "$jwork" && env JOHARNESS_CONF="$jconf" ./joharness.sh release mgr-rlo 2>&1 )"
+expect "release <branch> shows a bidi override as ?" \
+  "release   : mgr-rlo  docs/handover/a?b.md" "$out"
+refute "and prints no such bytes" $'\342\200\256' "$out"
+git -C "$jwork" push -q origin --delete mgr-cafe mgr-rlo
+git -C "$jwork" branch -qD mgr-cafe mgr-rlo

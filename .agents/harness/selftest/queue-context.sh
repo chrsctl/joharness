@@ -231,6 +231,23 @@ commit_all "$qqwork" "a plan"
 out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
 expect "lists a non-ASCII plan name" "café" "$out"
 refute "a bidi override in a plan name never prints" $'\342\200\256' "$out"
+# A lone C1 byte is a terminal control; inside a letter or a dash it stays.
+printf -- '---\nplan: lone\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/lone"$'\233'"byte.md"
+printf -- '---\nplan: kept\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/Ā—kept.md"
+commit_all "$qqwork" "a lone byte and a letter holding one"
+out="$(CLAUDE_PROJECT_DIR="$qqwork" LC_ALL=C.UTF-8 bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
+expect "a lone 0x9B in a plan name prints as ?" "lone?byte" "$out"
+expect "a letter and a dash holding such a byte stay" "Ā—kept" "$out"
+# The two context hooks carry one filter.
+qq_safe() { sed -n '/^show_safe() {$/,/^}$/p' "${ROOT}/.agents/harness/$1"; }
+if [ -n "$(qq_safe queue-context.sh)" ] &&
+   [ "$(qq_safe queue-context.sh)" = "$(qq_safe handover-context.sh)" ]; then
+  pass "both context hooks filter names the same way"
+else
+  fail "both context hooks filter names the same way"
+fi
 # The filtering re-run keeps a failed run's status (dispatch: UNREADABLE).
 # shellcheck disable=SC2016  # a literal pattern
 sed 's/^cd "\$PROJECT_DIR".*/&\nexit 7/' "${ROOT}/.agents/harness/queue-context.sh" \

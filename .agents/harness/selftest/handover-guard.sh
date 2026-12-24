@@ -832,3 +832,31 @@ else
   fail "the caller's own GIT_CONFIG_* entry still holds"
   printf '%s\n' "$(indent "$out")"
 fi
+
+# A workstream name that is not UTF-8, in a UTF-8 locale: `grep` calls it a
+# binary match and drops it, and the guard then reports no workstream file.
+sgb="${TMP}/sgbwork"
+git init -q --bare "${TMP}/sgborigin.git"
+git init -q "$sgb"
+git -C "$sgb" symbolic-ref HEAD refs/heads/main
+printf 'code\n' >"${sgb}/code.txt"
+commit_all "$sgb" "base"
+git -C "$sgb" remote add origin "${TMP}/sgborigin.git"
+git -C "$sgb" push -qu origin main
+git -C "$sgb" checkout -qb sgbfeat
+mkdir -p "${sgb}/docs/handover"
+sgb_ws="docs/handover/a"$'\377'"b.md"
+printf 'x\n' >"${sgb}/${sgb_ws}"
+printf 'feat\n' >"${sgb}/feat.txt"
+commit_all "$sgb" "claim and work"
+git -C "$sgb" rm -q -- "$sgb_ws"
+git -C "$sgb" commit -qm "retire"
+git -C "$sgb" push -qu origin sgbfeat
+out="$(printf '%s' "$JSON_STOP" | CLAUDE_PROJECT_DIR="$sgb" LC_ALL=C.UTF-8 \
+  bash "${ROOT}/.agents/harness/handover-guard.sh" 2>&1)"
+if [ -z "$out" ]; then
+  pass "the guard's filter keeps a workstream name that is not UTF-8"
+else
+  fail "the guard's filter keeps a workstream name that is not UTF-8"
+  printf '%s\n' "$(indent "$out")"
+fi

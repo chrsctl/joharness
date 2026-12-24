@@ -1609,3 +1609,21 @@ out="$(qn_ci)"
 expect "a quoted name the merge base holds is warned" \
   "Reported, not failed: the merge base already holds it" "$out"
 expect "and ci passes" "ci: pass" "$out"
+
+# Not valid UTF-8: git prints the name bare and a locale `grep` drops it.
+qn_bad="docs/handover/a"$'\377'"b.md"
+mkdir -p "${qnwork}/docs/handover"
+# Through the index where the filesystem refuses the bytes.
+if printf -- '---\nworkstream: q\nstatus: in-progress\n---\n' >"${qnwork}/${qn_bad}" 2>/dev/null; then
+  git -C "$qnwork" add -- "$qn_bad"
+else
+  git -C "$qnwork" update-index --add --cacheinfo \
+    "100644,$(printf 'x\n' | git -C "$qnwork" hash-object -w --stdin),${qn_bad}"
+fi
+git -C "$qnwork" commit -qm "a workstream name that is not UTF-8"
+out="$(qn_ci)"
+expect "a docs/ name that is not UTF-8 reds ci" "ci: FAIL (1: quoted names)" "$out"
+expect "and is named" "${qn_bad}: this name is not UTF-8" "$out"
+git -C "$qnwork" rm -q --cached -- "$qn_bad"
+rm -f "${qnwork}/${qn_bad}"
+git -C "$qnwork" commit -qm "drop it"

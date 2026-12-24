@@ -57,7 +57,36 @@ fi
 # would reach the session raw: shown as `?` (joharness.sh:fast_lane_show).
 show_safe() {
   LC_ALL=C sed -e $'s/\302[\200-\237]/?/g' -e $'s/\330\234/?/g' \
-    -e $'s/\342\200[\216\217\252-\256]/?/g' -e $'s/\342\201[\246-\251]/?/g'
+    -e $'s/\342\200[\216\217\252-\256]/?/g' -e $'s/\342\201[\246-\251]/?/g' |
+    LC_ALL=C awk '
+      BEGIN { for (i = 128; i < 256; i++) ord[sprintf("%c", i)] = i }
+      function cont(c) { return (c in ord) && ord[c] < 192 }
+      # The length of the valid UTF-8 sequence opening at i; 0 = none.
+      function seq(s, i,   b, n, c, k) {
+        b = ord[substr(s, i, 1)]; c = ord[substr(s, i + 1, 1)]
+        if (b >= 194 && b <= 223) n = 2
+        else if (b >= 224 && b <= 239) n = 3
+        else if (b >= 240 && b <= 244) n = 4
+        else return 0
+        for (k = 1; k < n; k++) if (!cont(substr(s, i + k, 1))) return 0
+        if ((b == 224 && c < 160) || (b == 237 && c > 159) ||
+            (b == 240 && c < 144) || (b == 244 && c > 143)) return 0
+        return n
+      }
+      !/[\200-\237]/ { print; next }
+      {
+        out = ""; len = length($0)
+        for (i = 1; i <= len; i += n) {
+          ch = substr($0, i, 1); n = 1
+          if (ch in ord) {
+            k = seq($0, i)
+            if (k) n = k
+            else if (ord[ch] < 160) { out = out "?"; continue }
+          }
+          out = out substr($0, i, n)
+        }
+        print out
+      }'
 }
 
 OUT=""

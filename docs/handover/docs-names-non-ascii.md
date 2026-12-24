@@ -17,6 +17,9 @@ Plan docs-names-non-ascii: non-ASCII and non-UTF-8 names under docs/ read and pr
 
 ## Decisions
 
+- A1-A6 confirmed or acted on: A1 A2 A5 by the new release and ci-graph-lint cases, A3 by `printf "a\377.md\n" | LC_ALL=C.UTF-8 grep -E "\.md$"` (binary file matches, 2026-12-24), A4 by the retro case, A6 not re-run (no code depends on it).
+- queue-context.sh queue_files greps also run under LC_ALL=C: the 0x9B acceptance case needs the name listed.
+
 ## Review
 
 ## Blockers
