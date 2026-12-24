@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK3NcMD8XQPEeuL5S8o
 agent: sonnet
 updated: 2026-12-24
-next: verify, review, retire, PR, merge
+next: retire, PR, merge
 ---
 
 ## Goal
@@ -47,7 +47,7 @@ printf-grep-q-harness-scripts).
 - r17: (verifier) re-pass: script text in a quoted heredoc or `-c` string no longer read (wontfix: data, not code of the file; no such site in the tree)
 - r18: (verifier) re-pass: nothing failed without the gr_docs fix (fixed: finder counts gr_docs as a printer, planted case)
 - r19: (verifier) re-pass: no case asserted the scan width (fixed: pgq_tree cases)
-- r20: (verifier) re-pass: `((…) || …)` subshell, `exec -a`, spaced `--signal`/`-o` still missed (wontfix: not in the plan's shapes, no such site in the tree)
+- r20: (verifier) re-pass: `((…) || …)` subshell, `exec -a`, spaced `--signal`/`-o` still missed (wontfix: costs more than it catches; no such site in the tree)
 - r21: (verifier) re-pass: `a[1<<2]` reads unread and a grep on a here-string in a fed group is flagged (wontfix: errs loud)
 - r22: a `[[ ]]` closed at the `]]` of a `[[:class:]]`, hiding a later site (fixed: planted cases)
 - r23: backtick or split `$( )` in an unquoted heredoc missed (wontfix: no such site in the tree)
