@@ -81,7 +81,6 @@ it reach the terminal (issue 1064).
 
 - A test for a fix must FAIL without it.
 - NEVER skip, disable or quarantine a test to get green.
-- Plans `directory-node-is-red`, `docs-names-non-ascii`,
-  `repass-after-main-merge`, `merge-commit-finding-reads` and
-  `branch-own-record-pick` also edit `joharness.sh`: a reconcile merge is
-  expected.
+- Plans `directory-node-is-red`, `repass-after-main-merge`,
+  `merge-commit-finding-reads` and `branch-own-record-pick` also edit
+  `joharness.sh`: a reconcile merge is expected.

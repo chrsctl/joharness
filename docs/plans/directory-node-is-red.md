@@ -70,7 +70,6 @@ the same way in a consumer, counted as a document: red it too.
 
 - A test for a fix must FAIL without it.
 - NEVER skip, disable or quarantine a test to get green.
-- Plans `curate-directory-node-skipped`, `docs-names-non-ascii`,
-  `repass-after-main-merge`, `merge-commit-finding-reads` and
-  `branch-own-record-pick` also edit `joharness.sh`; `docs-names-non-ascii`
-  also edits `ci-graph-lint.sh`: a reconcile merge is expected.
+- Plans `curate-directory-node-skipped`, `repass-after-main-merge`,
+  `merge-commit-finding-reads` and `branch-own-record-pick` also edit
+  `joharness.sh`: a reconcile merge is expected.
