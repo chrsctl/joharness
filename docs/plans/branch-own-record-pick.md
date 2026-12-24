@@ -19,21 +19,18 @@ another file that sorts before it (issue 1046).
 
 - `joharness.sh:fb_workstream_at` (made by plan `repass-after-main-merge`) —
   pick the record by ownership, not by sort order. Keep its two lists and their
-  order (`own`, the first-parent line, before `any`). Of several
-  files: one the branch added, then one its line edited that the range added,
-  then one it only edited; then the file written last; then name order (two
-  files written in one commit). "Added" = a commit of the range did it, never
-  "absent at the merge base": that base moves once main retires the file. An
-  inherited record under a new name (git, 90% alike) is not added. "Written
-  last" = the later line of the function's topological graph, never a date. So
-  a renamed file's new name beats its old name, before and after the retire
-  commit.
+  order (`own`, the first-parent line, before `any`). In each,
+  one the branch added goes before one it only edited; then the file written
+  last; then name order (two files written in one commit). "Added" = the
+  file's first event in the range is an add, never "absent at the merge base":
+  that base moves once main retires the file. Not added: an inherited record
+  under a new name, known by a finding it brings from a record gone at the
+  tip. "Written last" = the later line of the function's topological graph,
+  never a date. So a renamed file's new name beats its old name, before and
+  after the retire commit.
 - `joharness.sh:review_repass_owed` — its `git log -S` walk for the fix commit
-  must follow the picked file's old names too, through every rename. Old
-  name = by text, not git's pairing: a record at the parent commit holding the
-  finding's very line, or one the commit deleted holding its id. Today, when the new name is
-  picked, the walk starts at the rename commit and the printed merge base hides
-  the fix.
+  must reach the picked file's old names: it searches every record the branch
+  added. A merge base too old only widens the pass, one too new hides the fix.
 - `.agents/harness/selftest/review.sh` — the `review` cases under Acceptance.
 - `.agents/harness/selftest/feedback.sh` — the `feedback` case.
 
@@ -67,11 +64,13 @@ another file that sorts before it (issue 1046).
   `(verifier) ... (fixed)` line still prints `verifier re-pass owed`. Green today; a guard.
 - New selftest case: the record renamed to a name that sorts first, no pass
   line — `merge base` is the parent of the fix. FAILS without the fix.
-- New selftest cases, the same `merge base`: the rename done as a copy, then a
-  delete; the rename beside a dropped record; the rename that rewords the
-  finding.
+- New selftest cases, the same `merge base`: the rename done as a copy (reworded
+  or not), then a delete; as a delete, then an add; beside a dropped record;
+  rewording the finding.
 - New selftest cases: main retires the inherited record the branch edited and
-  the branch merges main; the branch renames an inherited record — its own
+  the branch merges main; the branch renames, renames and edits, copies
+  then deletes, or deletes then restores an inherited record; a merged side's
+  record is edited last; stacked, main retires the record — the branch's own
   record is still the one read.
 - New selftest case: `own.md` holds `r1 (fixed)` from commit F, then is
   renamed to `zown.md` with no pass line — the debt is printed and its `merge
