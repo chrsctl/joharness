@@ -30,6 +30,7 @@ inbox for good (issue 1008, r25 and r26; maintainer answered option 2).
 - r5: (verifier) "act on that answer" had no single antecedent with two answers, and "(released, never closed)" read as about the comment (fixed: reworded)
 - r8: (verifier) pass over daf294e7..ae6d28c0: 1 finding (no change)
 - r7: (verifier) an issue with no counting question passed "each has a line" over the empty set, so a hand hold on a `question:` issue could be lifted (fixed: it needs a question)
+- r9: (verifier) pass over ae6d28c0..98c18b3c: 0 findings on the diff; the spawn prompts carried "(review the commits after it)" beside the listed fields (no change)
 
 ## Blockers
 
