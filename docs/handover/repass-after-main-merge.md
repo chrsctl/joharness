@@ -8,8 +8,7 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK3uWxstz46UWTiFViZ
 agent: opus
 updated: 2026-12-24
-next: "Answered from control session session_01J1YMK42WeUQJnMpc5SAkXa (Cleaning up issues): option 1, run the re-pass once more and lift the churn ceiling for this branch only (JOHARNESS_CHURN_LIMIT=0, on the record), then merge if both are clean."
-rests: none
+next: Take the re-pass over b6a85545..0d5137cf, then retire, open the pull request, finish with JOHARNESS_CHURN_LIMIT=0 and merge
 ---
 
 ## Goal
@@ -40,6 +39,12 @@ that changed something under `docs/handover/` (issue 1031).
   parents, commit date, the retire, one write descending from the other, which
   side had seen which) agreed with it on most histories and lost a debt on the
   rest. So the rule is now that merge's own, on whole versions.
+
+- The human answered the block in control session
+  session_01J1YMK42WeUQJnMpc5SAkXa (question dialog, read there): option 1, one
+  more re-pass and the churn ceiling lifted for this branch only
+  (`JOHARNESS_CHURN_LIMIT=0` in the environment, never the conf), merge if both
+  are clean.
 
 ## Rejected
 
@@ -114,15 +119,7 @@ that changed something under `docs/handover/` (issue 1031).
 
 ## Blockers
 
-- The re-pass over b6a85545..0d5137cf was stopped from outside the session with no
-  result, and its notice says not to restart it unasked. r54 to r56 stay owed.
-- `./joharness.sh ci` at 0d5137cf: selftest 6007 passed, 0 failed; red on `churn`
-  only, `.agents/harness/selftest/review.sh` at 10 commits (ceiling 10). Lifting
-  it (`JOHARNESS_CHURN_LIMIT=0`) is a human's call. `verify`: 6 passed, 0 failed.
-- No second reader was spawned for this question: a reader had just been stopped.
-- After a yes: re-pass with merge base b6a85545, record it, retire, pull request
-  (`Closes #1031`; Escape: Entry 013225f1, Gate review.sh had no merge of a main
-  that changed docs/handover, Route fixed here), `finish`, merge.
+None.
 
 ## Where to look
 
