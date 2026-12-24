@@ -8,7 +8,7 @@ issue: 1011
 session: https://claude.ai/code/session_01J1YMK4AswEaNqBFJnPtVnY
 agent: sonnet
 updated: 2026-12-24
-next: Verify, review, retire, open the pull request
+next: running 25m: ci and verify, output scratchpad ci.log; then retire and open the pull request
 ---
 
 ## Goal
