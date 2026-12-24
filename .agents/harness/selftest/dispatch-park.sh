@@ -2180,3 +2180,23 @@ mkdir -p "${dfwork}/docs/handover"
 git -C "$dfwork" checkout -q main
 dftwocase two-a two-b
 dftwocase two-b two-a
+
+# A plan name that is not UTF-8 keeps its release row under a UTF-8 locale
+# (issue 1053).
+dfu=$'rel-u\377'
+git -C "$dfwork" checkout -q main
+if : 2>/dev/null >"${dfwork}/docs/plans/${dfu}.md"; then
+  dfplan "$dfu" none; dfpush 8 "a plan name that is not UTF-8"
+  dfpark park-rel-u "$dfu" 'product: dep-a has not landed' 4
+  dfneeds "$dfu" dep-a 1
+  out="$(dfx env LC_ALL=C.UTF-8 JOHARNESS_MAX_MANAGERS=40)"
+  expect "a non-UTF-8 plan name under a UTF-8 locale: dispatch releases it" \
+    "release   : park-rel-u  queue holds it by needs: dep-a  plan rel-u" "$out"
+  out="$(cd "$dfwork" && LC_ALL=C.UTF-8 JOHARNESS_CONF="$dfconf" DRAIN_FETCH=0 \
+    DISPATCH_FETCH=0 ./joharness.sh release 2>&1)"
+  expect "and release lists it under queue" \
+    "release   : park-rel-u  queue holds it by needs: dep-a  plan rel-u" \
+    "$(sed -n '/^queue (/,/^no claim/p' <<<"$out")"
+else
+  skip "a non-UTF-8 plan name keeps its release row" "the filesystem refuses the name"
+fi

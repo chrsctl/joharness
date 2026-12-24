@@ -260,7 +260,7 @@ fi
 # retro_queue_block and release_edge's retired-edge reader keep such a stem.
 printf -- '---\nplan: waiter\nneeds: café\n---\n' >"${qqwork}/docs/plans/waiter.md"
 mkdir -p "${qqwork}/docs/handover"
-printf -- '---\nstatus: blocked\nnext: decision: waits on café\n---\n' \
+printf -- '---\nstatus: blocked\nnext: decision: pending café\n---\n' \
   >"${qqwork}/docs/handover/parked.md"
 git -C "$qqwork" config core.quotePath false
 commit_all "$qqwork" "a parked block"
@@ -280,7 +280,7 @@ out="$(ROOT="$qqwork" bash -c "$(qq_fns release_edge next_names stem_show lint_s
   gr_field() { sed -n "s/^$1: //p"; }
   item_retired() { return 0; }
   needs_edge_ts() { echo 20; }
-  release_edge docs/plans/waiter.md "[x]" 10 "decision: waits on café"')"
+  release_edge docs/plans/waiter.md "[x]" 10 "decision: pending café"')"
 expect "a retired needs: edge on a non-ASCII stem releases" "café"$'\t'"20"$'\t'"held" "$out"
 # The two context hooks carry one filter.
 qq_safe() { sed -n '/^show_safe() {$/,/^}$/p' "${ROOT}/.agents/harness/$1"; }

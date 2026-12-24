@@ -4620,6 +4620,8 @@ release_human() {
 # each, and every other stale claim indented with why it is never released.
 # Push age only: liveness is the control plane's, never this output's.
 release_report() {
+  # Bytes: a plan name that is not UTF-8 keeps its rows (issue 1053).
+  local -x LC_ALL=C
   local base_branch="${HANDOVER_BASE_BRANCH:-main}" stale_s out rows claims
   local branch path doc plan status pr session age agetext reason stems
   local n_cand=0 n_young=0 n_released=0 held onbranch cand had_plan cands="" line n
@@ -12065,6 +12067,8 @@ claim_file_of() {
 }
 
 cmd_dispatch() {
+  # Bytes: a plan name that is not UTF-8 keeps its rows (issue 1053).
+  local -x LC_ALL=C
   local cap stall health passes respawn churnt churnl hout qout rows wavemap edge req
   local path label branch ws doc status session next age agetext flag tier
   local pr hours cage_min n_ceiling=0
