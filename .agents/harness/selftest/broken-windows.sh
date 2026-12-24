@@ -147,14 +147,14 @@ git -C "$bwwork" checkout -q main
 git -C "$bwwork" checkout -qb bwlow
 git -C "$bwwork" commit -q --allow-empty -m "stacked base"
 git -C "$bwwork" push -q origin bwlow
-git -C "$bwwork" checkout -qb bwhigh
-printf '%s\n' "$bw_note" >"${bwwork}/late.js"
-commit_all "$bwwork" "an unwaived note"
 git -C "$bwwork" checkout -q main
 git -C "$bwwork" merge -q --ff-only bwmain
 git -C "$bwwork" push -q origin main
-git -C "$bwwork" checkout -q bwhigh
-git -C "$bwwork" merge -q --no-ff --no-edit main
+# Cut from the new main, so main's line is the first parent the lookup follows.
+git -C "$bwwork" checkout -qb bwhigh main
+git -C "$bwwork" merge -q --no-ff --no-edit bwlow
+printf '%s\n' "$bw_note" >"${bwwork}/late.js"
+commit_all "$bwwork" "an unwaived note"
 git -C "$bwwork" checkout -q --detach bwlow
 git -C "$bwwork" merge -q --no-ff --no-edit bwhigh
 out="$(BW_BASE_REF=bwlow ci_bw)"
