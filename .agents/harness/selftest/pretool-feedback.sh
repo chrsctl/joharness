@@ -200,7 +200,7 @@ git -C "$ptf" merge -q --no-ff -m "Merge pull request #14 from scratch/ptctrl" p
 git -C "$ptf" push -q origin main
 out="$(ptf_hook j '{"session_id":"s12","tool_name":"Edit","tool_input":{"file_path":"ctrl.txt"}}')"
 expect "a control character goes out as its JSON escape" '\u000c' "$out"
-if printf '%s' "$out" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+if LC_ALL=C grep -q '[[:cntrl:]]' <<<"$out"; then
   fail "no raw control character reaches the envelope"
 else
   pass "no raw control character reaches the envelope"
@@ -497,7 +497,7 @@ expect "the PreToolUse command itself fails open" "pretool-feedback.sh || exit 0
 # nothing to end it. Measured on this repo: 4.3-4.8s warm-tree cold walk, 8.0s
 # with JOHARNESS_FEEDBACK_EDGES=0, so 20 is room and not decoration.
 expect "the PreToolUse hook bounds its own stall" '"timeout": 20' "$ptf_block"
-if printf '%s\n' "$ptf_settings" | grep -q '"Stop"'; then
+if grep -q '"Stop"' <<<"$ptf_settings"; then
   ptf_stop="$(printf '%s\n' "$ptf_settings" | awk '
     /"Stop"/ { inblk = 1 }
     inblk { print }
