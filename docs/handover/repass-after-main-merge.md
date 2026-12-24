@@ -1,6 +1,6 @@
 ---
 workstream: repass-after-main-merge
-status: in-progress
+status: blocked
 branch: claude/repass-after-main-merge
 pr: none
 plan: repass-after-main-merge
@@ -8,7 +8,8 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK3uWxstz46UWTiFViZ
 agent: opus
 updated: 2026-12-24
-next: Take the review passes, then retire, open the pull request, finish and merge
+next: "product: may the last verifier re-pass run again, and is the churn ceiling on review.sh lifted for this branch? [asked 1031]"
+rests: none
 ---
 
 ## Goal
@@ -113,7 +114,15 @@ that changed something under `docs/handover/` (issue 1031).
 
 ## Blockers
 
-None.
+- The re-pass over b6a85545..0d5137cf was stopped from outside the session with no
+  result, and its notice says not to restart it unasked. r54 to r56 stay owed.
+- `./joharness.sh ci` at 0d5137cf: selftest 6007 passed, 0 failed; red on `churn`
+  only, `.agents/harness/selftest/review.sh` at 10 commits (ceiling 10). Lifting
+  it (`JOHARNESS_CHURN_LIMIT=0`) is a human's call. `verify`: 6 passed, 0 failed.
+- No second reader was spawned for this question: a reader had just been stopped.
+- After a yes: re-pass with merge base b6a85545, record it, retire, pull request
+  (`Closes #1031`; Escape: Entry 013225f1, Gate review.sh had no merge of a main
+  that changed docs/handover, Route fixed here), `finish`, merge.
 
 ## Where to look
 
