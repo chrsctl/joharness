@@ -1594,7 +1594,8 @@ git -C "$qnwork" rm -q 'docs/handover/a"b.md'
 git -C "$qnwork" commit -qm "drop it"
 
 mkdir -p "${qnwork}/docs/plans"
-printf -- '---\nplan: t\n---\n' >"${qnwork}/docs/plans/a"$'\t'"b.md"
+printf -- '---\nplan: t\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qnwork}/docs/plans/a"$'\t'"b.md"
 commit_all "$qnwork" "a plan name holding a tab"
 out="$(qn_ci)"
 expect "a plan name holding a tab reds ci" "ci: FAIL (1: quoted names)" "$out"

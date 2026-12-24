@@ -2493,13 +2493,13 @@ lint_quoted_names() {
   local over main base rev f w held bad=0
   local LC_ALL=C
   local -a dirs=(docs/handover docs/plans docs/research docs/product)
-  local -a names=() was=()
+  local -a odd=() was=()
   while IFS= read -r -d '' f; do
     case "$f" in
-      *.md) case "$f" in *'"'* | *\\* | *[[:cntrl:]]*) names+=("$f") ;; esac ;;
+      *.md) case "$f" in *'"'* | *\\* | *[[:cntrl:]]*) odd+=("$f") ;; esac ;;
     esac
   done < <(git -C "$ROOT" ls-files -z -- "${dirs[@]}" 2>/dev/null)
-  [ "${#names[@]}" -gt 0 ] || return 0
+  [ "${#odd[@]}" -gt 0 ] || return 0
 
   over="$(lint_base_ref)"
   main="$(lint_stacked_main "$over")"
@@ -2514,7 +2514,7 @@ lint_quoted_names() {
     done
   fi
 
-  for f in "${names[@]}"; do
+  for f in "${odd[@]}"; do
     held=0
     for w in ${was[@]+"${was[@]}"}; do
       [ "$w" != "$f" ] || { held=1; break; }
