@@ -19,7 +19,7 @@ step "printf into grep -q"
 printf_grep_q_sites() {
   awk '
     function judge() {
-      if (stmt ~ /printf .*[^|][|]&?[[:space:]]*([[:alpha:]_]+=[^[:space:]]*[[:space:]]+|command[[:space:]]+)*[ef]?grep([[:space:]]+[^|;&<>]*)?[[:space:]](-[[:alnum:]]*q|--quiet|--silent)/)
+      if (stmt ~ /printf .*[^|][|]&?[[:space:]]*([[:alpha:]_]+=[^[:space:]]*[[:space:]]+|command[[:space:]]+)*[ef]?grep([[:space:]]+[^|;&<>()]*)?[[:space:]](-[[:alnum:]]*q|--quiet|--silent)/)
         printf "%d: %s\n", start, stmt
       stmt = ""
     }
@@ -28,7 +28,7 @@ printf_grep_q_sites() {
       if (stmt == "") start = NR
       line = $0
       more = 0
-      sub(/[|][[:space:]]+#.*$/, "|", line)
+      sub(/[|][[:space:]]+#[^\042\047]*$/, "|", line)
       if (line ~ /\\$/) { sub(/\\$/, "", line); more = 1 }
       else if (line ~ /[|][[:space:]]*$/) more = 1
       stmt = stmt line
@@ -80,12 +80,15 @@ pgq_case "an option's argument before -q" \
 
 pgq_case "a comment after the pipe, then a blank line" \
   "  printf '%s\\n' \"\$a\" |  # why" "" "    grep -q x"
+pgq_case "a quoted | # before the pipe" \
+  "  printf '%s' '| # h' | grep -q h"
 
 printf '%s\n' \
   "  # printf '%s' \"\$x\" | grep -q y" \
   "  grep -q y <<<\"\$x\" || printf 'no\\n'" \
   "  printf 'a\\n' || grep -q y f" \
-  "  n=\"\$(printf '%s\\n' \"\$x\" | grep -c .)\"" >"$pgq_fix"
+  "  n=\"\$(printf '%s\\n' \"\$x\" | grep -c .)\"" \
+  "  [ \"\$(printf '%s\\n' \"\$x\" | grep -c .)\" -eq 1 ]" >"$pgq_fix"
 pgq_found="$(printf_grep_q_sites "$pgq_fix")"
 if [ -z "$pgq_found" ]; then
   pass "passes a comment, a here-string, an || and a counting grep"

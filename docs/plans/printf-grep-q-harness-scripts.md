@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: none
-scope: shared:joharness.sh, shared:.agents/harness/handover-context.sh, shared:.agents/harness/handover-guard.sh, shared:.agents/harness/selftest/printf-grep-q.sh
+scope: shared:joharness.sh, shared:.agents/harness/handover-context.sh, shared:.agents/harness/handover-guard.sh, shared:.agents/harness/selftest/printf-grep-q.sh, shared:.agents/harness/selftest/dispatch-park.sh, shared:.agents/harness/selftest/handover-guard.sh, shared:.agents/harness/selftest/pretool-feedback.sh
 ---
 
 ## Goal
@@ -29,7 +29,8 @@ only. The same race is left where `printf` feeds `grep -q` elsewhere.
 ## Assumptions
 
 - A1: the pipe can report failure on a match — evidence: `set -o pipefail; l=$(seq 1 100000); printf '%s\n' "$l" | grep -qxF 1; echo $?` prints 141 (run 2026-12-24) — confidence: high
-- A2: sites stand in `handover-context.sh` (1), `handover-guard.sh` (3) and five topic files — evidence: `printf_grep_q_sites` run over `git ls-files '*.sh'` (2026-12-24) — confidence: high. Its hits in `printf-grep-q.sh` itself are planted fixtures.
+- A2: sites stand in `handover-context.sh` (1), `handover-guard.sh` (3) and three topic files (`dispatch-park.sh`, `handover-guard.sh`,
+  `pretool-feedback.sh`) — evidence: `printf_grep_q_sites` run over `git ls-files '*.sh'` (2026-12-24) — confidence: high. Its hits in `printf-grep-q.sh` itself are planted fixtures.
 
 ## Out of scope
 
