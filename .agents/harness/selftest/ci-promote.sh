@@ -209,3 +209,38 @@ commit_all "$prwork" "a non-ASCII workstream name"
 out="$(pr_finish)"
 expect "a path git would quote is still counted" \
   "3 finding(s) recorded on this branch stop existing" "$out"
+
+# --- a workstream NAME holding bidi and C1 controls (issue #1041) -------------
+pr_bidi=$'pr\342\200\256\302\233bidi'
+pr_clean() { # <case> <output>
+  refute "$1: no bidi override" $'\342\200\256' "$2"
+  refute "$1: no C1 control" $'\302\233' "$2"
+}
+git -C "$prwork" checkout -qb prbidi main
+mkdir -p "${prwork}/docs/handover"
+pr_ws prbidi >"${prwork}/docs/handover/${pr_bidi}.md"
+commit_all "$prwork" "claim under a bidi name"
+out="$(pr_finish)"
+expect "finish: an ADDS name prints, controls as ?" \
+  "ADDS     docs/handover/pr??bidi.md" "$out"
+pr_clean "finish ADDS" "$out"
+# ci runs the gate only at the edge.
+pr_ws prbidi | sed 's/^status: in-progress$/status: review/' \
+  >"${prwork}/docs/handover/${pr_bidi}.md"
+commit_all "$prwork" "at the edge"
+out="$(CLAUDE_PROJECT_DIR="$prwork" JOHARNESS_CONF="${prwork}/joharness.conf" \
+  GITHUB_ACTIONS='' "${prwork}/joharness.sh" ci -v 2>&1)"
+out="$(grep -F 'ADDS ' <<<"$out")"
+expect "ci: the step 7 gate's ADDS name too" "docs/handover/pr??bidi.md" "$out"
+pr_clean "ci ADDS" "$out"
+git -C "$prwork" rm -q docs/handover/"${pr_bidi}".md
+out="$(pr_finish)"
+expect "finish: an uncommitted delete's ADDS name too" \
+  "pr??bidi.md  (deleted here but not committed" "$out"
+pr_clean "finish, uncommitted delete" "$(grep -F 'ADDS ' <<<"$out")"
+commit_all "$prwork" "retire"
+out="$(pr_finish)"
+expect "promotion before retire: the name prints, controls as ?" \
+  "docs/handover/pr??bidi.md." "$out"
+pr_clean "promotion before retire" "$out"
+git -C "$prwork" checkout -q main

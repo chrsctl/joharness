@@ -2083,7 +2083,8 @@ review_tier() {
     fi
   fi
   [ -n "$tier" ] || tier="sonnet"
-  printf '%s' "$tier"
+  # File text, and every reader of this prints it.
+  fast_lane_show "$tier"
 }
 
 # A planning pass: `plan:` names a requirement that, at the merge base, no
@@ -2178,8 +2179,8 @@ lint_finding_markers() {
           *) short="" ;;
         esac
       fi
-      if [ -n "$short" ]; then printf '    %s …\n' "$short"
-      else printf '    %s\n' "$text"; fi
+      if [ -n "$short" ]; then printf '    %s …\n' "$(fast_lane_show "$short")"
+      else printf '    %s\n' "$(fast_lane_show "$text")"; fi
     done <<<"$(printf '%s\n' "$content" | fb_findings)"
   done <<<"$(fin_own_ws "$base" "$tip" "$main")"
 
@@ -2385,8 +2386,8 @@ lint_finding_routes() {
           *) short="" ;;
         esac
       fi
-      if [ -n "$short" ]; then printf '    %s …\n' "$short"
-      else printf '    %s\n' "$text"; fi
+      if [ -n "$short" ]; then printf '    %s …\n' "$(fast_lane_show "$short")"
+      else printf '    %s\n' "$(fast_lane_show "$text")"; fi
     done <<<"$(printf '%s\n' "$content" | fb_findings)"
   done <<<"$(fin_own_ws "$base" "$tip" "$main")"
 
@@ -2513,9 +2514,9 @@ lint_finding_ids() {
         esac
       fi
       if [ -n "$short" ]; then
-        printf '    %s …\n' "$short"
+        printf '    %s …\n' "$(fast_lane_show "$short")"
       else
-        printf '    %s\n' "$text"
+        printf '    %s\n' "$(fast_lane_show "$text")"
       fi
       [ "$flag" = "1" ] && printf '      ^ indented; the map keys a bullet at column 0 only\n'
     done <<<"$(lint_review_bullets "$content")"
@@ -2605,7 +2606,8 @@ review_repass_owed() {
   fi
   [ "$first" = "$last" ] || first="${first}–${last}"
   printf '  verifier re-pass owed: %s fixed since the pass over %s; merge base %s\n' \
-    "$first" "${range:-the merge base (no pass line)}" "${at:0:8}"
+    "$(fast_lane_show "$first")" \
+    "$(fast_lane_show "${range:-the merge base (no pass line)}")" "${at:0:8}"
   return 1
 }
 
@@ -2696,7 +2698,7 @@ review_report() {
       # Mid-build stays exactly as silent as the zero-findings case: one line,
       # the count, no gate output.
       [ -n "$edge" ] || continue
-      printf '    none of them tagged (verifier), and this is the edge (%s)\n' "$edge"
+      printf '    none of them tagged (verifier), and this is the edge (%s)\n' "$(fast_lane_show "$edge")"
       printf '    The independent reader is step 5 at EVERY depth, and this gate\n'
       printf '    can only read what got written. Spawn the agent at the depth\n'
       printf '    above, then tag what it returns — one finding carrying\n'
@@ -2708,7 +2710,7 @@ review_report() {
       printf '    no record yet — gate fires at the edge (pr set, or status review/done)\n'
       continue
     fi
-    printf '    NO findings recorded under ## Review, and this is the edge (%s)\n' "$edge"
+    printf '    NO findings recorded under ## Review, and this is the edge (%s)\n' "$(fast_lane_show "$edge")"
     printf '    Review the full diff at the depth above, then write what it found —\n'
     printf '    one line per finding, BEFORE its fix, same commit as the fix\n'
     printf '    (.agents/docs/handover.md, Reviewing). Clean pass records that,\n'
@@ -7782,7 +7784,7 @@ fin_promote() {
     # Named only when it holds something to lose.
     [ "$k" -gt 0 ] || continue
     n=$((n + k))
-    files="${files}${files:+, }${ws}"
+    files="${files}${files:+, }$(fast_lane_show "$ws")"
   done <<<"$(fin_own_ws "$base")"
   [ "$n" -gt 0 ] || return 0
   promoted="$(git -C "$ROOT" -c core.quotePath=false diff --name-only \
@@ -7841,7 +7843,7 @@ fin_gate() {
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     n=$((n + 1))
-    printf '  ADDS     %s\n' "$f"
+    printf '  ADDS     %s\n' "$(fast_lane_show "$f")"
   done <<<"$adds"
   if [ "$n" -eq 0 ]; then
     printf '  none — this branch retires what it claimed\n'
@@ -9212,9 +9214,10 @@ finish_adds() {
     adds=$((adds + 1))
     if [ -n "$(git -C "$ROOT" status --porcelain -- "$f" 2>/dev/null)" ] &&
        [ ! -e "${ROOT}/${f}" ]; then
-      printf '  ADDS     %s  (deleted here but not committed — commit it)\n' "$f"
+      printf '  ADDS     %s  (deleted here but not committed — commit it)\n' \
+        "$(fast_lane_show "$f")"
     else
-      printf '  ADDS     %s\n' "$f"
+      printf '  ADDS     %s\n' "$(fast_lane_show "$f")"
     fi
   done <<<"$tip_docs"
   if [ "$pre" -gt 0 ]; then

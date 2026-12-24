@@ -1952,3 +1952,36 @@ git -C "$rwork" checkout -q main
 git -C "$rwork" rm -q docs/handover/flnext.md
 commit_all "$rwork" "main retires it"
 git -C "$rwork" push -q origin main
+
+# `pr:`, `agent:`, a finding id and a pass line's range are file text: `review`
+# prints each with bidi and C1 controls as `?` (issue #1041). Byte escapes:
+# `\u202e` writes literal text in a POSIX locale.
+rb=$'\342\200\256\302\233'
+rb_clean() { # <case> <output>
+  refute "$1: no bidi override" $'\342\200\256' "$2"
+  refute "$1: no C1 control" $'\302\233' "$2"
+}
+git -C "$rwork" checkout -qb rv-bidi main
+write_ws bidi.md in-progress "7${rb}" "agent: opus${rb}" ""
+commit_all "$rwork" "hostile pr and agent, no findings"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "review: the tier prints, controls as ?" "bidi.md [opus?? " "$out"
+expect "review: the verifier line's tier too" "verifier.md at opus??" "$out"
+expect "review: the pr edge with no record" \
+  "NO findings recorded under ## Review, and this is the edge (pr 7??)" "$out"
+rb_clean "review, no record" "$out"
+write_ws bidi.md in-progress "7${rb}" "agent: opus${rb}" '- r1: x (no change)'
+commit_all "$rwork" "an untagged finding"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "review: the pr edge with no verifier tag" \
+  "none of them tagged (verifier), and this is the edge (pr 7??)" "$out"
+rb_clean "review, untagged" "$out"
+write_ws bidi.md in-progress none "agent: sonnet" \
+  "- r2: (verifier) pass over aaaa${rb}..bbbb: 0 findings (no change)" \
+  "- r3${rb}: (verifier) y (fixed)"
+commit_all "$rwork" "a hostile range and id"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "review: the owed id and range print, controls as ?" \
+  "verifier re-pass owed: r3?? fixed since the pass over aaaa??..bbbb;" "$out"
+rb_clean "review, re-pass" "$out"
+git -C "$rwork" checkout -q main
