@@ -8,7 +8,7 @@ issue: 1069
 session: https://claude.ai/code/session_01J1YMK6kzLEyGgi1k8qHt4A
 agent: sonnet
 updated: 2026-12-24
-next: ci and verify running on c39a3c4c; on green, record a clean pass, retire plan and workstream file, open PR, finish, merge
+next: running 45m: ci and verify, output /tmp/claude-0/s/258404819812/scratchpad/ci.log and verify.log; then retire, PR, finish, merge
 ---
 
 ## Goal
