@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 1050
-scope: shared:joharness.sh, .agents/harness/selftest/checks.sh, .agents/harness/selftest/analysis.sh, .agents/harness/selftest/ci-graph-lint.sh
+scope: shared:joharness.sh, .agents/harness/selftest/checks.sh, shared:.agents/harness/selftest/analysis.sh, shared:.agents/harness/selftest/ci-graph-lint.sh
 ---
 
 ## Goal

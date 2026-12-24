@@ -7,7 +7,7 @@ needs: quoted-docs-names
 requirement: none
 serves: all
 issue: 1053
-scope: shared:joharness.sh, .agents/harness/handover-guard.sh, shared:.agents/harness/selftest/ci-graph-lint.sh, .agents/harness/selftest.sh, .agents/harness/selftest/analysis.sh, .agents/harness/selftest/handover-guard.sh, .agents/harness/selftest/dispatch-branch-plans.sh
+scope: shared:joharness.sh, .agents/harness/handover-guard.sh, shared:.agents/harness/selftest/ci-graph-lint.sh, .agents/harness/selftest.sh, shared:.agents/harness/selftest/analysis.sh, .agents/harness/selftest/handover-guard.sh, .agents/harness/selftest/dispatch-branch-plans.sh
 ---
 
 ## Goal
