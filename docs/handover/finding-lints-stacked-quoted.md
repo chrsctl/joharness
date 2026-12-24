@@ -24,7 +24,7 @@ stacked merge ref, retired file on a merge ref, non-ASCII workstream name.
 - Research on r8/r9/r11 (fix undoing a fix): "read a side branch's retired file" vs "read the
   branch's own last version". History gives no one last version across two delete lines, and
   the unstacked side-branch gap is pre-existing. So the fallback is gone; both shapes are #1027.
-- `lint_ws_content` and `fin_own_ws` take the tip and main as optional arguments, passed by
+- `lint_ws_content` takes the tip, `fin_own_ws` the tip and main, as optional arguments passed by
   the three lints only: `lint_plans_in_diff`, `fin_promote`, `bw_waived` keep their answers.
   The walk ends at `merge_ref_tip`, so a merge ref answers as the branch head does.
 
@@ -42,6 +42,9 @@ stacked merge ref, retired file on a merge ref, non-ASCII workstream name.
 - r10: (verifier) not stacked, a side branch's retired file is never listed (wontfix: pre-existing, filed #1027)
 - r11: (verifier) the bounded delete search read an older version on two delete lines or a merge-commit removal, and dropped a file only a merge commit removed (fixed: fallback and search removed)
 - r12: (verifier) the merge-commit fallback and verdict cases did not test what they claimed (fixed: removed with the code)
+- r13: (verifier) stacked, a reused name living only on a side branch reads the base's retired file (wontfix: pre-existing, filed #1027)
+- r14: (verifier) the Decisions line gave `lint_ws_content` a main argument; record only (no change)
+- r15: (verifier) pass over 2dbbfa76..beeb7018: 3 findings (no change)
 
 ## Blockers
 
