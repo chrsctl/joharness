@@ -8,7 +8,7 @@ issue: 1050
 session: https://claude.ai/code/session_01J1YMK68UsvReS5YNyhQh9V
 agent: sonnet
 updated: 2026-12-24
-next: ci and verify on head, verifier re-pass over the fix commits, then finish and PR
+next: ci running on a4e9378d; when green: retire commit, finish, open PR (Closes 1050), merge
 ---
 
 ## Goal
@@ -40,9 +40,11 @@ Bidi and C1 bytes still reach the terminal through local-mode `finish` paths,
 - r7: (verifier) /code-review: `feedback` finds nothing for a non-ASCII name (no change: #1047, merged in here, sets `core.quotePath=false` for every git call)
 - r8: (verifier) the two `first <path>` lines had no case (fixed: RETEST case in checks.sh; the RESUME line makes the same call, no own case)
 - r9: /code-review and (verifier): workstream file not updated with the code (fixed)
+- r13: (verifier) pass over 4f0f1bd2..772a7d65: 3 findings (no change)
 - r10: (verifier) re-pass over 4f0f1bd2..772a7d65: a folded CRLF finding kept inner CRs, printed `?` (fixed: every CR dropped; case)
 - r11: (verifier) the reason call sites had no case (fixed: escaped where the path enters `reason`, two sites; stray-path case in checks.sh. The quoted-path reason shares the call, no own case)
 - r12: (verifier) the stub hook case did not check for raw controls (fixed)
+- r14: (verifier) pass over 772a7d65..a4e9378d: 0 findings (no change)
 
 ## Blockers
 
