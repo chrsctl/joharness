@@ -27,8 +27,9 @@ that changed something under `docs/handover/` (issue 1031).
   survives a merge of main too.
 - Its last VERSION is carried from parent to child over the whole range
   (`fb_last_write`): written here, or a parent's, or kept once the file is gone.
-  At a merge where the file is gone and the sides disagree: git's three-way rule
-  on the merge base, as if the retire had kept the file. main's is ignored.
+  At a merge where the file is gone and the sides disagree: the three-way rule
+  git merges by, several merge bases merged first, as if the retire had kept the
+  file. Whole versions, never lines. main's version is ignored.
 - Limit: a conflict nobody settled (both moved, then retired apart) = the first
   parent's; a `-s ours` over a record already retired leaves no trace to read.
 - Every `fb_workstream` caller changes. Findings read over all 874 merges of
@@ -37,7 +38,7 @@ that changed something under `docs/handover/` (issue 1031).
 - Churn research: every rule that stood in for the three-way merge (first
   parents, commit date, the retire, one write descending from the other, which
   side had seen which) agreed with it on most histories and lost a debt on the
-  rest. So the merge itself is asked: `git merge-base`, then which side changed.
+  rest. So the rule is now that merge's own, on whole versions.
 
 ## Rejected
 
@@ -105,6 +106,10 @@ that changed something under `docs/handover/` (issue 1031).
 - r50: (verifier) "history holds no answer" was false for r49's shape (fixed: comment and Decisions rewritten)
 - r51: (verifier) the random-history number cannot be re-run (fixed: claim removed)
 - r52: (verifier) versions were compared by commit, not content (fixed: content, as git compares; the same text cherry-picked on both sides with no common version stays the limit above)
+- r53: (verifier) pass over dc69869e..b6a85545: 3 findings (no change)
+- r54: (verifier) two merge bases that disagree: the first parent was read though git merges the bases first, debt lost or false (fixed: rmm-crosspass and rmm-crossfix cases)
+- r55: (verifier) the comment called that shape an unsettled conflict (fixed: comment and Decisions rewritten)
+- r56: (verifier) a merge base outside the range was never compared (fixed: its content is read)
 
 ## Blockers
 
