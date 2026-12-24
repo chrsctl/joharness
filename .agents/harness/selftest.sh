@@ -130,8 +130,11 @@ step() { printf '\n== %s\n' "$*"; }
 # file), or where the group's or a caller's stderr is redirected.
 #
 # selftest_only_assigns is not a bash parser. It reads quotes, brackets, a
-# `case` at command position and a heredoc body; a `case` elsewhere, or a
-# `<<-` terminator still indented (backticks), can be misread.
+# `case` at command position and a heredoc body. It can misread a comment in
+# backticks, an indented `<<-` terminator there, or `case` after an escaped
+# `\;`. What that leaves open reads as a command: a false red, never silent.
+# So does any last output line quoting a script's path and `: line N`: the
+# line is not anchored, since bash's own can follow output with no newline.
 #
 # selftest_level is the subshell depth the gate watches; selftest_gate_out the
 # file a topic's output goes to, appended to directly because the failing
@@ -155,8 +158,8 @@ selftest_only_assigns() {
       # and inside $( ) a `case` pattern's `)` closes nothing (`c` on top).
       case "${st: -1}" in
         '(' | '`' | c)
-          # `((` open: `<<` is a shift.
-          if [[ "$st" != *'(('* && "${s:i:2}" == "<<" && "${s:i:3}" != "<<<" && "${s:i-1:1}" != "<" && "${s:i}" =~ $here ]]; then
+          # Inside `((` (`A` on the stack) `<<` is a shift.
+          if [[ "$c" == "<" && "$st" != *A* && "${s:i:2}" == "<<" && "${s:i:3}" != "<<<" && "${s:i-1:1}" != "<" && "${s:i}" =~ $here ]]; then
             d="${BASH_REMATCH[1]}"
             docs+=("${d//[\'\"\\]/}")
             i=$((i + ${#BASH_REMATCH[0]} - 1))
@@ -176,20 +179,24 @@ selftest_only_assigns() {
       esac
       case "${st: -1}" in
         '(' | c)
-          before="${s:0:i}"
-          before="${before%"${before##*[![:blank:]]}"}"
-          case "${before: -1}" in
-            '(' | ')' | '{' | ';' | '|' | '&' | $'\n')
-              if [[ "${s:i}" =~ ^case[[:space:]] ]]; then
-                st="${st}c" i=$((i + 3))
-                continue
-              fi
-              if [[ "${st: -1}" == c && "${s:i}" =~ ^esac($|[^A-Za-z0-9_]) ]]; then
-                st="${st%?}" i=$((i + 3))
-                continue
-              fi
-              ;;
-          esac
+          # Only a `case` or `esac` needs the text before it: copying that
+          # at every character is slow on a long capture.
+          if [[ "$c" == [ce] ]]; then
+            before="${s:0:i}"
+            before="${before%"${before##*[![:blank:]]}"}"
+            case "${before: -1}" in
+              '(' | ')' | '{' | ';' | '|' | '&' | $'\n')
+                if [[ "${s:i}" =~ ^case[[:space:]] ]]; then
+                  st="${st}c" i=$((i + 3))
+                  continue
+                fi
+                if [[ "${st: -1}" == c && "${s:i}" =~ ^esac($|[^A-Za-z0-9_]) ]]; then
+                  st="${st%?}" i=$((i + 3))
+                  continue
+                fi
+                ;;
+            esac
+          fi
           ;;
       esac
       case "${st: -1}$c" in
@@ -197,11 +204,12 @@ selftest_only_assigns() {
         # `?`: with nothing open, the quote itself must reach the arms below.
         "'"?) ;;
         *\\) i=$((i + 1)) ;;
-        '""' | '()' | '{}' | '``') st="${st%?}" ;;
+        '""' | '()' | 'A)' | '{}' | '``') st="${st%?}" ;;
         *\`) st="${st}\`" ;;
         *\") st="${st}\"" ;;
         '"('*) [ "${s:i-1:1}" != '$' ] || st="${st}(" ;;
-        *'(') st="${st}(" ;;
+        # `((` with no blank is arithmetic; `$( (` is a subshell.
+        *'(') if [ "${s:i-1:1}" = '(' ]; then st="${st}A"; else st="${st}("; fi ;;
         *'{') [ "${s:i-1:1}" != '$' ] || st="${st}{" ;;
         "\"'") ;;
         *"'") st="${st}'" ;;

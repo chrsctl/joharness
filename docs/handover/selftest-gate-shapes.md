@@ -31,6 +31,12 @@ The selftest fixture gate reports a failed fixture command and only that (issue 
 - r2: a misread leaving a quote open read as assignments only, silent (fixed)
 - r3: no case covered the open-`case` guard (fixed)
 - r4: FAIL text cut at the first `: line `, could quote partial output (fixed)
+- r5: (verifier) `$( (cat <<X` read as arithmetic, heredoc unread, false red (fixed)
+- r6: (verifier) scan cost grows fast on a long capture (fixed)
+- r7: (verifier) apostrophe in a backtick comment reds a tolerated capture (wontfix: scanner is no parser; red, said in the gate comment)
+- r8: (verifier) indented `<<-` terminator in backticks reds (wontfix: same, said in the comment)
+- r9: (verifier) `\;` before `case` reds (wontfix: same, said in the comment)
+- r10: (verifier) a full output line quoting a script path and `: line N` reds (wontfix: partial lines need the unanchored read; said in the comment)
 
 ## Blockers
 
