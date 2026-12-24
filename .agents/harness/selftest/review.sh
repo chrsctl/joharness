@@ -433,6 +433,18 @@ else
   pass "a branch that says done and keeps its own file fails ci"
 fi
 
+# A name git would quote by default: the quoted form ends in '"', not '.md',
+# and gr_docs dropped it — an unretired file read as retired (issue 1039).
+git -C "$rwork" config core.quotePath true
+write_ws café.md "done" 77 "agent: sonnet" "- r1: clean pass. (fixed)"
+commit_all "$rwork" "a second unretired file, name not ASCII"
+out="$(jr ci)"
+expect "a non-ASCII file name is still named" \
+  "ADDS     docs/handover/café.md" "$out"
+git -C "$rwork" rm -q "docs/handover/café.md"
+git -C "$rwork" config --unset core.quotePath
+commit_all "$rwork" "drop the non-ASCII one"
+
 # The ritual, which is what the gate is asking for.
 git -C "$rwork" rm -q "docs/handover/fin.md"
 commit_all "$rwork" "finish ritual: delete the workstream file"

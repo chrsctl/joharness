@@ -8,7 +8,7 @@ issue: 1039
 session: https://claude.ai/code/session_01J1YMK4Gbj5CnyQfYvSYUjK
 agent: sonnet
 updated: 2026-12-24
-next: Add the failing selftest case, then core.quotePath=false in fin_docs_at
+next: Read the ci result, run verify, spawn the verifier, then PR and finish
 ---
 
 ## Goal
@@ -17,6 +17,9 @@ next: Add the failing selftest case, then core.quotePath=false in fin_docs_at
 not ASCII (issue 1039).
 
 ## Decisions
+
+- A1: confirmed — the new selftest case failed without the fix (.agents/harness/selftest.sh, 2026-12-24: 5935 passed, 1 failed) and passes with it (5936 passed, 0 failed).
+- A2: confirmed — `-c core.quotePath=false` on `fin_docs_at` alone turns that case green.
 
 ## Rejected
 
