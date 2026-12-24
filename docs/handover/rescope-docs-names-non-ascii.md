@@ -1,6 +1,6 @@
 ---
 workstream: rescope-docs-names-non-ascii
-status: in-progress
+status: review
 branch: manage/rescope-docs-names-non-ascii
 pr: none
 plan: none
@@ -29,6 +29,9 @@ docs-names-non-ascii on `.agents/harness/selftest/retro.sh`.
 ## Review
 
 - r1: (verifier) Where-to-look said shared on one side releases; wave_split_hit needs both sides (fixed)
+- r2: (verifier) pass over 219e546c..d89356ff: 1 findings (no change)
+- r3: (verifier) re-pass prompt carried one phrase beyond the listed fields (wontfix: range identical without it)
+- r4: (verifier) pass over d89356ff..8662744d: 1 findings (no change)
 
 ## Blockers
 
