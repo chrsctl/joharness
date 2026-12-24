@@ -8,7 +8,7 @@ issue: 1046
 session: https://claude.ai/code/session_01J1YMK6FVYnVp4vhpMKrJaV
 agent: opus
 updated: 2026-12-24
-next: running 20m: ci, output in the session scratchpad; then triage the third verifier pass
+next: running 20m: ci, output in the session scratchpad; then triage the fifth verifier pass
 ---
 
 ## Goal
@@ -77,6 +77,12 @@ file that sorts before it (issue 1046).
 - r31: (verifier) ci red, two numbers in this file's issue field (fixed: one number)
 - r32: (verifier) the "gone" check and the takeover fallback have no test (fixed: check removed, rn-after case for the fallback)
 - r33: merge of origin/main brought merge-commit adds (#1040) to the same function (fixed: fb_added reads them too, rn-mergeadd case)
+- r34: (verifier) pass over c3f4916e..3ba2412d: 6 findings (no change)
+- r35: (verifier) a copy that leaves its original, or a rename inside the takeover merge, hides the fix (fixed: the finding's line is searched in every record too, the older write counts; rn-inhcopy, rn-takecopy, rn-inmerge cases)
+- r36: (verifier) a README added in docs/handover turns off the takeover fallback (fixed: gr_docs filter, a case)
+- r37: (verifier) a second record the branch adds hides the first one's debt (wontfix: outside this plan, which orders by last write, filed #1077)
+- r38: (verifier) a rename pulled from a clone loses to the old name this line added (wontfix: outside this plan, which keeps the two lists and their order, filed #1077)
+- r39: git prints a merge that wrote nothing under -c with -S, and the walk could take it for the fix (fixed: only a commit with a file listed counts)
 
 ## Blockers
 

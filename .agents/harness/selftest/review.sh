@@ -2135,13 +2135,30 @@ git -C "$rwork" rm -q docs/handover/zown.md
 commit_all "$rwork" "retire"
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "and still is once retired" "merge base ${rs_at}" "$out"
+rs_head rn-takecopy main
+git -C "$rwork" merge -q --no-ff --no-edit rn-there
+cp "${rwork}/docs/handover/own.md" "${rwork}/docs/handover/zown.md"
+commit_all "$rwork" "copied after the takeover"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "taken over, then copied: the merge base is before the fix" "merge base ${rs_at}" "$out"
+rs_head rn-inmerge main
+git -C "$rwork" merge -q --no-ff --no-commit rn-there
+git -C "$rwork" mv docs/handover/own.md docs/handover/zown.md
+commit_all "$rwork" "renamed in the takeover merge"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "renamed in the takeover merge: the merge base is before the fix" "merge base ${rs_at}" "$out"
 git -C "$rwork" checkout -q rn-there
 git -C "$rwork" mv docs/handover/own.md docs/handover/zown.md
+write_ws zown.md in-progress none "agent: sonnet" '- r1: (verifier) said in other words (fixed)'
 commit_all "$rwork" "renamed before the takeover"
 rs_head rn-after main
 git -C "$rwork" merge -q --no-ff --no-edit rn-there
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "renamed, then taken over: the merge base is before the fix" "merge base ${rs_at}" "$out"
+printf 'x\n' >"${rwork}/docs/handover/README.md"
+commit_all "$rwork" "a file there that is no record"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a README added beside it changes nothing" "merge base ${rs_at}" "$out"
 
 # A merged side's record the branch edits last is not the one its line added.
 rn_split rn-side
@@ -2205,6 +2222,16 @@ git -C "$rwork" mv docs/handover/aother.md docs/handover/zz.md
 commit_all "$rwork" "that record renamed"
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "an inherited record fixed, then renamed: the merge base is before the fix" \
+  "merge base ${rs_at}" "$out"
+
+rs_head rn-inhcopy main
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+write_ws aother.md review 5 "agent: sonnet" '- r11: (verifier) w (fixed)'
+commit_all "$rwork" "a fix recorded in the inherited record"
+cp "${rwork}/docs/handover/aother.md" "${rwork}/docs/handover/zz.md"
+commit_all "$rwork" "that record copied"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "an inherited record fixed, then copied: the merge base is before the fix" \
   "merge base ${rs_at}" "$out"
 
 # Taken over by a merge, the side having edited the inherited record too.

@@ -2720,19 +2720,35 @@ review_repass_owed() {
   while IFS= read -r f; do
     [ -z "$f" ] || files+=("$f")
   done <<<"$(fb_old_names "${ws#*$'\t'}" "$base" "$tip" "$main")"
-  c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
-    --no-renames -c --name-only --diff-filter=AM --format='%H' \
-    -S"- ${first}:" "${base}..${tip}" \
-    ${main:+"^$main"} -- "${files[@]}" 2>/dev/null | head -1)"
+  c="$(rp_first_write "- ${first}:" "$base" "$tip" "$main" "${files[@]}")"
+  # The very line in any record of the range too: a copy leaves its original.
+  # Both found = the older one; on two lines, the commit both hold, so neither
+  # write is hidden.
+  line="$(grep -F -- "- ${first}:" <<<"$doc" | head -1)"
+  f="$(rp_first_write "$line" "$base" "$tip" "$main" docs/handover)"
   at="$base"
-  if [ -n "$c" ]; then
-    at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
+  if [ -n "${c}${f}" ]; then
+    at="$(git -C "$ROOT" merge-base "${c:-$f}" "${f:-$c}" 2>/dev/null)" || at="$base"
+    if [ "$at" = "$c" ] || [ "$at" = "$f" ]; then
+      at="$(git -C "$ROOT" rev-parse --verify --quiet "${at}^" 2>/dev/null)" || at="$base"
+    fi
   fi
   [ "$first" = "$last" ] || first="${first}–${last}"
   printf '  verifier re-pass owed: %s fixed since the pass over %s; merge base %s\n' \
     "$(fast_lane_show "$first")" \
     "$(fast_lane_show "${range:-the merge base (no pass line)}")" "${at:0:8}"
   return 1
+}
+
+# <text> <base> <tip> <not> <paths...>: the first commit of the range that wrote
+# <text> there. `-c` with -S also prints merges that wrote nothing, bare: only a
+# commit with a file under it counts.
+rp_first_write() {
+  local text="$1" base="$2" tip="$3" not="$4"; shift 4
+  GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
+    --no-renames -c --name-only --diff-filter=AM --format='=%H' -S"$text" \
+    "${base}..${tip}" ${not:+"^$not"} -- "$@" 2>/dev/null |
+    awk '/^=/ { c = substr($0, 2); next } $0 != "" && !d { print c; d = 1 }'
 }
 
 # Prints the step, two-space indented like every other `ci` section, and
@@ -3033,7 +3049,7 @@ fb_added_line() {
 # a retire of several records does not.
 fb_old_names() {
   local f="$1" line; shift
-  line="$(fb_added_line "$@")"
+  line="$(fb_added_line "$@" | gr_docs)"
   if [ -n "$line" ]; then printf '%s\n' "$line"; else fb_added "$@"; fi
   git -C "$ROOT" -c core.quotePath=false log --first-parent -m --no-renames --diff-filter=D \
     --format='tformat:=' --name-only "${1}..${2}" ${3:+"^$3"} -- docs/handover 2>/dev/null |

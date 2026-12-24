@@ -30,7 +30,8 @@ another file that sorts before it (issue 1046).
 - `joharness.sh:review_repass_owed` — its `git log -S` walk for the fix commit
   must reach the picked file's old names: every record the branch's line added
   (none = the range), and every one its line deleted in a commit that kept the
-  picked file. A merge base too old only widens the pass, one too new hides the
+  picked file. The finding's very line is searched in every record of the
+  range too; the older write counts. A merge base too old only widens the pass, one too new hides the
   fix.
 - `.agents/harness/selftest/review.sh` — the `review` cases under Acceptance.
 - `.agents/harness/selftest/feedback.sh` — the `feedback` case.
@@ -49,7 +50,8 @@ another file that sorts before it (issue 1046).
 ## Out of scope
 
 - An inherited record the branch puts under a new name: it counts as added,
-  filed as #1077.
+  filed as #1077. So are two records of the branch's own, only the
+  last read, and a rename pulled from a clone.
 - A file or a `## Review` change made only in a merge commit: plan
   `merge-commit-finding-reads`.
 - `lint_ws_content`, `lint_ws_in_diff`, `fin_own_ws`: the finding lints read
