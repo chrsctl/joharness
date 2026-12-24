@@ -1091,8 +1091,10 @@ EOF
 LINT_RC=0
 LINT_WARNED=0
 
-lint_red()  { printf '  DEAD %s\n' "$*"; LINT_RC=1; }
-lint_warn() { printf '  warn %s\n' "$*"; LINT_WARNED=1; }
+# The whole message through fast_lane_show: it quotes node text and file names,
+# which can hold bidi or C1 bytes (issue #1049).
+lint_red()  { printf '  DEAD %s\n' "$(fast_lane_show "$*")"; LINT_RC=1; }
+lint_warn() { printf '  warn %s\n' "$(fast_lane_show "$*")"; LINT_WARNED=1; }
 
 # Working-tree nodes of one type, paths relative to ROOT.
 lint_nodes() {
@@ -2037,7 +2039,7 @@ lint_ship() {
     # A deleted plan is a merged plan. Nothing to advise.
     [ -f "${ROOT}/${rel}" ] || continue
     seen=$((seen + 1))
-    stem="$(lint_stem "$rel")"
+    stem="$(fast_lane_show "$(lint_stem "$rel")")"
     scope="$(gr_field scope <"${ROOT}/${rel}")"
     if [ -z "$scope" ] || [ "$scope" = "none" ]; then
       printf '  %s: no scope declared — no verdict\n' "$stem"
@@ -2053,7 +2055,7 @@ lint_ship() {
     fi
     if [ -n "$shipping" ]; then
       ships=$((ships + 1))
-      printf '  %s: SHIPS to consumers — %s\n' "$stem" "$shipping"
+      printf '  %s: SHIPS to consumers — %s\n' "$stem" "$(fast_lane_show "$shipping")"
     else
       printf '  %s: canonical-only\n' "$stem"
     fi
@@ -10943,7 +10945,7 @@ lint_plans_in_diff() {
     if [ -n "$rref" ]; then
       bad=$((bad + 1))
       printf '  %s: already retired by %s (docs/plans/RETIRED.md on %s); removing its ledger line is the human override, landed on %s before this branch\n' \
-        "$(lint_stem "$rel")" "$rref" "$ledger" "$ledger"
+        "$(fast_lane_show "$(lint_stem "$rel")")" "$(fast_lane_show "$rref")" "$ledger" "$ledger"
     else
       # The branch's own ledger too: a carry retire that appends the line
       # but keeps the plan copy would land both, a retired plan in the queue.
@@ -10958,12 +10960,13 @@ lint_plans_in_diff() {
       if [ -n "$rref" ]; then
         bad=$((bad + 1))
         printf '  %s: already retired by %s in this branch'"'"'s own docs/plans/RETIRED.md; a retire deletes the plan file, never lands it beside its ledger line\n' \
-          "$(lint_stem "$rel")" "$rref"
+          "$(fast_lane_show "$(lint_stem "$rel")")" "$(fast_lane_show "$rref")"
       fi
     fi
     while IFS=$'\t' read -r kind text; do
       [ -n "$kind" ] || continue
       bad=$((bad + 1))
+      text="$(fast_lane_show "$text")"
       if [ "$kind" = M ]; then
         printf '  %s  (fix: ./joharness.sh curate --apply)\n' "$text"
       else
@@ -10973,7 +10976,7 @@ lint_plans_in_diff() {
                *) curate_repairs "$rel" "$counts" "$regthr" ;; esac)
     if ! grep -q '^## Assumptions[[:space:]]*$' "${ROOT}/${rel}"; then
       bad=$((bad + 1))
-      printf '  %s: no "## Assumptions" heading (list each guess with evidence and confidence, or say it rests on none)\n' "$rel"
+      printf '  %s: no "## Assumptions" heading (list each guess with evidence and confidence, or say it rests on none)\n' "$(fast_lane_show "$rel")"
     fi
   done <<<"$added"
   if [ "$n" -eq 0 ]; then

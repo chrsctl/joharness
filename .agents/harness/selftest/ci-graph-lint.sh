@@ -1609,3 +1609,50 @@ out="$(qn_ci)"
 expect "a quoted name the merge base holds is warned" \
   "Reported, not failed: the merge base already holds it" "$out"
 expect "and ci passes" "ci: pass" "$out"
+
+# Bidi and C1 bytes in node text and names print as `?` (issue #1049): every
+# finding, and the plan stem and scope text `plans on this branch`, `ship
+# scope` print.
+_gb=$'\342\200\256'
+_gmain="$(git -C "$lwork" rev-parse -q --verify refs/remotes/origin/main)" || _gmain=""
+git -C "$lwork" update-ref refs/remotes/origin/main HEAD
+_ghead="$(git -C "$lwork" rev-parse HEAD)"
+printf -- '---\nworkstream: bidi-ws\nstatus: in-progress\nagent: op%s\n---\n' "$_gb" \
+  >"${lwork}/docs/handover/bidi-ws.md"
+out="$(lint_ci)"
+refute "a bidi agent: value prints no bidi bytes" "$_gb" "$out"
+expect "and the finding shows '?' in its place" "agent 'op?' not one of" "$out"
+rm -f "${lwork}/docs/handover/bidi-ws.md"
+
+_gs="bi${_gb}di"
+mkdir -p "${lwork}/.agents/scripts"
+cp "${ROOT}/.agents/scripts/sync-to-consumer.sh" "${lwork}/.agents/scripts/"
+printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
+printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: e%s\nscope: joharness.sh, .agents/harness/%s.sh\n---\n\n## Where to look\n\n- `gone/%s.sh`\n' \
+  "$_gs" "$_gb" "$_gs" "$_gs" >"${lwork}/docs/plans/${_gs}.md"
+printf -- '- %s PR%s\n' "$_gs" "$_gb" >"${lwork}/docs/plans/RETIRED.md"
+commit_all "$lwork" "a plan with bidi bytes in its name"
+out="$(lint_ci)"
+expect "the graph lint reds the plan by its escaped name" \
+  "docs/plans/bi?di.md: effort 'e?' not one of" "$out"
+expect "plans on this branch names it escaped" \
+  'docs/plans/bi?di.md: no "## Assumptions" heading' "$out"
+expect "its repair line is escaped" "bi?di: anchor 'gone/bi?di.sh' not in the tree" "$out"
+expect "its ledger line is escaped" "bi?di: already retired by PR? in this branch's own" "$out"
+expect "ship scope names it and its scope escaped" \
+  "bi?di: SHIPS to consumers — joharness.sh, .agents/harness/bi?di.sh" "$out"
+refute "no section of that run holds the bidi bytes" "$_gb" "$out"
+# The base branch's ledger is the other `already retired` line: main one commit
+# aside of the branch, its ledger listing the stem.
+git -C "$lwork" update-ref refs/remotes/origin/main \
+  "$(git -C "$lwork" commit-tree 'HEAD^{tree}' -p 'HEAD~1' -m 'main retired it')"
+out="$(lint_ci)"
+expect "the base ledger line is escaped" \
+  "bi?di: already retired by PR? (docs/plans/RETIRED.md on origin/main)" "$out"
+refute "and that run holds no bidi bytes either" "$_gb" "$out"
+git -C "$lwork" reset -q --hard "$_ghead"
+rm -rf "${lwork}/.agents/scripts" "${lwork}/joharness.conf"
+# The reset takes a directory it emptied with it, and clerk writes into these.
+mkdir -p "${lwork}/docs/plans" "${lwork}/docs/handover"
+if [ -n "$_gmain" ]; then git -C "$lwork" update-ref refs/remotes/origin/main "$_gmain"
+else git -C "$lwork" update-ref -d refs/remotes/origin/main; fi
