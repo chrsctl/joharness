@@ -27,19 +27,17 @@ that changed something under `docs/handover/` (issue 1031).
   survives a merge of main too.
 - Its last VERSION is carried from parent to child over the whole range
   (`fb_last_write`): written here, or a parent's, or kept once the file is gone.
-  At a merge where the file is gone: the side that had the other's version in its
-  history, as a three-way merge decides. main's version is ignored.
-- Limit: neither side had the other's (both edited and retired apart), or both
-  did = the first parent's. History holds no answer there.
+  At a merge where the file is gone and the sides disagree: git's three-way rule
+  on the merge base, as if the retire had kept the file. main's is ignored.
+- Limit: a conflict nobody settled (both moved, then retired apart) = the first
+  parent's; a `-s ours` over a record already retired leaves no trace to read.
 - Every `fb_workstream` caller changes. Findings read over all 874 merges of
   d8509ae0 (scratch loop over `fb_workstream | fb_findings`, 2026-12-24): 6623
   before, 6687 now; no edge reads fewer than before.
-- Churn research: every rule that picked the last version by a proxy (first
-  parents, commit date, the retire, the merge, one write descending from the
-  other) lost to a history where a stale side did the same later. The question is
-  which SIDE had seen the other's version. Checked against a three-way merge of a
-  file that a retire freezes, in a scratch model: 6.3 million random histories, no
-  difference; the rule before it differed on 1818 (2026-12-24).
+- Churn research: every rule that stood in for the three-way merge (first
+  parents, commit date, the retire, one write descending from the other, which
+  side had seen which) agreed with it on most histories and lost a debt on the
+  rest. So the merge itself is asked: `git merge-base`, then which side changed.
 
 ## Rejected
 
@@ -50,7 +48,8 @@ that changed something under `docs/handover/` (issue 1031).
   the content stale (r8, r9).
 - The newest edit by commit date (r22), the tree before the newest ordinary retire
   (r28, r29), the retired version written or merged last (r34, r35), the write no
-  other descends from (r39, r40): each loses a debt to a stale clone or to main.
+  other descends from (r39, r40), the side that had seen the other's version
+  (r45, r49): each loses a debt to a stale clone or to main.
 
 ## Review
 
@@ -101,6 +100,11 @@ that changed something under `docs/handover/` (issue 1031).
 - r45: (verifier) a clone's merge drops the head's own version, retires, is pulled: debt lost or false (fixed: rmm-overfix, rmm-overpass and rmm-overback cases)
 - r46: (verifier) "needs no pick, except where two sides never met" is false (fixed: comment and Decisions rewritten)
 - r47: (verifier) the first parent is a stale clone's when the clone pulls (fixed: the limit is stated in the comment and Decisions, same answer as before the branch)
+- r48: (verifier) pass over ea28789a..dc69869e: 4 findings (no change)
+- r49: (verifier) both sides had the other's version: the first parent was read though the merge base decides, debt lost or false (fixed: rmm-refusedpass and rmm-refusedfix cases)
+- r50: (verifier) "history holds no answer" was false for r49's shape (fixed: comment and Decisions rewritten)
+- r51: (verifier) the random-history number cannot be re-run (fixed: claim removed)
+- r52: (verifier) versions were compared by commit, not content (fixed: content, as git compares; the same text cherry-picked on both sides with no common version stays the limit above)
 
 ## Blockers
 

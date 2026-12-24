@@ -1748,6 +1748,32 @@ git -C "$rwork" merge -q --no-ff --no-edit rmm-overback-clone
 out="$(JOHARNESS_REVIEW=on jr review)"
 refute "a dropped side that pulls owes nothing" "re-pass owed" "$out"
 
+# A clone that knew the head's newer version kept its own whole, then retired.
+# <branch> <the version kept> <the head's newer one, dropped>
+rm_refused() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  git -C "$rwork" commit -q --allow-empty -m "the clone's own work"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the head's newer version"
+  git -C "$rwork" checkout -q "${1}-clone"
+  git -C "$rwork" merge -q --no-ff --no-edit -s ours "$1"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the clone retires"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+rm_refused rmm-refusedpass "$rm_r7" "${rm_r7}"$'\n'"$rm_pass"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a pass line a clone's merge refused clears no debt" "verifier re-pass owed: r7" "$out"
+rm_refused rmm-refusedfix '- r1: x (no change)' "$rm_r7"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a fix a clone's merge refused owes nothing" "re-pass owed" "$out"
+
 # The file still there is what counts, whatever a merge dropped.
 # <branch> <the head's bullets, kept> <the clone's, dropped>
 rm_kept() {

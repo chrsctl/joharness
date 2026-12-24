@@ -2863,10 +2863,10 @@ fb_workstream_at() {
 #   differs from every parent = this commit wrote it;
 #   equals a parent's = that parent's answer;
 #   equals only what came from outside the range = main's, read as not there.
-# Not there = the parent's answer. At a merge, the side that had the other's
-# version in its history and moved past it, by an edit or by settling a merge.
-# Neither or both had it: history does not say, so the first parent's, which is
-# the branch's own side unless a stale clone did the pulling.
+# Not there = the parent's answer. At a merge whose parents answer differently,
+# git's own three-way rule, as if the retire had kept the file: the side whose
+# version is not the merge base's. Both moved, or two merge bases that disagree =
+# a conflict nobody settled: the first parent's.
 fb_last_write() {
   local graph
   graph="$(cat)"
@@ -2877,22 +2877,30 @@ fb_last_write() {
       paste -d ' ' <(printf '%s\n' "$graph" | tr ' ' '\n' | sort -u | awk 'NF') - |
       sed 's/^/= /'
     printf '%s\n' "$graph"
-  } | awk '
-    function pick(   i, v, at) {
-      v = ""
-      for (i = 2; i <= NF; i++)
-        if (last[$i] != "" &&
-          (v == "" || (index(past[$i], v) && !index(past[at], last[$i])))) {
-          v = last[$i]; at = $i
-        }
-      return v
+  } | FB_ROOT="$ROOT" awk '
+    # Has <side> moved past every merge base of the two? Content, as git compares.
+    function moved(side, bases,   n, i, w) {
+      n = split(bases, w, " ")
+      for (i = 1; i <= n; i++) if (blob[last[w[i]]] == blob[last[side]]) return 0
+      return 1
+    }
+    function pick(   i, at, cmd, line, bases) {
+      at = ""
+      for (i = 2; i <= NF; i++) {
+        if (last[$i] == "" || last[$i] == last[at]) continue
+        if (at == "") { at = $i; continue }
+        cmd = "git -C \"$FB_ROOT\" merge-base --all " at " " $i " 2>/dev/null"
+        bases = ""
+        while ((cmd | getline line) > 0) bases = bases " " line
+        close(cmd)
+        if (!moved(at, bases) && moved($i, bases)) at = $i
+      }
+      return at == "" ? "" : last[at]
     }
     $1 == "=" { blob[$2] = $3; next }
     NF {
       c = $1; b = blob[c]; seen[c] = 1; same = ""; theirs = 0
       for (i = 2; i <= NF; i++) {
-        n = split(past[$i], w, " ")
-        for (k = 1; k <= n; k++) if (!index(past[c], w[k])) past[c] = past[c] " " w[k]
         if (b == "-" || blob[$i] != b) continue
         if (($i in seen) && !main[$i]) { if (same == "") same = last[$i] }
         else theirs = 1
@@ -2900,7 +2908,7 @@ fb_last_write() {
       if (b == "-") last[c] = pick()
       else if (same != "") last[c] = same
       else if (theirs) { main[c] = 1; last[c] = pick() }
-      else { last[c] = c; past[c] = past[c] " " c }
+      else last[c] = c
     }
     END { print last[c] }'
 }
