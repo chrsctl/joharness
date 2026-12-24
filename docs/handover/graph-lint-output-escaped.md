@@ -8,7 +8,7 @@ issue: 1049
 session: https://claude.ai/code/session_01J1YMK7Z13kLbM4zuxn1gua
 agent: sonnet
 updated: 2026-12-24
-next: Confirm A1/A2, write failing selftest cases, fix joharness.sh
+next: Verifier, then ci and verify, then retire and PR
 ---
 
 ## Goal
@@ -17,6 +17,11 @@ next: Confirm A1/A2, write failing selftest cases, fix joharness.sh
 bytes raw (issue 1049).
 
 ## Decisions
+
+- A1: confirmed — the new `agent: op`+U+202E case fails on origin/main's `joharness.sh` (8 of 8 new cases fail there, pass here).
+- A2: confirmed — read every `lint_red`/`lint_warn` argument: joined lists use `, `, the cycle walk prints one line per call.
+- Also escaped: the ledger ref and `curate_repairs` text in `plans on this branch` (file text, same section).
+- Cases run with `core.quotePath=false`: with git's default the two diff-reading stages never list such a name.
 
 ## Rejected
 
