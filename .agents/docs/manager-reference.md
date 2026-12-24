@@ -222,9 +222,10 @@ the exact title `question: <stem>` (Find or open's author gate), never the
 plan's `issue:`. A hit carrying a question = write `issue: <n>`, push, then the
 first that fits:
 
-- Every question on it has an `answered:` line: each `decision needed:` comment
-  has a footed one, by an author with write access, in a LATER comment, never
-  its own (released, never closed): act on that answer, never label it. It
+- Every question on it has an `answered:` line: each footed `decision needed:`
+  comment by an author with write access has a footed `answered:` line by such
+  an author in a LATER comment, never its own. The issue was released and never
+  closed: act on the newest such line's answer, never label it. It
   carries no `human-review` = close it `completed`. It carries one = remove
   `human-review`, then close it `completed`, only when its title is
   `question:`; else leave the label and the issue. Either way `issue: none` in

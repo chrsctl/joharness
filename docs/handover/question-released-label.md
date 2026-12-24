@@ -25,6 +25,9 @@ inbox for good (issue 1008, r25 and r26; maintainer answered option 2).
 - r1: (verifier) one comment holding `answered:` and a new `decision needed:` passed the "none newer" test, removing the label from an open question; /code-review found the same (fixed: each question needs the line in a LATER comment)
 - r2: /code-review: a newer open question on an answered issue still matched the first bullet and was dropped by `issue: none`, with or without the label (fixed: every question answered is the bullet's condition, so it falls through)
 - r3: (verifier) no needle pinned the `orchestrated.md` carve-outs (fixed)
+- r6: (verifier) pass over f33808b9..daf294e7: 2 findings (no change)
+- r4: (verifier) "each `decision needed:` comment" counted a stranger's or unfooted one, sending an answered issue to "block on it" (fixed: footed, by write access)
+- r5: (verifier) "act on that answer" had no single antecedent with two answers, and "(released, never closed)" read as about the comment (fixed: reworded)
 
 ## Blockers
 
