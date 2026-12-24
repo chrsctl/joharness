@@ -1474,11 +1474,10 @@ rm_side() {
   git -C "$rwork" checkout -q "$top"
   git -C "$rwork" merge -q --no-ff --no-edit "${top}-side"
 }
-# <branch>: main changes docs/handover/, the branch merges it.
+# <branch>: main writes a record that sorts before own.md, the branch merges it.
 rm_main() {
   git -C "$rwork" checkout -q main
-  mkdir -p "${rwork}/docs/handover"
-  printf '%s\n' "$1" >>"${rwork}/docs/handover/TEMPLATE.md"
+  write_ws amain.md in-progress none "agent: sonnet" "- r1: (verifier) $1 (fixed)"
   commit_all "$rwork" "main changes docs/handover for $1"
   git -C "$rwork" push -q origin main
   git -C "$rwork" checkout -q "$1"
@@ -1507,6 +1506,21 @@ out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a merged side branch's pass line clears no debt here" "verifier re-pass owed: r7" "$out"
 expect "a merged side branch's r7 does not move the merge base" "merge base ${rs_at}" "$out"
 
+# The side record still there, its r7 merged before the branch writes its own.
+rs_head rmm-late main
+git -C "$rwork" checkout -qb rmm-late-side main
+write_ws aside.md in-progress none "agent: sonnet" '- r7: (verifier) x (fixed)' "$rm_pass"
+commit_all "$rwork" "the side record"
+git -C "$rwork" checkout -q rmm-late
+git -C "$rwork" merge -q --no-ff --no-edit rmm-late-side
+rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
+write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
+commit_all "$rwork" "the head's own record"
+rm_main rmm-late
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "an unretired side record clears no debt here" "verifier re-pass owed: r7" "$out"
+expect "a side branch's earlier r7 is not the fix commit" "merge base ${rs_at}" "$out"
+
 # A pull of the same branch: the newer version is on the second parent.
 rs_head rmm-pull main
 write_ws own.md in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
@@ -1519,6 +1533,10 @@ git -C "$rwork" commit -q --allow-empty -m "local work"
 git -C "$rwork" merge -q --no-ff --no-edit rmm-pull-remote
 out="$(JOHARNESS_REVIEW=on jr review)"
 refute "a pass line a pull brought clears the debt" "re-pass owed" "$out"
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/amain.md
+commit_all "$rwork" "main retires it"
+git -C "$rwork" push -q origin main
 
 # Not stacked: an inherited empty record on main reads as it always did.
 git -C "$rwork" checkout -q main

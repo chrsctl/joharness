@@ -8,7 +8,7 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK3uWxstz46UWTiFViZ
 agent: opus
 updated: 2026-12-24
-next: Record the plan-checker's findings, run ci and verify, then the review passes
+next: Take the review passes, then retire, open the pull request, finish and merge
 ---
 
 ## Goal
@@ -35,6 +35,14 @@ that changed something under `docs/handover/` (issue 1031).
   branches (plan A3).
 
 ## Review
+
+- r1: (plan-checker) no case catches a merge base too old: a side branch's earlier `r7` (fixed: rmm-late case, plan Acceptance)
+- r2: (plan-checker) the plan does not say where `aside.md` is retired, and the answer changes which fixes pass (fixed: plan Acceptance, both shapes covered)
+- r3: (plan-checker) the plan does not say whether the other `fb_workstream` callers change (fixed: plan A4, all of them)
+- r4: (plan-checker) "the branch's own" commits undefined (fixed: plan A4, first parents)
+- r5: (plan-checker) A1 with `TEMPLATE.md` misses a fix that reads main's records (fixed: main now brings a fixed finding in `amain.md`)
+- r6: (plan-checker) only one Acceptance item says what fails (wontfix: measured on the old code and the A3 patch, see Decisions)
+- r7: (plan-checker) queued `show-infile-text` edits `review_repass_owed` too (no change: both `shared:`)
 
 ## Blockers
 

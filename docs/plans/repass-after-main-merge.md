@@ -38,6 +38,11 @@ that changed something under `docs/handover/` (issue 1031).
   lost debt (2026-12-24); the too-old merge base was not reproduced —
   confidence: medium
 
+- A4: "the branch's own" = commits on its first-parent line; a merge there may
+  bring a newer version of a file that line wrote. A branch whose line wrote no
+  record reads as before. `fb_workstream` changes for every caller. — evidence:
+  the pull case and `feedback` over 150 edges — confidence: high
+
 ## Out of scope
 
 - A file or a `## Review` change made only in a merge commit: plan
@@ -61,6 +66,12 @@ that changed something under `docs/handover/` (issue 1031).
   record holds a pass line — the debt stays.
 - New selftest case: the A1 shape — the printed `merge base` is the parent of
   the commit that first wrote `r7`.
+- New selftest case: an unretired side record whose `r7` was merged before the
+  branch wrote its own — the debt stays, the printed `merge base` is the parent
+  of the branch's own commit. FAILS with a plain `--full-history` `-S` walk.
+- In every case `main` brings a record sorting before `own.md`, with a fixed
+  `(verifier)` line; `aside.md` is retired on the side branch unless named
+  unretired.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
 
