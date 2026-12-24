@@ -132,10 +132,14 @@ that changed something under `docs/handover/` (issue 1031).
 - r62: (verifier) `ci` red on churn at 0d5137cf (no change)
 - r63: (verifier) the version rule was rewritten eight times and this round broke more: compare with git's own merge, not another patch (wontfix: the human chose b6a85545's rule and a written limit, option 1)
 - r64: (challenger) no line on the base answers the question; the git-merge route belongs among the options (fixed: option 2)
+- r65: (verifier) pass over 021965a7..ab0b532b: 3 findings (no change)
+- r66: (verifier) `ci` without `JOHARNESS_CHURN_LIMIT=0` is red on churn, on GitHub too (no change: the human lifted the ceiling for this branch)
+- r67: (verifier) a record renamed after its fix: the printed merge base is the rename's parent, after the fix; main prints the right one, reproduced (open: asked the human)
+- r68: (verifier) no case pins the accepted limit (no change: accepted by the human, option 1)
 
 ## Blockers
 
-None.
+- r67: the human's condition was a clean review; asked in session whether it merges.
 
 ## Where to look
 
