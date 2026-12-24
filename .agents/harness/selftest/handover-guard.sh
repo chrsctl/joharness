@@ -795,3 +795,40 @@ commit_all "$sgd" "resume"
 git -C "$sgd" push -q origin sg-draft
 out="$(guard_d)"
 refute "a resumed restore asks for no draft" "drafted:" "$out"
+
+# A non-ASCII name under docs/plans/ is documentation, as any other plan
+# (issue 1047); and a caller's own GIT_CONFIG_* entry still holds.
+sgqorigin="${TMP}/sgqorigin.git"
+git init -q --bare "$sgqorigin"
+sgq="${TMP}/sgqwork"
+git init -q "$sgq"
+git -C "$sgq" symbolic-ref HEAD refs/heads/main
+printf 'code\n' >"${sgq}/code.txt"
+commit_all "$sgq" "base"
+git -C "$sgq" remote add origin "$sgqorigin"
+git -C "$sgq" push -qu origin main
+git -C "$sgq" checkout -qb sgq-plan
+mkdir -p "${sgq}/docs/plans"
+printf -- '---\nplan: é\n---\n' >"${sgq}/docs/plans/é.md"
+commit_all "$sgq" "a plan"
+git -C "$sgq" push -qu origin sgq-plan
+guard_q() { printf '%s' "$JSON_STOP" | CLAUDE_PROJECT_DIR="$sgq" \
+  bash "${ROOT}/.agents/harness/handover-guard.sh" 2>&1; }
+out="$(guard_q)"
+if [ -z "$out" ]; then
+  pass "a pushed branch changing only docs/plans/é.md stays silent"
+else
+  fail "a pushed branch changing only docs/plans/é.md stays silent"
+  printf '%s\n' "$(indent "$out")"
+fi
+printf 'new\n' >"${sgq}/untracked.txt"
+out="$(guard_q)"
+expect "an untracked file blocks without the caller's entry" "uncommitted changes" "$out"
+out="$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=status.showUntrackedFiles \
+  GIT_CONFIG_VALUE_0=no guard_q)"
+if [ -z "$out" ]; then
+  pass "the caller's own GIT_CONFIG_* entry still holds"
+else
+  fail "the caller's own GIT_CONFIG_* entry still holds"
+  printf '%s\n' "$(indent "$out")"
+fi

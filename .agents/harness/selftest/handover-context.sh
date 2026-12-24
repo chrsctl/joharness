@@ -56,3 +56,27 @@ out2="$(CLAUDE_PROJECT_DIR="$work" HANDOVER_FETCH=0 JOHARNESS_STALE_SHOWN=1 \
 expect "capped listing still counts every file" "2 workstream file(s) left" "$out2"
 refute "capped listing stops at the cap" "  docs/handover/stale-ws.md" "$out2"
 expect "capped listing names the tail" "... and 1 more" "$out2"
+
+# A non-ASCII workstream name on another branch (issue 1047).
+hqwork="${TMP}/hqwork"
+git init -q --bare "${TMP}/hqorigin.git"
+git init -q "$hqwork"
+git -C "$hqwork" symbolic-ref HEAD refs/heads/main
+printf 'code\n' >"${hqwork}/code.txt"
+commit_all "$hqwork" "base"
+git -C "$hqwork" remote add origin "${TMP}/hqorigin.git"
+git -C "$hqwork" push -qu origin main
+git -C "$hqwork" checkout -qb hqrival
+mkdir -p "${hqwork}/docs/handover"
+printf -- '---\nworkstream: cafe\nstatus: in-progress\nagent: opus\n---\n' \
+  >"${hqwork}/docs/handover/café.md"
+printf -- '---\nworkstream: bidi\nstatus: in-progress\n---\n' \
+  >"${hqwork}/docs/handover/a"$'\342\200\256'"b.md"
+commit_all "$hqwork" "rival workstream"
+git -C "$hqwork" push -qu origin hqrival
+git -C "$hqwork" checkout -q main
+out="$(CLAUDE_PROJECT_DIR="$hqwork" HANDOVER_FETCH=0 \
+  bash "${ROOT}/.agents/harness/handover-context.sh" 2>&1)"
+expect "lists a non-ASCII workstream name" "origin/hqrival: docs/handover/café.md" "$out"
+expect "a bidi override in a name shows as ?" "docs/handover/a?b.md" "$out"
+refute "and its bytes never print" $'\342\200\256' "$out"
