@@ -219,3 +219,25 @@ printf 'one\n' >"${cwork}/calm.txt"
 commit_all "$cwork" "single change"
 out="$(ci_churn)"
 expect "a calm branch reports quiet" "quiet (max 1 commits per file)" "$out"
+
+# A name holding a bidi byte prints as `?` on all three lines (issue #1056).
+_cb=$'\342\200\256'
+ci_churn_v() { CLAUDE_PROJECT_DIR="$cwork" JOHARNESS_CONF="${cwork}/joharness.conf" \
+  GITHUB_ACTIONS='' "${cwork}/joharness.sh" ci -v 2>&1 | sed -n '/== churn/,/^$/p'; }
+git -C "$cwork" checkout -qb bidiname main
+for i in 1 2 3 4 5 6; do
+  printf '%s\n' "$i" >>"${cwork}/bi${_cb}di.txt"
+  commit_all "$cwork" "bidi $i"
+done
+out="$(ci_churn_v)"
+expect "touched in: a bidi name shows '?'" "bi?di.txt touched in 6 commits" "$out"
+refute "touched in: no bidi bytes" "$_cb" "$out"
+out="$(JOHARNESS_CHURN_LIMIT=6 ci_churn_v)"
+expect "rewritten in: a bidi name shows '?'" "bi?di.txt rewritten in 6 commits" "$out"
+refute "rewritten in: no bidi bytes" "$_cb" "$out"
+printf 'fix\n' >>"${cwork}/bi${_cb}di.txt"
+commit_all "$cwork" "$(printf 'fix\n\nChurn-research: bi%sdi.txt: x vs y' "$_cb")"
+out="$(ci_churn_v)"
+expect "research record: a bidi name shows '?'" "for bi?di.txt (Churn-research trailer)" "$out"
+refute "research record: no bidi bytes" "$_cb" "$out"
+git -C "$cwork" checkout -q main

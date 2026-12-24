@@ -1656,3 +1656,48 @@ rm -rf "${lwork}/.agents/scripts" "${lwork}/joharness.conf"
 mkdir -p "${lwork}/docs/plans" "${lwork}/docs/handover"
 if [ -n "$_gmain" ]; then git -C "$lwork" update-ref refs/remotes/origin/main "$_gmain"
 else git -C "$lwork" update-ref -d refs/remotes/origin/main; fi
+
+# A dangling symlink node is read as empty: no shell or awk error names it raw
+# (issue #1056). The deleted requirement and the `needs:` of one send every
+# plan reader over it; canonical makes the research node print.
+_dc=$'\302\233'
+_dmain="$(git -C "$lwork" rev-parse -q --verify refs/remotes/origin/main)" || _dmain=""
+_dhead="$(git -C "$lwork" rev-parse HEAD)"
+mkdir -p "${lwork}/docs/research" "${lwork}/docs/product"
+printf '## Satisfied when\n\n- one\n' >"${lwork}/docs/product/dgone.md"
+printf '# kept\n' >"${lwork}/docs/product/dkept.md"
+commit_all "$lwork" "two requirements"
+git -C "$lwork" update-ref refs/remotes/origin/main HEAD
+_dlinks=1
+for _d in handover plans research product; do
+  ln -s /nonexistent "${lwork}/docs/${_d}/x${_dc}y.md" 2>/dev/null || _dlinks=0
+done
+if [ "$_dlinks" -eq 1 ]; then
+  git -C "$lwork" rm -q docs/product/dgone.md
+  mkdir -p "${lwork}/docs/plans"
+  printf -- '---\nplan: r%s\nurgency: normal\nagent: sonnet\neffort: low\nneeds: dkept\n---\n' \
+    "$_dc" >"${lwork}/docs/plans/r${_dc}.md"
+  printf 'JOHARNESS_CANONICAL=1\n' >"${lwork}/joharness.conf"
+  commit_all "$lwork" "dangling nodes"
+  full="$(CLAUDE_PROJECT_DIR="$lwork" JOHARNESS_CONF="${lwork}/joharness.conf" \
+    GITHUB_ACTIONS='' "${lwork}/joharness.sh" ci -v 2>&1)"
+  out="$(lint_section "$full")"
+  for _d in handover plans research product; do
+    expect "graph lint names the dangling ${_d} node escaped" "docs/${_d}/x?y.md" "$out"
+  done
+  _dp="$(sed -n '/== plans on this branch/,/^$/p' <<<"$full")"
+  expect "plans on this branch prints, its added plan escaped" \
+    'docs/plans/r?.md: no "## Assumptions" heading' "$_dp"
+  for _s in "$out" "$_dp"; do
+    refute "dangling node: no raw C1 bytes" "$_dc" "$_s"
+    refute "dangling node: no shell open error" "No such file" "$_s"
+    refute "dangling node: no awk open error" "cannot open" "$_s"
+  done
+else
+  skip "a dangling node prints no raw name" "no symlinks here"
+fi
+git -C "$lwork" reset -q --hard "$_dhead"
+rm -f "${lwork}/joharness.conf" "${lwork}"/docs/*/"x${_dc}y.md"
+mkdir -p "${lwork}/docs/plans" "${lwork}/docs/handover"
+if [ -n "$_dmain" ]; then git -C "$lwork" update-ref refs/remotes/origin/main "$_dmain"
+else git -C "$lwork" update-ref -d refs/remotes/origin/main; fi

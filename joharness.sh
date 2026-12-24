@@ -679,10 +679,10 @@ ci_churn() {
   while IFS=$'\t' read -r churn_r churn_n churn_f; do
     [ "$churn_r" = record ] || continue
     printf '  counted from research record %s for %s (Churn-research trailer)\n' \
-      "${churn_n:0:12}" "$churn_f"
+      "${churn_n:0:12}" "$(fast_lane_show "$churn_f")"
   done <<<"$churn"
   churn="${churn%%$'\n'*}"
-  churn_n="${churn%%	*}" churn_f="${churn#*	}"
+  churn_n="${churn%%	*}" churn_f="$(fast_lane_show "${churn#*	}")"
   if [ "$ceiling" -gt 0 ] && [ "$churn_n" -ge "$ceiling" ]; then
     printf '  %s rewritten in %s commits on this branch (ceiling %s)\n' \
       "$churn_f" "$churn_n" "$ceiling"
@@ -792,7 +792,7 @@ bw_hits() {
 }
 
 ci_broken_windows() {
-  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base hits
+  local over="origin/${HANDOVER_BASE_BRANCH:-main}" base hits hit
   base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)" || base=""
   if [ -z "$base" ]; then
     printf '  not measurable here (no merge-base; shallow checkout or base branch)\n'
@@ -803,7 +803,10 @@ ci_broken_windows() {
     printf '  clean\n'
     return 0
   fi
-  printf '%s\n' "$hits"
+  # One call a line: bw_hits stays raw, the waiver match compares its paths.
+  while IFS= read -r hit; do
+    printf '%s\n' "$(fast_lane_show "$hit")"
+  done <<<"$hits"
   printf '  Added line(s) above skip a test or leave an open-ended note. Remove\n'
   printf '  them, or waive the path in this branch'"'"'s workstream file under\n'
   printf '  ## Review: - rN: window <path> <why> (wontfix: <reason>)\n'
@@ -1147,6 +1150,13 @@ lint_shallow() {
 
 lint_stem() { local s="${1##*/}"; printf '%s' "${s%.md}"; }
 
+# What to open for node <rel-path>: /dev/null when it cannot be opened (a
+# dangling symlink), whose shell and awk errors would print the name raw.
+node_in() {
+  if [ -r "${ROOT}/$1" ]; then printf '%s' "${ROOT}/$1"
+  else printf '/dev/null'; fi
+}
+
 # A requirement's clauses, counted from the requirement on stdin: the
 # top-level list items of `## Satisfied when`, numbered by position. Bullets
 # and numbered items both count; indented lines and fenced blocks do not. The
@@ -1193,8 +1203,10 @@ lint_serves_norm() {
 lint_serves() {
   local rel="$1" r="$2" v t count="" nums=0 all=0
   local -a tl
-  gr_has_field serves <"${ROOT}/${rel}" || return 0
-  v="$(gr_field serves <"${ROOT}/${rel}")"
+  local src
+  src="$(node_in "$rel")"
+  gr_has_field serves <"$src" || return 0
+  v="$(gr_field serves <"$src")"
   # `all` with no requirement is the template's vacuous default.
   if [ -z "$r" ] || [ "$r" = "none" ]; then
     [ "$v" = "all" ] ||
@@ -1233,9 +1245,9 @@ lint_serves_of() {
   local r="$1" f c line radd
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    [ "$(lint_stem "$(gr_field requirement <"${ROOT}/${f}")")" = "$r" ] || continue
+    [ "$(lint_stem "$(gr_field requirement <"$(node_in "$f")")")" = "$r" ] || continue
     printf -- '-\n'
-    lint_serves_norm <"${ROOT}/${f}"
+    lint_serves_norm <"$(node_in "$f")"
   done < <(lint_nodes docs/plans)
   # Retired: each deletion's last content. -G narrows to deletions whose
   # removed lines carry the stem; the exact compare below decides.
@@ -1287,7 +1299,7 @@ lint_req_deleted() {
     open=""
     while IFS= read -r f; do
       [ -n "$f" ] || continue
-      [ "$(lint_stem "$(gr_field requirement <"${ROOT}/${f}")")" = "$r" ] &&
+      [ "$(lint_stem "$(gr_field requirement <"$(node_in "$f")")")" = "$r" ] &&
         open="${open}${open:+, }$(lint_stem "$f")"
     done < <(lint_nodes docs/plans)
     [ -z "$open" ] ||
@@ -1405,6 +1417,7 @@ lint_symbol() {
 
 lint_anchors() {
   local f="$1" p sym
+  [ -r "${ROOT}/$f" ] || return 0
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     [ -e "${ROOT}/${p}" ] ||
@@ -1654,7 +1667,7 @@ lint_graph() {
     lint_frontmatter "$rel" || :
     { read -r urgency; read -r agent; read -r effort; read -r val; read -r r
       read -r rq; read -r pstem; read -r pscope; read -r piss; } \
-      <<<"$(gr_fields urgency agent effort needs requirement research plan scope issue <"${ROOT}/${rel}")"
+      <<<"$(gr_fields urgency agent effort needs requirement research plan scope issue <"$(node_in "$rel")")"
     lint_required "$rel" plan "$pstem"
     lint_not_fast "$rel"
     [ -r "${ROOT}/${rel}" ] ||
@@ -1707,7 +1720,7 @@ lint_graph() {
             continue
           fi
           p="$(lint_nodes docs/plans | while IFS= read -r f; do
-              [ "$(lint_stem "$(gr_field requirement <"${ROOT}/${f}")")" = "$n" ] &&
+              [ "$(lint_stem "$(gr_field requirement <"$(node_in "$f")")")" = "$n" ] &&
                 lint_stem "$f" && printf '\n'
             done | paste -sd, -)"
           [ -z "$p" ] ||
@@ -1759,7 +1772,7 @@ lint_graph() {
     [ -n "$rel" ] || continue
     { read -r urgency; read -r agent; read -r effort; read -r grad
       read -r rstem; } \
-      <<<"$(gr_fields urgency agent effort graduates research <"${ROOT}/${rel}")"
+      <<<"$(gr_fields urgency agent effort graduates research <"$(node_in "$rel")")"
     fstem="$(lint_stem "$rel")"
     lint_not_fast "$rel"
     # Before the node test: a marker on line 1 leaves no frontmatter to read,
@@ -1819,7 +1832,7 @@ lint_graph() {
     workstreams=$((workstreams + 1))
     lint_frontmatter "$rel" || :
     { read -r val; read -r agent; read -r p; read -r iss; } \
-      <<<"$(gr_fields status agent plan issue <"${ROOT}/${rel}")"
+      <<<"$(gr_fields status agent plan issue <"$(node_in "$rel")")"
     if [ -z "$val" ]; then
       lint_warn "${rel}: no status — hooks read '?'"
     else
@@ -1858,7 +1871,7 @@ lint_graph() {
     lint_not_fast "$rel"
     lint_frontmatter "$rel" || :
     { read -r val; read -r rneeds; read -r rhold; } \
-      <<<"$(gr_fields priority needs hold <"${ROOT}/${rel}")"
+      <<<"$(gr_fields priority needs hold <"$(node_in "$rel")")"
     lint_enum "$rel" priority "$val" normal urgent
     rfst="$(lint_stem "$rel")"
     [ -r "${ROOT}/${rel}" ] ||
@@ -2470,7 +2483,7 @@ lint_retro_reads() {
       [ "${#n}" -eq "${#cap}" ] && [ "$n" -ge "$cap" ] && continue
     fi
     bad=$((bad + 1))
-    printf '  %s\n    %s\n' "$session" "$outcome"
+    printf '  %s\n    %s\n' "$(fast_lane_show "$session")" "$(fast_lane_show "$outcome")"
   done <<<"$rows"
   if [ "$seen" -eq 0 ]; then
     printf '  no session row added to %s on this branch\n' "$RETRO_LEDGER"
@@ -2732,7 +2745,7 @@ review_report() {
     # The human's money decision (agent-selection.md, Review depth): a
     # planning pass's reviewers run at opus, never fable.
     [ "$planning" = 1 ] && [ "$tier" = fable ] && tier="opus"
-    marks="$(review_marks <"${ROOT}/${ws}")"
+    marks="$(review_marks <"$(node_in "$ws")")"
     n="${marks%% *}"; tagged="${marks##* }"
     edge="$(review_at_edge "$pr" "$status")" || edge=""
     printf '  %s [%s — %s]\n' "$(fast_lane_show "$ws")" "$tier" "$(review_recipe "$tier")"
@@ -10307,7 +10320,7 @@ cycle_repo_age_h() {
 
 # --- curate: is the live plan queue still fit?
 
-curate_scope_list() { gr_field scope <"${ROOT}/$1" | scope_norm; }
+curate_scope_list() { gr_field scope <"$(node_in "$1")" | scope_norm; }
 
 # The normalization itself, on a raw `scope:` value from stdin. Shared with
 # lint_fable_bound, which already holds the value from its one frontmatter read.
@@ -10973,8 +10986,9 @@ lint_plans_in_diff() {
         printf '  %s\n' "$text"
       fi
     done < <(case "$held" in *" $(lint_stem "$rel") "*) ;;
-               *) curate_repairs "$rel" "$counts" "$regthr" ;; esac)
-    if ! grep -q '^## Assumptions[[:space:]]*$' "${ROOT}/${rel}"; then
+               *) [ ! -r "${ROOT}/${rel}" ] ||
+                    curate_repairs "$rel" "$counts" "$regthr" ;; esac)
+    if ! grep -q '^## Assumptions[[:space:]]*$' "$(node_in "$rel")"; then
       bad=$((bad + 1))
       printf '  %s: no "## Assumptions" heading (list each guess with evidence and confidence, or say it rests on none)\n' "$(fast_lane_show "$rel")"
     fi
