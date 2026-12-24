@@ -44,6 +44,14 @@ line is missing. Pull request 1013 fixed the stacked base only.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
 
+## Escape
+
+Answered in the pull request body, each with its command:
+
+1. Entry — which merge introduced it? Bisect, or say why not.
+2. Gate — which check should have caught it, and why did it pass?
+3. Route — the gate is this repo's: the new selftest case.
+
 ## Where to look
 
 - `joharness.sh:review_repass_owed` — `over`, `main`, `base`, the `git log -S`.

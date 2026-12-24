@@ -7,7 +7,7 @@ needs: question-release-needles
 requirement: none
 serves: all
 issue: 1008
-scope: .agents/docs/manager-reference.md, shared:.agents/harness/selftest/orchestrated.sh
+scope: .agents/docs/manager-reference.md, .agents/docs/orchestrated.md, shared:.agents/harness/selftest/orchestrated.sh
 ---
 
 ## Goal
@@ -23,8 +23,17 @@ manager of that stem removes it and closes the issue when the issue's title is
   bullet — a released issue that still carries `human-review`: when its title is
   `question:` and every question on it has an `answered:` line (a footed one, by
   an author with write access), remove `human-review`, then close it
-  `completed`. Any question without one: leave the label and the issue. Drop
-  "a freeze looks the same, and only a human removes that" for this case only.
+  `completed`. "Every question has one" = no `decision needed:` comment is newer
+  than the newest such `answered:` line (one line covers all earlier ones).
+  Otherwise: leave the label and the issue. Reword the sentence "a freeze looks
+  the same, and only a human removes that" so it no longer stands.
+  Keep verbatim, contiguous: "never label it. It carries no `human-review` =
+  close it `completed`." and the `Either way` clause (needles).
+- `.agents/docs/orchestrated.md` — name this carve-out in both places that
+  forbid it: § the `human-review` label ("with no open question it is a FREEZE,
+  and only a human removes it") and § A human's answer, Open question
+  ("`human-review` with no open question is a FREEZE: no agent posts a question
+  onto it or removes it"). Keep the first sentence's needle green.
   Third bullet, "This is the one case a label comes off with no human answer":
   keep it true.
 - `.agents/harness/selftest/orchestrated.sh` — replace the needle holding the

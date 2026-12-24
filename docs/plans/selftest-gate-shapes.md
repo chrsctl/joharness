@@ -50,7 +50,8 @@ Issue 1014: two shapes are silent and one is a false red.
 - `.agents/harness/selftest.sh:selftest_gate` — the `case "$last"` patterns.
 - `.agents/harness/selftest.sh:selftest_only_assigns` — the quote stack.
 - `.agents/harness/selftest/selftest-shards.sh:st_gate` — topic-level cases;
-  `st_scan` — scanner cases.
+  `st_scan` — scanner cases. `st_gate` asserts a red run only: the green
+  third case follows the `st-meant` block (`st_run`, rc 0).
 
 ## Traps
 

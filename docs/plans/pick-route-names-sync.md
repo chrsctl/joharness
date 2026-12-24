@@ -18,9 +18,11 @@ harness sync. Issue 1015: `consumer-repos.md` § Pick route does not name
 
 ## Scope
 
-- `.agents/docs/consumer-repos.md` § Pick route — one table row: routine
-  updates by the orchestrator, `JOHARNESS_SYNC` in the environment (off unless
-  set), pointing at `orchestrator-reference.md` § Harness sync. Trim text
+- `.agents/docs/consumer-repos.md` § Pick route — one table row, right below
+  "Routine update, `update.yml` present": the orchestrator syncs,
+  `JOHARNESS_SYNC=local` in the environment (`actions` only watches
+  `update.yml`; anything else = off), pointing at
+  `orchestrator-reference.md` § Harness sync. Trim text
   elsewhere in the same file so it stays inside its bound.
 
 ## Assumptions
@@ -35,7 +37,7 @@ harness sync. Issue 1015: `consumer-repos.md` § Pick route does not name
 
 ## Acceptance
 
-- `sed -n '/^## Pick route/,/^## [^P]/p' .agents/docs/consumer-repos.md | grep -cw JOHARNESS_SYNC` — `1` or more.
+- `sed -n '/^## Pick route/,/^## [^P]/p' .agents/docs/consumer-repos.md | grep -c 'JOHARNESS_SYNC=local'` — `1` or more.
 - `wc -c < .agents/docs/consumer-repos.md` — 27484 or less.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed.

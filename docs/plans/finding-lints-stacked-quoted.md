@@ -21,7 +21,12 @@ verifier re-pass.
 
 - `joharness.sh:lint_finding_markers`, `lint_finding_ids`,
   `lint_finding_routes` — measure against `lint_base_ref`, and leave out what a
-  stacked head got from a merge of `main`, as the other stacked-aware checks do.
+  stacked head got from a merge of `main` (the walk: `^<lint_stacked_main>` with
+  `--full-history`, as `review_repass_owed` does).
+- `joharness.sh:lint_ws_content` — read a retired workstream file on a merge ref
+  too: its `rev-list -1 HEAD -- <file>` follows the base parent and comes back
+  empty. Its other callers, `lint_plans_in_diff` and `fin_promote`, keep their
+  answers. This covers the `main`-based merge ref of the three lints as well.
 - `joharness.sh:fb_workstream` — read file names unquoted
   (`core.quotePath=false`), so `docs/handover/café.md` is read.
 - `.agents/harness/selftest/review.sh` — one case per point.
@@ -45,7 +50,10 @@ verifier re-pass.
   verdict, plus one with a verdict `lint_finding_routes` reds — `finding ids`,
   `finding verdicts` and `finding routes` stay green. FAILS without the fix.
 - New selftest case: same shape, the finding added by the head — each of the
-  three is still red.
+  three is still red. Once with the file in the tree, once with it retired
+  before the merge. The retired one FAILS without the `lint_ws_content` change.
+- New selftest case: a `main`-based merge ref, the file retired — each of the
+  three is red, as on the branch head. FAILS without the fix.
 - New selftest case: `docs/handover/café.md` with a fixed `(verifier)` finding —
   output holds `verifier re-pass owed: r7`. FAILS without the fix.
 - `./joharness.sh ci` — `ci: pass`.
@@ -61,6 +69,8 @@ verifier re-pass.
 ## Traps
 
 - A test for a fix must FAIL without it.
-- A base that is not stacked must answer as before.
+- A base that is not stacked must answer as before on a branch head.
+- `lint_from_main` calls a file added then deleted `main`'s: never filter the
+  head's retired files with it.
 - `repass-main-merge-ref`, `printf-grep-q-sites` and
   `retire-outcome-odd-paths` also edit `joharness.sh`: reconcile.
