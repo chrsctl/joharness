@@ -2149,10 +2149,23 @@ review_recipe() {
   esac
 }
 
-# Findings this branch recorded that nothing can ever serve back.
+# Files a merge commit itself added: new against EVERY parent, so never one a
+# merge of the base brought. `log` shows no merge diffs unless told to; `-c`,
+# not --diff-merges=combined, which an older git refuses.
+# <log args>: the range, and what narrows the walk.
+ws_merge_adds() {
+  git -C "$ROOT" -c core.quotePath=false log --merges -c \
+    --no-renames --full-history --format= --name-only --diff-filter=A \
+    "$@" -- docs/handover 2>/dev/null
+}
+
+# Workstream files this branch wrote, one per line.
 lint_ws_in_diff() {
-  git -C "$ROOT" -c core.quotePath=false log --format= --name-only --diff-filter=ACMRT \
-    "${1}..HEAD" -- docs/handover 2>/dev/null | sort -u | gr_docs
+  {
+    git -C "$ROOT" -c core.quotePath=false log --format= --name-only \
+      --diff-filter=ACMRT "${1}..HEAD" -- docs/handover 2>/dev/null
+    ws_merge_adds "${1}..HEAD"
+  } | sort -u | gr_docs
 }
 
 # From git, not the working tree. HEAD first; for a file this branch retired,
@@ -2691,9 +2704,11 @@ review_repass_owed() {
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
   # That file only, and never the commit that deletes it: a base after the fix
-  # would hide the fix from the pass.
+  # would hide the fix from the pass. A merge commit counts when it differs from
+  # every parent (`-c`); --name-only, or its patch prints after the hash.
   c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
-    --no-renames --diff-filter=AM --format='%H' -S"- ${first}:" "${base}..${tip}" \
+    --no-renames -c --name-only --diff-filter=AM --format='%H' \
+    -S"- ${first}:" "${base}..${tip}" \
     ${main:+"^$main"} -- "${ws#*$'\t'}" 2>/dev/null | head -1)"
   at="$base"
   if [ -n "$c" ]; then
@@ -2730,7 +2745,7 @@ review_report() {
   # Files THIS branch wrote, for the tag gate below.
   own="$(lint_ws_in_diff "$base")"
   # Stacked: by content, as `fast lane` reads it: what the base, or a merge of
-  # main, already gives. A history walk misses a merge commit's own adds.
+  # main, already gives.
   if [ "$stacked" = 1 ]; then
     merged="$(lint_merged_tree "$main" "$base")"
     merged="${merged:-$base}"
@@ -2925,19 +2940,26 @@ fb_label() {
   printf '%s' "${1:0:7}"
 }
 
-# "<commit><TAB><file>": the commit that wrote the last version of the branch's
-# workstream file. WHICH file: one its own line (first parents) added or edited,
-# never one it only deleted, so neither a merged main nor a merged side branch
-# names it (issue #1031); no such file = any the range wrote. <not>: a stacked
-# review's main, whose commits are not the branch's.
+# "<commit><TAB><file>": the commit that wrote the last version of the
+# branch's workstream file. WHICH file: one its own line (first parents) added
+# or edited, never one it only deleted, so neither a merged main nor a merged
+# side branch names it (issue #1031), but a merge commit's own add does (issue
+# #1040); no such file = any the range wrote. <not>: a stacked review's main,
+# whose commits are not the branch's.
 fb_workstream_at() {
   local base="$1" tip="$2" not="${3:-}" f c own any graph
-  own="$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
-    --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
-    ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
-  any="$(git -C "$ROOT" -c core.quotePath=false log --full-history --no-renames \
-    --diff-filter=AM --format='' --name-only "${base}..${tip}" \
-    ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
+  own="$({
+    git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
+      --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
+      ${not:+"^$not"} -- docs/handover 2>/dev/null
+    ws_merge_adds --first-parent "${base}..${tip}" ${not:+"^$not"}
+  } | gr_docs | sort -u)"
+  any="$({
+    git -C "$ROOT" -c core.quotePath=false log --full-history --no-renames \
+      --diff-filter=AM --format='' --name-only "${base}..${tip}" \
+      ${not:+"^$not"} -- docs/handover 2>/dev/null
+    ws_merge_adds "${base}..${tip}" ${not:+"^$not"}
+  } | gr_docs | sort -u)"
   [ -n "${own}${any}" ] || return 1
   graph="$(git -C "$ROOT" rev-list --topo-order --reverse --parents \
     "${base}..${tip}" ${not:+"^$not"} 2>/dev/null)"
@@ -7887,9 +7909,7 @@ fin_own_ws() {
     git -C "$ROOT" -c core.quotePath=false log --no-merges --no-renames \
       --full-history --format= --name-only --diff-filter=A "${base}..${tip}" \
       ${not:+"^$not"} -- docs/handover
-    git -C "$ROOT" -c core.quotePath=false log --merges --diff-merges=combined \
-      --no-renames --full-history --format= --name-only --diff-filter=A \
-      "${base}..${tip}" ${not:+"^$not"} -- docs/handover
+    ws_merge_adds "${base}..${tip}" ${not:+"^$not"}
   } 2>/dev/null | sort -u | gr_docs)"
 }
 
