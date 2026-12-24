@@ -1528,6 +1528,26 @@ out="$(RV_BASE_REF=main JOHARNESS_REVIEW=on jr ci)"
 fl_red "main merge ref: a retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
 git -C "$rwork" checkout -q main
 
+# The head merges main after main gained another workstream file: path
+# simplification must not drop the head's own commits (issue #1027).
+git -C "$rwork" checkout -qb flr main
+write_ws flrown.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "own findings"
+git -C "$rwork" rm -q docs/handover/flrown.md
+commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q main
+write_ws flrmain.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "main gains another workstream file"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q flr
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(JOHARNESS_REVIEW=on jr ci)"
+fl_red "main merged: the head's own retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/flrmain.md
+commit_all "$rwork" "main retires it"
+git -C "$rwork" push -q origin main
+
 # A non-ASCII workstream name owes its re-pass like any other.
 git -C "$rwork" checkout -qb fl-utf main
 write_ws 'café.md' in-progress none "agent: sonnet" '- r7: (verifier) y (fixed)'
