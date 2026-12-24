@@ -8,7 +8,7 @@ issue: 1041
 session: https://claude.ai/code/session_01J1YMK3p82A6VHsesZAZt7J
 agent: sonnet
 updated: 2026-12-24
-next: Run verify and the verifier pass, record findings, then retire and open the pull request
+next: Retire, open the pull request, merge
 ---
 
 ## Goal
@@ -25,6 +25,14 @@ reach the terminal through the finding lints, `review` or `finish` (issue 1041).
 - Unfixed `./joharness.sh ci` (2026-12-24, fix stashed): 5930 passed, 35 failed; fixed: 5965 passed, 0 failed.
 
 ## Review
+
+- r1: (verifier) no defect in the changed lines (no change)
+- r2: (verifier) `ci` graph lint prints workstream text and names raw, reaching a local-mode `finish` (wontfix: outside this plan, pre-existing, filed #1049)
+- r3: (verifier) a lone byte 0x9B passes `fast_lane_show` (wontfix: outside this plan, which leaves its characters unchanged, filed #1050)
+- r4: (verifier) a name git quotes (ESC) is dropped by `gr_docs`, so the ADDS gate passes it (wontfix: pre-existing, filed #1047)
+- r5: /code-review (high) on origin/main...dca23fa5: no bug added or made worse (no change)
+- r6: a local-mode `finish` prints uncommitted paths raw (wontfix: outside this plan, pre-existing, filed #1050)
+- r7: `feedback <path>` prints merged finding text raw (wontfix: outside this plan, pre-existing, filed #1050)
 
 ## Blockers
 
