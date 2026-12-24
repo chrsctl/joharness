@@ -348,6 +348,11 @@ st_scan y $'a="$(cat <<\'E F\' |\nit\'s )\nE F\n  cat)"'
 st_scan n $'a="$(cat <<X\nit\'s\nX\n)" cp a b'
 st_scan y 'a=$((1<<2))'
 st_scan n 'a=$((1<<2)) cp a b'
+# A shift read as a heredoc would skip to the line `n`, past the quote's open.
+st_scan y $'a=$(echo $((1<<n)) "\nn\n")'
+# Left open at the end of the word: a misread, so a command.
+st_scan n 'a="$(echo { case)" cp a b'
+st_scan n $'a="`cat <<-X\n\tit\'s\n\tX\n`" cp a b'
 
 # The runner's own cases and shared fixtures, outside any unit: the runner's
 # head and report as they stand, the middle cut out, a failure planted on the

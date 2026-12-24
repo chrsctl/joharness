@@ -21,11 +21,16 @@ The selftest fixture gate reports a failed fixture command and only that (issue 
 - A2: confirmed — same run, `st-heredoc`.
 - A3: confirmed — same run, the `case` line added to `st-meant` reds on origin/main.
 - Gate pattern is no longer anchored at line start; it needs `: line <digit>` after the script path, so output merely naming a file does not match.
-- A `case` marker left open at the end of a word = command (FAIL printed), never silent.
+- Anything the scanner leaves open at a word's end = command (FAIL printed), never silent.
 
 ## Rejected
 
 ## Review
+
+- r1: a shift in `$(( ))` read as a heredoc could hide a failing command (fixed)
+- r2: a misread leaving a quote open read as assignments only, silent (fixed)
+- r3: no case covered the open-`case` guard (fixed)
+- r4: FAIL text cut at the first `: line `, could quote partial output (fixed)
 
 ## Blockers
 

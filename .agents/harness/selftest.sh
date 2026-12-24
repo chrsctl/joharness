@@ -155,7 +155,8 @@ selftest_only_assigns() {
       # and inside $( ) a `case` pattern's `)` closes nothing (`c` on top).
       case "${st: -1}" in
         '(' | '`' | c)
-          if [[ "${s:i:2}" == "<<" && "${s:i:3}" != "<<<" && "${s:i-1:1}" != "<" && "${s:i}" =~ $here ]]; then
+          # `((` open: `<<` is a shift.
+          if [[ "$st" != *'(('* && "${s:i:2}" == "<<" && "${s:i:3}" != "<<<" && "${s:i-1:1}" != "<" && "${s:i}" =~ $here ]]; then
             d="${BASH_REMATCH[1]}"
             docs+=("${d//[\'\"\\]/}")
             i=$((i + ${#BASH_REMATCH[0]} - 1))
@@ -207,8 +208,8 @@ selftest_only_assigns() {
         [[:space:]]) break ;;
       esac
     done
-    # A `case` never closed is a misread: a command, so the FAIL is printed.
-    [[ "$st" != *c* ]] || return 1
+    # Anything still open is a misread: a command, so the FAIL is printed.
+    [ -z "$st" ] || return 1
     s="${s:i}"
   done
   [[ "$s" =~ ^[[:space:]]*$ ]]
@@ -228,7 +229,9 @@ selftest_gate() {
     [ -z "$selftest_gate_out" ] || last="$(tail -n 1 "$selftest_gate_out")"
     # Not anchored: output with no trailing newline puts bash's line mid-line.
     case "$last" in
-      *"${BASH_SOURCE[1]}: line "[0-9]* | *"${selftest_topics_dir:-/dev/null}/"*": line "[0-9]*) cmd="${last#*: line *: }" ;;
+      *"${BASH_SOURCE[1]}: line "[0-9]*) last="${last#*"${BASH_SOURCE[1]}: line "}" cmd="${last#*: }" ;;
+      *"${selftest_topics_dir:-/dev/null}/"*": line "[0-9]*)
+        last="${last#*"${selftest_topics_dir:-/dev/null}/"}" cmd="${last#*: line *: }" ;;
       *) return 0 ;;
     esac
   fi
