@@ -4,7 +4,7 @@ status: in-progress
 branch: claude/branch-own-record-pick
 pr: none
 plan: branch-own-record-pick
-issue: 1046, 1071
+issue: 1046
 session: https://claude.ai/code/session_01J1YMK6FVYnVp4vhpMKrJaV
 agent: opus
 updated: 2026-12-24
