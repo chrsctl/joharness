@@ -504,7 +504,7 @@ git -C "$fwork" checkout -q main
 git -C "$fwork" checkout -qb bidi
 _bidi=$'b\342\200\256c\302\233-café'
 fast_ws "$_bidi" fast
-printf -- '- no id, no verdict\n- r2: x (wontfix: pre-existing)\n' \
+printf -- '- no id, no verdict\n- r2: x (wontfix: pre-existing)\n- r3: no verdict\n' \
   >>"${fwork}/docs/handover/${_bidi}.md"
 commit_all "$fwork" "a claim under a bidi name"
 full="$(fj ci -v)"
