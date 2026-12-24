@@ -1344,12 +1344,10 @@ for needle in 'exact title `question: <stem>`' \
   'A nudge that an answer was relayed or the branch resumed: fetch, act on `next:` on your branch, relay or not, whoever sent the nudge' \
   'reply that the freeze holds: answer again once it is lifted' \
   'the exact title `question: <stem>` (Find or open'"'"'s author gate), never the plan'"'"'s `issue:`' \
-  'A later footed `answered:` line by an author with write access stands on it' \
+  'Every question on it has an `answered:` line: each `decision needed:` comment has a footed one' \
+  'by an author with write access, in a LATER comment, never its own' \
   'act on that answer, never label it.' \
-  'It carries one = remove `human-review`, then close it `completed`, only when both hold' \
-  'only when both hold: its title is `question:`, and' \
-  'and every question on it has an `answered:` line (a footed one, by an author with write access' \
-  'no `decision needed:` comment is newer than the newest such line). Otherwise leave the label and the issue.' \
+  'It carries one = remove `human-review`, then close it `completed`, only when its title is `question:`; else leave the label and the issue.' \
   '(only a human'"'"'s answer lifts that label)' \
   'word for word from the comment, then ` [asked <n>]`, your own `rests:`' \
   'it carries none = no block, record why in `## Decisions`' \
@@ -1435,6 +1433,12 @@ expect "orchestrated.md: one paragraph holds A human's answer" \
 expect "orchestrated.md: a freeze is only a human's to remove" \
   "with no open question it is a FREEZE, and only a human removes it." \
   "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'a released `question:` issue with every question answered); with no open' \
+  'one carve-out: a manager removes it from a released `question:` issue with every question answered'; do
+  expect "orchestrated.md names the released question carve-out: ${needle}" "$needle" \
+    "$(tr '\n' ' ' <"${ROOT}/.agents/docs/orchestrated.md" | tr -s ' ')"
+done
 expect "orchestrator-reference.md: an answered question fires a clerk" \
   "A second firing rule, independent of" "$reffold"
 expect "scout.md: a revision removes approved before it is posted" \
