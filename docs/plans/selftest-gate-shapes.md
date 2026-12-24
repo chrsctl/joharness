@@ -57,5 +57,4 @@ Issue 1014: two shapes are silent and one is a false red.
 
 - A test for a fix must FAIL without it.
 - NEVER skip, disable or quarantine a test to get green.
-- `printf-grep-q-sites` also edits `.agents/harness/selftest.sh` (topic list):
-  reconcile.
+- `printf … | grep -q` in a new case reds the `printf-grep-q` topic.

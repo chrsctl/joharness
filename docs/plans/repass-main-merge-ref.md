@@ -62,5 +62,5 @@ Answered in the pull request body, each with its command:
 
 - A test for a fix must FAIL without it.
 - A head that merged `main` into itself is not a merge ref: keep its answer.
-- `finding-lints-stacked-quoted`, `printf-grep-q-sites` and
+- `finding-lints-stacked-quoted`, `printf-grep-q-harness-scripts` and
   `retire-outcome-odd-paths` also edit `joharness.sh`: reconcile.

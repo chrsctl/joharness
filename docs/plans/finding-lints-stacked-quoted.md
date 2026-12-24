@@ -72,5 +72,5 @@ verifier re-pass.
 - A base that is not stacked must answer as before on a branch head.
 - `lint_from_main` calls a file added then deleted `main`'s: never filter the
   head's retired files with it.
-- `repass-main-merge-ref`, `printf-grep-q-sites` and
+- `repass-main-merge-ref`, `printf-grep-q-harness-scripts` and
   `retire-outcome-odd-paths` also edit `joharness.sh`: reconcile.

@@ -3,7 +3,7 @@ plan: question-released-label
 urgency: normal
 agent: sonnet
 effort: high
-needs: question-release-needles
+needs: none
 requirement: none
 serves: all
 issue: 1008
@@ -43,7 +43,7 @@ manager of that stem removes it and closes the issue when the issue's title is
 
 - A1: the text now keeps the label — evidence: `.agents/docs/manager-reference.md`, `It carries one = leave the label and` — confidence: high
 - A2: the needle pins that sentence — evidence: `.agents/harness/selftest/orchestrated.sh`, `It carries one = leave the label and the issue` — confidence: high
-- A3: `question-release-needles` adds two needles on the same bullet; its `Either way` clause stays — evidence: `docs/plans/question-release-needles.md` — confidence: high
+- A3: two more needles sit on the same bullet (the no-`human-review` close and the `Either way` clause) and must stay green — evidence: `.agents/harness/selftest/orchestrated.sh`, pull request 1022 — confidence: high
 
 ## Out of scope
 
