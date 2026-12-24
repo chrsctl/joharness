@@ -496,3 +496,26 @@ expect "a resolved conflict is the head's, core path and all" \
   ".github/w.yml: core path" \
   "$(FAST_BASE_REF=fsbase5 fast_merge_ref resolved fsbase5)"
 git -C "$fwork" checkout -q main
+
+# A claim whose name holds a bidi control and a C1 control (issue #1021):
+# fast lane, the finding lints and review print it with `?`. Byte escapes:
+# `\u202e` writes literal text in a POSIX locale. `café` proves each section
+# printed the name at all.
+git -C "$fwork" checkout -qb bidi
+_bidi=$'b\342\200\256c\302\233-café'
+fast_ws "$_bidi" fast
+printf -- '- no id, no verdict\n- r2: x (wontfix: pre-existing)\n' \
+  >>"${fwork}/docs/handover/${_bidi}.md"
+commit_all "$fwork" "a claim under a bidi name"
+full="$(fj ci -v)"
+for _sec in "fast lane" "finding ids" "finding markers" "finding routes"; do
+  out="$(sed -n "/== ${_sec}/,/^\$/p" <<<"$full")"
+  expect "${_sec}: the name prints, controls as ?" "b?c?-café.md" "$out"
+  refute "${_sec}: no bidi override" $'\342\200\256' "$out"
+  refute "${_sec}: no C1 control" $'\302\233' "$out"
+done
+out="$(fj review)"
+expect "review: the name prints, controls as ?" "b?c?-café.md [" "$out"
+refute "review: no bidi override" $'\342\200\256' "$out"
+refute "review: no C1 control" $'\302\233' "$out"
+git -C "$fwork" checkout -q main

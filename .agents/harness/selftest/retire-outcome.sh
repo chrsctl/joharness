@@ -22,8 +22,10 @@ for _s in p1 p2 p3 p4 p5 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p2
   printf -- '---\nplan: %s\nurgency: normal\nagent: sonnet\neffort: high\n---\n\n## Assumptions\n\nNone.\n' \
     "$_s" >"${rwork}/docs/plans/${_s}.md"
 done
-# Names git quotes (cases 42 and 44), and one a shell quote ends (45).
-for _s in café $'a\eb' "q'r"; do
+# Names git quotes (cases 42 and 44), one a shell quote ends (45), and one
+# holding a bidi control and a C1 control (47, byte escapes on purpose).
+_bidi=$'b\342\200\256c\302\233-café'
+for _s in café $'a\eb' "q'r" "$_bidi"; do
   printf -- '---\nplan: x\n---\n' >"${rwork}/docs/plans/${_s}.md"
 done
 printf 'line one\nline two\n' >"${rwork}/docs/plans/RETIRED.md"
@@ -455,4 +457,12 @@ expect "45: the hint's stem holds no quote" "-m 'Outcome of q?r'" "$out"
 out="$(roo_case c46 p41 $'Outcome: a\eb' src.txt)"
 expect "46: a trailer value prints without its escape byte" "Outcome: 'a?b' is not shipped|no-op" "$out"
 refute "46: no escape byte" $'\e' "$out"
+git -C "$rwork" checkout -q main
+# 47: nor reorders the terminal (issue #1021): bidi and C1 controls, while
+# the letters around them print.
+out="$(roo_case c47 "$_bidi" '' src.txt)"
+expect "47: a plan name prints its bidi and C1 controls as ?" \
+  "deletes docs/plans/b?c?-café.md with no Outcome: trailer" "$out"
+refute "47: no bidi override" $'\342\200\256' "$out"
+refute "47: no C1 control" $'\302\233' "$out"
 git -C "$rwork" checkout -q main
