@@ -1713,6 +1713,41 @@ rm_settled rmm-settledpass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
 out="$(JOHARNESS_REVIEW=on jr review)"
 refute "the side a clone's merge dropped owes nothing" "re-pass owed" "$out"
 
+# The same, the side dropped being the head's own.
+# <branch> <the clone's bullets, taken> <the head's, dropped>
+rm_overruled() {
+  rs_head "$1" main
+  write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none "agent: sonnet" "$2"
+  commit_all "$rwork" "the clone's version"
+  git -C "$rwork" checkout -q "$1"
+  write_ws own.md in-progress none "agent: sonnet" "$3"
+  commit_all "$rwork" "the head's version"
+  git -C "$rwork" checkout -q "${1}-clone"
+  git -C "$rwork" merge -q --no-ff --no-edit -X ours "$1"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "the clone retires"
+  git -C "$rwork" checkout -q "$1"
+  git -C "$rwork" commit -q --allow-empty -m "local work"
+}
+rm_overruled rmm-overfix "$rm_r7" '- r2: z (no change)'
+git -C "$rwork" merge -q --no-ff --no-edit rmm-overfix-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a clone's merge that dropped the head's version stands" "verifier re-pass owed: r7" "$out"
+rm_overruled rmm-overpass "${rm_r7}"$'\n'"$rm_pass" "$rm_r7"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-overpass-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "and its pass line clears the head's debt" "re-pass owed" "$out"
+# The dropped side retires too, then pulls.
+rm_overruled rmm-overback '- r2: z (no change)' "$rm_r7"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the dropped side retires"
+git -C "$rwork" merge -q --no-ff --no-edit rmm-overback-clone
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "a dropped side that pulls owes nothing" "re-pass owed" "$out"
+
 # The file still there is what counts, whatever a merge dropped.
 # <branch> <the head's bullets, kept> <the clone's, dropped>
 rm_kept() {

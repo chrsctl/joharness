@@ -27,15 +27,19 @@ that changed something under `docs/handover/` (issue 1031).
   survives a merge of main too.
 - Its last VERSION is carried from parent to child over the whole range
   (`fb_last_write`): written here, or a parent's, or kept once the file is gone.
-  At a merge that has none, the write that came after the other, else the first
-  parent's. No date, retire or merge order is read. main's version is ignored.
+  At a merge where the file is gone: the side that had the other's version in its
+  history, as a three-way merge decides. main's version is ignored.
+- Limit: neither side had the other's (both edited and retired apart), or both
+  did = the first parent's. History holds no answer there.
 - Every `fb_workstream` caller changes. Findings read over all 874 merges of
   d8509ae0 (scratch loop over `fb_workstream | fb_findings`, 2026-12-24): 6623
   before, 6687 now; no edge reads fewer than before.
-- Churn research: every rule that picked the last version afterwards by a proxy
-  (first parents, commit date, the retire, the merge, a tie-break) lost to a
-  history where a stale side did the same later. Carrying it needs no pick,
-  except where two sides that never met both retired: the branch's own side.
+- Churn research: every rule that picked the last version by a proxy (first
+  parents, commit date, the retire, the merge, one write descending from the
+  other) lost to a history where a stale side did the same later. The question is
+  which SIDE had seen the other's version. Checked against a three-way merge of a
+  file that a retire freezes, in a scratch model: 6.3 million random histories, no
+  difference; the rule before it differed on 1818 (2026-12-24).
 
 ## Rejected
 
@@ -93,6 +97,10 @@ that changed something under `docs/handover/` (issue 1031).
 - r41: (verifier) rm_reuse does not bring the record the plan's Acceptance asks for (fixed: Acceptance names the exception, main's own.md is that case's subject)
 - r42: (verifier) the fuzz number cannot be re-run (fixed: claim removed)
 - r43: (verifier) "only ancestry" overstated the code, a tie-break was a proxy (fixed: tie-break gone, text rewritten)
+- r44: (verifier) pass over 8d14fbff..f936b2f2: 3 findings (no change)
+- r45: (verifier) a clone's merge drops the head's own version, retires, is pulled: debt lost or false (fixed: rmm-overfix, rmm-overpass and rmm-overback cases)
+- r46: (verifier) "needs no pick, except where two sides never met" is false (fixed: comment and Decisions rewritten)
+- r47: (verifier) the first parent is a stale clone's when the clone pulls (fixed: the limit is stated in the comment and Decisions, same answer as before the branch)
 
 ## Blockers
 

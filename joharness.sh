@@ -2863,8 +2863,10 @@ fb_workstream_at() {
 #   differs from every parent = this commit wrote it;
 #   equals a parent's = that parent's answer;
 #   equals only what came from outside the range = main's, read as not there.
-# Not there = the parent's answer; at a merge the one whose write came after
-# the other's in history, else the first parent's: the branch's own side.
+# Not there = the parent's answer. At a merge, the side that had the other's
+# version in its history and moved past it, by an edit or by settling a merge.
+# Neither or both had it: history does not say, so the first parent's, which is
+# the branch's own side unless a stale clone did the pulling.
 fb_last_write() {
   local graph
   graph="$(cat)"
@@ -2876,10 +2878,13 @@ fb_last_write() {
       sed 's/^/= /'
     printf '%s\n' "$graph"
   } | awk '
-    function pick(   i, v) {
+    function pick(   i, v, at) {
       v = ""
       for (i = 2; i <= NF; i++)
-        if (last[$i] != "" && (v == "" || index(past[last[$i]], v))) v = last[$i]
+        if (last[$i] != "" &&
+          (v == "" || (index(past[$i], v) && !index(past[at], last[$i])))) {
+          v = last[$i]; at = $i
+        }
       return v
     }
     $1 == "=" { blob[$2] = $3; next }
