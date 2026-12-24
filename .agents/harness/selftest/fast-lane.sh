@@ -505,8 +505,15 @@ git -C "$fwork" checkout -q main
 git -C "$fwork" checkout -qb bidi
 _bidi=$'b\342\200\256c\302\233\330\234\342\200\217\342\201\246-café'
 fast_ws "$_bidi" fast
-printf -- '- no id, no verdict\n- r2: x (wontfix: pre-existing)\n- r3: no verdict\n' \
-  >>"${fwork}/docs/handover/${_bidi}.md"
+# The finding TEXT holds them too (issue #1041): short lines, and ones long
+# enough to be cut.
+_h=$'\342\200\256\302\233'
+_pad='and then enough plain words that the printed line has to be cut at a space'
+{
+  printf -- '- no id %s end\n- r2: x %s (wontfix: pre-existing)\n' "$_h" "$_h"
+  printf -- '- r3: no verdict %s\n- long %s %s\n' "$_h" "$_h" "$_pad"
+  printf -- '- r4: long %s %s (wontfix: pre-existing)\n' "$_h" "$_pad"
+} >>"${fwork}/docs/handover/${_bidi}.md"
 commit_all "$fwork" "a claim under a bidi name"
 full="$(fj ci -v)"
 for _sec in "fast lane" "finding ids" "finding verdicts" "finding routes"; do
@@ -518,6 +525,15 @@ for _sec in "fast lane" "finding ids" "finding verdicts" "finding routes"; do
   refute "${_sec}: no right-to-left mark" $'\342\200\217' "$out"
   refute "${_sec}: no isolate" $'\342\201\246' "$out"
 done
+out="$(sed -n "/== finding ids/,/^\$/p" <<<"$full")"
+expect "finding ids: a finding prints, controls as ?" "    no id ?? end" "$out"
+expect "finding ids: a cut finding too" "    long ?? and then" "$out"
+out="$(sed -n "/== finding verdicts/,/^\$/p" <<<"$full")"
+expect "finding verdicts: a finding prints, controls as ?" "    r3: no verdict ??" "$out"
+expect "finding verdicts: a cut finding too" "    long ?? and then" "$out"
+out="$(sed -n "/== finding routes/,/^\$/p" <<<"$full")"
+expect "finding routes: a finding prints, controls as ?" "    r2: x ?? (wontfix: pre-existing)" "$out"
+expect "finding routes: a cut finding too" "    r4: long ?? and then" "$out"
 out="$(fj review)"
 expect "review: the name prints, controls as ?" "b?c????-café.md [" "$out"
 refute "review: no bidi override" $'\342\200\256' "$out"
