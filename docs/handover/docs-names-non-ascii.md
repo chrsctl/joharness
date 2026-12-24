@@ -8,7 +8,7 @@ issue: 1053
 session: https://claude.ai/code/session_01J1YMK75Tq2VmKr9LKBmWDB
 agent: sonnet
 updated: 2026-12-24
-next: Read the ci result (dispatch-park non-UTF-8 case unconfirmed), verify, verifier pass over the r4 fix, finish
+next: ci, verify, record the verifier pass over 6ee0791d..HEAD, finish
 ---
 
 ## Goal
