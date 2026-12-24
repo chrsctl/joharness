@@ -3,12 +3,12 @@ workstream: sync-emoji
 status: in-progress
 branch: claude/beautiful-einstein-04t0gu
 pr: none
-plan: fast
+plan: sync-emoji-skip-finish
 issue: none
 session: https://claude.ai/code/session_01J1YMK3uhNcqMZ8koEUoC5b
 agent: sonnet
 updated: 2026-12-24
-next: verify and review; do NOT run finish (requester's instruction)
+next: wait for the requester on a pull request; do NOT run finish
 ---
 
 ## Goal
@@ -37,6 +37,8 @@ next: verify and review; do NOT run finish (requester's instruction)
 - r5: (verifier) consumer-repos.md "Local checks" pointed at removed advice (fixed)
 - r6: (verifier) detail lines under a header carry no emoji (no change)
 - r7: (verifier) rationale in the AGENTS.md rule (fixed)
+- r8: (verifier) AGENTS.md no longer said what stands in for finish (fixed)
+- r9: four files is over the fast lane's bound (fixed)
 
 ## Blockers
 

@@ -69,7 +69,7 @@ ONE spelling: [`.agents/docs/glossary.md`](../../.agents/docs/glossary.md); `ci`
      `joharness.sh`, `.agents/harness/`, `.agents/env/`, `.agents/scripts/` —
      unless this head's checks verified the selected layer (read the run; a
      skipped layer proves nothing);
-   - `./joharness.sh finish` green (consumer sync: never);
+   - `./joharness.sh finish` green (sync: consumer-repos.md);
    - edge review recorded; no unresolved human review thread;
    - PR lacks label `human-review` (read labels at merge time).
 
