@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK6pbNyN4JHroNfJzxz
 agent: sonnet
 updated: 2026-12-24
-next: Verify, review with verifier, finish
+next: ci is running on f64d1480 after merging main; when green, retire again, run finish, open PR, merge
 ---
 
 ## Goal
