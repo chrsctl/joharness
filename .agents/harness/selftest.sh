@@ -715,6 +715,7 @@ SELFTEST_INLINE_FAILS=""
 SELFTEST_TOPICS=(
   tree-state
   retire-outcome
+  printf-grep-q
   handover-context
   handover-context-owns
   handover-context-with-a-fork-remote
