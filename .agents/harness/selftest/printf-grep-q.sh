@@ -19,7 +19,7 @@ step "printf into grep -q"
 printf_grep_q_sites() {
   awk '
     function judge() {
-      if (stmt ~ /printf .*[^|][|][[:space:]]*grep([[:space:]]+-[[:alnum:]]+)*[[:space:]]+(-[[:alnum:]]*q|--quiet|--silent)/)
+      if (stmt ~ /printf .*[^|][|]&?[[:space:]]*([[:alpha:]_]+=[^[:space:]]*[[:space:]]+|command[[:space:]]+)*[ef]?grep([[:space:]]+[^|;&<>]*)?[[:space:]](-[[:alnum:]]*q|--quiet|--silent)/)
         printf "%d: %s\n", start, stmt
       stmt = ""
     }
@@ -71,6 +71,10 @@ pgq_case "a split filter in the middle" \
   "  ! printf '%s\\n' \"\$f\" | grep -v '^\$' |" "    grep -qvE '/(A|B)\$' && continue"
 pgq_case "a flag before -q" \
   "  printf '%s\\n' \"\$a\" | grep -F -q -- x"
+pgq_case "an assignment before grep" \
+  "  printf '%s\\n' \"\$a\" | LC_ALL=C grep -qxF -- x"
+pgq_case "an option's argument before -q" \
+  "  printf '%s\\n' \"\$a\" |& command egrep -m 1 -q x"
 
 printf '%s\n' \
   "  # printf '%s' \"\$x\" | grep -q y" \

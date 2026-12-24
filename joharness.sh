@@ -5409,8 +5409,7 @@ clerk_replan_nums() {
       "${base_id}...${r}" -- 'docs/plans/*.md' </dev/null 2>/dev/null)"; then
       # No merge base (an orphan branch) is harmless only with no plan on it.
       files="$(git -C "$ROOT" ls-tree --name-only "$r" docs/plans/ </dev/null 2>/dev/null)" &&
-        [ -z "$(grep -v '^$' <<<"$files" |
-          grep -vE '/(RETIRED|TEMPLATE|README|INDEX)\.md$')" ] && continue
+        ! grep -qvE '^$|/(RETIRED|TEMPLATE|README|INDEX)\.md$' <<<"$files" && continue
       printf 'clerk sweep: unreadable branch %s\n' "$name" >&2
       printf '?\n'
       return 0

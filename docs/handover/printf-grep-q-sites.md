@@ -8,7 +8,7 @@ issue: 1007
 session: https://claude.ai/code/session_01J1YMK6YhQDqJipjjv91e4i
 agent: sonnet
 updated: 2026-12-24
-next: Run ci and verify, then verifier, then finish
+next: Record review and verifier findings, route the pre-existing sites, rerun ci, run verify, finish
 ---
 
 ## Goal
@@ -27,6 +27,9 @@ A `printf` match never reads as "not found" under `pipefail` (issue 1007).
 None.
 
 ## Review
+
+- r1: ci shellcheck SC2143 red on the filter-in-the-middle line (fixed: one grep, no pipe)
+- r2: checker missed `LC_ALL=C grep`, `command grep`, `egrep`, `|&`, `-m 1 -q` (fixed: regex widened, two planted cases)
 
 ## Blockers
 
