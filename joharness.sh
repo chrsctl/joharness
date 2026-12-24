@@ -2940,11 +2940,12 @@ fb_label() {
   printf '%s' "${1:0:7}"
 }
 
-# "<commit><TAB><file>": the commit that wrote the last version of the branch's
-# workstream file. WHICH file: one its own line (first parents) added or edited,
-# never one it only deleted, so neither a merged main nor a merged side branch
-# names it (issue #1031), but a merge commit's own add does (issue #1040); no such file = any the range wrote. <not>: a stacked
-# review's main, whose commits are not the branch's.
+# "<commit><TAB><file>": the commit that wrote the last version of the
+# branch's workstream file. WHICH file: one its own line (first parents) added
+# or edited, never one it only deleted, so neither a merged main nor a merged
+# side branch names it (issue #1031), but a merge commit's own add does (issue
+# #1040); no such file = any the range wrote. <not>: a stacked review's main,
+# whose commits are not the branch's.
 fb_workstream_at() {
   local base="$1" tip="$2" not="${3:-}" f c own any graph
   own="$({

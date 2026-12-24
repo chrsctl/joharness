@@ -8,7 +8,7 @@ issue: 1040
 session: https://claude.ai/code/session_01J1YMK4HJeCG1k9FdqnUYyf
 agent: opus
 updated: 2026-12-24
-next: Verifier re-pass over the fix commit for r9 to r12, then retire, pull request, finish
+next: Verifier re-pass over the fix commit for r14 and r15, then retire, pull request, finish
 ---
 
 ## Goal
@@ -21,6 +21,8 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 - A1: confirmed — scratch repo on origin/main 8e76b83f: `none tagged (verifier) — inherited from origin/main`.
 - A2: confirmed — same repo: no owed line for the file added in a merge commit.
 - A3: confirmed — same repo: the walk lists it, with `--first-parent` too.
+- `-c` measured on real gits: `alpine/git:v2.24.3` (docker, 2026-12-24) refuses
+  `--diff-merges=combined`, and lists the same adds and the same walk with `-c`.
 - Plan fixed on the branch: #1031 moved the lookup to `fb_workstream_at` and
   the `-S` walk now skips deletes, so the old third case passed unfixed. A file
   retired, then restored, still names the retire commit as merge base.
@@ -41,6 +43,9 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 - r10: (verifier) the inherited fix case guards no list change, against the plan's claim (fixed: plan Acceptance)
 - r11: (verifier) on a git without `--diff-merges=combined` the merge base of an ordinary fix is lost (fixed: `-c`, and a case with such a git)
 - r12: (verifier) a comment in `review_report` says a history walk misses merge adds (fixed: comment cut)
+- r13: (verifier) pass over 8d187e1c..a1f1dabd: 2 findings (no change)
+- r14: (verifier) the old-git case passes with the old flag back in `ws_merge_adds`: a later restore lists the file (fixed: read at the merge commit)
+- r15: (verifier) the comment above `fb_workstream_at` is not wrapped (fixed: wrapped)
 
 ## Blockers
 

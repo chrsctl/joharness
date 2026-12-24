@@ -1671,7 +1671,8 @@ out="$(JOHARNESS_REVIEW=on jr review)"
 expect "the merge's own add is read, not the side record it brought" \
   "verifier re-pass owed: r7" "$out"
 
-# A git that refuses --diff-merges= reads the same.
+# A git that refuses --diff-merges= reads the same. At the merge commit itself:
+# the later restore lists the file without any merge add.
 rm_git="${TMP}/oldgit"
 mkdir -p "$rm_git"
 { printf '#!/usr/bin/env bash\nreal=%q\n' "$(command -v git)"
@@ -1683,7 +1684,7 @@ exec "$real" "$@"
 SH
 } >"${rm_git}/git"
 chmod +x "${rm_git}/git"
-git -C "$rwork" checkout -q rmm-addfix
+git -C "$rwork" checkout -q --detach rmm-addfix~2
 out="$(PATH="${rm_git}:$PATH" JOHARNESS_REVIEW=on jr review)"
 expect "a git without --diff-merges reads a merge commit's add" "verifier re-pass owed: r7" "$out"
 expect "and names the same merge base" "$(JOHARNESS_REVIEW=on jr review | grep 're-pass owed')" "$out"
