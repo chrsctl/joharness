@@ -1512,6 +1512,28 @@ git -C "$rwork" rm -q docs/handover/flbad.md
 commit_all "$rwork" "main retires them"
 git -C "$rwork" push -q origin main
 
+# Nor is a file main's own merge commit added.
+rs_base fld fld.md in-progress '- r1: x (no change)'
+rs_head fld-top fld
+git -C "$rwork" checkout -qb fld-side main
+git -C "$rwork" commit -q --allow-empty -m side
+git -C "$rwork" checkout -q main
+git -C "$rwork" merge -q --no-ff --no-commit fld-side
+write_ws flmm.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "main's merge commit adds bad findings"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q fld-top
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(rs_ref fld-top fld)"
+for stage in 'finding ids' 'finding verdicts' 'finding routes'; do
+  refute "stacked: main's merge-commit add leaves ${stage} green" "${stage}" \
+    "$(grep -E '^ci: FAIL' <<<"$out")"
+done
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/flmm.md
+commit_all "$rwork" "main retires it"
+git -C "$rwork" push -q origin main
+
 # main moves on, so the merge ref is a real merge; the head retired its file.
 git -C "$rwork" checkout -qb flm
 write_ws flmain.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
@@ -1555,3 +1577,39 @@ commit_all "$rwork" "a fixed finding in a non-ascii file"
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a non-ascii workstream name owes a re-pass" "verifier re-pass owed: r7" "$out"
 git -C "$rwork" checkout -q main
+
+# The tag gate reads the file as this branch's own, not inherited (issue #1028).
+git -C "$rwork" checkout -qb fl-utf-tag main
+write_ws 'café.md' review none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "an untagged finding in a non-ascii file"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "a non-ascii workstream name owes its verifier tag" \
+  "none of them tagged (verifier), and this is the edge" \
+  "$(awk '/^  docs\/handover\//{f=/caf/} f' <<<"$out")"
+git -C "$rwork" checkout -q main
+
+# A file first added in a merge commit is the branch's own (issue #1028).
+git -C "$rwork" checkout -qb fl-merge main
+git -C "$rwork" checkout -qb fl-merge-side main
+git -C "$rwork" commit -q --allow-empty -m side
+git -C "$rwork" checkout -q fl-merge
+git -C "$rwork" merge -q --no-ff --no-commit fl-merge-side
+write_ws flevil.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "a file added in a merge commit"
+out="$(JOHARNESS_REVIEW=on jr ci)"
+fl_red "a file a merge commit added" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+# Still read once it is retired and a merge of main brought a record (#1027).
+git -C "$rwork" rm -q docs/handover/flevil.md
+commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q main
+write_ws flnext.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "main gains a record"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q fl-merge
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(JOHARNESS_REVIEW=on jr ci)"
+fl_red "a merge commit's add, retired, after main" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/flnext.md
+commit_all "$rwork" "main retires it"
+git -C "$rwork" push -q origin main
