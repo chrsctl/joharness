@@ -18,9 +18,12 @@ Issue 1015: `consumer-repos.md` § Pick route does not name `JOHARNESS_SYNC`.
 ## Decisions
 
 - A1: confirmed — `grep -n JOHARNESS_SYNC .agents/docs/consumer-repos.md` hits only `JOHARNESS_SYNC_ROOT`.
-- A2: confirmed in effect — `wc -c` now 27359 (plan said 27410), bound 27484.
+- A2: confirmed in effect — `wc -c` 27359 at merge base ee7ff0aa, 2026-12-24 (plan said 27410), bound 27484.
 
 ## Review
+
+- r1: (verifier) A2 line called the pre-edit size current and undated (fixed)
+- r2: code-review high: "else off" in the new row did not say what else covers (fixed)
 
 ## Blockers
 

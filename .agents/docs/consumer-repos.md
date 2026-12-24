@@ -25,9 +25,9 @@ Consumer routes, preferred first. Pass a row only when it cannot answer.
 | --- | --- |
 | Repo has no harness yet | [New consumer](#new-consumer) |
 | Routine update, `update.yml` present | [Consumer CI](#update-consumer-ci) — no checkout, no session context |
-| Orchestrator running | `JOHARNESS_SYNC=local` in the environment (`actions` only watches `update.yml`; else off): [Harness sync](orchestrator-reference.md#harness-sync) |
+| Orchestrator running | `JOHARNESS_SYNC=local` in environment (`actions` only watches `update.yml`; other, unset = off): [Harness sync](orchestrator-reference.md#harness-sync) |
 | CI cannot reach canonical, or none seeded | Subagent — it clones and syncs; only its summary returns |
-| Sync conflicted, or no subagent available | [Upgrade](#update-upgrade-from-the-consumer) — one command, in a session of its own |
+| Sync conflicted, or no subagent | [Upgrade](#update-upgrade-from-the-consumer) — one command, in a session of its own |
 | Canonical checkout in reach | [By hand](#update-by-hand) |
 | Agent session sits in the consumer | [Agent](#update-agent-in-the-consumer) |
 | Sync reported `AHEAD` | [Ahead](#ahead) — do not overwrite |
