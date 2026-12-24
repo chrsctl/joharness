@@ -20,9 +20,12 @@ merge ref, and a file first added in a merge commit escapes the finding lints.
 
 - `joharness.sh:lint_ws_in_diff` — read file names unquoted
   (`core.quotePath=false`).
-- `joharness.sh:bw_waived` — find and read a retired file on a merge ref, with
-  the tip and main arguments the finding lints pass to `fin_own_ws` and
-  `lint_ws_content` once `finding-lints-stacked-quoted` lands.
+- `joharness.sh:bw_waived` — on a merge ref of `lint_base_ref`, ADD the
+  waivers of retired files found and read from `merge_ref_tip` (the tip
+  arguments of `fin_own_ws` and `lint_ws_content` once
+  `finding-lints-stacked-quoted` lands). Add to today's list, never replace it:
+  on a stacked merge ref the base's live waivers must still count.
+  `ci_broken_windows` keeps measuring from `origin/main`.
 - `joharness.sh:fin_own_ws` — also list a file first added in a merge commit
   (new against every parent), not one a merge of the base brought.
 - `.agents/harness/selftest/review.sh`,
@@ -52,7 +55,10 @@ merge ref, and a file first added in a merge commit escapes the finding lints.
   (verifier), and this is the edge`. FAILS without the fix.
 - New selftest case: the A2 shape on the merge ref — `broken windows` green.
   FAILS without the fix.
-- New selftest case: the A3 shape — `finding ids` and `finding verdicts` red.
+- New selftest case: stacked merge ref (`GITHUB_BASE_REF`), the base adds a
+  marker and a live `window` waiver for it — `broken windows` stays green.
+- New selftest case: the A3 shape, plus a `(wontfix: pre-existing)` bullet —
+  `finding ids`, `finding verdicts` and `finding routes` red.
   FAILS without the fix.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.

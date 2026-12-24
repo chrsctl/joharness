@@ -19,7 +19,8 @@ finding lints no longer see the file, and a red head turns green.
 ## Scope
 
 - `joharness.sh:fin_own_ws` — walk the full history, so path simplification
-  cannot drop the branch's own commits.
+  cannot drop the branch's own commits. For every caller: `bw_waived`,
+  `fin_promote` and `lint_plans_in_diff` then see the file too, which is wanted.
 - `.agents/harness/selftest/review.sh` — one case.
 
 ## Assumptions
@@ -41,8 +42,9 @@ finding lints no longer see the file, and a red head turns green.
 
 ## Acceptance
 
-- New selftest case: the A1 shape — `finding ids` and `finding verdicts` red
-  after the merge of `main`. FAILS without the fix.
+- New selftest case: the A1 shape, plus a `(wontfix: pre-existing)` bullet —
+  `finding ids`, `finding verdicts` and `finding routes` red after the merge of
+  `main`. FAILS without the fix.
 - The existing stacked and merge ref cases in that selftest pass.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
