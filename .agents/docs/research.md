@@ -44,6 +44,7 @@ when either:
   cannot leave the queue by dropping its frontmatter: its missing keys go red.
 
 Neither = a DOCUMENT: lints green, never listed, never scheduled.
+A path that is no readable file (directory, dangling link) is neither: red.
 `joharness.sh:lint_graph` and `queue-context.sh` apply the identical test. A
 file whose own history carried `research: <stem>` and whose tree no longer
 does is DECAYED — red until the frontmatter is restored or the file deleted.
