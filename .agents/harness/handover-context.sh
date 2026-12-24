@@ -53,6 +53,13 @@ if [ "${HANDOVER_FETCH:-1}" = "1" ]; then
   fi
 fi
 
+# Names print unquoted, so bidi and C1 bytes in another branch's file name
+# would reach the session raw: shown as `?` (joharness.sh:fast_lane_show).
+show_safe() {
+  LC_ALL=C sed -e $'s/\302[\200-\237]/?/g' -e $'s/\330\234/?/g' \
+    -e $'s/\342\200[\216\217\252-\256]/?/g' -e $'s/\342\201[\246-\251]/?/g'
+}
+
 OUT=""
 add() { OUT="${OUT}${1}"$'\n'; }
 
@@ -263,7 +270,7 @@ fi
 # The branch-only view stops here. Everything below walks every remote ref,
 # and nothing at a session start reads the result — dispatch does.
 if [ "${HANDOVER_SCOPE:-all}" = "branch" ]; then
-  printf '%s' "$OUT"
+  printf '%s' "$OUT" | show_safe
   exit 0
 fi
 
@@ -662,5 +669,5 @@ if [ "$stale_count" -gt 0 ]; then
   fi
 fi
 
-printf '%s' "$OUT"
+printf '%s' "$OUT" | show_safe
 exit 0

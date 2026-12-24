@@ -225,6 +225,9 @@ git -C "$qqwork" symbolic-ref HEAD refs/heads/main
 mkdir -p "${qqwork}/docs/plans"
 printf -- '---\nplan: café\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
   >"${qqwork}/docs/plans/café.md"
+printf -- '---\nplan: bidi\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/a"$'\342\200\256'"b.md"
 commit_all "$qqwork" "a plan"
 out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
 expect "lists a non-ASCII plan name" "café" "$out"
+refute "a bidi override in a plan name never prints" $'\342\200\256' "$out"

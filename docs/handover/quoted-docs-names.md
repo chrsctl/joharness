@@ -18,12 +18,22 @@ its name (issue 1047).
 
 ## Decisions
 
+- A1: confirmed — `gr_docs` keeps `*.md` only and git quotes `a"b.md`; the new ci case is red without the stage.
+- A2: confirmed — `joharness.sh:fin_docs_at` passes `core.quotePath=false`.
+- A3: confirmed — verifier: the old hooks drop `café.md` and block on `é.md`.
+
 - Built without workers: one small change over shared files, so sub-tasks would be sequential.
 - ci at head 706b32de: 5947 passed, 0 failed (JOHARNESS_SELFTEST=always ./joharness.sh ci, 2026-12-24).
 
 ## Rejected
 
 ## Review
+
+- r1: (verifier) and /code-review: handover-context.sh printed bidi and C1 bytes of a rival file name raw (fixed: `show_safe` in handover-context.sh and queue-context.sh, a case each; joharness.sh listings in #1053)
+- r2: /code-review: release and dispatch rows strip non-ASCII from a path, `tr -cd` (wontfix: outside this item's scope, filed #1053)
+- r3: /code-review: git before 2.31 ignores GIT_CONFIG_COUNT (wontfix: the plan names that mechanism; older git behaves as before)
+- r4: /code-review: retro candidate readers skip non-ASCII names (wontfix: pre-existing, filed #1053)
+- r5: /code-review: a non-UTF-8 name can still drop from a grep (wontfix: pre-existing, filed #1053)
 
 ## Blockers
 
