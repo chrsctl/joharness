@@ -34,8 +34,9 @@ that changed something under `docs/handover/` (issue 1031).
   `joharness.sh:review_repass_owed` — confidence: high
 - A3: `--full-history ^origin/main` on every base reads records of merged side
   branches: a real debt lost, a false one added, a merge base too old —
-  evidence: issue 1031's text only; reproduce each before relying on it —
-  confidence: low
+  evidence: scratch repo with that patch reproduced the false debt and the
+  lost debt (2026-12-24); the too-old merge base was not reproduced —
+  confidence: medium
 
 ## Out of scope
 
@@ -48,6 +49,10 @@ that changed something under `docs/handover/` (issue 1031).
 
 - New selftest case: the A1 shape — output holds `verifier re-pass owed: r7`
   after the merge of `main`. FAILS without the fix.
+- The two side-branch cases below: the side record is `aside.md`, the own file
+  `own.md` (`fb_workstream` takes the first name in sort order), and `main` is
+  merged after. They guard against the A3 patch; the false-debt one is green
+  today.
 - New selftest case: a side branch the branch merges carries its own workstream
   record with a `(verifier) (fixed)` line and no pass line, while the branch's
   own file has a pass line after its fixes — no re-pass line is added by the

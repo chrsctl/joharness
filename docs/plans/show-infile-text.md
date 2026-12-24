@@ -3,11 +3,11 @@ plan: show-infile-text
 urgency: normal
 agent: sonnet
 effort: high
-needs: none
+needs: nonascii-unretired-file
 requirement: none
 serves: all
 issue: 1041
-scope: shared:joharness.sh, shared:.agents/harness/selftest/fast-lane.sh, shared:.agents/harness/selftest/ci-promote.sh
+scope: shared:joharness.sh, shared:.agents/harness/selftest/fast-lane.sh, shared:.agents/harness/selftest/ci-promote.sh, shared:.agents/harness/selftest/review.sh
 ---
 
 ## Goal
@@ -20,11 +20,15 @@ reach the terminal through the finding lints, `review` or `finish` (issue 1041).
 - `joharness.sh:lint_finding_ids`, `joharness.sh:lint_finding_markers`,
   `joharness.sh:lint_finding_routes` — print finding text through
   `fast_lane_show`.
-- `joharness.sh:review_report` — the `pr`/`status` edge lines;
+- `joharness.sh:review_report` — the `pr` edge lines and the `agent:`/tier
+  value it prints (`joharness.sh:review_tier`);
   `joharness.sh:review_repass_owed` — the ids and the range it prints.
 - `joharness.sh:fin_promote` — workstream file names.
+- `joharness.sh:finish_adds`, `joharness.sh:fin_gate` — the `ADDS` names,
+  readable once `nonascii-unretired-file` lands.
 - `.agents/harness/selftest/fast-lane.sh`,
-  `.agents/harness/selftest/ci-promote.sh` — one case per surface.
+  `.agents/harness/selftest/ci-promote.sh`,
+  `.agents/harness/selftest/review.sh` — one case per surface.
 
 ## Assumptions
 
@@ -33,7 +37,7 @@ reach the terminal through the finding lints, `review` or `finish` (issue 1041).
   other two — confidence: high
 - A2: `pr:` reaches `review`'s edge lines raw through
   `joharness.sh:review_at_edge`; the range through `review_repass_owed` —
-  evidence: code read, not run — confidence: medium
+  evidence: scratch repo (2026-12-24) — confidence: high
 - A3: `fin_promote` prints `$files` raw — evidence:
   `joharness.sh:fin_promote` (`printf '  %s.\n' "$files"`) — confidence: high
 
@@ -49,6 +53,11 @@ reach the terminal through the finding lints, `review` or `finish` (issue 1041).
   neither. FAILS without the fix.
 - New selftest case: a re-pass range holding U+202E — `review` does not print
   it. FAILS without the fix.
+- New selftest cases: an `agent:` value and an `ADDS` name holding U+202E —
+  `review` and `finish` print neither. FAIL without the fix.
+- Every case above also expects the guarded line printed with `?`: a refute
+  alone passes when nothing prints. A finding prints only when a lint reds it;
+  `pr:` only at the edge with no `(verifier)` finding.
 - New selftest case: a workstream name holding U+202E — `promotion before
   retire` does not print it. FAILS without the fix.
 - `./joharness.sh ci` — `ci: pass`.
