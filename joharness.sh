@@ -2150,7 +2150,7 @@ lint_finding_markers() {
       [ -n "$text" ] || continue
       [ "$(fb_marker "$text")" = "unmarked" ] || continue
       unmarked=$((unmarked + 1))
-      [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$ws"; }
+      [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$(fast_lane_show "$ws")"; }
       # Cut at a SPACE, which is ASCII and so can never land inside a multibyte
       # character — the same reason lint_finding_ids does, and findings here
       # carry em dashes constantly.
@@ -2360,7 +2360,7 @@ lint_finding_routes() {
       fi
       fr_routed "$verdict" "$base" && continue
       bad=$((bad + 1))
-      [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$ws"; }
+      [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$(fast_lane_show "$ws")"; }
       short=""
       if [ "${#text}" -gt 76 ]; then
         short="${text:0:72}"
@@ -2485,7 +2485,7 @@ lint_finding_ids() {
       bad=$((bad + 1))
       # The file once, then its bullets. Repeating the path per finding is
       # what a reader skips, and this stage runs on every ci.
-      [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$ws"; }
+      [ "$here" -eq 1 ] || { here=1; printf '  %s\n' "$(fast_lane_show "$ws")"; }
       # Cut at a SPACE, which is ASCII and so can never land inside a multibyte
       # character.
       short=""
@@ -2633,7 +2633,7 @@ review_report() {
     [ "$stacked" = 0 ] || mine=1
     # A stacked base's own files, or main's merged in: listed, never owed.
     if [ "$stacked" = 1 ] && lint_from_main "$merged" "$ws"; then
-      printf '  %s: inherited, not written past %s — not this\n' "$ws" "$over"
+      printf '  %s: inherited, not written past %s — not this\n' "$(fast_lane_show "$ws")" "$over"
       printf '    branch to answer for\n'
       continue
     fi
@@ -2652,7 +2652,7 @@ review_report() {
     marks="$(review_marks <"${ROOT}/${ws}")"
     n="${marks%% *}"; tagged="${marks##* }"
     edge="$(review_at_edge "$pr" "$status")" || edge=""
-    printf '  %s [%s — %s]\n' "$ws" "$tier" "$(review_recipe "$tier")"
+    printf '  %s [%s — %s]\n' "$(fast_lane_show "$ws")" "$tier" "$(review_recipe "$tier")"
     # The independent reader, printed where the depth is already printed.
     printf '    verifier: spawn .claude/agents/verifier.md at %s — it did not\n' "$tier"
     printf '    write this diff, which is the whole property. Tag what it\n'
@@ -11180,8 +11180,16 @@ fast_lane_name() {
   return 1
 }
 
-# A path as ci prints it: control characters (a newline most of all) as `?`.
-fast_lane_show() { printf '%s' "$1" | tr '\000-\037\177' '?'; }
+# A path as ci prints it: control characters (a newline most of all), the
+# UTF-8 C1 controls and the bidi controls as `?`. Whole byte sequences under
+# LC_ALL=C: a lone 0x80-0x9F byte is part of many letters and dashes.
+fast_lane_show() {
+  printf '%s' "$1" | LC_ALL=C tr '\000-\037\177' '?' | LC_ALL=C sed \
+    -e $'s/\302[\200-\237]/?/g' \
+    -e $'s/\330\234/?/g' \
+    -e $'s/\342\200[\216\217\252-\256]/?/g' \
+    -e $'s/\342\201[\246-\251]/?/g'
+}
 
 # A checkout in the fast lane skips the plan file and nothing else; this is
 # what proves it qualifies. Working tree against the merge base, untracked
@@ -11241,6 +11249,7 @@ lint_fast_lane() {
     esac
   done < <(fast_lane_paths "$base")
   fast="$(printf '%s\n' "$fast" | paste -sd, - | sed 's/,/, /g')"
+  fast="$(fast_lane_show "$fast")"
   if [ "$n" -gt "$FAST_LANE_FILES" ]; then
     bad=$((bad + 1))
     printf '  %s files touched besides %s, bound %s — write a plan\n' \
