@@ -19,13 +19,13 @@ context rule does not apply, `upgrade` refuses to run, and the sync goes outward
 
 ## Pick route
 
-Routes below in preference order for a consumer. Reach past a row only when
-the rows above it cannot answer.
+Consumer routes, preferred first. Pass a row only when it cannot answer.
 
 | Situation | Route |
 | --- | --- |
 | Repo has no harness yet | [New consumer](#new-consumer) |
 | Routine update, `update.yml` present | [Consumer CI](#update-consumer-ci) — no checkout, no session context |
+| Orchestrator running | `JOHARNESS_SYNC=local` in the environment (`actions` only watches `update.yml`; else off): [Harness sync](orchestrator-reference.md#harness-sync) |
 | CI cannot reach canonical, or none seeded | Subagent — it clones and syncs; only its summary returns |
 | Sync conflicted, or no subagent available | [Upgrade](#update-upgrade-from-the-consumer) — one command, in a session of its own |
 | Canonical checkout in reach | [By hand](#update-by-hand) |
@@ -33,7 +33,7 @@ the rows above it cannot answer.
 | Sync reported `AHEAD` | [Ahead](#ahead) — do not overwrite |
 | The sync branch is pushed and the run ended red | [Drive it to merged](#the-sync-pull-request-drive-it-to-merged) |
 
-An update pull request with no checks on it is not a green one: see
+An update pull request with no checks is not green: see
 [Consumer CI](#update-consumer-ci) for the token.
 
 ## New consumer

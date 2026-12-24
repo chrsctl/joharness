@@ -8,7 +8,7 @@ issue: 1015
 session: https://claude.ai/code/session_01J1YMK7FoCPfLdTppXdhnsX
 agent: sonnet
 updated: 2026-12-24
-next: Add the sync row to consumer-repos.md § Pick route, trim to stay in bound, verify, review, PR
+next: Run ci, verify, verifier review, then PR and merge
 ---
 
 ## Goal
