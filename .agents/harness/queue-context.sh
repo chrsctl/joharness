@@ -34,8 +34,10 @@ show_safe() {
       BEGIN { for (i = 128; i < 256; i++) ord[sprintf("%c", i)] = i }
       function cont(c) { return (c in ord) && ord[c] < 192 }
       # The length of the valid UTF-8 sequence opening at i; 0 = none.
+      # A plain read of an absent key creates it, and `in` then lies.
+      function val(c) { return (c in ord) ? ord[c] : 0 }
       function seq(s, i,   b, n, c, k) {
-        b = ord[substr(s, i, 1)]; c = ord[substr(s, i + 1, 1)]
+        b = val(substr(s, i, 1)); c = val(substr(s, i + 1, 1))
         if (b >= 194 && b <= 223) n = 2
         else if (b >= 224 && b <= 239) n = 3
         else if (b >= 240 && b <= 244) n = 4

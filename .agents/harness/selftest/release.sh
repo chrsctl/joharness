@@ -317,9 +317,9 @@ expect "a candidate with no pr: field gets no pull-request line" \
 # names a plan is the same class of lie as the two this topic exists to pin.
 git -C "$jwork" checkout -qb mgr-unprintable main
 mkdir -p "${jwork}/docs/handover"
-printf -- '---\nworkstream: unprintable\nstatus: in-progress\nbranch: mgr-unprintable\nplan: 計画\nsession: https://example.invalid/session_u\nagent: sonnet\nupdated: 2026-01-06\nnext: none\n---\n\n## Goal\nFixture.\n' \
+printf -- '---\nworkstream: unprintable\nstatus: in-progress\nbranch: mgr-unprintable\nplan: "!!"\nsession: https://example.invalid/session_u\nagent: sonnet\nupdated: 2026-01-06\nnext: none\n---\n\n## Goal\nFixture.\n' \
   >"${jwork}/docs/handover/unprintable.md"
-jcommit "claim with a plan field no ASCII survives" '2026-01-06T00:00:00Z'
+jcommit "claim with a plan field no name character survives" '2026-01-06T00:00:00Z'
 git -C "$jwork" push -qu origin mgr-unprintable
 git -C "$jwork" checkout -q main
 

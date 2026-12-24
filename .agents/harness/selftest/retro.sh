@@ -774,6 +774,7 @@ mkdir -p "${na}/.agents/harness" "${na}/.agents/env/none" "${na}/.claude/command
 cp "${ROOT}/joharness.sh" "${na}/joharness.sh"
 printf '# none\n' >"${na}/.agents/env/none/AGENTS.md"
 printf '# audit\n' >"${na}/.claude/commands/retro-audit.md"
+printf '# retro\n' >"${na}/.claude/commands/retro.md"
 printf 'JOHARNESS_ENV=none\n' >"${na}/joharness.conf"
 printf -- '---\nplan: café\nagent: sonnet\n---\n' >"${na}/docs/plans/café.md"
 commit_all "$na" "base"
