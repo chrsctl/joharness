@@ -465,6 +465,19 @@ else
   skip "an untracked path is refused, whole" "no odd filenames on this filesystem"
 fi
 
+# The path is file text (issue #1050). Byte escapes: `\u202e` writes literal
+# text in a POSIX locale.
+if [ "$HAVE_ODD_NAMES" = 1 ]; then
+  _kcbidi=$'u\342\200\256.md'
+  printf 'scratch\n' >"${kcwork}/${_kcbidi}"
+  out="$(JOHARNESS_CHECKS=local kc_finish)"
+  expect "an untracked bidi path prints as ?" "UNCOMMITTED  u?.md" "$out"
+  refute "no bidi override in the refusal" $'\342\200\256' "$out"
+  rm -f "${kcwork}/${_kcbidi}"
+else
+  skip "an untracked bidi path prints as ?" "no odd filenames on this filesystem"
+fi
+
 # A head nobody pushed is not a merge candidate.
 printf 'unpushed\n' >>"${kcwork}/docs/note.md"
 commit_all "$kcwork" "a commit that stays here"

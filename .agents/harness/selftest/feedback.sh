@@ -379,3 +379,29 @@ out="$(JOHARNESS_FEEDBACK_EDGES=99999999999999999999 jf feedback)"
 refute "an oversized edge limit does not wrap" "integer expression" "$out"
 expect "a trailing period after the verdict still counts" "fixed" \
   "$(pe_fn fb_marker -- 'fb_marker "r1: x (fixed)."')"
+
+# Finding text, the edge's subject and the path are file text: each prints with
+# bidi controls as `?` (issue #1050). Byte escapes: `\u202e` writes literal
+# text in a POSIX locale.
+git -C "$fwork" checkout -q main
+_fbidi=$'b\342\200\256.sh'
+if [ "$HAVE_ODD_NAMES" != 1 ]; then _fbidi=plain.sh; fi
+printf 'one\n' >"${fwork}/${_fbidi}"
+commit_all "$fwork" "a file under a hostile name"
+git -C "$fwork" push -q origin main
+edge hostile theta "$_fbidi" 7 $'- r1: text \342\200\256 end. (fixed)'
+for _q in "" --quiet; do
+  out="$(jf feedback "$_fbidi" $_q)"
+  expect "feedback ${_q}: a finding prints, controls as ?" "r1: text ? end." "$out"
+  refute "feedback ${_q}: no bidi override" $'\342\200\256' "$out"
+done
+if [ "$HAVE_ODD_NAMES" = 1 ]; then
+  expect "feedback: the header's path prints, controls as ?" \
+    "== feedback: b?.sh" "$(jf feedback "$_fbidi")"
+  out="$(jf feedback $'n\342\200\256.sh')"
+  expect "feedback: a path with no finding too" "== feedback: n?.sh" "$out"
+  refute "feedback: no bidi override in that header" $'\342\200\256' "$out"
+else
+  skip "feedback: the header's path prints, controls as ?" \
+    "no odd filenames on this filesystem"
+fi

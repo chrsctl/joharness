@@ -539,3 +539,24 @@ expect "review: the name prints, controls as ?" "b?c????-café.md [" "$out"
 refute "review: no bidi override" $'\342\200\256' "$out"
 refute "review: no C1 control" $'\302\233' "$out"
 git -C "$fwork" checkout -q main
+
+# fast_lane_show byte by byte (issue #1050): 0x80-0x9F outside a valid UTF-8
+# sequence is `?`; inside one it stays.
+fls() { bash -c "$(sed -n '/^fast_lane_show() {/,/^}/p;/^fast_lane_seqs() {/,/^}/p' \
+  "${ROOT}/joharness.sh")"'
+  fast_lane_show "$1"' _ "$1"; }
+# <case> <input> <expected>: compared whole.
+fls_is() {
+  local got
+  got="$(fls "$2")"
+  if [ "$got" = "$3" ]; then pass "fast_lane_show: $1"
+  else fail "fast_lane_show: $1"; printf '%s' "$got" | od -An -c; fi
+}
+fls_is "a lone C1 byte" $'a\233b\200' 'a?b?'
+fls_is "letters and symbols stay" $'é—€Û\303\233 😀' $'é—€Û\303\233 😀'
+fls_is "a cut sequence" $'x\342\200' $'x\342?'
+fls_is "a surrogate and past U+10FFFF are no sequence" \
+  $'\355\240\200 \364\220\200\200' $'\355\240? \364???'
+fls_is "an overlong lead" $'\340\200\200 \300\233' $'\340?? \300?'
+fls_is "a whole C1 and a bidi control beside a lone byte" \
+  $'\302\233\342\200\256\233é' '???é'
