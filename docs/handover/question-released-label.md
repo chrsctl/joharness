@@ -8,7 +8,7 @@ issue: 1008
 session: https://claude.ai/code/session_01J1YMK6AE3bH53cZ4staoDV
 agent: sonnet
 updated: 2026-12-24
-next: Edit manager-reference.md § Question, orchestrated.md and the needle, then verify
+next: Verifier pass, then verify, retire and PR
 ---
 
 ## Goal

@@ -1346,7 +1346,10 @@ for needle in 'exact title `question: <stem>`' \
   'the exact title `question: <stem>` (Find or open'"'"'s author gate), never the plan'"'"'s `issue:`' \
   'A later footed `answered:` line by an author with write access stands on it' \
   'act on that answer, never label it.' \
-  'It carries one = leave the label and the issue: a freeze looks the same, and only a human removes that' \
+  'It carries one = remove `human-review`, then close it `completed`, only when both hold' \
+  'only when both hold: its title is `question:`, and' \
+  'and every question on it has an `answered:` line (a footed one, by an author with write access' \
+  'no `decision needed:` comment is newer than the newest such line). Otherwise leave the label and the issue.' \
   '(only a human'"'"'s answer lifts that label)' \
   'word for word from the comment, then ` [asked <n>]`, your own `rests:`' \
   'it carries none = no block, record why in `## Decisions`' \

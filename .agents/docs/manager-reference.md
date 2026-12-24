@@ -224,8 +224,11 @@ first that fits:
 
 - A later footed `answered:` line by an author with write access stands on it
   (released, never closed): act on that answer, never label it. It carries no
-  `human-review` = close it `completed`. It carries one = leave the label and
-  the issue: a freeze looks the same, and only a human removes that. Either way
+  `human-review` = close it `completed`. It carries one = remove
+  `human-review`, then close it `completed`, only when both hold: its title is
+  `question:`, and every question on it has an `answered:` line (a footed one,
+  by an author with write access: no `decision needed:` comment is newer than
+  the newest such line). Otherwise leave the label and the issue. Either way
   `issue: none` in your next push.
 - It has an answer (`.agents/docs/orchestrated.md`, A human's answer): act on
   it, release (below), close it `completed`, `issue: none` in your next push.
