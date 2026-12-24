@@ -7,7 +7,7 @@ needs: repass-after-main-merge
 requirement: none
 serves: all
 issue: 1046
-scope: shared:joharness.sh, shared:.agents/harness/selftest/review.sh
+scope: shared:joharness.sh, shared:.agents/harness/selftest/review.sh, .agents/harness/selftest/feedback.sh
 ---
 
 ## Goal
@@ -18,11 +18,18 @@ another file that sorts before it (issue 1046).
 ## Scope
 
 - `joharness.sh:fb_workstream_at` (made by plan `repass-after-main-merge`) —
-  pick the record by ownership, not by sort order. A file the branch added
-  (not at the merge base) goes before a file the base already held. Within one
-  group, the file the branch wrote last goes first, so a renamed file's new
-  name beats its old name, before and after the retire commit.
-- `.agents/harness/selftest/review.sh` — the cases under Acceptance.
+  pick the record by ownership, not by sort order. Keep its two lists and their
+  order (`own`, the first-parent line, before `any`). Inside each list: a file
+  the branch added goes before a file that was already held; then the file
+  written last; then name order (two files written in one commit). "Already
+  held" = present at the merge base, or, on a stacked head, at the `main` merge
+  base the function computes. So a renamed file's new name beats its old name,
+  before and after the retire commit.
+- `joharness.sh:review_repass_owed` — its `git log -S` walk for the fix commit
+  must follow the picked file's old names too. Today the walk for a renamed
+  file starts at the rename commit, and the printed merge base hides the fix.
+- `.agents/harness/selftest/review.sh` — the `review` cases under Acceptance.
+- `.agents/harness/selftest/feedback.sh` — the `feedback` case.
 
 ## Assumptions
 
@@ -52,6 +59,17 @@ another file that sorts before it (issue 1046).
   fix.
 - New selftest case: a branch that only edits an inherited record holding a
   `(verifier) ... (fixed)` line still prints `verifier re-pass owed`.
+- New selftest case: `own.md` holds `r1 (fixed)` from commit F, then is
+  renamed to `zown.md` with no pass line — the debt is printed and its `merge
+  base` is the parent of F. Green today; guards the pick change.
+- New selftest case: a stacked head (`GITHUB_BASE_REF` = the lower branch) with
+  its own passed record merges a `main` that brought `aother.md` (unpassed
+  `r9`), then edits `aother.md` — no `re-pass owed` line. FAILS without the
+  fix.
+- New selftest case: `feedback` on the A2 shape, merged, reports the findings
+  of `own.md`, not those of `aother.md`. FAILS without the fix.
+- A pass line in a fixture reads `- rN: (verifier) pass over <range>: <k>
+  findings (no change)`; other wording leaves the debt standing.
 - The cases plan `repass-after-main-merge` added stay green.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
