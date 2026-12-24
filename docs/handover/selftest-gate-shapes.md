@@ -40,6 +40,11 @@ The selftest fixture gate reports a failed fixture command and only that (issue 
 - r11: (verifier) pass over 85250b56..4d982329: 3 findings (no change)
 - r12: (verifier) r6 partly fixed: text was still copied at every `c` or `e` (fixed)
 - r13: (verifier) gate comment missed `! case`, `time case`, a no-blank `$((` subshell (fixed)
+- r14: (verifier) pass over 4d982329..1fde8436: 4 findings (no change)
+- r15: (verifier) unquoted `esac` reds shellcheck SC1010 (fixed)
+- r16: (verifier) r12 slowed text with few `c`/`e`; `[ce]` pre-check added: 10800 chars, C.UTF-8, `selftest_only_assigns` alone, 2026-12-24: `abdfghij ` 1.5 s before r12 and now, `ec ec ec ` 18 s before r12, 3 s now (fixed)
+- r17: (verifier) r11 counts 3 findings, two bullets follow: r13 holds two of them (no change)
+- r18: (verifier) gate comment line not rewrapped (fixed)
 
 ## Blockers
 
