@@ -8,7 +8,7 @@ issue: 1053
 session: https://claude.ai/code/session_01J1YMK75Tq2VmKr9LKBmWDB
 agent: sonnet
 updated: 2026-12-24
-next: Verifier pass over the release_write fix, then retire, PR, finish
+next: Verifier pass over eafe361f running (base 1ff1af12); record it, merge origin/main, retire, PR, finish
 ---
 
 ## Goal
