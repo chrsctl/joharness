@@ -20,14 +20,18 @@ that changed something under `docs/handover/` (issue 1031).
 
 - A1: confirmed — the new A1 case fails on origin/main d8509ae0.
 - A2: confirmed — same walks, first parents only, find the file and the commit.
-- A3: confirmed for the false and the lost debt — that patch fails 3 of the new
-  cases.
+- A3: confirmed for the false debt, the lost debt and the wrong merge base: that
+  patch fails rmm-clean, rmm-owes and rmm-late.
 - One FILE is the branch's own: one its first-parent line added or edited, never
-  one it only deleted. Content and fix commit of that file come from every line
-  not main's (`fb_workstream_at`). No such file = any the range holds, full
-  history, so a taken-over debt survives a merge of main too.
-- Every `fb_workstream` caller changes. `feedback` over 150 edges and `cleanup`
-  print the same as before (2026-12-24).
+  one it only deleted. No such file = any the range wrote, so a taken-over debt
+  survives a merge of main too.
+- Its last VERSION is read from a tree: the tip's, else the one before the commit
+  that retired it (`fb_workstream_at`). A version main holds is skipped.
+- Every `fb_workstream` caller changes. `JOHARNESS_FEEDBACK_EDGES=150
+  ./joharness.sh feedback` (2026-12-24): 1354 -> 1355 findings, rest equal.
+- Churn research: "a merge's content must be read" against "what a merge of main
+  brought must not". Walking diffs meets one or the other; reading a tree and
+  skipping main's own blob meets both.
 
 ## Rejected
 
@@ -59,6 +63,12 @@ that changed something under `docs/handover/` (issue 1031).
 - r18: (verifier) the merge base is the pull merge, after the fix (fixed: rmm-pullfix case, same as r8)
 - r19: (verifier) plan text "in every case main brings a record" is false for the pull case (fixed)
 - r20: (verifier) a comment misstates when the second walk runs (fixed: comment rewritten with the code)
+- r21: (verifier) pass over 7dd16174..3f75d848: 4 findings (no change)
+- r22: (verifier) a clean merge of two edits to the record reads one side only, debt lost or false (fixed: rmm-bothfix and rmm-bothpass cases)
+- r23: (verifier) a record written in a merge commit reads stale on real edges 43800ae4 and 82593973 (fixed: tree read, 3 and 34 fixed findings read again)
+- r24: (verifier) r16 to r20 were recorded after their fix commit, so the printed merge base hid the fix (no change: the pass got 7dd16174 by hand; later findings land with their fix)
+- r25: (verifier) the A3 count of failing cases was stale (fixed: cases named instead)
+- r26: (verifier) a renamed record, or another record edited, is read in place of the own one (wontfix: pre-existing, filed #1046)
 
 ## Blockers
 

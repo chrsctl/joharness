@@ -2828,28 +2828,38 @@ fb_label() {
   printf '%s' "${1:0:7}"
 }
 
-# "<commit><TAB><file>": the branch's workstream file, at the commit that wrote
-# its last version. WHICH file: one its own line (first parents) added or
+# "<commit><TAB><file>": the branch's workstream file, at a commit whose TREE
+# holds its last version. WHICH file: one its own line (first parents) added or
 # edited, never one it only deleted, so neither a merged main nor a merged side
-# branch names it (issue #1031); no such file = any the range holds. Its
-# CONTENT: from every line, as a pull brings a newer version and the retire.
+# branch names it (issue #1031); no such file = any the range wrote. WHICH
+# version: the tip's, else the one before the newest commit that retired it. A
+# tree, never a commit's diff: a pull that merges two edits, or brings the
+# retire, is read as it stands. A version main holds is main's: skipped.
 # <not>: a stacked review's main, whose commits are not the branch's.
 fb_workstream_at() {
-  local base="$1" tip="$2" not="${3:-}" f c own any
+  local base="$1" tip="$2" not="${3:-}" f c own any blob main=""
   own="$(git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
     --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
     ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
-  any="$(git -C "$ROOT" -c core.quotePath=false log --full-history --format='' \
-    --name-only "${base}..${tip}" ${not:+"^$not"} -- docs/handover 2>/dev/null |
-    gr_docs | sort -u)"
+  any="$(git -C "$ROOT" -c core.quotePath=false log --full-history --no-renames \
+    --diff-filter=AM --format='' --name-only "${base}..${tip}" \
+    ${not:+"^$not"} -- docs/handover 2>/dev/null | gr_docs | sort -u)"
+  [ -z "$not" ] || main="$(git -C "$ROOT" merge-base "$tip" "$not" 2>/dev/null)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --date-order --full-history \
-      --no-renames --format='%H' --diff-filter=AM "${base}..${tip}" \
-      ${not:+"^$not"} -- "$f" 2>/dev/null)"
-    [ -n "$c" ] || continue
-    printf '%s\t%s\n' "$c" "$f"
-    return 0
+    while IFS= read -r c; do
+      [ -n "$c" ] || continue
+      blob="$(git -C "$ROOT" rev-parse --verify --quiet "${c}:${f}" 2>/dev/null)" || continue
+      [ "$blob" != "$(git -C "$ROOT" rev-parse --verify --quiet "${base}:${f}" 2>/dev/null)" ] ||
+        continue
+      [ -z "$main" ] ||
+        [ "$blob" != "$(git -C "$ROOT" rev-parse --verify --quiet "${main}:${f}" 2>/dev/null)" ] ||
+        continue
+      printf '%s\t%s\n' "$c" "$f"
+      return 0
+    done <<<"${tip}"$'\n'"$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --date-order \
+      --full-history --no-merges --no-renames --diff-filter=D --format='%H^' \
+      "${base}..${tip}" ${not:+"^$not"} -- "$f" 2>/dev/null)"
   done <<<"${own}"$'\n'"${any}"
   return 1
 }

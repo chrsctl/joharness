@@ -38,11 +38,11 @@ that changed something under `docs/handover/` (issue 1031).
   lost debt (2026-12-24); the too-old merge base was not reproduced —
   confidence: medium
 
-- A4: "the branch's own" = a file its first-parent line added or edited, read
-  from every line that is not main's. A branch whose line wrote none answers for
-  any record its range holds. `fb_workstream` changes for every caller. —
-  evidence: the pull and takeover cases, `feedback` over 150 edges — confidence:
-  high
+- A4: "the branch's own" = a file its first-parent line added or edited, read at
+  the tip, else as it stood before its retire. A branch whose line wrote none
+  answers for any record its range wrote. `fb_workstream` changes for every
+  caller. — evidence: the pull, both-edited and takeover cases, `feedback` over
+  150 edges — confidence: high
 
 ## Out of scope
 

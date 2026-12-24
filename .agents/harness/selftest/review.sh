@@ -1561,6 +1561,35 @@ out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a fix pulled in still owes" "verifier re-pass owed: r7" "$out"
 expect "and the merge base is before the pulled fix" "merge base ${rs_at}" "$out"
 
+# Both sides edited the record: the merged file counts, not the newer side.
+# <branch> <the clone's bullets> <date of the head's edit> <the shared bullets>
+rm_both() {
+  rs_head "$1" main
+  write_ws own.md in-progress none $'agent: sonnet\nplan: none\nissue: none\nnext: a' "$4"
+  commit_all "$rwork" "the shared record"
+  git -C "$rwork" checkout -qb "${1}-clone"
+  write_ws own.md in-progress none $'agent: sonnet\nplan: none\nissue: none\nnext: a' "$2"
+  commit_all "$rwork" "review bullets"
+  git -C "$rwork" checkout -q "$1"
+  sed -i.bak 's/^status: .*/status: review/' "${rwork}/docs/handover/own.md"
+  rm -f "${rwork}/docs/handover/own.md.bak"
+  GIT_COMMITTER_DATE="$3" commit_all "$rwork" "an edit elsewhere in the file"
+  git -C "$rwork" merge -q --no-ff --no-edit "${1}-clone"
+}
+for rm_when in "2001-01-01T00:00:00Z" "2037-01-01T00:00:00Z"; do
+  rm_n="${rm_when%%-*}"
+  rm_both "rmm-bothfix${rm_n}" "$rm_r7" "$rm_when" '- r1: x (no change)'
+  out="$(JOHARNESS_REVIEW=on jr review)"
+  expect "a clean merge of two edits owes its fix (${rm_n})" "verifier re-pass owed: r7" "$out"
+  git -C "$rwork" rm -q docs/handover/own.md
+  commit_all "$rwork" "retire"
+  out="$(JOHARNESS_REVIEW=on jr review)"
+  expect "and still owes it once retired (${rm_n})" "verifier re-pass owed: r7" "$out"
+  rm_both "rmm-bothpass${rm_n}" "${rm_r7}"$'\n'"$rm_pass" "$rm_when" "$rm_r7"
+  out="$(JOHARNESS_REVIEW=on jr review)"
+  refute "a clean merge of two edits keeps its pass line (${rm_n})" "re-pass owed" "$out"
+done
+
 # A branch that took over another's work wrote no record of its own.
 rm_own rmm-old "$rm_r7"
 rs_head rmm-takeover main
