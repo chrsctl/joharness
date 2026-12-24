@@ -8,7 +8,7 @@ issue: 1031
 session: https://claude.ai/code/session_01J1YMK7KDaCZJP6RTJzR34S
 agent: opus
 updated: 2026-12-24
-next: verifier re-pass, then ci, verify, retire, pull request
+next: retire, pull request, finish, merge
 ---
 
 ## Goal
@@ -46,6 +46,8 @@ that changed something under `docs/handover/` (issue 1031).
 - Answered here by the human, 2026-12-24: option 1, back to b6a85545's rule with
   the limit written down, one more review pass, merge if review and checks are
   clean, churn ceiling lifted for this branch only (`JOHARNESS_CHURN_LIMIT=0`).
+- Answered here by the human, 2026-12-24: merge with r67 filed as #1071, once local
+  `finish` passes with the churn ceiling lifted, GitHub red on churn alone or not.
 - The three new cases (rmm-inherited, rmm-crossreuse, rmm-three) fail with
   0d5137cf's rule and pass with this one (review topic alone, 2026-12-24).
 - The human answered the block in control session
@@ -134,12 +136,12 @@ that changed something under `docs/handover/` (issue 1031).
 - r64: (challenger) no line on the base answers the question; the git-merge route belongs among the options (fixed: option 2)
 - r65: (verifier) pass over 021965a7..ab0b532b: 3 findings (no change)
 - r66: (verifier) `ci` without `JOHARNESS_CHURN_LIMIT=0` is red on churn, on GitHub too (no change: the human lifted the ceiling for this branch)
-- r67: (verifier) a record renamed after its fix: the printed merge base is the rename's parent, after the fix; main prints the right one, reproduced (open: asked the human)
+- r67: (verifier) a record renamed after its fix: the printed merge base is the rename's parent, after the fix; main prints the right one, reproduced (wontfix: filed #1071, the human chose to merge)
 - r68: (verifier) no case pins the accepted limit (no change: accepted by the human, option 1)
 
 ## Blockers
 
-- r67: the human's condition was a clean review; asked in session whether it merges.
+None.
 
 ## Where to look
 
