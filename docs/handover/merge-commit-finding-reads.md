@@ -8,7 +8,7 @@ issue: 1040
 session: https://claude.ai/code/session_01J1YMK4HJeCG1k9FdqnUYyf
 agent: opus
 updated: 2026-12-24
-next: Run ci and verify, then spawn the verifier at opus on the committed head
+next: Verifier re-pass over the fix commit for r9 to r12, then retire, pull request, finish
 ---
 
 ## Goal
@@ -34,6 +34,13 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 - r3: (plan-checker) no order stated: with no commit before the merge the merge base case cannot fail (fixed: plan Acceptance)
 - r4: (plan-checker) the inherited case does not say how it fails, and covers one of two lists (fixed: plan Acceptance)
 - r5: (plan-checker) queued `branch-own-record-pick` edits the same lines, not named (fixed: plan Traps)
+- r6: correctness pass: old and new `fb_workstream_at` agree on the last 250 merged edges (no change)
+- r7: security pass: no new input is printed or run (no change)
+- r8: (verifier) pass over 8e76b83f..8d187e1c: 4 findings (no change)
+- r9: (verifier) no case fails without the first-parent list of merge adds (fixed: rmm-addside case)
+- r10: (verifier) the inherited fix case guards no list change, against the plan's claim (fixed: plan Acceptance)
+- r11: (verifier) on a git without `--diff-merges=combined` the merge base of an ordinary fix is lost (fixed: `-c`, and a case with such a git)
+- r12: (verifier) a comment in `review_report` says a history walk misses merge adds (fixed: comment cut)
 
 ## Blockers
 

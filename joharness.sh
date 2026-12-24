@@ -2150,10 +2150,11 @@ review_recipe() {
 }
 
 # Files a merge commit itself added: new against EVERY parent, so never one a
-# merge of the base brought. `log` shows no merge diffs unless told to.
+# merge of the base brought. `log` shows no merge diffs unless told to; `-c`,
+# not --diff-merges=combined, which an older git refuses.
 # <log args>: the range, and what narrows the walk.
 ws_merge_adds() {
-  git -C "$ROOT" -c core.quotePath=false log --merges --diff-merges=combined \
+  git -C "$ROOT" -c core.quotePath=false log --merges -c \
     --no-renames --full-history --format= --name-only --diff-filter=A \
     "$@" -- docs/handover 2>/dev/null
 }
@@ -2704,9 +2705,9 @@ review_repass_owed() {
   [ -n "$first" ] || return 0
   # That file only, and never the commit that deletes it: a base after the fix
   # would hide the fix from the pass. A merge commit counts when it differs from
-  # every parent; --name-only, or its patch prints after the hash.
+  # every parent (`-c`); --name-only, or its patch prints after the hash.
   c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
-    --no-renames --diff-merges=combined --name-only --diff-filter=AM --format='%H' \
+    --no-renames -c --name-only --diff-filter=AM --format='%H' \
     -S"- ${first}:" "${base}..${tip}" \
     ${main:+"^$main"} -- "${ws#*$'\t'}" 2>/dev/null | head -1)"
   at="$base"
@@ -2744,7 +2745,7 @@ review_report() {
   # Files THIS branch wrote, for the tag gate below.
   own="$(lint_ws_in_diff "$base")"
   # Stacked: by content, as `fast lane` reads it: what the base, or a merge of
-  # main, already gives. A history walk misses a merge commit's own adds.
+  # main, already gives.
   if [ "$stacked" = 1 ]; then
     merged="$(lint_merged_tree "$main" "$base")"
     merged="${merged:-$base}"

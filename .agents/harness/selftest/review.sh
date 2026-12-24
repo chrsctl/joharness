@@ -1658,6 +1658,36 @@ git -C "$rwork" merge -q --no-ff --no-edit rmm-addfix~2
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a merge-added record taken over still owes" "verifier re-pass owed: r7" "$out"
 
+# The merge that adds the record brings a side record sorting before it.
+rs_head rmm-addside main
+git -C "$rwork" checkout -qb rmm-addside-side main
+write_ws aside.md in-progress none "agent: sonnet" '- r1: x (no change)'
+commit_all "$rwork" "the side record"
+git -C "$rwork" checkout -q rmm-addside
+git -C "$rwork" merge -q --no-ff --no-commit rmm-addside-side
+write_ws own.md in-progress none "agent: sonnet" "$rm_r7"
+commit_all "$rwork" "a record added in the merge of a side record"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "the merge's own add is read, not the side record it brought" \
+  "verifier re-pass owed: r7" "$out"
+
+# A git that refuses --diff-merges= reads the same.
+rm_git="${TMP}/oldgit"
+mkdir -p "$rm_git"
+{ printf '#!/usr/bin/env bash\nreal=%q\n' "$(command -v git)"
+  cat <<'SH'
+for a in "$@"; do
+  case "$a" in --diff-merges=*) echo "fatal: unrecognized argument: $a" >&2; exit 128 ;; esac
+done
+exec "$real" "$@"
+SH
+} >"${rm_git}/git"
+chmod +x "${rm_git}/git"
+git -C "$rwork" checkout -q rmm-addfix
+out="$(PATH="${rm_git}:$PATH" JOHARNESS_REVIEW=on jr review)"
+expect "a git without --diff-merges reads a merge commit's add" "verifier re-pass owed: r7" "$out"
+expect "and names the same merge base" "$(JOHARNESS_REVIEW=on jr review | grep 're-pass owed')" "$out"
+
 # The fix alone written in a merge commit, to a record already there.
 rs_head rmm-editfix main
 write_ws own.md in-progress none "agent: sonnet" '- r1: x (no change)'
