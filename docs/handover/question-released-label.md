@@ -28,6 +28,8 @@ inbox for good (issue 1008, r25 and r26; maintainer answered option 2).
 - r6: (verifier) pass over f33808b9..daf294e7: 2 findings (no change)
 - r4: (verifier) "each `decision needed:` comment" counted a stranger's or unfooted one, sending an answered issue to "block on it" (fixed: footed, by write access)
 - r5: (verifier) "act on that answer" had no single antecedent with two answers, and "(released, never closed)" read as about the comment (fixed: reworded)
+- r8: (verifier) pass over daf294e7..ae6d28c0: 1 finding (no change)
+- r7: (verifier) an issue with no counting question passed "each has a line" over the empty set, so a hand hold on a `question:` issue could be lifted (fixed: it needs a question)
 
 ## Blockers
 
