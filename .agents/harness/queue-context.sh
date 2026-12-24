@@ -4,6 +4,18 @@
 
 set -uo pipefail
 
+# core.quotePath=false for every git call from here, appended so the caller's
+# own GIT_CONFIG_* entries stay: quoted, a non-ASCII name ends in `"`, not
+# `.md`, and the name readers drop it (issue 1047).
+qp_n="${GIT_CONFIG_COUNT:-0}"
+case "$qp_n" in
+  *[!0-9]*) ;; # git refuses this itself
+  *) qp_n=$((10#$qp_n))
+    export "GIT_CONFIG_KEY_${qp_n}=core.quotePath" \
+      "GIT_CONFIG_VALUE_${qp_n}=false" "GIT_CONFIG_COUNT=$((qp_n + 1))" ;;
+esac
+unset qp_n
+
 # Two levels, not one: this script lives at .agents/harness/, so the repo root
 # is two up.
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -12,6 +24,19 @@ RESEARCH_DIR="docs/research"
 PRODUCT_DIR="docs/product"
 BASE_BRANCH="${HANDOVER_BASE_BRANCH:-main}"
 MAX_ENTRIES="${QUEUE_MAX_ENTRIES:-10}"
+
+# Names print unquoted, so bidi and C1 bytes in another branch's file name
+# would reach the session raw: shown as `?` (joharness.sh:fast_lane_show).
+show_safe() {
+  LC_ALL=C sed -e $'s/\302[\200-\237]/?/g' -e $'s/\330\234/?/g' \
+    -e $'s/\342\200[\216\217\252-\256]/?/g' -e $'s/\342\201[\246-\251]/?/g'
+}
+# The whole report through it, by running again: it prints in many places.
+if [ "${1:-}" != --raw ]; then
+  bash "${BASH_SOURCE[0]}" --raw | show_safe
+  # The run's own status: dispatch reads a failed hook as UNREADABLE.
+  exit "${PIPESTATUS[0]}"
+fi
 
 cd "$PROJECT_DIR" 2>/dev/null || exit 0
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0

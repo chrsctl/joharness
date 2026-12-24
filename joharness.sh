@@ -83,6 +83,18 @@
 
 set -uo pipefail
 
+# core.quotePath=false for every git call from here, appended so the caller's
+# own GIT_CONFIG_* entries stay: quoted, a non-ASCII name ends in `"`, not
+# `.md`, and the name readers drop it (issue 1047).
+qp_n="${GIT_CONFIG_COUNT:-0}"
+case "$qp_n" in
+  *[!0-9]*) ;; # git refuses this itself
+  *) qp_n=$((10#$qp_n))
+    export "GIT_CONFIG_KEY_${qp_n}=core.quotePath" \
+      "GIT_CONFIG_VALUE_${qp_n}=false" "GIT_CONFIG_COUNT=$((qp_n + 1))" ;;
+esac
+unset qp_n
+
 ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 CONF="${JOHARNESS_CONF:-${ROOT}/joharness.conf}"
 # Both layers hang off one detectable root. Nothing outside .agents/ is a
@@ -495,6 +507,7 @@ check_call() {
     ci_selftest) ci_selftest "$@" ;;
     lint_glossary) lint_glossary "$@" ;;
     lint_graph) lint_graph "$@" ;;
+    lint_quoted_names) lint_quoted_names "$@" ;;
     lint_plans_in_diff) lint_plans_in_diff "$@" ;;
     lint_retire_outcome) lint_retire_outcome "$@" ;;
     lint_fast_lane) lint_fast_lane "$@" ;;
@@ -817,6 +830,7 @@ cmd_ci() {
   run_check "harness selftest" ci_selftest
   run_check glossary lint_glossary
   run_check "graph lint" lint_graph
+  run_check "quoted names" lint_quoted_names
   run_check "plans on this branch" lint_plans_in_diff
   run_check "retire outcome" lint_retire_outcome
   run_check "fast lane" lint_fast_lane
@@ -2470,6 +2484,55 @@ lint_retro_reads() {
   printf '  false), or note no transcript: <error>. One page of list_events is\n'
   printf '  the session'"'"'s END; read back to the cap before routing (retro.md §2).\n'
   return 1
+}
+
+# A docs/ node name git quotes even with core.quotePath=false (`"`, backslash,
+# control character) ends in `"`, not `.md`, and the name readers drop the file
+# (issue 1047). Red for a name the merge base lacks; one it holds is a warning,
+# so an old file does not stop every branch.
+lint_quoted_names() {
+  local over main base rev f w held bad=0
+  local LC_ALL=C
+  local -a dirs=(docs/handover docs/plans docs/research docs/product)
+  local -a odd=() was=()
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      *.md) case "$f" in *'"'* | *\\* | *[[:cntrl:]]*) odd+=("$f") ;; esac ;;
+    esac
+  done < <(git -C "$ROOT" ls-files -z -- "${dirs[@]}" 2>/dev/null)
+  [ "${#odd[@]}" -gt 0 ] || return 0
+
+  over="$(lint_base_ref)"
+  main="$(lint_stacked_main "$over")"
+  base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)"
+  if [ -n "$base" ]; then
+    # A stacked head also holds what it merged from main.
+    [ -z "$main" ] || main="$(git -C "$ROOT" merge-base HEAD "$main" 2>/dev/null)"
+    for rev in "$base" $main; do
+      while IFS= read -r -d '' f; do
+        was+=("$f")
+      done < <(git -C "$ROOT" ls-tree -r -z --name-only "$rev" -- "${dirs[@]}" 2>/dev/null)
+    done
+  fi
+
+  for f in "${odd[@]}"; do
+    held=0
+    for w in ${was[@]+"${was[@]}"}; do
+      [ "$w" != "$f" ] || { held=1; break; }
+    done
+    if [ -z "$base" ]; then
+      printf '  %s: git quotes this name; rename it\n' "$(fast_lane_show "$f")"
+      printf '  not measurable here (no merge-base with %s; unrelated history)\n' "$over"
+    elif [ "$held" -eq 1 ]; then
+      printf '  %s: git quotes this name; rename it\n' "$(fast_lane_show "$f")"
+      printf '  Reported, not failed: the merge base already holds it\n'
+    else
+      bad=1
+      printf '  %s: git quotes this name, so name readers drop the file. Rename it.\n' \
+        "$(fast_lane_show "$f")"
+    fi
+  done
+  return "$bad"
 }
 
 lint_finding_ids() {

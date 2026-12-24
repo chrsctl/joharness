@@ -217,3 +217,28 @@ fixture_rm "$work" "drop the partly planned fixtures" docs/product/part-req.md \
 git -C "$work" push -q origin main
 git -C "$work" checkout -q feature
 git -C "$work" fetch -q origin
+
+# A non-ASCII plan name on the base branch (issue 1047).
+qqwork="${TMP}/qqwork"
+git init -q "$qqwork"
+git -C "$qqwork" symbolic-ref HEAD refs/heads/main
+mkdir -p "${qqwork}/docs/plans"
+printf -- '---\nplan: café\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/café.md"
+printf -- '---\nplan: bidi\nurgency: normal\nagent: sonnet\neffort: low\n---\n' \
+  >"${qqwork}/docs/plans/a"$'\342\200\256'"b.md"
+commit_all "$qqwork" "a plan"
+out="$(CLAUDE_PROJECT_DIR="$qqwork" bash "${ROOT}/.agents/harness/queue-context.sh" 2>&1)"
+expect "lists a non-ASCII plan name" "café" "$out"
+refute "a bidi override in a plan name never prints" $'\342\200\256' "$out"
+# The filtering re-run keeps a failed run's status (dispatch: UNREADABLE).
+# shellcheck disable=SC2016  # a literal pattern
+sed 's/^cd "\$PROJECT_DIR".*/&\nexit 7/' "${ROOT}/.agents/harness/queue-context.sh" \
+  >"${TMP}/queue-context-exit7.sh"
+rc=0
+CLAUDE_PROJECT_DIR="$qqwork" bash "${TMP}/queue-context-exit7.sh" >/dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 7 ]; then
+  pass "a failing queue hook exits with its own status"
+else
+  fail "a failing queue hook exits with its own status (rc=${rc})"
+fi
