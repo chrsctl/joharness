@@ -19,10 +19,12 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 
 - `joharness.sh:lint_ws_in_diff` — also list a file new against every parent of
   a merge commit; not one a merge of the base brought.
-- `joharness.sh:fb_workstream` — the same for the file's last version.
+- `joharness.sh:fb_workstream_at` — both its lists of candidate files, the same
+  way (`fb_last_write` already reads a merge commit's version).
 - `joharness.sh:review_repass_owed` — its `git log -S` walk shows no merge
-  diffs: with a retired file, a fix recorded in a merge commit is taken as the
-  merge base and left out of the re-pass range.
+  diffs: a fix recorded in a merge commit is not found. The printed merge base
+  is then the branch's base, too old; or, with the file retired and restored
+  later, the retire commit, which hides the fix from the re-pass.
 - `.agents/harness/selftest/review.sh` — the cases under Acceptance.
 
 ## Assumptions
@@ -50,15 +52,17 @@ verifier-tag gate and the re-pass must read it (issue 1040, points r3 and r5).
 - New selftest case: the A2 shape — output holds `verifier re-pass owed: r1`.
   FAILS without the fix.
 - New selftest case: the A2 shape, then the file retired in an ordinary
-  commit — the printed `merge base` is not that merge commit. FAILS with only
-  `fb_workstream` fixed.
+  commit — the printed `merge base` is the merge commit's first parent, not the
+  branch's base. FAILS with only `fb_workstream_at` fixed.
+- New selftest case: that shape, the file then restored in an ordinary commit —
+  the same `merge base`, not the retire commit. FAILS without the fix.
 - New selftest case: a file a merge of `main` brought stays `inherited`.
 - `./joharness.sh ci` — `ci: pass`.
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
 
 ## Where to look
 
-- `joharness.sh:lint_ws_in_diff`, `joharness.sh:fb_workstream`,
+- `joharness.sh:lint_ws_in_diff`, `joharness.sh:fb_workstream_at`,
   `joharness.sh:review_repass_owed`, `joharness.sh:fin_own_ws`.
 - `.agents/harness/selftest/review.sh:write_ws` — fixture helper.
 
