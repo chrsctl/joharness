@@ -1477,13 +1477,48 @@ commit_all "$rwork" "retire"
 out="$(rs_ref fla-own fla)"
 fl_red "stacked: the head's own retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
 
-# main moves on, so the merge ref is a real merge; the head retired its file.
+# A file added and retired on a side branch the head merged is still its own.
+rs_head fla-side fla
+git -C "$rwork" checkout -qb fla-side-b fla-side
+write_ws flside.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "findings on a side branch"
+git -C "$rwork" rm -q docs/handover/flside.md
+commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q fla-side
+git -C "$rwork" commit -q --allow-empty -m "work beside it"
+git -C "$rwork" merge -q --no-ff --no-edit fla-side-b
+out="$(rs_ref fla-side fla)"
+fl_red "stacked: a side branch's retired file" "$out" 'finding ids' 'finding verdicts' 'finding routes'
+
+# main's own findings, merged into a stacked head, are not the head's.
+rs_base flc flc.md in-progress '- r1: x (no change)'
+rs_head flc-top flc
 git -C "$rwork" checkout -q main
+write_ws flbad.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
+commit_all "$rwork" "main gains bad findings"
+git -C "$rwork" push -q origin main
+git -C "$rwork" checkout -q flc-top
+git -C "$rwork" merge -q --no-ff --no-edit main
+out="$(rs_ref flc-top flc)"
+for stage in 'finding ids' 'finding verdicts' 'finding routes'; do
+  refute "stacked: main's findings leave ${stage} green" "${stage}" \
+    "$(grep -E '^ci: FAIL' <<<"$out")"
+done
+git -C "$rwork" checkout -q main
+git -C "$rwork" rm -q docs/handover/flbad.md
+commit_all "$rwork" "main retires them"
+git -C "$rwork" push -q origin main
+
+# main moves on, so the merge ref is a real merge; the head retired its file.
 git -C "$rwork" checkout -qb flm
 write_ws flmain.md in-progress none "agent: sonnet" "${fl_ids}"$'\n'"${fl_route}"
 commit_all "$rwork" "own findings"
 git -C "$rwork" rm -q docs/handover/flmain.md
 commit_all "$rwork" "retire"
+git -C "$rwork" checkout -q main
+printf 'y\n' >"${rwork}/flmoved.txt"
+commit_all "$rwork" "main moves on"
+git -C "$rwork" push -q origin main
 git -C "$rwork" checkout -q --detach main
 git -C "$rwork" merge -q --no-ff --no-edit flm
 out="$(RV_BASE_REF=main JOHARNESS_REVIEW=on jr ci)"

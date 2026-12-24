@@ -27,6 +27,14 @@ stacked merge ref, retired file on a merge ref, non-ASCII workstream name.
 
 ## Review
 
+- r1: (verifier) a stacked head's file added and retired on a side branch read empty in the three lints (fixed)
+- r2: (verifier) and /code-review: non-ASCII file with untagged findings reads as inherited, `lint_ws_in_diff` (wontfix: outside this item, filed #1028)
+- r3: /code-review: a window waiver retired before a merge ref is lost, `bw_waived` (wontfix: pre-existing, filed #1028)
+- r4: (verifier) a file first added in a merge commit escapes the three lints (wontfix: pre-existing, filed #1028)
+- r5: /code-review: retired file lost after merging a main that changed docs/handover (wontfix: pre-existing, filed #1027)
+- r6: (verifier) and /code-review: nothing covered leaving out what a merge of main brought to the lints (fixed: case added, fails without the `^main` walk)
+- r7: (verifier) and /code-review: the main merge ref case never moved main, comment false (fixed)
+
 ## Blockers
 
 None.

@@ -2111,6 +2111,13 @@ lint_ws_content() {
     c="$(git -C "$ROOT" rev-list -1 "$tip" -- "$ws" 2>/dev/null)"
     if [ -n "$c" ]; then
       content="$(git -C "$ROOT" show "${c}^:${ws}" 2>/dev/null)" || content=""
+    elif [ -n "${2:-}" ]; then
+      # Added and retired on a side branch: path simplification drops both
+      # commits, so take the last version any commit wrote.
+      c="$(git -C "$ROOT" log -1 --format='%H' --diff-filter=AM --full-history \
+        "$tip" -- "$ws" 2>/dev/null)"
+      [ -z "$c" ] ||
+        content="$(git -C "$ROOT" show "${c}:${ws}" 2>/dev/null)" || content=""
     fi
   fi
   printf '%s' "$content"
