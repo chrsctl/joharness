@@ -8,7 +8,7 @@ issue: 1000
 session: https://claude.ai/code/session_01J1YMK6HYbF9Am5V2xaHyGm
 agent: sonnet
 updated: 2026-12-24
-next: Run ci, verify and the verifier, then finish
+next: Cases 45 and 46 are red until the hint quote and trailer value fix lands in joharness.sh; then record review, run ci, finish
 ---
 
 ## Goal
