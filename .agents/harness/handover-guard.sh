@@ -89,8 +89,8 @@ if [ -n "$base" ] && [ "$base" != "$(git rev-parse HEAD 2>/dev/null)" ]; then
           docs/handover 2>/dev/null | sort -u
         git log --diff-filter=D --format= --name-only "${base}..HEAD" -- \
           docs/handover 2>/dev/null | sort -u
-      } | { grep -E '^docs/handover/[^/]+\.md$' || :; } |
-        { grep -vE '/(TEMPLATE|README)\.md$' || :; } |
+      } | { LC_ALL=C grep -E '^docs/handover/[^/]+\.md$' || :; } |
+        { LC_ALL=C grep -vE '/(TEMPLATE|README)\.md$' || :; } |
         sort | uniq -d | head -1
     )"
     [ -n "$ritual" ] ||

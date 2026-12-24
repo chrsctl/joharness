@@ -682,6 +682,15 @@ out="$(rr)"
 refute "retro reads: an earlier row edited on the branch is not its read" "$(rt_url Old1)" "$out"
 expect "retro reads: an empty session cell is no exemption" "1 row(s) in docs/retro-log.md without a full read" "$out"
 refute "retro reads: a count wider than the cap passes" "$(rt_url Wide8)" "$out"
+# Cells holding a bidi byte print as `?` (issue #1056).
+_rb=$'\342\200\256'
+git -C "$rr_work" checkout -q -- docs/retro-log.md
+printf '| 2026-01-02 | bidi | se%sss | no%sthing |\n' "$_rb" "$_rb" >>"${rr_work}/docs/retro-log.md"
+out="$(rr)"
+expect "retro reads: a bidi session cell shows '?'" "se?ss" "$out"
+expect "retro reads: a bidi outcome cell shows '?'" "no?thing" "$out"
+refute "retro reads: no bidi bytes" "$_rb" "$out"
+git -C "$rr_work" checkout -q -- docs/retro-log.md
 
 # Audit records the session's cost (plan audit-records-session-cost): a
 # `cost` ledger column, summed by the tally and per plan tier; each sample
@@ -761,3 +770,68 @@ ac_commit "bad cost"
 git -C "$ac_work" push -q origin main
 expect "audit cost: a value that is no number is not summed, and an escaped pipe in a note keeps its cost" \
   "cost      : 7.75 USD over 3 row(s) with a cost; 3 without" "$(act)"
+
+# A non-ASCII stem is a candidate of both readers, and reads back from a
+# ledger row (issue 1053). The ledger branch is cut before the retire, so the
+# window still reaches it.
+na="${TMP}/nawork"
+git init -q --bare "${TMP}/naorigin.git"
+git init -q "$na"
+git -C "$na" symbolic-ref HEAD refs/heads/main
+mkdir -p "${na}/.agents/harness" "${na}/.agents/env/none" "${na}/.claude/commands" \
+  "${na}/docs/handover" "${na}/docs/plans"
+cp "${ROOT}/joharness.sh" "${na}/joharness.sh"
+printf '# none\n' >"${na}/.agents/env/none/AGENTS.md"
+printf '# audit\n' >"${na}/.claude/commands/retro-audit.md"
+printf '# retro\n' >"${na}/.claude/commands/retro.md"
+printf 'JOHARNESS_ENV=none\n' >"${na}/joharness.conf"
+printf -- '---\nplan: café\nagent: sonnet\n---\n' >"${na}/docs/plans/café.md"
+commit_all "$na" "base"
+git -C "$na" remote add origin "${TMP}/naorigin.git"
+git -C "$na" push -qu origin main
+git -C "$na" branch retro-audit-ledger
+mkdir -p "${na}/docs/handover"
+printf -- '---\nworkstream: café\nstatus: blocked\nbranch: main\nplan: café\nsession: https://claude.ai/code/session_Cafe1\n---\n' \
+  >"${na}/docs/handover/café.md"
+commit_all "$na" "claim"
+git -C "$na" rm -q docs/handover/café.md
+git -C "$na" commit -qm "retire"
+git -C "$na" push -q origin main
+narun() { ( cd "$na" && env JOHARNESS_CONF="${na}/joharness.conf" ./joharness.sh retro "$@" 2>&1 ); }
+expect "retro --audit: a retired non-ASCII workstream is a candidate" \
+  "café session https://claude.ai/code/session_Cafe1" "$(narun --audit)"
+expect "retro: and a blocked one is in the trace sample" ":docs/handover/café.md" "$(narun)"
+git -C "$na" checkout -q retro-audit-ledger
+mkdir -p "${na}/docs"
+printf '| date | stem | C1 | cost |\n|------|------|----|------|\n| 2026-01-15 | café | CONCERN | 1.00 |\n' \
+  >"${na}/docs/conduct-log.md"
+commit_all "$na" "ledger"
+git -C "$na" checkout -q main
+git -C "$na" merge -q --no-ff -m "merge ledger" retro-audit-ledger
+git -C "$na" push -q origin main
+out="$(narun --audit)"
+refute "retro --audit: and is none once the ledger names it" "café session" "$out"
+expect "retro --audit: its cost counts under the plan's agent" "sonnet 1.00" "$out"
+expect "retro: its CONCERN is read from that row" "concern   : café " "$(narun)"
+
+# A bidi override in a stem is admitted as high bytes and shown as `?`.
+na_bidi="a"$'\342\200\256'"b"
+mkdir -p "${na}/docs/handover"
+printf -- '---\nworkstream: x\nstatus: blocked\nbranch: main\nsession: https://claude.ai/code/session_Bidi2\n---\n' \
+  >"${na}/docs/handover/${na_bidi}.md"
+commit_all "$na" "claim bidi"
+git -C "$na" rm -q "docs/handover/${na_bidi}.md"
+git -C "$na" commit -qm "retire bidi"
+git -C "$na" push -q origin main
+out="$(narun --audit)"
+expect "retro --audit: a bidi stem prints as ?" "a?b session" "$out"
+refute "retro --audit: and no such bytes" $'\342\200\256' "$out"
+out="$(narun)"
+expect "retro: and in the trace sample" ":docs/handover/a?b.md" "$out"
+refute "retro: with no such bytes" $'\342\200\256' "$out"
+printf '| 2026-01-14 | %s | CONCERN | - |\n' "$na_bidi" >>"${na}/docs/conduct-log.md"
+commit_all "$na" "an older concern"
+git -C "$na" push -q origin main
+out="$(narun)"
+expect "retro: an older CONCERN on it prints as ?" "concern   : a?b " "$out"
+refute "retro: the concern line carries no such bytes" $'\342\200\256' "$out"

@@ -317,9 +317,9 @@ expect "a candidate with no pr: field gets no pull-request line" \
 # names a plan is the same class of lie as the two this topic exists to pin.
 git -C "$jwork" checkout -qb mgr-unprintable main
 mkdir -p "${jwork}/docs/handover"
-printf -- '---\nworkstream: unprintable\nstatus: in-progress\nbranch: mgr-unprintable\nplan: 計画\nsession: https://example.invalid/session_u\nagent: sonnet\nupdated: 2026-01-06\nnext: none\n---\n\n## Goal\nFixture.\n' \
+printf -- '---\nworkstream: unprintable\nstatus: in-progress\nbranch: mgr-unprintable\nplan: "!!"\nsession: https://example.invalid/session_u\nagent: sonnet\nupdated: 2026-01-06\nnext: none\n---\n\n## Goal\nFixture.\n' \
   >"${jwork}/docs/handover/unprintable.md"
-jcommit "claim with a plan field no ASCII survives" '2026-01-06T00:00:00Z'
+jcommit "claim with a plan field no name character survives" '2026-01-06T00:00:00Z'
 git -C "$jwork" push -qu origin mgr-unprintable
 git -C "$jwork" checkout -q main
 
@@ -788,3 +788,41 @@ refute "a code path is seen however long the path list after it" \
   "release   : mgr-donebig" "$out"
 git -C "$jwork" push -q origin --delete mgr-donebig
 git -C "$jwork" branch -qD mgr-donebig
+
+# --- non-ASCII and bidi names in the release rows (issue 1053) ---------------
+jplan café
+jcommit "queue a non-ASCII plan" '2026-01-07T00:00:00Z'
+git -C "$jwork" push -q origin main
+# <branch> <workstream stem> <plan>
+jname() {
+  git -C "$jwork" checkout -qb "$1" main
+  mkdir -p "${jwork}/docs/handover"
+  printf -- '---\nworkstream: x\nstatus: in-progress\nbranch: %s\nplan: %s\npr: none\nsession: https://example.invalid/session_%s\nagent: sonnet\nupdated: 2026-01-08\nnext: Build it\n---\n' \
+    "$1" "$3" "$1" >"${jwork}/docs/handover/${2}.md"
+  jcommit "claim $1" '2026-01-08T00:00:00Z'
+  git -C "$jwork" push -qu origin "$1"
+  git -C "$jwork" checkout -q main
+}
+jname mgr-cafe café café
+jname mgr-rlo "a"$'\342\200\256'"b" ghostplan
+out="$(jan)"
+expect "a non-ASCII workstream path prints whole" \
+  "release   : mgr-cafe  stale, session gone?  docs/handover/café.md" "$out"
+expect "and its plan: still names the plan file" \
+  "holds: docs/plans/café.md, out of the queue while this claim stands" "$out"
+refute "with no typo line for it" "docs/plans/caf.md" "$out"
+expect "dispatch prints both release rows the same way" \
+  "docs/handover/café.md" "$(jdsp | grep '^release   : mgr-cafe' || :)"
+out="$(jdsp)"
+refute "and dispatch prints no bidi bytes" $'\342\200\256' "$out"
+expect "its bidi row shown as ?" "docs/handover/a?b.md" "$out"
+out="$( cd "$jwork" && env JOHARNESS_CONF="$jconf" ./joharness.sh release mgr-rlo 2>&1 )"
+expect "release <branch> shows a bidi override as ?" \
+  "release   : mgr-rlo  docs/handover/a?b.md" "$out"
+refute "and prints no such bytes" $'\342\200\256' "$out"
+jname mgr-human "c"$'\342\200\256'"d" ghostplan
+out="$( cd "$jwork" && env JOHARNESS_CONF="$jconf" ./joharness.sh release --human mgr-human 2>&1 )"
+expect "release --human shows it as ? too" "docs/handover/c?d.md" "$out"
+refute "with no such bytes" $'\342\200\256' "$out"
+git -C "$jwork" push -q origin --delete mgr-cafe mgr-rlo mgr-human
+git -C "$jwork" branch -qD mgr-cafe mgr-rlo mgr-human

@@ -160,3 +160,13 @@ git -C "$bwwork" merge -q --no-ff --no-edit bwhigh
 out="$(BW_BASE_REF=bwlow ci_bw)"
 expect "stacked merge ref: main's retired waiver waives nothing" "late.js:1: TO""DO" "$out"
 git -C "$bwwork" checkout -q main
+
+# A name holding a bidi byte prints as `?` (issue #1056).
+_bb=$'\342\200\256'
+git -C "$bwwork" checkout -qb bwbidi main
+printf '%s\n' "$bw_note" >"${bwwork}/bi${_bb}di.js"
+commit_all "$bwwork" "a note in a bidi name"
+out="$(ci_bw)"
+expect "a hit on a bidi name shows '?'" "bi?di.js:1: TO""DO" "$out"
+refute "and prints no bidi bytes" "$_bb" "$out"
+git -C "$bwwork" checkout -q main
