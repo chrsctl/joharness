@@ -988,6 +988,39 @@ commit_all "$kcwork" "main: drop the race fixture"
 git -C "$kcwork" push -q origin main 2>/dev/null
 rm -rf "$kccr_clone" "${TMP}/kccr-once"
 
+# The first retest path is file text (issue #1050).
+if [ "$HAVE_ODD_NAMES" = 1 ]; then
+  _kcrt=$'rt\342\200\256.txt'
+  git -C "$kcwork" checkout -q main
+  seq 1 10 >"${kcwork}/${_kcrt}"
+  commit_all "$kcwork" "main: a bidi file both sides touch"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -qb kcrt main
+  printf 'exit 0\n' >"${kcwork}/local-check"
+  sed -i '1s/.*/one/' "${kcwork}/${_kcrt}"
+  commit_all "$kcwork" "kcrt: own edit"
+  git -C "$kcwork" push -qu origin kcrt 2>/dev/null
+  JOHARNESS_CHECKS=local kc_finish >/dev/null || :
+  git -C "$kcwork" checkout -q main
+  sed -i '10s/.*/TEN/' "${kcwork}/${_kcrt}"
+  commit_all "$kcwork" "main: edits it too"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  git -C "$kcwork" checkout -q kcrt
+  git -C "$kcwork" merge -q --no-edit main >/dev/null 2>&1
+  git -C "$kcwork" push -q origin HEAD 2>/dev/null
+  out="$(JOHARNESS_CHECKS=local kc_finish)"
+  expect "retest: the first path prints, controls as ?" \
+    "path(s) to retest, first rt?.txt" "$out"
+  refute "retest: no bidi override" $'\342\200\256' "$out"
+  git -C "$kcwork" checkout -q main
+  git -C "$kcwork" rm -q "$_kcrt"
+  commit_all "$kcwork" "main: drop the bidi fixture"
+  git -C "$kcwork" push -q origin main 2>/dev/null
+  rm -f "$(git -C "$kcwork" rev-parse --absolute-git-dir)/joharness-finish-cert"
+else
+  skip "retest: the first path prints, controls as ?" "no odd filenames on this filesystem"
+fi
+
 # A commit landing on the branch mid-run is a head no suite saw: no
 # certificate names it.
 git -C "$kcwork" checkout -qb kcmid main

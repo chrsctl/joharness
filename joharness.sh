@@ -3124,7 +3124,7 @@ EOF
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     any=1
-    printf '  %s edges  %s\n' "${line%%	*}" "${line#*	}"
+    printf '  %s edges  %s\n' "${line%%	*}" "$(fb_show "${line#*	}")"
   done <<<"$(fb_hotspots | head -8)"
   [ "$any" -eq 1 ] || printf '  none yet — no file has drawn findings on two edges\n'
 
@@ -3133,6 +3133,16 @@ EOF
   # A loop nobody can see the output of is a loop that does not close, so the
   # honest limit gets printed with the numbers: only what merged is here.
   printf '\nread at merge time only — an open branch has recorded nothing yet\n'
+}
+
+# fast_lane_show, skipped for printable ASCII: one call a finding is what the
+# edit hook waits on.
+fb_show() {
+  local LC_ALL=C
+  case "$1" in
+    *[!\ -~]*) fast_lane_show "$1" ;;
+    *) printf '%s' "$1" ;;
+  esac
 }
 
 # Every finding from merged history whose own fix commit touched this path.
@@ -3170,11 +3180,16 @@ fb_report_path() {
     printf 'This file has drawn review findings before. They are attributed by\n'
     printf 'COMMIT, so some may concern another file the same fix touched:\n\n'
   fi
+  local label text
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     n=$((n + 1))
-    printf '  %s  %s\n\n' "$(fast_lane_show "${line%%	*}")" \
-      "$(fast_lane_show "${line#*	}")"
+    label="${line%%	*}"
+    text="${line#*	}"
+    # Layout, not controls: a CRLF file's CR and a tab are not `?`.
+    text="${text%$'\r'}"
+    text="${text//$'\t'/ }"
+    printf '  %s  %s\n\n' "$(fb_show "$label")" "$(fb_show "$text")"
   done <<<"$matched"
   edges="$(printf '%s\n' "$keys" | cut -f1 | sort -u | grep -c .)"
   printf '  %d findings from %d merged edges\n' "$n" "$edges"
@@ -8315,7 +8330,7 @@ checks_local_check() {
       *)
         [ -z "$kept" ] || [ -z "$CHECKS_RESUME_WHY" ] ||
           printf '  RESUME: %s kept unit(s) from %s dropped: %s\n' \
-            "$n" "${kh:0:9}" "$CHECKS_RESUME_WHY"
+            "$n" "${kh:0:9}" "$(fast_lane_show "$CHECKS_RESUME_WHY")"
         ;;
     esac
     if [ -z "$shape" ]; then
@@ -8538,7 +8553,7 @@ checks_outrun() {
       # Which refusal, not "past the bound or no certificate": a manager read
       # that as the bound when local-check itself had changed (gx, 2026-12-02).
       printf '               (counts as finish behind: no catch-up from here, so the full run:\n'
-      printf '               %s)\n' "${CHECKS_REACH_WHY:-reason not recorded}"
+      printf '               %s)\n' "$(fast_lane_show "${CHECKS_REACH_WHY:-reason not recorded}")"
     fi
   else
     printf '  NOT OUTRUN   no green run covers this head (last run red, unfinished, never\n'
@@ -8787,7 +8802,8 @@ checks_catch_up() {
     reason="the suites this branch feeds changed since, or could not be read"
   fi
   if [ -n "$reason" ]; then
-    printf '  full run     certified %s found, no catch-up: %s\n' "${ch:0:9}" "$reason"
+    printf '  full run     certified %s found, no catch-up: %s\n' "${ch:0:9}" \
+      "$(fast_lane_show "$reason")"
     [ -z "$CHECKS_SCOPE_SAID" ] ||
       printf '               why: %s\n' "$CHECKS_SCOPE_SAID"
     return 1
