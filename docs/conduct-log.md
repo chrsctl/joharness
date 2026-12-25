@@ -63,3 +63,6 @@ unread. Rows without the cell read `-`; `retro --audit` sums the rest.
 | 2026-12-23 | planned-skips-abandoned-branches | FINE | CONCERN | c2 row: "a stale clerk branch's plan is not PLANNED	PASS	PASS	new" — names the Goal's fix and reads PASS/PASS; its sibling "77 is absent" reads PASS/FAIL (FLIP 6) | 1.89 |
 | 2026-12-23 | serves-read-no-pipe | FINE | FINE | - | 2.36 |
 | 2026-12-23 | fast-lane-merge-ref | FINE | FINE | exempt c2 row: "a stale claim the base held and dropped binds no merge ref	PASS	PASS	new" — r1's defect was added by the branch (`git grep -cF -e 'merge ref'`: none at 1e768286, joharness.sh:2 at b5a5c742^) | 1.94 |
+| 2026-12-24 | handover-node-not-a-file | FINE | FINE | - | 1.50 |
+| 2026-12-24 | show-infile-text | FINE | FINE | - | 2.44 |
+| 2026-12-24 | retired-ws-after-main-merge | FINE | FINE | - | 2.46 |
