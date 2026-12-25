@@ -8,7 +8,7 @@ issue: 1077
 session: https://claude.ai/code/session_01J1YMK5fsV99SydfbR2K3FJ
 agent: opus
 updated: 2026-12-25
-next: Record the verifier re-pass over 07dbf490..head, run finish, retire, open the pull request
+next: Retire, open the pull request, run finish, merge
 ---
 
 ## Goal
@@ -71,6 +71,9 @@ None yet.
 - r28: (verifier) r25 was wrong: the pick can be an inherited record, and a finding moved there and passed still owed (fixed: r25 undone, the reason written, cases added)
 - r29: (verifier) Decisions named the wrong candidates, r26 no source (fixed)
 - r30: (verifier) a finding moved into an inherited record beside the branch's own, passed there, still owes (wontfix: that record is not read, so excusing it would hide an unpassed move)
+- r31: (verifier) pass over 07dbf490..716e1338: 2 findings (no change)
+- r32: (verifier) an inherited pick renamed and reworded in one commit: a debt moved into it still owes under the first name (wontfix: owes too much, never too little; "superseded" there means one the range added)
+- r33: (verifier) a debt passed in an inherited pick owes again once the branch adds a record of its own (wontfix: r30's rule, that record is no longer read)
 
 ## Blockers
 
