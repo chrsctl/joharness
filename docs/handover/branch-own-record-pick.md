@@ -8,7 +8,7 @@ issue: 1046
 session: https://claude.ai/code/session_01J1YMK6FVYnVp4vhpMKrJaV
 agent: opus
 updated: 2026-12-24
-next: running 20m: ci, output in the session scratchpad; then triage the fifth verifier pass
+next: Retire, open the pull request, run finish, merge
 ---
 
 ## Goal
@@ -83,6 +83,11 @@ file that sorts before it (issue 1046).
 - r37: (verifier) a second record the branch adds hides the first one's debt (wontfix: outside this plan, which orders by last write, filed #1077)
 - r38: (verifier) a rename pulled from a clone loses to the old name this line added (wontfix: outside this plan, which keeps the two lists and their order, filed #1077)
 - r39: git prints a merge that wrote nothing under -c with -S, and the walk could take it for the fix (fixed: only a commit with a file listed counts)
+- r40: (verifier) pass over 1be869e7..429be27c: 4 findings, no regression (no change)
+- r41: (verifier) a copy that words the finding differently and leaves its original still hides the fix, so r35 holds for identical lines only (wontfix: outside this plan, the same before it, filed #1077)
+- r42: (verifier) the searched line is the first with that id in the whole file, not the one that owes (wontfix: filed #1077)
+- r43: (verifier) the common-ancestor step for two parallel writes has no test (wontfix: it only widens the pass, filed #1077)
+- r44: (verifier) a finding with no id gives an empty search text (wontfix: the result is the merge base, wider and harmless, filed #1077)
 
 ## Blockers
 
