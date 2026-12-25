@@ -48,6 +48,7 @@ None yet.
 - r7: (plan-checker) the 561/0 count named no command, and A2's mutation was not spelled out (fixed: plan)
 - r8: (plan-checker) fixture items named no command, some no before state (fixed: plan)
 - r9: `ci` shellcheck SC2015 in `rp_carried` (fixed: a `case`)
+- r17: (verifier) pass over 043550fd..a5fd5900: 7 findings (no change)
 - r10: (verifier) `ci` red on shellcheck SC2015, same as r9 (fixed)
 - r11: (verifier) two dropped copies could excuse each other through a stale clone's edit, hiding the debt (fixed: `rp_carried` reads the removal, case added)
 - r12: (verifier) a finding reworded after a rename in two commits left a debt its pass did not clear (fixed: same rule, case added)
@@ -55,7 +56,6 @@ None yet.
 - r14: (verifier) the Notes-bullet case stayed green with the old line lookup (fixed: parallel case added, reds with it)
 - r15: (verifier) the A1 count named no command and was wrong (fixed)
 - r16: (verifier) `rp_carried` and the record name on the owed line were beyond the plan (fixed: both in the plan)
-- r17: (verifier) pass over 043550fd..a5fd5900: 7 findings (no change)
 
 ## Blockers
 
