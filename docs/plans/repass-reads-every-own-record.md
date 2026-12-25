@@ -29,10 +29,10 @@ four points plan `branch-own-record-pick` left).
 - `joharness.sh:review_repass_owed` — each record of the set that holds an
   unpassed `(verifier)` `fixed` finding prints its own owed line: its ids, its
   pass range, its merge base. A pass line clears its own record only. Exception:
-  a record the line removed owes nothing itself when another of the set held the
-  same owing bullets at that removal, or came with them later (a rename in two
-  commits: its own pass line has no file to go to). Several records read: the
-  line ends in the record's path.
+  a record the line removed owes nothing itself when other records of the
+  branch, superseded ones too, held the same owing bullets at that removal or at
+  any later commit of the line (a rename in several commits: its own pass line
+  has no file to go to). Several records read: the line ends in the record's path.
 - `joharness.sh:review_repass_owed` — the fix-commit search. The searched line
   is the raw first physical line of the bullet that set `first` (not the folded
   text `fb_findings` prints, and not the first `- rN:` in the file). `- rN:` is

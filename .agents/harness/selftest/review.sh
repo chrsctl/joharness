@@ -2413,6 +2413,32 @@ write_ws zown.md in-progress none "agent: sonnet" '- r1: (verifier) x (fixed: gu
 commit_all "$rwork" "reworded and passed"
 out="$(JOHARNESS_REVIEW=on jr review)"
 refute "reworded after a rename in two commits: its pass line clears it" "re-pass owed" "$out"
+# Then renamed and reworded at once: that name is gone too, and carried it.
+rn_split rs2-copychain
+cp "${rwork}/docs/handover/own.md" "${rwork}/docs/handover/zown.md"
+commit_all "$rwork" "copied"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the old name goes"
+git -C "$rwork" mv docs/handover/zown.md docs/handover/fin.md
+write_ws fin.md in-progress none "agent: sonnet" '- r1: (verifier) x (fixed: guard added)' "$rn_pass"
+commit_all "$rwork" "renamed, reworded and passed"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "renamed twice, reworded the second time: the pass line clears it" "re-pass owed" "$out"
+# The new name comes first, the finding a commit later.
+rn_split rs2-gaplater
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the old name goes"
+write_ws zown.md in-progress none "agent: sonnet" '- r9: q (no change)'
+commit_all "$rwork" "the new name comes"
+write_ws zown.md in-progress none "agent: sonnet" "$rn_r1"
+commit_all "$rwork" "then the finding"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "the finding moved a commit later: the new name owes" "(docs/handover/zown.md)" "$out"
+refute "and the old one does not" "(docs/handover/own.md)" "$out"
+write_ws zown.md in-progress none "agent: sonnet" "$rn_r1" "$rn_pass"
+commit_all "$rwork" "and the pass"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "and its pass line clears it" "re-pass owed" "$out"
 # Two copies dropped one after the other, a stale clone having edited the first.
 rn_split rs2-mutual
 cp "${rwork}/docs/handover/own.md" "${rwork}/docs/handover/two.md"

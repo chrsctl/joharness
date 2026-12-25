@@ -8,7 +8,7 @@ issue: 1077
 session: https://claude.ai/code/session_01J1YMK5fsV99SydfbR2K3FJ
 agent: opus
 updated: 2026-12-25
-next: Record the verifier re-pass over a5fd5900..head, run finish, retire, open the pull request
+next: Record the verifier re-pass over dfe03166..head, run finish, retire, open the pull request
 ---
 
 ## Goal
@@ -27,10 +27,11 @@ the branch has more than one workstream record or moved one (issue 1077).
 - A4: confirmed — `review`, `feedback`, `upstream` topics all green with it.
 - A replacement counts as superseding only when `fb_added` names it: main's own
   next record, merged in with main's retire, would else hide a debt.
-- A finding moved by a rename in two commits is answered for by the record that
-  held it at the removal, or came with it later (`rp_carried`). Judged there,
-  never on last versions: those can excuse two records by each other, and a
-  later rewording would revive the old name's debt.
+- `rp_carried`, two requirements in conflict over three passes: a rename in
+  several commits must be clearable under the living name, and two dropped
+  records must never excuse each other. One rule holds both: another record of
+  the branch held the bullets at the LAST removal, or at any commit since. Last
+  removals are ordered, so the record removed last is never excused.
 - The owed line names its record when several were read.
 
 ## Rejected
@@ -56,6 +57,10 @@ None yet.
 - r14: (verifier) the Notes-bullet case stayed green with the old line lookup (fixed: parallel case added, reds with it)
 - r15: (verifier) the A1 count named no command and was wrong (fixed)
 - r16: (verifier) `rp_carried` and the record name on the owed line were beyond the plan (fixed: both in the plan)
+- r18: (verifier) pass over a5fd5900..dfe03166: 3 findings (no change)
+- r19: (verifier) the new name added first, the finding a commit later: the old name still owed (fixed: every version since the removal is read, case added)
+- r20: (verifier) a second rename that rewords the finding revived the first name's debt (fixed: superseded records are read too, case added)
+- r21: (verifier) a bullet deleted from the living copy leaves no debt (no change: a single record's deleted bullet never did)
 
 ## Blockers
 
