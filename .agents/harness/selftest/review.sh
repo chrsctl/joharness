@@ -2403,6 +2403,33 @@ git -C "$rwork" rm -q docs/handover/zown.md
 commit_all "$rwork" "retire"
 out="$(JOHARNESS_REVIEW=on jr review)"
 refute "dropped, then added under a new name: its pass line counts" "re-pass owed" "$out"
+# The living record's finding is reworded later: still its own to answer for.
+rn_split rs2-copyedit
+cp "${rwork}/docs/handover/own.md" "${rwork}/docs/handover/zown.md"
+commit_all "$rwork" "copied"
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the old name goes"
+write_ws zown.md in-progress none "agent: sonnet" '- r1: (verifier) x (fixed: guard added)' "$rn_pass"
+commit_all "$rwork" "reworded and passed"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "reworded after a rename in two commits: its pass line clears it" "re-pass owed" "$out"
+# Two copies dropped one after the other, a stale clone having edited the first.
+rn_split rs2-mutual
+cp "${rwork}/docs/handover/own.md" "${rwork}/docs/handover/two.md"
+commit_all "$rwork" "copied"
+git -C "$rwork" checkout -qb rs2-mutual-side
+write_ws own.md in-progress none "agent: sonnet" "$rn_r1" '- r5: note (no change)'
+commit_all "$rwork" "the stale clone's note"
+git -C "$rwork" checkout -q rs2-mutual
+git -C "$rwork" rm -q docs/handover/own.md
+commit_all "$rwork" "the first goes"
+git -C "$rwork" rm -q docs/handover/two.md
+commit_all "$rwork" "the second goes"
+git -C "$rwork" merge -q --no-ff --no-edit rs2-mutual-side >/dev/null 2>&1 || :
+git -C "$rwork" rm -qf --ignore-unmatch docs/handover/own.md
+commit_all "$rwork" "merge the clone, the retire stands"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "two dropped copies never excuse each other" "verifier re-pass owed: r1 " "$out"
 # Not the same finding = not a rename: the dropped record still owes.
 rn_split rs2-dropped
 write_ws two.md in-progress none "agent: sonnet" '- r1: (verifier) y (fixed)' "$rn_pass"
@@ -2442,7 +2469,8 @@ out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a bullet of the same id outside ## Review moves no merge base" "merge base ${rs_at}" "$out"
 
 # One finding written on two lines of history: the merge base is before both,
-# whichever was first. <branch> <bullet>: the side writes first and passed.
+# whichever was first. <branch> <bullet> [<own.md's text above ## Review>]: the
+# side writes first and passed.
 rs2_parallel() {
   rs_head "$1" main
   rs_at="$(git -C "$rwork" rev-parse --short=8 HEAD)"
@@ -2452,7 +2480,9 @@ rs2_parallel() {
   GIT_COMMITTER_DATE="2036-01-02T00:00:00Z" commit_all "$rwork" "the side writes it"
   git -C "$rwork" checkout -q "$1"
   GIT_COMMITTER_DATE="2036-01-03T00:00:00Z" git -C "$rwork" commit -q --allow-empty -m "more work"
-  write_ws own.md in-progress none "agent: sonnet" "$2"
+  mkdir -p "${rwork}/docs/handover"
+  printf -- '---\nworkstream: own\nstatus: in-progress\npr: none\n---\n\n%s## Review\n\n%s\n' \
+    "${3:-}" "$2" >"${rwork}/docs/handover/own.md"
   GIT_COMMITTER_DATE="2036-01-04T00:00:00Z" commit_all "$rwork" "the branch writes it"
   GIT_COMMITTER_DATE="2036-01-05T00:00:00Z" \
     git -C "$rwork" merge -q --no-ff --no-edit "${1}-side"
@@ -2463,6 +2493,10 @@ expect "parallel writes: the merge base is before both" "merge base ${rs_at}" "$
 rs2_parallel rs2-wrapped $'- r1: (verifier) a finding too long\n  for one line (fixed)'
 out="$(JOHARNESS_REVIEW=on jr review)"
 expect "a wrapped finding is searched as it is written" "merge base ${rs_at}" "$out"
+
+rs2_parallel rs2-parnotes "$rn_r1" $'## Notes\n\n- r1: unrelated\n\n'
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "the searched line is the finding's, not a note's of the same id" "merge base ${rs_at}" "$out"
 
 rs_head rs2-noid main
 write_ws own.md in-progress none "agent: sonnet" '- (verifier) x (fixed)'

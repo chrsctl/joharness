@@ -2761,21 +2761,34 @@ rp_record_owed() {
 
 # <file> <its owing bullets> <record> <all the records> <base> <tip> <not>: is
 # the debt another record's to answer for? Yes when the branch's line removed
-# <file> while that one lived on, or before it came, and it holds the same
-# bullets: a rename in two commits. Its own pass line can no longer be written.
+# <file> and another held the same bullets right then, or came with them later: a
+# rename in two commits. Its own pass line has no file to go to. What the other
+# says since is its own to answer: reworded, passed. The last removal counts, so
+# two records never excuse each other: the one removed last has no other. A copy
+# that itself rewords the finding reads as a finding of its own: both owe.
 rp_carried() {
-  local file="$1" owing="$2" base="$5" tip="$6" not="$7" gone at
+  local file="$1" owing="$2" base="$5" tip="$6" not="$7" gone at f
   ! git -C "$ROOT" cat-file -e "${tip}:${file}" 2>/dev/null || return 1
-  gone="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --first-parent -m --no-renames \
-    --diff-filter=D --format='%H' "${base}..${tip}" ${not:+"^$not"} -- "$file" 2>/dev/null)"
+  gone="$(rp_line_events D "$file" "${base}..${tip}" ${not:+"^$not"} | tail -1)"
   [ -n "$gone" ] || return 1
   while IFS= read -r at; do
     case "$at" in '' | "$3") continue ;; esac
-    git -C "$ROOT" cat-file -e "${gone}:${at#*$'\t'}" 2>/dev/null ||
-      ! git -C "$ROOT" merge-base --is-ancestor "${at%%$'\t'*}" "$gone" 2>/dev/null || continue
-    [ "$(fb_in "$(fb_record_findings <<<"$at")" <<<"$owing")"$'\n' != "$owing" ] || return 0
+    f="${at#*$'\t'}"; at="$gone"
+    git -C "$ROOT" cat-file -e "${at}:${f}" 2>/dev/null ||
+      at="$(rp_line_events A "$f" "${gone}..${tip}" ${not:+"^$not"} | head -1)"
+    [ -n "$at" ] || continue
+    [ "$(fb_in "$(fb_record_findings <<<"${at}"$'\t'"${f}")" <<<"$owing")"$'\n' != "$owing" ] ||
+      return 0
   done <<<"$4"
   return 1
+}
+
+# <A|D> <file> <range...>: the commits of the branch's line that added or
+# removed it, oldest first.
+rp_line_events() {
+  local kind="$1" file="$2"; shift 2
+  GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --first-parent -m --no-renames \
+    --diff-filter="$kind" --format='%H' "$@" -- "$file" 2>/dev/null
 }
 
 # <text> <base> <tip> <not> <paths...>: the first commit of the range that wrote

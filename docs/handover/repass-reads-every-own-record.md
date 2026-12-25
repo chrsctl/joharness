@@ -8,7 +8,7 @@ issue: 1077
 session: https://claude.ai/code/session_01J1YMK5fsV99SydfbR2K3FJ
 agent: opus
 updated: 2026-12-25
-next: Record the running verifier pass (head a5fd5900), fix, re-pass, run finish, open the pull request
+next: Record the verifier re-pass over a5fd5900..head, run finish, retire, open the pull request
 ---
 
 ## Goal
@@ -19,7 +19,8 @@ the branch has more than one workstream record or moved one (issue 1077).
 ## Decisions
 
 - A1: confirmed — the new cases for points 1 to 4 fail on the unfixed
-  `joharness.sh` (13 red, 2026-12-25), green on the fixed one.
+  `joharness.sh` and pass on the fixed one (origin/main's script under this
+  branch's `review` topic: 13 red, 2026-12-25; `feedback` 1, `upstream` 2).
 - A2: confirmed — with either write's own commit in place of the `merge-base`,
   the new parallel-write case reds.
 - A3: confirmed — the set is built; no rule tells an inherited record apart.
@@ -27,7 +28,9 @@ the branch has more than one workstream record or moved one (issue 1077).
 - A replacement counts as superseding only when `fb_added` names it: main's own
   next record, merged in with main's retire, would else hide a debt.
 - A finding moved by a rename in two commits is answered for by the record that
-  lived on (`rp_carried`): the removed one can take no pass line.
+  held it at the removal, or came with it later (`rp_carried`). Judged there,
+  never on last versions: those can excuse two records by each other, and a
+  later rewording would revive the old name's debt.
 - The owed line names its record when several were read.
 
 ## Rejected
@@ -45,6 +48,14 @@ None yet.
 - r7: (plan-checker) the 561/0 count named no command, and A2's mutation was not spelled out (fixed: plan)
 - r8: (plan-checker) fixture items named no command, some no before state (fixed: plan)
 - r9: `ci` shellcheck SC2015 in `rp_carried` (fixed: a `case`)
+- r10: (verifier) `ci` red on shellcheck SC2015, same as r9 (fixed)
+- r11: (verifier) two dropped copies could excuse each other through a stale clone's edit, hiding the debt (fixed: `rp_carried` reads the removal, case added)
+- r12: (verifier) a finding reworded after a rename in two commits left a debt its pass did not clear (fixed: same rule, case added)
+- r13: (verifier) a two-commit rename whose copy itself rewords the finding owes under the old name too (wontfix: not told apart from a second record's own r1, and that miss costs more)
+- r14: (verifier) the Notes-bullet case stayed green with the old line lookup (fixed: parallel case added, reds with it)
+- r15: (verifier) the A1 count named no command and was wrong (fixed)
+- r16: (verifier) `rp_carried` and the record name on the owed line were beyond the plan (fixed: both in the plan)
+- r17: (verifier) pass over 043550fd..a5fd5900: 7 findings (no change)
 
 ## Blockers
 
