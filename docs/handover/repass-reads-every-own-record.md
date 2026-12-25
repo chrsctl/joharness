@@ -8,7 +8,7 @@ issue: 1077
 session: https://claude.ai/code/session_01J1YMK5fsV99SydfbR2K3FJ
 agent: opus
 updated: 2026-12-25
-next: Run ci and verify, spawn the verifier, record its findings, then open the pull request
+next: Record the running verifier pass (head a5fd5900), fix, re-pass, run finish, open the pull request
 ---
 
 ## Goal
@@ -44,6 +44,7 @@ None yet.
 - r6: (plan-checker) a side's record merged in alive now owes, unsaid (fixed: plan says so, case added)
 - r7: (plan-checker) the 561/0 count named no command, and A2's mutation was not spelled out (fixed: plan)
 - r8: (plan-checker) fixture items named no command, some no before state (fixed: plan)
+- r9: `ci` shellcheck SC2015 in `rp_carried` (fixed: a `case`)
 
 ## Blockers
 

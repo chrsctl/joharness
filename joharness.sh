@@ -2770,7 +2770,7 @@ rp_carried() {
     --diff-filter=D --format='%H' "${base}..${tip}" ${not:+"^$not"} -- "$file" 2>/dev/null)"
   [ -n "$gone" ] || return 1
   while IFS= read -r at; do
-    [ -n "$at" ] && [ "$at" != "$3" ] || continue
+    case "$at" in '' | "$3") continue ;; esac
     git -C "$ROOT" cat-file -e "${gone}:${at#*$'\t'}" 2>/dev/null ||
       ! git -C "$ROOT" merge-base --is-ancestor "${at%%$'\t'*}" "$gone" 2>/dev/null || continue
     [ "$(fb_in "$(fb_record_findings <<<"$at")" <<<"$owing")"$'\n' != "$owing" ] || return 0
