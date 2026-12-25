@@ -2683,7 +2683,8 @@ review_at_edge() {
 # Prints the owed line and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
   local over main base tip ws doc line id
-  local first="" last="" range="" c="" at
+  local first="" last="" range="" c="" at f
+  local -a files
   over="$(lint_base_ref)"
   # Stacked: main's commits are not this branch's (see lint_retire_outcome).
   main="$(lint_stacked_main "$over")"
@@ -2708,22 +2709,46 @@ review_repass_owed() {
     last="$id"
   done <<<"$(printf '%s\n' "$doc" | fb_findings)"
   [ -n "$first" ] || return 0
-  # That file only, and never the commit that deletes it: a base after the fix
-  # would hide the fix from the pass. A merge commit counts when it differs from
-  # every parent (`-c`); --name-only, or its patch prints after the hash.
-  c="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
-    --no-renames -c --name-only --diff-filter=AM --format='%H' \
-    -S"- ${first}:" "${base}..${tip}" \
-    ${main:+"^$main"} -- "${ws#*$'\t'}" 2>/dev/null | head -1)"
+  # Never the commit that deletes it: a base after the fix would hide the fix
+  # from the pass. Not that file only: the finding may have been renamed,
+  # copied or reworded into it, so every record its line added, and every one it
+  # deleted while this one lived on (fb_old_names). An id two of them
+  # used names the older commit: the pass reads more, never less. A merge
+  # commit counts when it differs from every parent (`-c`); --name-only, or its
+  # patch prints after the hash.
+  files=("${ws#*$'\t'}")
+  while IFS= read -r f; do
+    [ -z "$f" ] || files+=("$f")
+  done <<<"$(fb_old_names "${ws#*$'\t'}" "$base" "$tip" "$main")"
+  c="$(rp_first_write "- ${first}:" "$base" "$tip" "$main" "${files[@]}")"
+  # The very line in any record of the range too: a copy leaves its original.
+  # Both found = the older one; on two lines, the commit both hold, so neither
+  # write is hidden.
+  line="$(grep -F -- "- ${first}:" <<<"$doc" | head -1)"
+  f="$(rp_first_write "$line" "$base" "$tip" "$main" docs/handover)"
   at="$base"
-  if [ -n "$c" ]; then
-    at="$(git -C "$ROOT" rev-parse --verify --quiet "${c}^" 2>/dev/null)" || at="$base"
+  if [ -n "${c}${f}" ]; then
+    at="$(git -C "$ROOT" merge-base "${c:-$f}" "${f:-$c}" 2>/dev/null)" || at="$base"
+    if [ "$at" = "$c" ] || [ "$at" = "$f" ]; then
+      at="$(git -C "$ROOT" rev-parse --verify --quiet "${at}^" 2>/dev/null)" || at="$base"
+    fi
   fi
   [ "$first" = "$last" ] || first="${first}–${last}"
   printf '  verifier re-pass owed: %s fixed since the pass over %s; merge base %s\n' \
     "$(fast_lane_show "$first")" \
     "$(fast_lane_show "${range:-the merge base (no pass line)}")" "${at:0:8}"
   return 1
+}
+
+# <text> <base> <tip> <not> <paths...>: the first commit of the range that wrote
+# <text> there. `-c` with -S also prints merges that wrote nothing, bare: only a
+# commit with a file under it counts.
+rp_first_write() {
+  local text="$1" base="$2" tip="$3" not="$4"; shift 4
+  GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log --reverse --date-order --full-history \
+    --no-renames -c --name-only --diff-filter=AM --format='=%H' -S"$text" \
+    "${base}..${tip}" ${not:+"^$not"} -- "$@" 2>/dev/null |
+    awk '/^=/ { c = substr($0, 2); next } $0 != "" && !d { print c; d = 1 }'
 }
 
 # Prints the step, two-space indented like every other `ci` section, and
@@ -2949,10 +2974,12 @@ fb_label() {
 # branch's workstream file. WHICH file: one its own line (first parents) added
 # or edited, never one it only deleted, so neither a merged main nor a merged
 # side branch names it (issue #1031), but a merge commit's own add does (issue
-# #1040); no such file = any the range wrote. <not>: a stacked review's main,
-# whose commits are not the branch's.
+# #1040); no such file = any the range wrote. In each, one the branch ADDED
+# beats one it only edited, then the one written last, so a new name beats its
+# old one (issue #1046); one commit wrote both = name order. <not>: a stacked
+# review's main, whose commits are not the branch's.
 fb_workstream_at() {
-  local base="$1" tip="$2" not="${3:-}" f c own any graph
+  local base="$1" tip="$2" not="${3:-}" f c n own any added graph list best bestn
   own="$({
     git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
       --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
@@ -2968,14 +2995,70 @@ fb_workstream_at() {
   [ -n "${own}${any}" ] || return 1
   graph="$(git -C "$ROOT" rev-list --topo-order --reverse --parents \
     "${base}..${tip}" ${not:+"^$not"} 2>/dev/null)"
-  while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    c="$(fb_last_write "$f" <<<"$graph")"
-    [ -n "$c" ] || continue
-    printf '%s\t%s\n' "$c" "$f"
-    return 0
-  done <<<"${own}"$'\n'"${any}"
+  added="$(fb_added "$base" "$tip" "$not")"
+  # Its line added it; its line edited one the range added; its line edited it;
+  # then the same without the line.
+  for list in "$(fb_added_line "$base" "$tip" "$not")" "$(fb_in "$added" <<<"$own")" \
+    "$own" "$added" "$any"; do
+    best=""; bestn=0
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      c="$(fb_last_write "$f" <<<"$graph")"
+      [ -n "$c" ] || continue
+      # The graph lists parents first, so a later line is never an older write.
+      n="$(awk -v c="$c" '$1 == c { print NR }' <<<"$graph")"
+      [ "${n:-0}" -gt "$bestn" ] || continue
+      best="${c}"$'\t'"${f}"; bestn="$n"
+    done <<<"$(gr_docs <<<"$list" | sort -u)"
+    [ -z "$best" ] || { printf '%s\n' "$best"; return 0; }
+  done
   return 1
+}
+
+# Lines of stdin that <list> holds too.
+fb_in() {
+  L="$1" awk '
+    BEGIN { n = split(ENVIRON["L"], a, "\n"); for (i = 1; i <= n; i++) h[a[i]] = 1 }
+    $0 != "" && ($0 in h)'
+}
+
+# <base> <tip> <not>: the records the range added: a file's first event there is
+# an add. Never "absent at the merge base": that base moves once main retires
+# the file. An inherited record deleted and restored starts with a delete.
+# Known limit: an inherited record under a new name counts as added, the branch
+# took it over (issue #1077). `-c`: a merge commit prints what it changed against every
+# parent, one letter for each, so its own add reads `AA`.
+fb_added() {
+  git -C "$ROOT" -c core.quotePath=false log --reverse --topo-order --full-history \
+    -c --no-renames --format='' --name-status "${1}..${2}" ${3:+"^$3"} -- docs/handover 2>/dev/null |
+    awk -F'\t' 'NF > 1 && !($2 in s) { s[$2] = 1; if ($1 ~ /^A+$/) print $2 }'
+}
+
+# <base> <tip> <not>: the records the branch's own line (first parents) added.
+fb_added_line() {
+  {
+    git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges --no-renames \
+      --diff-filter=A --format='' --name-only "${1}..${2}" ${3:+"^$3"} -- docs/handover 2>/dev/null
+    ws_merge_adds --first-parent "${1}..${2}" ${3:+"^$3"}
+  } | fb_in "$(fb_added "$@")"
+}
+
+# <picked file> <base> <tip> <not>: files its findings can have come from. Those
+# the branch's line added (none = all the range added: a branch taken over by a
+# merge), and those its line deleted in a commit that kept the picked one, which
+# a retire of several records does not.
+fb_old_names() {
+  local f="$1" line; shift
+  line="$(fb_added_line "$@" | gr_docs)"
+  if [ -n "$line" ]; then printf '%s\n' "$line"; else fb_added "$@"; fi
+  git -C "$ROOT" -c core.quotePath=false log --first-parent -m --no-renames --diff-filter=D \
+    --format='tformat:=' --name-only "${1}..${2}" ${3:+"^$3"} -- docs/handover 2>/dev/null |
+    F="$f" awk '
+      function flush() { if (!both) printf "%s", gone; gone = ""; both = 0 }
+      $0 == "=" { flush(); next }
+      $0 == ENVIRON["F"] { both = 1 }
+      $0 != "" { gone = gone $0 "\n" }
+      END { flush() }'
 }
 
 # <file>, `rev-list --parents` lines on stdin, parents first: the commit whose
