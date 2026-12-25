@@ -2721,7 +2721,7 @@ rp_record_owed() {
     owing="${owing}${line}"$'\n'
   done <<<"$(fb_findings <<<"$doc")" 3<<<"$(fb_findings raw <<<"$doc")"
   [ -n "$first" ] || return 0
-  ! rp_carried "$file" "$owing" "$recs" "$base" "$tip" "$main" || return 0
+  ! rp_carried "$file" "$owing" "$base" "$tip" "$main" || return 0
   at="$base"
   # Never the commit that deletes it: a base after the fix would hide the fix
   # from the pass. Not that file only: the finding may have been renamed,
@@ -2759,19 +2759,20 @@ rp_record_owed() {
   return 1
 }
 
-# <file> <its owing bullets> <all the records> <base> <tip> <not>: is the debt
+# <file> <its owing bullets> <base> <tip> <not>: is the debt
 # another record's to answer for? Yes when the branch's line removed <file> and
-# each bullet stood in another of the branch's records, superseded ones too, at
+# each bullet stood in another record the range added, superseded ones too, at
 # that removal or at any commit of the line since: a rename in several commits.
 # Its own pass line has no file to go to. What the other says later is its own to
 # answer: reworded, passed. The LAST removal counts, so two records never excuse
 # each other: the one removed last has no other. A copy that itself rewords the
-# finding reads as a finding of its own: both owe.
+# finding reads as a finding of its own: both owe. Known limit: a bullet moved,
+# then deleted there with no pass, or lost in that record's own rename, owes
+# nothing, as in a record that never moved.
 rp_carried() {
-  local file="$1" owing="$2" recs="$3" base="$4" tip="$5" not="$6" gone others at f
+  local file="$1" owing="$2" base="$3" tip="$4" not="$5" gone others at f
   ! git -C "$ROOT" cat-file -e "${tip}:${file}" 2>/dev/null || return 1
-  others="$({ cut -f2- <<<"$recs"; fb_added "$base" "$tip" "$not" | gr_docs; } |
-    F="$file" awk '$0 != "" && $0 != ENVIRON["F"] && !s[$0]++')"
+  others="$(fb_added "$base" "$tip" "$not" | gr_docs | F="$file" awk '$0 != ENVIRON["F"]')"
   [ -n "$others" ] || return 1
   gone="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --first-parent -m --no-renames \
     --diff-filter=D --format='%H' "${base}..${tip}" ${not:+"^$not"} -- "$file" 2>/dev/null)"

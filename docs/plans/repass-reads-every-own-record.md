@@ -29,8 +29,8 @@ four points plan `branch-own-record-pick` left).
 - `joharness.sh:review_repass_owed` — each record of the set that holds an
   unpassed `(verifier)` `fixed` finding prints its own owed line: its ids, its
   pass range, its merge base. A pass line clears its own record only. Exception:
-  a record the line removed owes nothing itself when other records of the
-  branch, superseded ones too, held the same owing bullets at that removal or at
+  a record the line removed owes nothing itself when other records the
+  range added, superseded ones too, held the same owing bullets at that removal or at
   any later commit of the line (a rename in several commits: its own pass line
   has no file to go to). Several records read: the line ends in the record's path.
 - `joharness.sh:review_repass_owed` — the fix-commit search. The searched line
@@ -75,6 +75,8 @@ four points plan `branch-own-record-pick` left).
   owes a pass. An extra pass costs less than a missed one.
   So does a side branch's record merged in alive: it is in this branch's tree.
 - A commit that removes one record and adds an unrelated one: read as a rename.
+- A finding moved to another record, then deleted there with no pass line, or
+  lost in that record's own rename: no debt, as in a record that never moved.
 - `cl_merged_claims` and the finding lints (`lint_ws_content`,
   `lint_ws_in_diff`, `fin_own_ws`).
 - Matching a finding id to its fix per record: `feedback` and `upstream` match

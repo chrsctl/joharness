@@ -8,7 +8,7 @@ issue: 1077
 session: https://claude.ai/code/session_01J1YMK5fsV99SydfbR2K3FJ
 agent: opus
 updated: 2026-12-25
-next: Record the verifier re-pass over dfe03166..head, run finish, retire, open the pull request
+next: Record the verifier re-pass over 6e3c7c4b..head, run finish, retire, open the pull request
 ---
 
 ## Goal
@@ -20,7 +20,7 @@ the branch has more than one workstream record or moved one (issue 1077).
 
 - A1: confirmed — the new cases for points 1 to 4 fail on the unfixed
   `joharness.sh` and pass on the fixed one (origin/main's script under this
-  branch's `review` topic: 13 red, 2026-12-25; `feedback` 1, `upstream` 2).
+  branch's `review` topic: 14 red, 2026-12-25; `feedback` 1, `upstream` 2).
 - A2: confirmed — with either write's own commit in place of the `merge-base`,
   the new parallel-write case reds.
 - A3: confirmed — the set is built; no rule tells an inherited record apart.
@@ -31,7 +31,7 @@ the branch has more than one workstream record or moved one (issue 1077).
   several commits must be clearable under the living name, and two dropped
   records must never excuse each other. One rule holds both: another record of
   the branch held the bullets at the LAST removal, or at any commit since. Last
-  removals are ordered, so the record removed last is never excused.
+  removals are ordered, so of two removed records only the earlier is excused.
 - The owed line names its record when several were read.
 
 ## Rejected
@@ -61,6 +61,11 @@ None yet.
 - r19: (verifier) the new name added first, the finding a commit later: the old name still owed (fixed: every version since the removal is read, case added)
 - r20: (verifier) a second rename that rewords the finding revived the first name's debt (fixed: superseded records are read too, case added)
 - r21: (verifier) a bullet deleted from the living copy leaves no debt (no change: a single record's deleted bullet never did)
+- r22: (verifier) pass over dfe03166..6e3c7c4b: 5 findings (no change)
+- r23: (verifier) a finding moved, then deleted or lost in a second rename with no pass, owes nothing (wontfix: same answer as a record that never moved, r5 and r21; written in the plan and the code)
+- r24: (verifier) two sentences of Decisions were wrong or stale (fixed)
+- r25: (verifier) the picked record among `rp_carried`'s candidates had no test (fixed: dropped, `fb_added` alone)
+- r26: (verifier) one `git show` per later commit and record, 2.4 s at 60 by 4 (no change: only for a removed record that owes)
 
 ## Blockers
 
