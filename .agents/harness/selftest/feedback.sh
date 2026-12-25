@@ -413,3 +413,27 @@ else
   skip "feedback: the header's path prints, controls as ?" \
     "no odd filenames on this filesystem"
 fi
+
+# A branch that also edits an inherited record sorting before its own: the
+# edge's findings are its own record's (issue #1046).
+git -C "$fwork" checkout -q main
+mkdir -p "${fwork}/docs/handover"
+printf -- '---\nworkstream: aother\nstatus: review\n---\n\n## Review\n\n- r9: the inherited finding. (fixed)\n' \
+  >"${fwork}/docs/handover/aother.md"
+commit_all "$fwork" "main holds another record"
+git -C "$fwork" push -q origin main
+git -C "$fwork" checkout -qb ownrecord
+printf 'own\n' >>"${fwork}/ownrecord.sh"
+printf -- '---\nworkstream: own\nstatus: review\n---\n\n## Review\n\n- r1: the own finding. (fixed)\n' \
+  >"${fwork}/docs/handover/own.md"
+commit_all "$fwork" "fix and record on ownrecord"
+printf 'own\n' >>"${fwork}/ownrecord.sh"
+printf -- '---\nworkstream: aother\nstatus: "done"\n---\n\n## Review\n\n- r9: the inherited finding. (fixed)\n- r10: added there. (fixed)\n' \
+  >"${fwork}/docs/handover/aother.md"
+commit_all "$fwork" "edit the inherited record"
+git -C "$fwork" checkout -q main
+git -C "$fwork" merge -q --no-ff -m "Merge pull request #10 from scratch/ownrecord" ownrecord
+git -C "$fwork" push -q origin main
+out="$(jf feedback ownrecord.sh)"
+expect "feedback reads the branch's own record" "r1: the own finding" "$out"
+refute "feedback: not the inherited one it edited" "r10: added there" "$out"
