@@ -317,6 +317,26 @@ expect "AGENTS.md carries the splice note, because half of it is this repo's" \
 expect "and a layer carries the note that it may be this repo's own" \
   "a layer this repo wrote itself is not canonical's" "$out"
 
+# --- two records on one edge -------------------------------------------------
+# The later one was read alone, and the earlier one's finding was lost (#1077).
+git -C "$upwork" checkout -q -b tworecords main
+mkdir -p "${upwork}/docs/handover"
+printf -- '---\nworkstream: own\nstatus: in-progress\n---\n\n## Review\n\n- r1: the earlier record holds this (fixed)\n' \
+  >"${upwork}/docs/handover/own.md"
+printf 'tworecords\n' >>"${upwork}/.agents/harness/thing.sh"
+commit_all "$upwork" "fix and record on tworecords"
+printf -- '---\nworkstream: two\nstatus: in-progress\n---\n\n## Review\n\n- r2: y (no change)\n' \
+  >"${upwork}/docs/handover/two.md"
+commit_all "$upwork" "a second record"
+git -C "$upwork" rm -q docs/handover/own.md docs/handover/two.md
+git -C "$upwork" commit -qm "Retire"
+git -C "$upwork" checkout -q main
+git -C "$upwork" merge -q --no-ff -m "Merge pull request #16 from x/tworecords" tworecords
+git -C "$upwork" push -q origin main tworecords
+out="$(upa tworecords)"
+expect "the earlier of two records is read" "the earlier record holds this" "$out"
+expect "and its finding reported" "verdict   : REPORT — 1 harness finding(s) (+1 unplaceable)" "$out"
+
 # --- a squash-merged edge above the newest merge -----------------------------
 # fb_edges reads --merges only, so a squash is invisible to it and the merge
 # below is reported as the newest edge — wrongly, and with nothing saying so.
