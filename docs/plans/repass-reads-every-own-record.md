@@ -7,7 +7,7 @@ needs: none
 requirement: none
 serves: all
 issue: 1077
-scope: shared:joharness.sh, shared:.agents/harness/selftest/review.sh, .agents/harness/selftest/feedback.sh
+scope: shared:joharness.sh, shared:.agents/harness/selftest/review.sh, .agents/harness/selftest/feedback.sh, .agents/harness/selftest/upstream.sh
 ---
 
 ## Goal
@@ -19,22 +19,26 @@ four points plan `branch-own-record-pick` left).
 ## Scope
 
 - `joharness.sh` — one new helper that prints the SET of records to read: the
-  pick of `fb_workstream_at`, plus every record `fb_added` names, minus a
-  SUPERSEDED one. Superseded = the commit that removes it (first-parent line,
-  `-m`, `--no-renames`) also adds a record. A retire commit adds none, so a
-  retired record stays in the set, read at its last version.
-- `joharness.sh:review_repass_owed` — owed when ANY record of the set holds an
-  unpassed `(verifier)` `fixed` finding. A pass line clears its own record
-  only. The printed merge base is the oldest one the owing records give.
+  pick of `fb_workstream_at`, plus every record `fb_added` names that the
+  first-parent line also shows as added (`git log --first-parent -m
+  --no-renames --diff-filter=A`), then minus every SUPERSEDED one, the pick
+  included. Superseded = the commit that removes it (first-parent line, `-m`,
+  `--no-renames`) also adds a record. A retire commit adds none, so a retired
+  record stays in the set, read at its last version.
+- `joharness.sh:review_repass_owed` — each record of the set that holds an
+  unpassed `(verifier)` `fixed` finding prints its own owed line: its ids, its
+  pass range, its merge base. A pass line clears its own record only.
 - `joharness.sh:review_repass_owed` — the fix-commit search. The searched line
-  is the line that set `first` in the loop, not the first `- rN:` in the file.
-  `- rN:` is searched in the picked record, its old names, and every record the
-  branch's first-parent line wrote (edits included). No id on the finding =
-  no search for a line (`[ -n "$line" ]`).
+  is the raw first physical line of the bullet that set `first` (not the folded
+  text `fb_findings` prints, and not the first `- rN:` in the file). `- rN:` is
+  searched in that record, its old names, and every record the branch's
+  first-parent line wrote (edits included). A finding whose id is not `rN`
+  (test with `fb_keyable`): both searches skipped, the merge base printed.
 - `joharness.sh:fb_collect` and `joharness.sh:cmd_upstream` — read the findings
-  of every record of the same set. `cl_merged_claims` keeps the one pick.
-- `.agents/harness/selftest/review.sh`, `.agents/harness/selftest/feedback.sh`
-  — the cases under Acceptance.
+  of every record of the same set, an identical finding line counted once per
+  edge. `cl_merged_claims` keeps the one pick.
+- `.agents/harness/selftest/review.sh`, `.agents/harness/selftest/feedback.sh`,
+  `.agents/harness/selftest/upstream.sh` — the cases under Acceptance.
 
 ## Assumptions
 
@@ -48,9 +52,13 @@ four points plan `branch-own-record-pick` left).
 - A3: reading the set fixes points 1 to 3 without telling an inherited record
   from the branch's own, which three earlier approaches failed at — evidence:
   the issue body; the design is NOT built — confidence: medium
-- A4: the existing `rn-*` cases stay green with the set — evidence: none, not
-  run — confidence: low. One that cannot: stop, record the case and why in
-  `## Decisions`, and change the set rule, never the case.
+- A4: every existing case stays green with the set — evidence: a throwaway
+  build of this rule at 4660580a passed `review.sh` 561/0; the same rule
+  without the first-parent filter reds `a merged side branch's fix owes this
+  branch nothing` (verifier, 2026-12-25). The later bullets (raw line, one owed
+  line per record, `feedback` dedupe) are not built — confidence: medium. A
+  case that cannot stay green: stop, record it and why in `## Decisions`, and
+  change the set rule, never the case.
 
 ## Out of scope
 
@@ -59,6 +67,8 @@ four points plan `branch-own-record-pick` left).
   owes a pass. An extra pass costs less than a missed one.
 - `cl_merged_claims` and the finding lints (`lint_ws_content`,
   `lint_ws_in_diff`, `fin_own_ws`).
+- Matching a finding id to its fix per record: `feedback` and `upstream` match
+  ids per edge, so two records reusing `r1` share the paths. Known limit.
 
 ## Acceptance
 
@@ -76,13 +86,20 @@ FAILS must fail on the unfixed `joharness.sh`.
   the printed `merge base` is the parent of the first commit. FAILS.
 - Same, `zz.md` holding the identical owing line and, above `## Review`, a
   `## Notes` bullet `- r11: unrelated`: the same merge base. FAILS.
-- Two parallel writes of one finding (neither commit an ancestor of the other):
-  the printed merge base is before both. Green today; FAILS with the
-  `merge-base` step of A2 removed.
-- A finding with no `rN:`, `fixed`: the printed merge base is `git merge-base
-  HEAD origin/main`. Green today.
-- `feedback` on the second shape, merged: reports the finding of `own.md`.
-  FAILS.
+- A finding wrapped over two physical lines, written by a side commit before
+  the branch writes the same one: the printed merge base is before the side's
+  write. Green today; guards the raw-line search.
+- Parallel writes of one finding: the side writes `aside.md` (`r1F` plus a
+  pass line) FIRST by commit date; the branch commits something, then writes
+  `own.md` with `r1F`, then merges the side. The printed merge base is before
+  both writes. Green today; FAILS with the `merge-base` step of A2 removed.
+- An unrelated commit, then `own.md` with `- (verifier) x (fixed)`: the printed
+  merge base is `git merge-base HEAD origin/main`. Green today.
+- The second shape with the `own.md` commit also adding `src.sh`, merged:
+  `feedback src.sh` lists the finding of `own.md`. FAILS.
+- The same edge: `upstream` run for it reports that finding. FAILS.
+- `own.md` with `r1F` copied to `zown.md`, both retired in one commit, merged:
+  `feedback` counts 1 finding, not 2.
 - Every existing case of the topics `review`, `feedback` and `upstream` stays
   green.
 - `./joharness.sh ci` — `ci: pass`.
