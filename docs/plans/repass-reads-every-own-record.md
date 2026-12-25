@@ -23,16 +23,22 @@ four points plan `branch-own-record-pick` left).
   first-parent line also shows as added (`git log --first-parent -m
   --no-renames --diff-filter=A`), then minus every SUPERSEDED one, the pick
   included. Superseded = the commit that removes it (first-parent line, `-m`,
-  `--no-renames`) also adds a record. A retire commit adds none, so a retired
-  record stays in the set, read at its last version.
+  `--no-renames`) also adds a record `fb_added` names (never one of main's own,
+  merged in). A retire commit adds none, so a retired record stays in the set,
+  read at its last version.
 - `joharness.sh:review_repass_owed` — each record of the set that holds an
   unpassed `(verifier)` `fixed` finding prints its own owed line: its ids, its
-  pass range, its merge base. A pass line clears its own record only.
+  pass range, its merge base. A pass line clears its own record only. Exception:
+  a record the line removed while another of the set lived on, or before that one
+  came, owes nothing itself when the other holds the same owing bullets (a rename
+  in two commits: its own pass line can no longer be written).
 - `joharness.sh:review_repass_owed` — the fix-commit search. The searched line
   is the raw first physical line of the bullet that set `first` (not the folded
   text `fb_findings` prints, and not the first `- rN:` in the file). `- rN:` is
   searched in that record, its old names, and every record the branch's
-  first-parent line wrote (edits included). A finding whose id is not `rN`
+  first-parent line wrote, edits included (`--first-parent --no-merges
+  --diff-filter=AM`, plus `ws_merge_adds --first-parent`; never `-m`, which counts
+  what a merge brought). A finding whose id is not `rN`
   (test with `fb_keyable`): both searches skipped, the merge base printed.
 - `joharness.sh:fb_collect` and `joharness.sh:cmd_upstream` — read the findings
   of every record of the same set, an identical finding line counted once per
@@ -53,7 +59,8 @@ four points plan `branch-own-record-pick` left).
   from the branch's own, which three earlier approaches failed at — evidence:
   the issue body; the design is NOT built — confidence: medium
 - A4: every existing case stays green with the set — evidence: a throwaway
-  build of this rule at 4660580a passed `review.sh` 561/0; the same rule
+  build of this rule at 4660580a passed 561/0 (command not recorded; `review.sh` with the
+  runner's own cases is 415); the same rule
   without the first-parent filter reds `a merged side branch's fix owes this
   branch nothing` (verifier, 2026-12-25). The later bullets (raw line, one owed
   line per record, `feedback` dedupe) are not built — confidence: medium. A
@@ -65,6 +72,8 @@ four points plan `branch-own-record-pick` left).
 - Deciding whether a renamed record is inherited. The set over-reads instead:
   an inherited record renamed by the branch, holding an unpassed finding, now
   owes a pass. An extra pass costs less than a missed one.
+  So does a side branch's record merged in alive: it is in this branch's tree.
+- A commit that removes one record and adds an unrelated one: read as a rename.
 - `cl_merged_claims` and the finding lints (`lint_ws_content`,
   `lint_ws_in_diff`, `fin_own_ws`).
 - Matching a finding id to its fix per record: `feedback` and `upstream` match
@@ -92,17 +101,25 @@ FAILS must fail on the unfixed `joharness.sh`.
 - Parallel writes of one finding: the side writes `aside.md` (`r1F` plus a
   pass line) FIRST by commit date; the branch commits something, then writes
   `own.md` with `r1F`, then merges the side. The printed merge base is before
-  both writes. Green today; FAILS with the `merge-base` step of A2 removed.
+  both writes. Green today; FAILS with the `merge-base` step of A2 replaced by
+  either write's own commit (`${c:-$f}`, `${f:-$c}`): the side commits first too.
 - An unrelated commit, then `own.md` with `- (verifier) x (fixed)`: the printed
   merge base is `git merge-base HEAD origin/main`. Green today.
 - The second shape with the `own.md` commit also adding `src.sh`, merged:
   `feedback src.sh` lists the finding of `own.md`. FAILS.
-- The same edge: `upstream` run for it reports that finding. FAILS.
+- The same shape, the fix on a path canonical owns (`.agents/harness/thing.sh`):
+  `upstream` run for that edge reports that finding. FAILS.
 - `own.md` with `r1F` copied to `zown.md`, both retired in one commit, merged:
-  `feedback` counts 1 finding, not 2.
+  `feedback` counts 1 finding, not 2. Green today; guards the dedupe.
+- `own.md` with `r1F` copied to `zown.md`, `own.md` deleted in its own commit,
+  the pass line added to `zown.md`: no `re-pass owed` line. Same for `own.md`
+  deleted, then `zown.md` added with both. Green today; guards the exception.
+- The branch edits only an inherited record (r9 fixed); main retires it and adds
+  another; the branch merges main: `re-pass owed: r9`. Green today.
 - Every existing case of the topics `review`, `feedback` and `upstream` stays
   green.
-- `./joharness.sh ci` — `ci: pass`.
+- `./joharness.sh ci` — `ci: pass`; runs every case above (`.agents/harness/selftest.sh`,
+  whose last line reads `0 failed`; any other count is red).
 - `./joharness.sh verify` — 0 failed. `joharness.sh` ships to consumers.
 
 ## Where to look

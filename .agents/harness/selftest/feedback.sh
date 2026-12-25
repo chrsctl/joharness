@@ -437,3 +437,32 @@ git -C "$fwork" push -q origin main
 out="$(jf feedback ownrecord.sh)"
 expect "feedback reads the branch's own record" "r1: the own finding" "$out"
 refute "feedback: not the inherited one it edited" "r10: added there" "$out"
+
+# Two records of one branch: the findings of both are read, an identical line
+# once (issue #1077).
+# <branch> <pr> <second record's bullet>: tra.md with r1 and its fix in src.sh,
+# then trb.md, both retired in one commit
+twotrack() {
+  git -C "$fwork" checkout -q main
+  git -C "$fwork" checkout -qb "$1"
+  mkdir -p "${fwork}/docs/handover"
+  printf '%s\n' "$1" >>"${fwork}/src.sh"
+  printf -- '---\nworkstream: tra\nstatus: review\n---\n\n## Review\n\n- r1: found on %s. (fixed)\n' "$1" \
+    >"${fwork}/docs/handover/tra.md"
+  commit_all "$fwork" "fix and record on $1"
+  printf -- '---\nworkstream: trb\nstatus: review\n---\n\n## Review\n\n%s\n' "$3" \
+    >"${fwork}/docs/handover/trb.md"
+  commit_all "$fwork" "a second record"
+  git -C "$fwork" rm -q docs/handover/tra.md docs/handover/trb.md
+  git -C "$fwork" commit -qm "Finish ritual: delete both"
+  git -C "$fwork" checkout -q main
+  git -C "$fwork" merge -q --no-ff -m "Merge pull request #${2} from scratch/${1}" "$1"
+  git -C "$fwork" push -q origin main
+}
+fb_volume() { JOHARNESS_FEEDBACK_EDGES=0 jf feedback | awk '/^volume/ { print $3 }'; }
+twotrack tworecords 11 '- r2: y. (no change)'
+out="$(jf feedback src.sh)"
+expect "feedback reads a branch's earlier record too" "r1: found on tworecords" "$out"
+fb_was="$(fb_volume)"
+twotrack copied 12 '- r1: found on copied. (fixed)'
+expect "a finding copied into a second record counts once" "count $((fb_was + 1))." "count $(fb_volume)."

@@ -2678,13 +2678,12 @@ review_at_edge() {
 
 # A `(verifier)` finding recorded `fixed` owes one more verifier pass over the
 # fix commits (agent-selection.md). A pass writes `- rN: (verifier) pass over
-# <base8>..<head8>: <k> findings (no change)`. Reads the workstream file's last
-# surviving version in git: the retire commit deletes it before `finish` runs.
-# Prints the owed line and returns 1, or prints nothing and returns 0.
+# <base8>..<head8>: <k> findings (no change)`. Reads the last surviving version
+# in git of every record of the branch (fb_records): the retire commit deletes
+# them before `finish` runs. A pass line clears its own record only. Prints one
+# owed line per record and returns 1, or prints nothing and returns 0.
 review_repass_owed() {
-  local over main base tip ws doc line id
-  local first="" last="" range="" c="" at f
-  local -a files
+  local over main base tip recs rec rc=0
   over="$(lint_base_ref)"
   # Stacked: main's commits are not this branch's (see lint_retire_outcome).
   main="$(lint_stacked_main "$over")"
@@ -2693,50 +2692,89 @@ review_repass_owed() {
   tip="$(git -C "$ROOT" rev-parse "$(merge_ref_tip "$over")" 2>/dev/null)" || return 0
   base="$(git -C "$ROOT" merge-base "$tip" "$over" 2>/dev/null)" || return 0
   [ -n "$base" ] && [ "$base" != "$tip" ] || return 0
-  ws="$(fb_workstream_at "$base" "$tip" "$main")" || return 0
-  doc="$(git -C "$ROOT" show "${ws%%$'\t'*}:${ws#*$'\t'}" 2>/dev/null)" || return 0
-  while IFS= read -r line; do
+  recs="$(fb_records "$base" "$tip" "$main")" || return 0
+  while IFS= read -r rec; do
+    [ -n "$rec" ] || continue
+    rp_record_owed "$rec" "$recs" "$base" "$tip" "$main" || rc=1
+  done <<<"$recs"
+  return "$rc"
+}
+
+# <commit TAB file> <all the records> <base> <tip> <not>: one record's owed line.
+rp_record_owed() {
+  local file="${1#*$'\t'}" recs="$2" base="$3" tip="$4" main="$5" doc line raw id
+  local first="" last="" range="" text="" owing="" c="" at f
+  local -a files
+  doc="$(git -C "$ROOT" show "${1%%$'\t'*}:${file}" 2>/dev/null)" || return 0
+  while IFS= read -r line && IFS= read -r raw <&3; do
     # Only a bullet that BEGINS as a pass line clears the debt, never a
     # finding whose prose quotes one.
     if [[ "$line" =~ ^r[0-9]+:\ \(verifier\)\ pass\ over\  ]]; then
       range="${line#*pass over }"; range="${range%%:*}"
-      first=""; last=""; continue
+      first=""; last=""; owing=""; continue
     fi
     case "$line" in *"(verifier"*) ;; *) continue ;; esac
     [ "$(fb_marker "$line")" = "fixed" ] || continue
     id="${line%%:*}"
-    [ -n "$first" ] || first="$id"
+    [ -n "$first" ] || { first="$id"; text="$raw"; }
     last="$id"
-  done <<<"$(printf '%s\n' "$doc" | fb_findings)"
+    owing="${owing}${line}"$'\n'
+  done <<<"$(fb_findings <<<"$doc")" 3<<<"$(fb_findings raw <<<"$doc")"
   [ -n "$first" ] || return 0
+  ! rp_carried "$file" "$owing" "$@" || return 0
+  at="$base"
   # Never the commit that deletes it: a base after the fix would hide the fix
   # from the pass. Not that file only: the finding may have been renamed,
-  # copied or reworded into it, so every record its line added, and every one it
+  # copied or reworded into it, so every record its line wrote, and every one it
   # deleted while this one lived on (fb_old_names). An id two of them
   # used names the older commit: the pass reads more, never less. A merge
   # commit counts when it differs from every parent (`-c`); --name-only, or its
-  # patch prints after the hash.
-  files=("${ws#*$'\t'}")
-  while IFS= read -r f; do
-    [ -z "$f" ] || files+=("$f")
-  done <<<"$(fb_old_names "${ws#*$'\t'}" "$base" "$tip" "$main")"
-  c="$(rp_first_write "- ${first}:" "$base" "$tip" "$main" "${files[@]}")"
-  # The very line in any record of the range too: a copy leaves its original.
-  # Both found = the older one; on two lines, the commit both hold, so neither
-  # write is hidden.
-  line="$(grep -F -- "- ${first}:" <<<"$doc" | head -1)"
-  f="$(rp_first_write "$line" "$base" "$tip" "$main" docs/handover)"
-  at="$base"
-  if [ -n "${c}${f}" ]; then
-    at="$(git -C "$ROOT" merge-base "${c:-$f}" "${f:-$c}" 2>/dev/null)" || at="$base"
-    if [ "$at" = "$c" ] || [ "$at" = "$f" ]; then
-      at="$(git -C "$ROOT" rev-parse --verify --quiet "${at}^" 2>/dev/null)" || at="$base"
+  # patch prints after the hash. No `rN:` to search for = the merge base.
+  if fb_keyable "${text#- }"; then
+    files=("$file")
+    while IFS= read -r f; do
+      [ -z "$f" ] || files+=("$f")
+    done <<<"$(fb_old_names "$file" "$base" "$tip" "$main"
+      fb_line_wrote "$base" "$tip" "$main")"
+    c="$(rp_first_write "- ${first}:" "$base" "$tip" "$main" "${files[@]}")"
+    # The very line in any record of the range too: a copy leaves its original.
+    # As written, never folded: a wrapped finding is on several lines in git.
+    # Both found = the older one; on two lines, the commit both hold, so neither
+    # write is hidden.
+    f="$(rp_first_write "$text" "$base" "$tip" "$main" docs/handover)"
+    if [ -n "${c}${f}" ]; then
+      at="$(git -C "$ROOT" merge-base "${c:-$f}" "${f:-$c}" 2>/dev/null)" || at="$base"
+      if [ "$at" = "$c" ] || [ "$at" = "$f" ]; then
+        at="$(git -C "$ROOT" rev-parse --verify --quiet "${at}^" 2>/dev/null)" || at="$base"
+      fi
     fi
   fi
   [ "$first" = "$last" ] || first="${first}–${last}"
-  printf '  verifier re-pass owed: %s fixed since the pass over %s; merge base %s\n' \
+  printf '  verifier re-pass owed: %s fixed since the pass over %s; merge base %s' \
     "$(fast_lane_show "$first")" \
     "$(fast_lane_show "${range:-the merge base (no pass line)}")" "${at:0:8}"
+  # Its record, where several were read: the pass line goes there.
+  [ "$recs" = "$1" ] || printf ' (%s)' "$(fast_lane_show "$file")"
+  printf '\n'
+  return 1
+}
+
+# <file> <its owing bullets> <record> <all the records> <base> <tip> <not>: is
+# the debt another record's to answer for? Yes when the branch's line removed
+# <file> while that one lived on, or before it came, and it holds the same
+# bullets: a rename in two commits. Its own pass line can no longer be written.
+rp_carried() {
+  local file="$1" owing="$2" base="$5" tip="$6" not="$7" gone at
+  ! git -C "$ROOT" cat-file -e "${tip}:${file}" 2>/dev/null || return 1
+  gone="$(GIT_LITERAL_PATHSPECS=1 git -C "$ROOT" log -1 --first-parent -m --no-renames \
+    --diff-filter=D --format='%H' "${base}..${tip}" ${not:+"^$not"} -- "$file" 2>/dev/null)"
+  [ -n "$gone" ] || return 1
+  while IFS= read -r at; do
+    [ -n "$at" ] && [ "$at" != "$3" ] || continue
+    git -C "$ROOT" cat-file -e "${gone}:${at#*$'\t'}" 2>/dev/null ||
+      ! git -C "$ROOT" merge-base --is-ancestor "${at%%$'\t'*}" "$gone" 2>/dev/null || continue
+    [ "$(fb_in "$(fb_record_findings <<<"$at")" <<<"$owing")"$'\n' != "$owing" ] || return 0
+  done <<<"$4"
   return 1
 }
 
@@ -2980,12 +3018,7 @@ fb_label() {
 # review's main, whose commits are not the branch's.
 fb_workstream_at() {
   local base="$1" tip="$2" not="${3:-}" f c n own any added graph list best bestn
-  own="$({
-    git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
-      --no-renames --diff-filter=AM --format='' --name-only "${base}..${tip}" \
-      ${not:+"^$not"} -- docs/handover 2>/dev/null
-    ws_merge_adds --first-parent "${base}..${tip}" ${not:+"^$not"}
-  } | gr_docs | sort -u)"
+  own="$(fb_line_wrote "$base" "$tip" "$not")"
   any="$({
     git -C "$ROOT" -c core.quotePath=false log --full-history --no-renames \
       --diff-filter=AM --format='' --name-only "${base}..${tip}" \
@@ -3013,6 +3046,64 @@ fb_workstream_at() {
     [ -z "$best" ] || { printf '%s\n' "$best"; return 0; }
   done
   return 1
+}
+
+# <base> <tip> <not>: the records the branch's own line (first parents) added or
+# edited; of a merge commit, its own adds.
+fb_line_wrote() {
+  {
+    git -C "$ROOT" -c core.quotePath=false log --first-parent --no-merges \
+      --no-renames --diff-filter=AM --format='' --name-only "${1}..${2}" \
+      ${3:+"^$3"} -- docs/handover 2>/dev/null
+    ws_merge_adds --first-parent "${1}..${2}" ${3:+"^$3"}
+  } | gr_docs | sort -u
+}
+
+# <base> <tip> <not>: "<commit><TAB><file>", as fb_workstream_at prints it, for
+# EVERY record that can hold the branch's findings (issue #1077): that pick, and
+# each record the range added that the branch's line gained, by a commit or a
+# merge. Less the superseded: the line's last word on it was a commit that
+# removed it and gained another record the range added, a rename. A retire adds
+# none, so a retired record stays; main's own new record, merged in, renames
+# nothing. The pick comes first unless superseded. Never empty when there is a pick: the
+# record that superseded one was gained later.
+fb_records() {
+  local pick rest graph f c
+  pick="$(fb_workstream_at "$@")" || return 1
+  rest="$(git -C "$ROOT" -c core.quotePath=false log --reverse --first-parent -m \
+    --no-renames --diff-filter=AD --format='tformat:=' --name-status "${1}..${2}" \
+    ${3:+"^$3"} -- docs/handover 2>/dev/null |
+    P="${pick#*$'\t'}" L="$(fb_added "$@" | gr_docs)" awk -F'\t' '
+      function flush(   i) {
+        for (i = 1; i <= d; i++) gone[del[i]] = a
+        a = d = 0
+      }
+      BEGIN { n = split(ENVIRON["L"], l, "\n"); for (i = 1; i <= n; i++) range[l[i]] = 1
+              k = 1; list[1] = ENVIRON["P"]; seen[list[1]] = 1 }
+      $0 == "=" { flush(); next }
+      $1 == "D" { del[++d] = $2; next }
+      $1 == "A" { gone[$2] = 0
+                  if ($2 in range) { a = 1; if (!($2 in seen)) { seen[$2] = 1; list[++k] = $2 } } }
+      END { flush(); for (i = 1; i <= k; i++) if (!gone[list[i]]) print list[i] }')"
+  # The pick alone, by far the most common: its commit is known.
+  [ "$rest" != "${pick#*$'\t'}" ] || { printf '%s\n' "$pick"; return 0; }
+  graph="$(git -C "$ROOT" rev-list --topo-order --reverse --parents \
+    "${1}..${2}" ${3:+"^$3"} 2>/dev/null)"
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    c="$(fb_last_write "$f" <<<"$graph")"
+    [ -z "$c" ] || printf '%s\t%s\n' "$c" "$f"
+  done <<<"$rest"
+}
+
+# fb_records lines on stdin: the findings they hold, one copied into a second
+# record printed once.
+fb_record_findings() {
+  local at
+  while IFS= read -r at; do
+    [ -n "$at" ] || continue
+    git -C "$ROOT" show "${at%%$'\t'*}:${at#*$'\t'}" </dev/null 2>/dev/null | fb_findings
+  done | awk '!s[$0]++'
 }
 
 # Lines of stdin that <list> holds too.
@@ -3127,13 +3218,16 @@ fb_workstream() {
   git -C "$ROOT" show "${at%%$'\t'*}:${at#*$'\t'}" 2>/dev/null
 }
 
+# The `## Review` bullets of a record on stdin, each folded onto one line, its
+# `- ` dropped. `raw`: the same bullets, each as its first line stands in the file.
 fb_findings() {
-  awk '
+  awk -v raw="${1:-}" '
+    function out() { if (buf != "") print (raw != "" ? at : buf); buf = "" }
     /^## Review[[:space:]]*$/ { r = 1; next }
-    /^## /                    { if (r && buf != "") print buf; buf = ""; r = 0 }
-    r && /^- /                { if (buf != "") print buf; buf = substr($0, 3); next }
+    /^## /                    { if (r) out(); buf = ""; r = 0 }
+    r && /^- /                { out(); buf = substr($0, 3); at = $0; next }
     r && /^(  |\t)[ \t]*[^ \t]/ { buf = buf " " $0; gsub(/[ \t][ \t]+/, " ", buf) }
-    END                       { if (r && buf != "") print buf }'
+    END                       { if (r) out() }'
 }
 
 fb_marker() {
@@ -3258,7 +3352,7 @@ fb_collect() {
   FB_REF="$(base_ref)" || return 1
   fb_cache_load && return 0
 
-  local m tip base doc label line marker n all
+  local m tip base recs label line marker n all
   FB_PAIRS=""; FB_HIST=""
   FB_EDGES=0; FB_WITHWS=0; FB_RECORDED=0; FB_FINDINGS=0
   FB_FIXED=0; FB_WONTFIX=0; FB_NOCHANGE=0; FB_UNMARKED=0; FB_NOID=0
@@ -3274,9 +3368,9 @@ fb_collect() {
   while read -r m tip subj; do
     [ -n "$tip" ] || continue
     base="$(git -C "$ROOT" merge-base "${m}^1" "$tip" 2>/dev/null)" || continue
-    doc="$(fb_workstream "$base" "$tip")" || doc=""
+    recs="$(fb_records "$base" "$tip")" || recs=""
     FB_EDGES=$((FB_EDGES + 1))
-    [ -n "$doc" ] || continue
+    [ -n "$recs" ] || continue
     FB_WITHWS=$((FB_WITHWS + 1))
     label="$(fb_label "$m" "$subj")"
 
@@ -3295,7 +3389,7 @@ fb_collect() {
       # which file this one landed on.
       fb_keyable "$line" || FB_NOID=$((FB_NOID + 1))
       FB_HIST="${FB_HIST}${label}"$'\t'"${line%%:*}"$'\t'"${line}"$'\n'
-    done <<<"$(printf '%s\n' "$doc" | fb_findings)"
+    done <<<"$(fb_record_findings <<<"$recs")"
 
     FB_FINDINGS=$((FB_FINDINGS + n))
     [ "$n" -gt 0 ] && FB_RECORDED=$((FB_RECORDED + 1))
@@ -3708,7 +3802,7 @@ upstream_text_paths() {
 }
 
 cmd_upstream() {
-  local want="${1:-}" edge label base tip doc repo canon
+  local want="${1:-}" edge label base tip recs repo canon
   local ids multi paths from_text p f id marker note flag kept keep="" noid=""
   local n_keep=0 n_drop=0 n_noid=0 n_prose=0 prose=""
 
@@ -3739,10 +3833,10 @@ cmd_upstream() {
   fi
   printf '\n'
 
-  # The retired file, recovered from the commit that last still had it —
+  # The retired records, recovered from the commits that last still had them —
   # exactly the walk .agents/docs/handover.md calls "Survives PR".
-  doc="$(fb_workstream "$base" "$tip")" || doc=""
-  if [ -z "$doc" ]; then
+  recs="$(fb_records "$base" "$tip")" || recs=""
+  if [ -z "$recs" ]; then
     printf 'no workstream file on this edge: nothing was recorded, so there is\n'
     printf 'nothing to route. A sync or copy edge carries none by protocol\n'
     printf '(.agents/docs/handover.md, When NOT to write one).\n\n'
@@ -3799,7 +3893,7 @@ cmd_upstream() {
       n_noid=$((n_noid + 1))
       noid="${noid}  - [${marker}] ${f}"$'\n'
     fi
-  done <<<"$(printf '%s\n' "$doc" | fb_findings)"
+  done <<<"$(fb_record_findings <<<"$recs")"
 
   if [ "$n_keep" -gt 0 ]; then
     printf 'harness findings (on a path canonical owns):\n%s\n' "$keep"
