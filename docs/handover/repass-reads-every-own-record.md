@@ -8,7 +8,7 @@ issue: 1077
 session: https://claude.ai/code/session_01J1YMK5fsV99SydfbR2K3FJ
 agent: opus
 updated: 2026-12-25
-next: Record the verifier re-pass over 6e3c7c4b..head, run finish, retire, open the pull request
+next: Record the verifier re-pass over 07dbf490..head, run finish, retire, open the pull request
 ---
 
 ## Goal
@@ -18,20 +18,21 @@ the branch has more than one workstream record or moved one (issue 1077).
 
 ## Decisions
 
-- A1: confirmed — the new cases for points 1 to 4 fail on the unfixed
-  `joharness.sh` and pass on the fixed one (origin/main's script under this
-  branch's `review` topic: 14 red, 2026-12-25; `feedback` 1, `upstream` 2).
+- A1: confirmed — the cases Acceptance marks FAILS red under origin/main's
+  `joharness.sh` with this branch's `review`, `feedback` and `upstream` topics
+  (043550fd, 2026-12-25), and pass on the fixed one.
 - A2: confirmed — with either write's own commit in place of the `merge-base`,
   the new parallel-write case reds.
 - A3: confirmed — the set is built; no rule tells an inherited record apart.
 - A4: confirmed — `review`, `feedback`, `upstream` topics all green with it.
 - A replacement counts as superseding only when `fb_added` names it: main's own
   next record, merged in with main's retire, would else hide a debt.
-- `rp_carried`, two requirements in conflict over three passes: a rename in
+- `rp_carried`, two requirements in conflict over four passes: a rename in
   several commits must be clearable under the living name, and two dropped
-  records must never excuse each other. One rule holds both: another record of
-  the branch held the bullets at the LAST removal, or at any commit since. Last
-  removals are ordered, so of two removed records only the earlier is excused.
+  records must never excuse each other. One rule holds both: another record,
+  read or superseded, held the bullets at the LAST removal or at any commit
+  since. Last removals are ordered, so of two removed records only the earlier is
+  excused. A record nobody reads never answers: the debt would vanish.
 - The owed line names its record when several were read.
 
 ## Rejected
@@ -65,7 +66,11 @@ None yet.
 - r23: (verifier) a finding moved, then deleted or lost in a second rename with no pass, owes nothing (wontfix: same answer as a record that never moved, r5 and r21; written in the plan and the code)
 - r24: (verifier) two sentences of Decisions were wrong or stale (fixed)
 - r25: (verifier) the picked record among `rp_carried`'s candidates had no test (fixed: dropped, `fb_added` alone)
-- r26: (verifier) one `git show` per later commit and record, 2.4 s at 60 by 4 (no change: only for a removed record that owes)
+- r26: (verifier) one `git show` per later commit and record, the verifier timed `review` at 2.4 s against 1.1 s, 60 commits and 4 records, 2026-12-25 (no change: only for a removed record that owes)
+- r27: (verifier) pass over 6e3c7c4b..07dbf490: 4 findings (no change)
+- r28: (verifier) r25 was wrong: the pick can be an inherited record, and a finding moved there and passed still owed (fixed: r25 undone, the reason written, cases added)
+- r29: (verifier) Decisions named the wrong candidates, r26 no source (fixed)
+- r30: (verifier) a finding moved into an inherited record beside the branch's own, passed there, still owes (wontfix: that record is not read, so excusing it would hide an unpassed move)
 
 ## Blockers
 

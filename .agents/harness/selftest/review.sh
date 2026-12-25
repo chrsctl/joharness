@@ -2439,6 +2439,31 @@ write_ws zown.md in-progress none "agent: sonnet" "$rn_r1" "$rn_pass"
 commit_all "$rwork" "and the pass"
 out="$(JOHARNESS_REVIEW=on jr review)"
 refute "and its pass line clears it" "re-pass owed" "$out"
+# Moved into an inherited record. The pick, no record of its own beside it: it
+# is read, so it answers. Not read: the debt stays where it was.
+rs_head rs2-topick main
+git -C "$rwork" checkout -qb rs2-topick-side
+write_ws aside.md in-progress none "agent: sonnet" "$rn_r1"
+commit_all "$rwork" "a side's record"
+git -C "$rwork" checkout -q rs2-topick
+git -C "$rwork" merge -q --no-ff --no-edit rs2-topick-side
+git -C "$rwork" rm -q docs/handover/aside.md
+write_ws aother.md in-progress none "agent: sonnet" "$rn_r1"
+commit_all "$rwork" "moved into the inherited record"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "moved into the inherited record that is read: that one owes" "(docs/handover/aother.md)" "$out"
+write_ws aother.md in-progress none "agent: sonnet" "$rn_r1" "$rn_pass"
+commit_all "$rwork" "and passed there"
+out="$(JOHARNESS_REVIEW=on jr review)"
+refute "and its pass line clears it" "re-pass owed" "$out"
+rn_split rs2-unread
+write_ws two.md in-progress none "agent: sonnet" '- r4: y (no change)'
+commit_all "$rwork" "a second record"
+git -C "$rwork" rm -q docs/handover/own.md
+write_ws aother.md in-progress none "agent: sonnet" "$rn_r1"
+commit_all "$rwork" "moved into an inherited record nobody reads"
+out="$(JOHARNESS_REVIEW=on jr review)"
+expect "moved into an inherited record that is not read: still owed" "verifier re-pass owed: r1 " "$out"
 # Two copies dropped one after the other, a stale clone having edited the first.
 rn_split rs2-mutual
 cp "${rwork}/docs/handover/own.md" "${rwork}/docs/handover/two.md"
