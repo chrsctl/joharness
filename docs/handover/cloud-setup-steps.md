@@ -32,6 +32,10 @@ script named a folder a rename had moved, and every new session died at start.
 ## Review
 
 - r1: own read; a step ignoring TERM outlived its bound (fixed)
+- r2: (verifier) outside a git checkout failures reach stderr only, not session start (no change: a cloud container clones the repo with git)
+- r3: (verifier) a deleted steps file left its old FAILED lines at session start (fixed)
+- r4: (verifier) the documented setup script needs the checkouts' parent as cwd, unstated (fixed)
+- r5: (verifier) a local `log` shares the name of the `log` function (fixed)
 
 ## Blockers
 

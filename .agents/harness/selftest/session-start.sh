@@ -132,6 +132,10 @@ expect "a step reading stdin gets none of the list" "ok cat" "$out"
 expect "the last step runs, from the repo root" "/cloud-setup" "$(cat "${cs}/where" 2>/dev/null)"
 
 out="$(cs_start)"
+mv "${cs}/scripts/cloud-setup.steps" "${cs}/steps.gone"
+cs_run >/dev/null
+refute "a deleted list takes its failures with it" "Cloud setup" "$(cs_start)"
+mv "${cs}/steps.gone" "${cs}/scripts/cloud-setup.steps"
 expect "session start repeats a failed step" "FAILED rc=1 cd gone" "$out"
 refute "and not one that passed" "ok cat" "$out"
 

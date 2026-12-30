@@ -405,12 +405,13 @@ cmd_setup() {
 # Runs in a cloud environment's setup script, where a non-zero exit stops the
 # session from starting: always 0. Session start repeats the FAILED lines.
 cmd_cloud_setup() {
-  local steps="${ROOT}/scripts/cloud-setup.steps" dir log=/dev/null step rc line
-  [ -r "$steps" ] || { log "no scripts/cloud-setup.steps; nothing to preinstall"; return 0; }
+  local steps="${ROOT}/scripts/cloud-setup.steps" dir logfile=/dev/null step rc line
   if dir="$(setup_dir)" && mkdir -p "$dir" 2>/dev/null &&
      { : >"${dir}/cloud-setup.log"; } 2>/dev/null; then
-    log="${dir}/cloud-setup.log"
+    logfile="${dir}/cloud-setup.log"
   fi
+  # After the truncation: a deleted list must not leave its old failures behind.
+  [ -r "$steps" ] || { log "no scripts/cloud-setup.steps; nothing to preinstall"; return 0; }
   while IFS= read -r step || [ -n "$step" ]; do
     step="${step%$'\r'}"
     case "$step" in ''|'#'*) continue ;; esac
@@ -418,7 +419,7 @@ cmd_cloud_setup() {
     rc=$?
     if [ "$rc" -eq 0 ]; then line="ok ${step}"; else line="FAILED rc=${rc} ${step}"; fi
     log "cloud-setup: ${line}"
-    printf '%s\n' "$line" >>"$log"
+    printf '%s\n' "$line" >>"$logfile"
   done <"$steps"
   return 0
 }

@@ -106,7 +106,8 @@ repeats the `FAILED` lines (kept in `<git common dir>/joharness-setup/cloud-setu
 No file = nothing runs. Only warm what a script installs on demand anyway.
 
 The environment's setup script (a human's setting, outside git) is the same
-for every repo and names none:
+for every repo and names none. It starts in the folder that HOLDS the
+checkouts, not inside one:
 
 ```bash
 #!/bin/bash
