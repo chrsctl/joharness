@@ -36,6 +36,7 @@ script named a folder a rename had moved, and every new session died at start.
 - r3: (verifier) a deleted steps file left its old FAILED lines at session start (fixed)
 - r4: (verifier) the documented setup script needs the checkouts' parent as cwd, unstated (fixed)
 - r5: (verifier) a local `log` shares the name of the `log` function (fixed)
+- r6: (verifier) re-pass over the fix commit, nothing found (no change)
 
 ## Blockers
 
