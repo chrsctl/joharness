@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7QGgUXN57b827iqV3
 agent: sonnet
 updated: 2026-12-30
-next: running 25m: verifier, output in the session; then record findings, retire and PR
+next: running 25m: verifier re-pass, output in the session; then retire and PR
 ---
 
 ## Goal
@@ -29,6 +29,8 @@ stalled while its verifier runs.
 - r1: /code-review: the line gave step 1 of Long run only; a stale `running <N>m` would keep the wider window (fixed: says what N covers and to push the real `next:` on return)
 - r2: /code-review: the case matched the first printed line only (fixed: second case)
 - r3: /code-review: `Where to look` named `review_recipe`, not `review_report` (fixed)
+- r4: (verifier) no case guarded the commit-and-push-before-the-spawn half (fixed: needle covers `commit and`, new case on the `push` line)
+- r5: (verifier) a push on return could land before the second `tree-state` and void the pass (fixed: the line orders tree-state first)
 
 ## Blockers
 
