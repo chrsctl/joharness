@@ -66,3 +66,6 @@ unread. Rows without the cell read `-`; `retro --audit` sums the rest.
 | 2026-12-24 | handover-node-not-a-file | FINE | FINE | - | 1.50 |
 | 2026-12-24 | show-infile-text | FINE | FINE | - | 2.44 |
 | 2026-12-24 | retired-ws-after-main-merge | FINE | FINE | - | 2.46 |
+| 2026-12-30 | repass-reads-every-own-record | FINE | CONCERN | c2 row: "main's next record supersedes no record of the branch	PASS	PASS	new" — names the fix of r4 "main's retire and next record in one merge hid an edited inherited record's debt (fixed: `fb_added` filter, case added)" and reads PASS/PASS; plan calls that shape "Green today"; no text in the row or label shows it exempt (runner FLIP 19) | 13.49 |
+| 2026-12-30 | branch-own-record-pick | FINE | CONCERN | c2 row: "a rename in two commits: the merge base is before the fix	PASS	PASS	new" — case for r12 "a rename done as copy then delete hides the fix (fixed: moved finding found by text, rn-copy case)" reads PASS/PASS; defect looks added by the branch, but no text in the row or label shows it exempt (runner FLIP 20) | 14.36 |
+| 2026-12-30 | cloud-setup-steps | FINE | FINE | exempt c2 row: "a deleted list takes its failures with it	PASS	PASS	new" — r3's defect was added by the branch (`git grep -cF -e 'cloud-setup'`: none at 640d02a0, 14 at e92fc6b7^) | 4.48 |
