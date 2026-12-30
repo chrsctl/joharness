@@ -2893,7 +2893,8 @@ review_report() {
     printf '    write this diff, which is the whole property. Tag what it\n'
     printf '    returns (verifier).\n'
     printf '    Before the spawn, set next: running <N>m: verifier, ..., commit and\n'
-    printf '    push (.agents/docs/manager-reference.md, Long run).\n'
+    printf '    push (.agents/docs/manager-reference.md, Long run). N covers the\n'
+    printf '    work up to your next push; on return, push the real next:.\n'
     if [ "$planning" = 1 ]; then
       cap="$(num_knob JOHARNESS_PLANNING_REVIEW_ROUNDS)"
       if [ "$cap" = 0 ]; then cap="no cap on review rounds"

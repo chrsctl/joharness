@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7QGgUXN57b827iqV3
 agent: sonnet
 updated: 2026-12-30
-next: Edge review (/code-review high, verifier), then retire and PR
+next: running 25m: verifier, output in the session; then record findings, retire and PR
 ---
 
 ## Goal
@@ -26,10 +26,14 @@ stalled while its verifier runs.
 
 ## Review
 
+- r1: /code-review: the line gave step 1 of Long run only; a stale `running <N>m` would keep the wider window (fixed: says what N covers and to push the real `next:` on return)
+- r2: /code-review: the case matched the first printed line only (fixed: second case)
+- r3: /code-review: `Where to look` named `review_recipe`, not `review_report` (fixed)
+
 ## Blockers
 
 None.
 
 ## Where to look
 
-- `joharness.sh:review_recipe` — the review stage the verifier line sits in.
+- `joharness.sh:review_report` — prints the verifier line.
