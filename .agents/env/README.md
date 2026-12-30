@@ -95,6 +95,28 @@ State lives under `<git common dir>/joharness-setup/`: `<layer>.log`,
 Bounded by `JOHARNESS_SETUP_TIMEOUT` (default 600s). No `flock` on the host =
 degrades to `eager`. A failed run is retried by the next foreground `setup`.
 
+## Cloud container: preinstalled steps
+
+What a fresh cloud container should already hold is the repo's own list,
+`scripts/cloud-setup.steps`: one shell command a line, run from the repo root,
+`#` comments and blank lines skipped. `./joharness.sh cloud-setup` runs it.
+Each step stands alone and is bounded by `JOHARNESS_SETUP_TIMEOUT`; one that
+fails is reported, the next still runs, exit is always 0, and session start
+repeats the `FAILED` lines (kept in `<git common dir>/joharness-setup/cloud-setup.log`).
+No file = nothing runs. Only warm what a script installs on demand anyway.
+
+The environment's setup script (a human's setting, outside git) is the same
+for every repo and names none. It starts in the folder that HOLDS the
+checkouts, not inside one:
+
+```bash
+#!/bin/bash
+for s in */joharness.sh; do
+  [ -f "$s" ] && env -u CLAUDE_PROJECT_DIR bash "$s" cloud-setup
+done
+exit 0
+```
+
 ## md is lazy too
 
 Same bet for context. Default `JOHARNESS_ENV_MD=lazy`: session start injects

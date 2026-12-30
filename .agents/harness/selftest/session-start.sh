@@ -98,3 +98,47 @@ for s in compact startup; do
     fail "a ${s} start outside a repo does not fail the session (got ${rc})"
   fi
 done
+
+# --- cloud-setup -----------------------------------------------------------
+step "joharness.sh cloud-setup"
+
+# A non-zero exit here stops a cloud session from starting, so every kind of
+# bad step has to leave exit 0 and the steps after it still run.
+cs="${TMP}/cloud-setup"
+mkdir -p "${cs}/scripts"
+git init -q "$cs"
+cs_run() { (cd "$TMP" && JOHARNESS_SETUP_TIMEOUT=1 CLAUDE_PROJECT_DIR="$cs" \
+  "${ROOT}/joharness.sh" cloud-setup 2>&1); }
+cs_start() { CLAUDE_PROJECT_DIR="$cs" HANDOVER_FETCH=0 \
+  "${ROOT}/joharness.sh" session-start </dev/null 2>/dev/null; }
+
+out="$(cs_run)"; rc=$?
+expect "no steps file exits 0 and says so" "0 [joharness] no scripts/cloud-setup.steps" "${rc} ${out}"
+
+# `cat` would eat the rest of the list if a step inherited it; the last line
+# carries no newline.
+printf '# comment\n\ncd gone\nsleep 5\nif broken\ncat\npwd >where' \
+  >"${cs}/scripts/cloud-setup.steps"
+out="$(cs_run)"; rc=$?
+if [ "$rc" -eq 0 ]; then
+  pass "cloud-setup exits 0 over failing steps"
+else
+  fail "cloud-setup exits 0 over failing steps (got ${rc})"
+fi
+expect "a failing step is reported" "FAILED rc=1 cd gone" "$out"
+expect "a step past its bound is stopped" "FAILED rc=124 sleep 5" "$out"
+expect "a malformed step is reported" "FAILED rc=2 if broken" "$out"
+expect "a step reading stdin gets none of the list" "ok cat" "$out"
+expect "the last step runs, from the repo root" "/cloud-setup" "$(cat "${cs}/where" 2>/dev/null)"
+
+out="$(cs_start)"
+mv "${cs}/scripts/cloud-setup.steps" "${cs}/steps.gone"
+cs_run >/dev/null
+refute "a deleted list takes its failures with it" "Cloud setup" "$(cs_start)"
+mv "${cs}/steps.gone" "${cs}/scripts/cloud-setup.steps"
+expect "session start repeats a failed step" "FAILED rc=1 cd gone" "$out"
+refute "and not one that passed" "ok cat" "$out"
+
+printf 'true\n' >"${cs}/scripts/cloud-setup.steps"
+cs_run >/dev/null
+refute "a clean run leaves session start silent" "Cloud setup" "$(cs_start)"

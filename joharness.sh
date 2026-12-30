@@ -10,6 +10,8 @@
 #   session-start   what the SessionStart hook runs (.claude/settings.json)
 #   env [<name>]    print the selected layer, or select one (writes joharness.conf)
 #   setup           provision the selected layer now
+#   cloud-setup     run scripts/cloud-setup.steps, one command a line, for a cloud
+#                   container; a failed step is reported, never fatal
 #   upgrade         fetch canonical and sync this repo's harness forward
 #   verify          provision, then run the layer's smoke test
 #   ci [-v]         run what .github/workflows/ci.yml runs, here. Prints failing
@@ -134,7 +136,7 @@ is_canonical() { [ "$(conf_get JOHARNESS_CANONICAL)" = 1 ]; }
 # KNOBS-BEGIN
 KNOBS='JOHARNESS_ENV|none|conf|Directory under .agents/env/ this repo provisions; none = harness only.
 JOHARNESS_ENV_SETUP|lazy|conf|lazy = provision on demand; eager = at session start; background = detached at session start, setup waits for it.
-JOHARNESS_SETUP_TIMEOUT|600|session|Seconds a background provisioning run may take before it is killed.
+JOHARNESS_SETUP_TIMEOUT|600|session|Seconds a background provisioning run, or one cloud-setup step, may take before it is killed.
 JOHARNESS_SETUP_LOCK_FD||session|Internal: the open provisioning-lock descriptor a background launch hands to its run; never set by hand.
 JOHARNESS_ENV_MD|lazy|conf|lazy = inject a pointer to the layer rules; eager = the file whole.
 JOHARNESS_REVIEW|off|conf|off = review reports only (and any owed verifier re-pass); on = ci gates the record at the edge and an owed re-pass.
@@ -398,6 +400,28 @@ cmd_setup() {
   local rc=0
   run_setup "$name" || rc=$?
   [ "$rc" -eq 0 ] || { warn "environment '${name}' failed to provision"; return "$rc"; }
+}
+
+# Runs in a cloud environment's setup script, where a non-zero exit stops the
+# session from starting: always 0. Session start repeats the FAILED lines.
+cmd_cloud_setup() {
+  local steps="${ROOT}/scripts/cloud-setup.steps" dir logfile=/dev/null step rc line
+  if dir="$(setup_dir)" && mkdir -p "$dir" 2>/dev/null &&
+     { : >"${dir}/cloud-setup.log"; } 2>/dev/null; then
+    logfile="${dir}/cloud-setup.log"
+  fi
+  # After the truncation: a deleted list must not leave its old failures behind.
+  [ -r "$steps" ] || { log "no scripts/cloud-setup.steps; nothing to preinstall"; return 0; }
+  while IFS= read -r step || [ -n "$step" ]; do
+    step="${step%$'\r'}"
+    case "$step" in ''|'#'*) continue ;; esac
+    (cd "$ROOT" && timeout -k 10 "${JOHARNESS_SETUP_TIMEOUT:-600}" bash -c "$step") </dev/null
+    rc=$?
+    if [ "$rc" -eq 0 ]; then line="ok ${step}"; else line="FAILED rc=${rc} ${step}"; fi
+    log "cloud-setup: ${line}"
+    printf '%s\n' "$line" >>"$logfile"
+  done <"$steps"
+  return 0
 }
 
 # Consumer route when update.yml cannot sync: clone canonical, run ITS engine here.
@@ -13892,6 +13916,13 @@ cmd_session_start() {
     fi
   fi
 
+  local cs
+  if cs="$(setup_dir)" && cs="$(grep '^FAILED ' "${cs}/cloud-setup.log" 2>/dev/null)"; then
+    printf '== Cloud setup: steps FAILED (scripts/cloud-setup.steps) ==\n\n'
+    printf '%s\n' "$cs"
+    printf 'What they install may be missing. Need it? Run the step, fix the file.\n\n'
+  fi
+
   # Armed gates get announced.
   if review_on; then
     printf '== Review gate: ON (JOHARNESS_REVIEW=on) ==\n\n'
@@ -14175,6 +14206,7 @@ main() {
     session-start)  cmd_session_start ;;
     env)            cmd_env "${1:-}" ;;
     setup)          cmd_setup ;;
+    cloud-setup)    cmd_cloud_setup ;;
     setup-background) cmd_setup_background "${1:-}" ;;
     ci)             cmd_ci "$@" ;;
     upgrade)        cmd_upgrade "$@" ;;
