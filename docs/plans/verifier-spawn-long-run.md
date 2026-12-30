@@ -31,9 +31,10 @@ nothing names it at the moment a verifier is about to be spawned.
 
 ## Assumptions
 
-- A1: `ci` prints the same review stage as `review`, so the manager sees the
-  line at either — evidence: the `ci` output of the branch above holds the
-  `verifier: spawn` line — confidence: medium
+- A1: `ci` prints the review stage only under `JOHARNESS_REVIEW=on`;
+  `./joharness.sh review` always prints it, and Loop step 5 names that command —
+  evidence: `joharness.sh:cmd_review`, the `review_on` branch in `ci` —
+  confidence: high
 - A2: no open plan or issue covers it — evidence: `docs/plans/` on origin/main
   holds only `RETIRED.md`, and no issue was open on 2026-12-30 — confidence: high
 

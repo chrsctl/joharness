@@ -2892,6 +2892,8 @@ review_report() {
     printf '    verifier: spawn .claude/agents/verifier.md at %s — it did not\n' "$tier"
     printf '    write this diff, which is the whole property. Tag what it\n'
     printf '    returns (verifier).\n'
+    printf '    Before the spawn, set next: running <N>m: verifier, ..., commit and\n'
+    printf '    push (.agents/docs/manager-reference.md, Long run).\n'
     if [ "$planning" = 1 ]; then
       cap="$(num_knob JOHARNESS_PLANNING_REVIEW_ROUNDS)"
       if [ "$cap" = 0 ]; then cap="no cap on review rounds"

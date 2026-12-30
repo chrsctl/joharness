@@ -93,6 +93,8 @@ else
   fail "the file the rule names exists"
 fi
 expect "and says what makes it worth spawning" "it did not" "$out"
+expect "and says to declare a long run before the spawn" \
+  "set next: running <N>m: verifier" "$out"
 expect "and how its findings are marked" "returns (verifier)" "$out"
 expect "standalone review runs with the gate off" "ci does not check" "$out"
 expect "standalone review reads the tier's depth" "docs/handover/ws.md [opus" "$out"

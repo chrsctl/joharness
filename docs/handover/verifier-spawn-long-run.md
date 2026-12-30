@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7QGgUXN57b827iqV3
 agent: sonnet
 updated: 2026-12-30
-next: Add the long-run line under `verifier: spawn` in joharness.sh, with its selftest case
+next: Edge review (/code-review high, verifier), then retire and PR
 ---
 
 ## Goal
@@ -17,6 +17,12 @@ Plan docs/plans/verifier-spawn-long-run.md: a manager must not be killed as
 stalled while its verifier runs.
 
 ## Decisions
+
+- A1: refuted — `ci` calls `review_report` only under `review_on`; this repo's
+  conf says `JOHARNESS_REVIEW=off`. The line still reaches a manager through
+  `./joharness.sh review` (Loop step 5). Plan fixed.
+- A2: confirmed — `docs/plans/` holds only this plan and `RETIRED.md`; open
+  issues listed with `gh api` show none covering it.
 
 ## Review
 
