@@ -785,7 +785,7 @@ refute "orchestrator.md no longer reads the role off the title" \
 # and says a MATCH takes the bare spelling too, so sessions live before the
 # emoji keep counting. Each match site points at that row.
 # shellcheck disable=SC2016 # literal backticks in the needles
-for needle in 'emoji 🔑 keeper, 🎼 orchestrator, 💤 orchestrator (retired), 👯 orchestrator (duplicate), 🔨 manager, 📐 surveyor, 📋 clerk, 🔭 scout, 🩺 retro.' \
+for needle in 'emoji 🔑 keeper, 🎼 orchestrator, 💤 orchestrator (retired), 👯 orchestrator (duplicate), 🔨 manager, 📐 surveyor, 📋 clerk, 🔭 scout, 🩺 retro, 🔄 sync.' \
   'a MATCH accepts the title with or without it'; do
   expect "glossary spells ${needle}" "$needle" "$(tr '\n' ' ' <"$ROOT/.agents/docs/glossary.md" | tr -s ' ')"
 done
@@ -864,6 +864,7 @@ for needle in '`local` = Local; `actions` = Watch; unset or anything else = off:
   '= a sync in flight: nothing, no ledger write.' \
   '= synced today by an earlier orchestrator: ledger it, nothing.' \
   '2, both 0, `ahead` above 0 = only AHEAD files:' \
+  '`title` = `🔄 sync: harness <UTC date>`' \
   'Run one harness sync and no role command: you are not the orchestrator, a manager or the keeper,' \
   'never edit a harness file to get a check green.'; do
   expect "ref § Harness sync spells ${needle}" "$needle" "$reffold"

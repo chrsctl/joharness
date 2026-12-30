@@ -1005,7 +1005,7 @@ One session syncs, no GitHub Actions run needed.
 3. ONE session, ledger `synced=<today>`. No role command, no manager slot, no
    health pass; a dead one leaves at most a branch, and step 1 reads it.
    `create_session` as § Create session, `model` = the Lineup's `sonnet`,
-   `title` = `sync: harness <UTC date>`, `prompt` = these lines, an exception
+   `title` = `🔄 sync: harness <UTC date>`, `prompt` = these lines, an exception
    to the `Run <command>` first line as the fast-lane fix is:
 
    ```
