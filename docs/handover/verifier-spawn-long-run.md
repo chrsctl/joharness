@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7QGgUXN57b827iqV3
 agent: sonnet
 updated: 2026-12-30
-next: running 25m: verifier re-pass, output in the session; then retire and PR
+next: Retire, open the PR, finish and merge
 ---
 
 ## Goal
@@ -31,6 +31,7 @@ stalled while its verifier runs.
 - r3: /code-review: `Where to look` named `review_recipe`, not `review_report` (fixed)
 - r4: (verifier) no case guarded the commit-and-push-before-the-spawn half (fixed: needle covers `commit and`, new case on the `push` line)
 - r5: (verifier) a push on return could land before the second `tree-state` and void the pass (fixed: the line orders tree-state first)
+- r6: (verifier) pass over 6530f5ba22d1..2472ee950b13: clean (no change)
 
 ## Blockers
 
