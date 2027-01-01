@@ -1168,6 +1168,7 @@ else
   pass "the screenshots fixture shares no history with main"
 fi
 out="$(dsp env JOHARNESS_MAX_MANAGERS=8)"
+expect "dispatch reads a clone holding an orphan branch" "slots     :" "$out"
 refute "an orphan branch with no item or record is no shallow clone" \
   "DEGRADED" "$out"
 refute "and adds no caveat to the listing" "no merge base here" "$out"

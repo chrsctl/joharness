@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK7GLBowB5ymrVJg9fB
 agent: sonnet
 updated: 2027-01-01
-next: Run ci, verify and the verifier, record the review, then finish
+next: Retire this file, run finish, open the pull request
 ---
 
 ## Goal
@@ -29,6 +29,12 @@ back; hot fix gx before".
   delete, and the next screenshots branch brings the warning back.
 
 ## Review
+
+- r1: (verifier) a shallow clone still prints the caveat (no change: its edges cannot be read; gx's orchestrator clones are complete, git refused `--unshallow` there)
+- r2: (verifier) an orphan holding only docs/handover/README.md keeps the caveat (wontfix: errs to the safe side)
+- r3: (verifier) the two refutes pass on empty output (fixed: an expect on the slots line goes first)
+- r4: (verifier) a 107-column line in the Harness sync section (fixed: reflowed)
+- r5: (verifier) a graft can hide an orphan's older history (wontfix: reasoned only, no clone here carries grafts)
 
 ## Blockers
 
