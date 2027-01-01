@@ -124,45 +124,9 @@ nudge or archive an orchestrator from here.
 
 ## Idle
 
-A queue nothing touched since the last start is not read again. In your
-checkout, whole, before every start:
-
-```bash
-idle() {
-  local heads rec why at end c
-  heads="$(git ls-remote --heads origin)" && [ -n "$heads" ] || { echo 'start: heads unread'; return; }
-  heads="$(grep -v 'refs/heads/fleet-stop$' <<<"$heads" | git hash-object --stdin)"
-  git fetch -q origin fleet-stop || { echo 'start: no record'; return; }
-  # Newest first, down to the heads the last start saw: a run that began after
-  # them and ended, nothing since. Prints <verdict> <seen at> <ended at>.
-  rec="$(git log --format='%ct %s' -200 FETCH_HEAD | awk -v heads="$heads" '
-    $2 == "keeper:" && $3 == "heads" { seen = 1; at = $1; same = ($4 == heads); exit }
-    $2 != "fleet:" || $3 !~ /^(held|released|stopped|notified)$/ { next }
-    !kind { kind = $3; id = $4; end = $1 }
-    $3 == "held" && $4 == id { began = 1 }
-    END { print (!seen ? "unseen" : !same ? "moved" : kind != "released" || !began ? "unended" : "same"), at + 0, end + 0 }')"
-  read -r why at end <<<"$rec"
-  [ "$why" != same ] || [ $(($(date +%s) - end)) -lt 21600 ] || why=old
-  if [ "$why" = same ]; then
-    at=$((at - 3600))
-    echo "quiet since $(date -u -d "@$at" +%FT%TZ 2>/dev/null || date -u -r "$at" +%FT%TZ)"
-    return
-  fi
-  c="$(git commit-tree 'FETCH_HEAD^{tree}' -p FETCH_HEAD -m "keeper: heads $heads")" &&
-    git push -q origin "$c:refs/heads/fleet-stop"
-  echo "start: $why"
-}
-idle
-```
-
-- This turn is a doorbell, or its text says the wake was run by hand = go on
-  with step 3, whatever it printed.
-- `start: <why>`, an error, or nothing = go on with step 3.
-- `quiet since <UTC>` = `gh api 'repos/<owner/repo>/issues?state=all&since=<UTC>&per_page=1'
-  --jq length` (pull requests count; a number, never their text). `0` = report
-  `idle: nothing moved since <UTC>`, end the turn. Any other answer, refused
-  or erroring = go on with step 3.
-
-Six hours after a run's end one starts anyway: clocked roles come due, and a
-pause lifted in the environment moves no head. A wrong skip stops the fleet
-unseen; a wrong start costs one short session. In doubt, start.
+Before every start: `git show origin/main:.agents/harness/keeper-idle.sh | bash`.
+`start: <why>`, an error, or nothing = start one. So too, whatever it prints,
+on a doorbell or a wake whose text says it was run by hand. `quiet since <UTC>` =
+`gh api 'repos/<owner/repo>/issues?state=all&since=<UTC>&per_page=1' --jq length`:
+`0` = report `idle: nothing moved since <UTC>`, end the turn. Any other
+answer, refused or erroring = start one.

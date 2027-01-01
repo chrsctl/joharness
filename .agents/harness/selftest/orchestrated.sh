@@ -1816,14 +1816,12 @@ git -C "$orcwork" update-ref -d refs/remotes/origin/fleet-stop
 git -C "$orcwork" push -q origin :refs/heads/fleet-stop
 flt_same "nor once the base retires a plan its tree still carries" "$(flt_views)" "$flt_after"
 
-# The keeper's idle check, run as keeper.md spells it: an hourly start on a
+# The keeper's idle check, piped to bash as keeper.md spells it, no identity set: an hourly start on a
 # queue nothing touched was most of a day's orchestrators (gx, 2027-01-01).
 # Each run is dated, so no case waits on the clock.
 idl="${orcwork}-idle"
 idl_now="$(date +%s)"
 mkdir -p "$idl"
-awk '/^## Idle$/ { s = 1 } s && /^```$/ { exit } b { print } s && /^```bash$/ { b = 1 }' \
-  "$keepmd" >"${idl}/check.sh"
 git init -q --bare "${idl}/origin.git"
 git init -q "${idl}/work"
 git -C "${idl}/work" remote add origin "${idl}/origin.git"
@@ -1838,8 +1836,9 @@ idl_push() { # <branch> <seconds ago> <subject>: one commit on origin's branch
 }
 idl_is() { # <label> <want prefix>
   local got
-  got="$(cd "${idl}/work" && GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t \
-    GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t bash "${idl}/check.sh" 2>/dev/null)"
+  got="$(cd "${idl}/work" && env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_COMMITTER_NAME \
+    -u GIT_COMMITTER_EMAIL -u EMAIL GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
+    bash <"${ROOT}/.agents/harness/keeper-idle.sh" 2>/dev/null)"
   case "$got" in "$2"*) pass "$1" ;; *) fail "$1 (got: ${got:-nothing})" ;; esac
 }
 idl_run() { # <session> <began, seconds ago> <ended>
@@ -1873,9 +1872,10 @@ git -C "${idl}/work" remote set-url origin "${idl}/gone.git"
 idl_is "idle check: unread heads start one" 'start: heads unread'
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'Then § Idle, which may end the turn. Then `create_session` with' \
-  'run by hand = go on with step 3, whatever it printed.' \
-  '- `start: <why>`, an error, or nothing = go on with step 3.' \
-  'Any other answer, refused or erroring = go on with step 3.'; do
+  '`git show origin/main:.agents/harness/keeper-idle.sh | bash`' \
+  '`start: <why>`, an error, or nothing = start one.' \
+  'on a doorbell or a wake whose text says it was run by hand.' \
+  'Any other answer, refused or erroring = start one.'; do
   expect "keeper.md's idle check spells ${needle}" "$needle" "$keepfold"
 done
 
