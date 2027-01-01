@@ -956,9 +956,9 @@ no handover, and no handover is no replace. Why:
 ## Harness sync
 
 A consumer's harness kept current: yours, never the keeper's, and OFF unless
-a human switched it on. `printenv JOHARNESS_SYNC` (the environment only, never
-`joharness.conf`): `local` = Local; `actions` = Watch; unset or anything else
-= off: nothing read, nothing reported. `JOHARNESS_CANONICAL=1` in
+a human switched it on. `printenv JOHARNESS_SYNC || :` (unset exits 1, no
+failure; the environment only, never `joharness.conf`): `local` = Local;
+`actions` = Watch; unset or anything else = off: nothing read, nothing reported. `JOHARNESS_CANONICAL=1` in
 `joharness.conf` = off too. On: in step 3 of a pass, once a UTC day (ledger
 `synced=<today>` = nothing), never under the pause.
 
