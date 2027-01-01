@@ -795,7 +795,9 @@ started, and its own `parent_session_id`, while that reads `RUNNING` or
 orchestrator whose REGISTER or replace made the keeper), before it arms a
 wake. A human-started orchestrator missed that way makes two; "## 0. Start"
 step 3 lets the older proceed and the newer exit. A DRAINED fleet costs one
-short orchestrator session an hour.
+short orchestrator session each time a head, an issue or a pull request moved
+since the last start, else one six hours after the last run's end
+(`.agents/harness/keeper-idle.sh`).
 
 **The keeper's context: compaction bounds it, re-reading makes it safe.**
 The keeper is one session woken hourly, so its context grows until the
