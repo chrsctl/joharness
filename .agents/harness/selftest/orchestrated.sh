@@ -1816,6 +1816,58 @@ git -C "$orcwork" update-ref -d refs/remotes/origin/fleet-stop
 git -C "$orcwork" push -q origin :refs/heads/fleet-stop
 flt_same "nor once the base retires a plan its tree still carries" "$(flt_views)" "$flt_after"
 
+# The keeper's idle check, run as keeper.md spells it: an hourly start on a
+# queue nothing touched was most of a day's orchestrators (gx, 2027-01-01).
+# Each record and head is dated, so no case waits on the clock.
+idl="${orcwork}-idle"
+idl_now="$(date +%s)"
+mkdir -p "$idl"
+awk '/^## Idle$/ { s = 1 } s && /^```$/ { exit } b { print } s && /^```bash$/ { b = 1 }' \
+  "$keepmd" >"${idl}/check.sh"
+git init -q --bare "${idl}/origin.git"
+git init -q "${idl}/work"
+git -C "${idl}/work" remote add origin "${idl}/origin.git"
+idl_push() { # <branch> <seconds ago> <subject>: one commit on origin's branch
+  local at="$((idl_now - $2)) +0000" parent tree c
+  tree="$(git -C "${idl}/origin.git" mktree </dev/null)"
+  parent="$(git -C "${idl}/origin.git" rev-parse -q --verify "refs/heads/$1")"
+  c="$(GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
+    GIT_AUTHOR_DATE="$at" GIT_COMMITTER_DATE="$at" git -C "${idl}/origin.git" \
+    commit-tree "$tree" ${parent:+-p "$parent"} -m "$3")"
+  git -C "${idl}/origin.git" update-ref "refs/heads/$1" "$c"
+}
+idl_is() { # <label> <want prefix>
+  local got
+  got="$(cd "${idl}/work" && bash "${idl}/check.sh" 2>/dev/null)"
+  case "$got" in "$2"*) pass "$1" ;; *) fail "$1 (got: ${got:-nothing})" ;; esac
+}
+idl_push main 9000 base
+idl_is "idle check: no record starts one" 'start: no record'
+idl_push fleet-stop 7200 'fleet: held session_A1 x'
+idl_is "idle check: a run that never ended starts one" 'start: the last run has no end'
+idl_push fleet-stop 7000 'fleet: released session_A1 x'
+idl_is "idle check: nothing moved since the run began is quiet" 'quiet since 2'
+idl_push item/x 7100 'pushed while the run was on'
+idl_is "idle check: a head that moved during the run starts one" 'start: refs/heads/item/x moved'
+idl_push fleet-stop 6000 'fleet: held session_B2 x'
+idl_push fleet-stop 5900 'fleet: released session_B2 x'
+idl_is "idle check: the next run that saw that head is quiet again" 'quiet since 2'
+idl_push main 60 'a merge'
+idl_is "idle check: a merge to main starts one" 'start: refs/heads/main moved'
+idl_push fleet-stop 50 'fleet: stopped session_B2 x'
+idl_is "idle check: a stop is no run's end" 'start: the last run has no end'
+git -C "${idl}/origin.git" update-ref -d refs/heads/fleet-stop
+idl_push fleet-stop 21800 'fleet: held session_C3 x'
+idl_push fleet-stop 21700 'fleet: released session_C3 x'
+idl_is "idle check: a run ended six hours ago starts one" 'start: the last run is too old'
+# shellcheck disable=SC2016 # literal backticks in the needles
+for needle in 'Then § Idle, which may end the turn. Then `create_session` with' \
+  'run steps 1 to 3 as on an hourly wake, § Idle skipped.' \
+  '- `start: <why>`, an error, or nothing = go on with step 3.' \
+  'Any other answer, refused or erroring = go on with step 3.'; do
+  expect "keeper.md's idle check spells ${needle}" "$needle" "$keepfold"
+done
+
 # The rules the sessions follow.
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in '`git ls-remote --exit-code origin refs/heads/fleet-stop` exit 2 = running.' \
