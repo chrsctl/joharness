@@ -85,6 +85,7 @@ git -C "$cawork" update-ref -d refs/remotes/origin/main
 caplan mine src src/pkg/a.py
 out="$(cacur --apply)"
 expect "with no merge base --apply says so" "applied   : nothing — no merge base" "$out"
+expect "nor calls the plan another's" "[unmeasured] mine: scope: claims the whole directory" "$out"
 expect "and writes nothing" "scope: src" "$(grep -x 'scope: src' "${cawork}/docs/plans/mine.md")"
 git -C "$cawork" fetch -q origin main:refs/remotes/origin/main
 
@@ -108,6 +109,13 @@ sed -i "s/ -- changes\\./ -- created by the loader./" "${cawork}/docs/plans/mine
 out="$(cacur --apply)"
 expect "'created' on a file the tree holds deeper does not add its bare name" \
   "[scope: src/pkg/a.py]" "[$(grep '^scope:' "${cawork}/docs/plans/mine.md")]"
+printf 'x\n' >"${cawork}/src/pkg/gen.py"
+caplan mine src/pkg/a.py gen.py
+sed -i "s/ -- changes\\./ -- created by the loader./" "${cawork}/docs/plans/mine.md"
+out="$(cacur --apply)"
+expect "nor on an untracked one" \
+  "[scope: src/pkg/a.py]" "[$(grep '^scope:' "${cawork}/docs/plans/mine.md")]"
+rm -f "${cawork}/src/pkg/gen.py"
 caplan mine src/pkg/later.py later.py
 sed -i "s/ -- changes\\./ -- create it./" "${cawork}/docs/plans/mine.md"
 out="$(cacur --apply)"

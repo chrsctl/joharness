@@ -37,6 +37,10 @@ human asked for both to be fixed in the fast lane, then synced to the consumer.
 - r3: (verifier) `plans.md` said never added, the new-file exception was missing (fixed)
 - r4: (verifier) the repair text misled when `scope:` already has the full path (fixed: it names the bullet)
 - r5: (verifier) report mode now runs `lint_merged_tree`, loose objects on a stacked head (wontfix: `ci` does the same, only on a stacked head)
+- r6: /code-review: with no merge base the report tagged every plan `[author]` (fixed: `[unmeasured]`)
+- r7: (verifier) an untracked deeper file was not seen (fixed)
+- r8: (verifier) the `plans.md` line on new files was unclear (fixed)
+- r9: (verifier) the repair text is the same when `scope:` has the full path (wontfix: the bullet still needs it)
 
 ## Blockers
 

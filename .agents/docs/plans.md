@@ -171,8 +171,8 @@ it. Procedure: `.claude/commands/manager.md` §2; bounds:
 `## Scope`, claims a whole directory, or shares an unmarked registry;
 `curate --apply` repairs these on plans the branch adds, never another's
 (`[author]` in the report), and `ci` fails a branch whose own added plans
-still need one. A bare file name in `## Scope` that is not at the root is not added (but for a
-new one no other file shares): write the full path. `./joharness.sh curate` also prints the proposals (decompose, order) for the plan author.
+still need one. In `## Scope` write full paths: a bare file name is added only when it is
+at the root, or marked new and no deeper file is called that. `./joharness.sh curate` also prints the proposals (decompose, order) for the plan author.
 
 ## Does this plan reach consumers
 

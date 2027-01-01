@@ -10752,7 +10752,7 @@ curate_shorthand() {
   case "$p" in */*) return 1 ;; esac
   [ ! -e "${ROOT}/${p}" ] || return 1
   curate_marked_new "$rel" "$p" || return 0
-  [ -z "$(git -C "$ROOT" ls-files -- ":(glob)**/${p}" 2>/dev/null)" ] || return 0
+  [ -z "$(git -C "$ROOT" ls-files --cached --others --exclude-standard -- ":(glob)**/${p}" 2>/dev/null)" ] || return 0
   while IFS= read -r s; do
     case "$s" in */"$p") return 0 ;; esac
   done <<<"$3"
@@ -11208,6 +11208,8 @@ cmd_curate() {
         if grep -qxF -- "$rel" <<<"$own"; then
           n_mech=$((n_mech + 1))
           repair="${repair}  [apply] ${text}"$'\n'
+        elif [ "$base_ok" -eq 0 ]; then
+          repair="${repair}  [unmeasured] ${text}"$'\n'
         else
           repair="${repair}  [author] ${text}"$'\n'
         fi
@@ -11290,7 +11292,7 @@ cmd_curate() {
   printf 'plans     : %s free, %s held by a manager (held draw no findings)\n\n' \
     "$n_plans" "$n_held"
   [ -z "$held_rows" ] || { printf 'HELD (a manager owns these declarations):\n%s\n' "$held_rows"; }
-  if [ -n "$repair" ]; then printf 'REPAIR (--apply fixes [apply]; [author] = not added on this branch, leave it):\n%s\n' "$repair"; fi
+  if [ -n "$repair" ]; then printf 'REPAIR (--apply fixes [apply]; [author] = not added on this branch, leave it; [unmeasured] = no merge base, whose plan is unknown):\n%s\n' "$repair"; fi
   if [ -n "$declutter" ]; then printf 'DECLUTTER (evidence in merged history FIRST, then delete):\n%s\n' "$declutter"; fi
   if [ -n "$propose" ]; then printf 'PROPOSE (write these down; never act):\n%s\n' "$propose"; fi
 
