@@ -88,7 +88,7 @@ first hourly wake runs the check.
    your last `started orchestrator <id>` report named, titled `🎼 orchestrator: <owner/repo>` when step 2 read it,
    before any retitle = it did not start: `PushNotification` `orchestrator
    <id> did not start: <status_detail>`, once per id, never again on a
-   later wake; no such report = skip. Then
+   later wake; no such report = skip. Then § Idle, which may end the turn. Then
    `create_session` with `source_url` = `git remote get-url
    origin`, `clone_depth: 5000`, `model` = the Lineup's `sonnet`, `title` =
    `🎼 orchestrator: <owner/repo>`, `prompt` = `Run /orchestrator` (a
@@ -121,3 +121,12 @@ gap starts one that exits at
 `orchestrator-reference.md` "## 0. Start" step 3, one short session; a
 FROZEN one it fences instead, never you. Never
 nudge or archive an orchestrator from here.
+
+## Idle
+
+Before every start: `git show origin/main:.agents/harness/keeper-idle.sh | bash`.
+`start: <why>`, an error, or nothing = start one. So too, whatever it prints,
+on a doorbell or a wake whose text says it was run by hand. `quiet since <UTC>` =
+`gh api 'repos/<owner/repo>/issues?state=all&since=<UTC>&per_page=1' --jq length`:
+`0` = report `idle: nothing moved since <UTC>`, end the turn. Any other
+answer, refused or erroring = start one.
