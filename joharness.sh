@@ -42,7 +42,7 @@
 #                   refused, do not push
 #   curate [--apply]
 #                   is the plan queue still fit; --apply makes the mechanical
-#                   repairs
+#                   repairs on plans this branch adds
 #   map             INDEX.md drift per product folder: missing, stale, orphan
 #                   or broken. Report-only
 #   scout           whether a scout may run, which is in flight. Report-only
@@ -10743,6 +10743,34 @@ curate_hits() {
 # Scope-section paths under directory <dir>, one per line.
 curate_under() { printf '%s\n' "$2" | awk -v d="$1" 'index($0, d "/") == 1'; }
 
+# Is <path>, from a Scope bullet of <rel>, a bare file name short for a longer
+# path: no `/`, and not at the root. One its bullet marks new is a root file to
+# come, unless <scope-list> already names a file so called.
+curate_shorthand() {
+  local rel="$1" p="$2" s
+  case "$p" in */*) return 1 ;; esac
+  [ ! -e "${ROOT}/${p}" ] || return 1
+  curate_marked_new "$rel" "$p" || return 0
+  while IFS= read -r s; do
+    case "$s" in */"$p") return 0 ;; esac
+  done <<<"$3"
+  return 1
+}
+
+# The plans `curate --apply` may write: those this branch adds, as `ci` judges
+# them (lint_plans_in_diff). Any other plan is its author's. Non-zero = no
+# merge base to measure against.
+curate_own_plans() {
+  local over base merged rel
+  over="$(lint_base_ref)"
+  base="$(git -C "$ROOT" merge-base HEAD "$over" 2>/dev/null)" || return 1
+  merged="$(lint_merged_tree "$(lint_stacked_main "$over")" "$base")"
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    lint_from_main "$merged" "$rel" || printf '%s\n' "$rel"
+  done <<<"$(plans_in_diff "$base")"
+}
+
 # Repairs one plan needs, one per line, `M\t<text>` when `curate --apply`
 # fixes it mechanically, `J\t<text>` when it needs a reader.
 curate_repairs() {
@@ -10758,6 +10786,10 @@ curate_repairs() {
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     curate_covered "$p" "$scope" && continue
+    if curate_shorthand "$rel" "$p" "$scope"; then
+      printf 'J\t%s: Scope names '"'"'%s'"'"', no such file at the root — write its full path there\n' "$stem" "$p"
+      continue
+    fi
     printf 'M\t%s: Scope names '"'"'%s'"'"', scope: does not cover it — add it\n' "$stem" "$p"
   done <<<"$seclist"
   while IFS= read -r s; do
@@ -10801,7 +10833,8 @@ curate_fixed_scope() {
   done <<<"$scope"
   while IFS= read -r p; do
     [ -n "$p" ] || continue
-    curate_covered "$p" "$scope" || out="${out}${p}"$'\n'
+    curate_covered "$p" "$scope" || curate_shorthand "$rel" "$p" "$scope" ||
+      out="${out}${p}"$'\n'
   done <<<"$seclist"
   printf '%s' "$out" | awk 'NF && !seen[$0]++' | paste -sd, - | sed 's/,/, /g'
 }
@@ -11091,7 +11124,7 @@ cmd_curate() {
   local qout rows rel stem label scope claimed prel apply=0 old new
   local regthr splitthr layersthr layers bullets reqstem hit s p
   local n_plans=0 n_held=0 n_repair=0 n_mech=0 n_declutter=0 n_propose=0 n_fixed=0
-  local pass n_pass
+  local pass n_pass own base_ok=1
   local reqseen="" stems="" repair="" declutter="" propose="" held_rows="" counts="" line plans_for kind text
 
   case "${1:-}" in
@@ -11118,6 +11151,7 @@ cmd_curate() {
   rows="$(printf '%s\n' "$qout" |
     sed -n 's#^  \(docs/plans/[^ ]*\.md\)  \(\[.*\]\)$#\1|\2#p')"
   counts="$(curate_counts)"
+  own="$(curate_own_plans)" || base_ok=0
 
   if [ "$apply" -eq 1 ]; then
     # Until nothing changes: narrowing a directory can make a new registry.
@@ -11134,12 +11168,16 @@ cmd_curate() {
         curate_write_scope "$rel" "$new" || continue
         n_pass=$((n_pass + 1))
         printf 'applied   : %s  scope: %s (pass %s)\n' "$rel" "$new" "$pass"
-      done < <(lint_nodes docs/plans)
+      done <<<"$own"
       counts="$(curate_counts)"
       n_fixed=$((n_fixed + n_pass))
       [ "$n_pass" -gt 0 ] || break
     done
-    [ "$n_fixed" -gt 0 ] || printf 'applied   : nothing — no mechanical repair\n'
+    if [ "$base_ok" -eq 0 ]; then
+      printf 'applied   : nothing — no merge base with %s, so which plans this branch adds is unknown\n' "$(lint_base_ref)"
+    elif [ "$n_fixed" -eq 0 ]; then
+      printf 'applied   : nothing — no mechanical repair on a plan this branch adds\n'
+    fi
     printf '\n'
   fi
 
@@ -11164,8 +11202,13 @@ cmd_curate() {
       [ -n "$kind" ] || continue
       n_repair=$((n_repair + 1))
       if [ "$kind" = M ]; then
-        n_mech=$((n_mech + 1))
-        repair="${repair}  [apply] ${text}"$'\n'
+        # Mechanical in the verdict = what --apply would do here.
+        if grep -qxF -- "$rel" <<<"$own"; then
+          n_mech=$((n_mech + 1))
+          repair="${repair}  [apply] ${text}"$'\n'
+        else
+          repair="${repair}  [author] ${text}"$'\n'
+        fi
       else
         repair="${repair}  ${text}"$'\n'
       fi
@@ -11245,7 +11288,7 @@ cmd_curate() {
   printf 'plans     : %s free, %s held by a manager (held draw no findings)\n\n' \
     "$n_plans" "$n_held"
   [ -z "$held_rows" ] || { printf 'HELD (a manager owns these declarations):\n%s\n' "$held_rows"; }
-  if [ -n "$repair" ]; then printf 'REPAIR (--apply fixes these):\n%s\n' "$repair"; fi
+  if [ -n "$repair" ]; then printf 'REPAIR (--apply fixes [apply]; [author] = not added on this branch, leave it):\n%s\n' "$repair"; fi
   if [ -n "$declutter" ]; then printf 'DECLUTTER (evidence in merged history FIRST, then delete):\n%s\n' "$declutter"; fi
   if [ -n "$propose" ]; then printf 'PROPOSE (write these down; never act):\n%s\n' "$propose"; fi
 

@@ -47,7 +47,6 @@ caplan wide 'src, reg/index.py' src/pkg/a.py reg/index.py src/pkg/b.py
 caplan third reg/index.py reg/index.py
 caplan gap src/pkg/a.py src/pkg/a.py src/pkg/b.py
 commit_all "$cawork" "plans needing repair"
-git -C "$cawork" push -q origin main
 out="$(cacur)"
 expect "a directory with Scope files under it is a mechanical repair" \
   "[apply] wide: scope: claims the whole directory 'src'" "$out"
@@ -55,18 +54,56 @@ expect "an unmarked registry is mechanical" \
   "[apply] wide: 'reg/index.py' is declared by 3 plans and unmarked" "$out"
 expect "a Scope path scope: misses is mechanical" \
   "[apply] gap: Scope names 'src/pkg/b.py'" "$out"
-expect "the verdict counts the mechanical repairs" "(5 mechanical)" "$out"
+expect "the verdict counts the repairs --apply makes" "5 repair(s) (4 mechanical)" "$out"
 out="$(cacur --apply)"
 expect "--apply names what it rewrote" "applied   : docs/plans/wide.md" "$out"
 expect "the directory is narrowed to the Scope files, registry marked" \
   "scope: src/pkg/a.py, src/pkg/b.py, shared:reg/index.py" "$(cat "${cawork}/docs/plans/wide.md")"
 expect "the missing Scope path is added" \
   "scope: src/pkg/a.py, src/pkg/b.py" "$(cat "${cawork}/docs/plans/gap.md")"
-expect "every plan on the registry is marked" \
+expect "every added plan on the registry is marked" \
   "scope: shared:reg/index.py" "$(cat "${cawork}/docs/plans/third.md")"
 expect "and afterwards nothing mechanical is left" "(0 mechanical)" "$out"
-refute "nor any repair at all" "REPAIR (" "$out"
+expect "a plan the branch did not add keeps its own repair" \
+  "[author] base-a: 'reg/index.py' is declared by 3 plans" "$out"
 git -C "$cawork" checkout -q -- docs/plans
+
+# --- --apply writes only plans this branch adds ------------------------------
+git -C "$cawork" push -q origin main
+git -C "$cawork" checkout -qb apply-own
+caplan mine 'src, reg/index.py' src/pkg/a.py reg/index.py
+out="$(cacur --apply)"
+expect "an untracked plan of the branch is rewritten" \
+  "scope: src/pkg/a.py, shared:reg/index.py" "$(cat "${cawork}/docs/plans/mine.md")"
+if git -C "$cawork" diff --quiet; then pass "and no plan already on main is"
+else fail "and no plan already on main is: $(git -C "$cawork" diff --name-only | tr '\n' ' ')"; fi
+expect "a plan on main shows its repair as its author's" \
+  "[author] gap: Scope names 'src/pkg/b.py'" "$out"
+refute "and none of it as --apply's" "  [apply]" "$out"
+rm -f "${cawork}/docs/plans/mine.md"
+git -C "$cawork" update-ref -d refs/remotes/origin/main
+caplan mine src src/pkg/a.py
+out="$(cacur --apply)"
+expect "with no merge base --apply says so" "applied   : nothing — no merge base" "$out"
+expect "and writes nothing" "scope: src" "$(grep -x 'scope: src' "${cawork}/docs/plans/mine.md")"
+git -C "$cawork" fetch -q origin main:refs/remotes/origin/main
+
+# --- a bare file name in Scope is never added to scope: ----------------------
+caplan mine src/pkg/a.py a.py b.py:sym
+out="$(cacur --apply)"
+expect "a bare name leaves scope: alone" "scope: src/pkg/a.py" \
+  "$(grep -x 'scope: src/pkg/a.py' "${cawork}/docs/plans/mine.md")"
+expect "and is named for its author to expand" \
+  "  mine: Scope names 'a.py', no such file at the root" "$out"
+expect "listed in scope: or not" \
+  "  mine: Scope names 'b.py', no such file at the root" "$out"
+sed -i "s/ -- changes\\./ -- create it./" "${cawork}/docs/plans/mine.md"
+printf -- '- %snew.py%s -- create it.\n' "$cabt" "$cabt" >>"${cawork}/docs/plans/mine.md"
+out="$(cacur --apply)"
+expect "a root file its bullet marks new is added, a name scope: lists is not" \
+  "scope: src/pkg/a.py, new.py" \
+  "$(grep '^scope:' "${cawork}/docs/plans/mine.md")"
+rm -f "${cawork}/docs/plans/mine.md"
 
 # --- ci reds a plan THIS branch adds that curate would flag ----------------
 git -C "$cawork" checkout -q main

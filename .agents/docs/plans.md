@@ -169,8 +169,9 @@ it. Procedure: `.claude/commands/manager.md` §2; bounds:
 
 `./joharness.sh curate` reports a plan whose `scope:` no longer covers its
 `## Scope`, claims a whole directory, or shares an unmarked registry;
-`curate --apply` repairs these, and `ci` fails a branch whose own added plans
-still need one. `./joharness.sh curate` also prints the proposals (decompose, order) for the plan author.
+`curate --apply` repairs these on plans the branch adds, never another's
+(`[author]` in the report), and `ci` fails a branch whose own added plans
+still need one. A bare file name in `## Scope` is never added: write the full path. `./joharness.sh curate` also prints the proposals (decompose, order) for the plan author.
 
 ## Does this plan reach consumers
 

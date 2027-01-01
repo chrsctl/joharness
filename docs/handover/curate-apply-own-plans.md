@@ -8,7 +8,7 @@ issue: none
 session: https://claude.ai/code/session_01J1YMK3EUwuPvSAYQNrppVD
 agent: haiku
 updated: 2027-01-01
-next: Build the two curate changes in joharness.sh, then verify and open the pull request
+next: running 15m: verifier, ci and verify on this head
 ---
 
 ## Goal
