@@ -10501,6 +10501,19 @@ dispatch_waves() {
     }'
 }
 
+# <ref>, which has no merge base: 0 = an unrelated history that never held an
+# item or a record (a screenshots branch), so no edge can hide there and no
+# unshallow would change it. Anything unread = 1, the caveat stays.
+dispatch_unrelated() {
+  local touched
+  [ "$(git -C "$ROOT" rev-parse --is-shallow-repository </dev/null 2>/dev/null)" = false ] || return 1
+  git -C "$ROOT" rev-parse -q --verify \
+    "refs/remotes/origin/${HANDOVER_BASE_BRANCH:-main}^{commit}" </dev/null >/dev/null 2>&1 || return 1
+  touched="$(git -C "$ROOT" log -1 --full-history --format=%h "$1" \
+    -- docs/handover docs/plans docs/research docs/product </dev/null 2>/dev/null)" || return 1
+  [ -z "$touched" ]
+}
+
 # Branches holding a slot without holding a claim: unmerged, ahead of the base
 # branch, owning no workstream file — and carrying the DELETION of one.
 dispatch_retired_edges() {
@@ -10517,7 +10530,10 @@ dispatch_retired_edges() {
         # shallow clone is how that happens: grafted history, most refs
         # unreachable from the base.
         base_mb_v "$r"; base="$MBV"
-        if [ -z "$base" ]; then unver=$((unver + 1)); continue; fi
+        if [ -z "$base" ]; then
+          dispatch_unrelated "$r" || unver=$((unver + 1))
+          continue
+        fi
         [ -n "$(git -C "$ROOT" diff --name-only --diff-filter=ACMRT "$base" "$r" \
           -- docs/handover 2>/dev/null | gr_docs)" ] && continue
         # EVERY item, not the first.

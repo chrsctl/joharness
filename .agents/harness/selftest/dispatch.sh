@@ -1147,6 +1147,37 @@ refute "and no shallow caveat is invented on a full clone" \
   "no merge base here" "$out"
 expect "and it holds one slot, like any edge" "slots     : 1 of 8 free" "$out"
 
+# An orphan branch (screenshots pushed beside a pull request) has no merge base
+# in a complete clone either, and the verdict told every orchestrator to
+# unshallow a clone that was whole (gx, 2027-01-01). One that held a record
+# keeps the caveat: nothing here can read its edge.
+dsporphan() { # <branch> <path>
+  local blob tree
+  blob="$(printf 'plan: none\n' | git -C "$dspwork" hash-object -w --stdin)"
+  tree="$(export GIT_INDEX_FILE="${TMP}/dsporphan.idx"; rm -f "$GIT_INDEX_FILE"
+    git -C "$dspwork" update-index --add --cacheinfo "100644,${blob},$2"
+    git -C "$dspwork" write-tree)"
+  git -C "$dspwork" push -q origin \
+    "$(git -C "$dspwork" commit-tree "$tree" -m "orphan $1"):refs/heads/$1"
+  git -C "$dspwork" fetch -q origin
+}
+dsporphan screens/shots shots/a.png
+if git -C "$dspwork" merge-base origin/main origin/screens/shots >/dev/null 2>&1; then
+  fail "the screenshots fixture shares history with main"
+else
+  pass "the screenshots fixture shares no history with main"
+fi
+out="$(dsp env JOHARNESS_MAX_MANAGERS=8)"
+expect "dispatch reads a clone holding an orphan branch" "slots     :" "$out"
+refute "an orphan branch with no item or record is no shallow clone" \
+  "DEGRADED" "$out"
+refute "and adds no caveat to the listing" "no merge base here" "$out"
+dsporphan screens/record docs/handover/shots.md
+out="$(dsp env JOHARNESS_MAX_MANAGERS=8)"
+expect "an orphan branch that held a record keeps the caveat" \
+  "1 ref(s) have no merge base here" "$out"
+git -C "$dspwork" push -q origin --delete screens/shots screens/record
+
 # One branch, two items retired. `head -1` named one and suppressed one, so
 # the other was offered again — half the duplicate spawn surviving the fix —
 # and the row named an item the branch had not finished, sending the
