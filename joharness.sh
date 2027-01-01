@@ -10745,12 +10745,14 @@ curate_under() { printf '%s\n' "$2" | awk -v d="$1" 'index($0, d "/") == 1'; }
 
 # Is <path>, from a Scope bullet of <rel>, a bare file name short for a longer
 # path: no `/`, and not at the root. One its bullet marks new is a root file to
-# come, unless <scope-list> already names a file so called.
+# come, unless the tree or <scope-list> already holds a file so called: "created
+# by the loader" reads as new too.
 curate_shorthand() {
   local rel="$1" p="$2" s
   case "$p" in */*) return 1 ;; esac
   [ ! -e "${ROOT}/${p}" ] || return 1
   curate_marked_new "$rel" "$p" || return 0
+  [ -z "$(git -C "$ROOT" ls-files -- ":(glob)**/${p}" 2>/dev/null)" ] || return 0
   while IFS= read -r s; do
     case "$s" in */"$p") return 0 ;; esac
   done <<<"$3"
@@ -10787,7 +10789,7 @@ curate_repairs() {
     [ -n "$p" ] || continue
     curate_covered "$p" "$scope" && continue
     if curate_shorthand "$rel" "$p" "$scope"; then
-      printf 'J\t%s: Scope names '"'"'%s'"'"', no such file at the root — write its full path there\n' "$stem" "$p"
+      printf 'J\t%s: Scope names '"'"'%s'"'"', no such file at the root — write the full path in that bullet; a new root file goes in scope: by hand\n' "$stem" "$p"
       continue
     fi
     printf 'M\t%s: Scope names '"'"'%s'"'"', scope: does not cover it — add it\n' "$stem" "$p"

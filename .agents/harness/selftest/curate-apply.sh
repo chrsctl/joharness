@@ -97,12 +97,26 @@ expect "and is named for its author to expand" \
   "  mine: Scope names 'a.py', no such file at the root" "$out"
 expect "listed in scope: or not" \
   "  mine: Scope names 'b.py', no such file at the root" "$out"
-sed -i "s/ -- changes\\./ -- create it./" "${cawork}/docs/plans/mine.md"
+sed -i "s/ -- changes\\./ -- created by the loader./" "${cawork}/docs/plans/mine.md"
 printf -- '- %snew.py%s -- create it.\n' "$cabt" "$cabt" >>"${cawork}/docs/plans/mine.md"
 out="$(cacur --apply)"
-expect "a root file its bullet marks new is added, a name scope: lists is not" \
+expect "a root file its bullet marks new is added, a name the tree holds deeper is not" \
   "scope: src/pkg/a.py, new.py" \
   "$(grep '^scope:' "${cawork}/docs/plans/mine.md")"
+caplan mine src/pkg/a.py b.py
+sed -i "s/ -- changes\\./ -- created by the loader./" "${cawork}/docs/plans/mine.md"
+out="$(cacur --apply)"
+expect "'created' on a file the tree holds deeper does not add its bare name" \
+  "[scope: src/pkg/a.py]" "[$(grep '^scope:' "${cawork}/docs/plans/mine.md")]"
+caplan mine src/pkg/later.py later.py
+sed -i "s/ -- changes\\./ -- create it./" "${cawork}/docs/plans/mine.md"
+out="$(cacur --apply)"
+expect "nor a new file scope: already names by its full path" \
+  "[scope: src/pkg/later.py]" "[$(grep '^scope:' "${cawork}/docs/plans/mine.md")]"
+caplan mine src/pkg/a.py joharness.conf
+out="$(cacur --apply)"
+expect "a bare name that is at the root is added" \
+  "[scope: src/pkg/a.py, joharness.conf]" "[$(grep '^scope:' "${cawork}/docs/plans/mine.md")]"
 rm -f "${cawork}/docs/plans/mine.md"
 
 # --- ci reds a plan THIS branch adds that curate would flag ----------------

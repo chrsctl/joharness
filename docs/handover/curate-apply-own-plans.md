@@ -23,7 +23,7 @@ human asked for both to be fixed in the fast lane, then synced to the consumer.
   (`plans_in_diff`). Another plan's repair is still printed, tagged `[author]`.
 - A bare name not at the root is a repair for a reader, never applied: the
   basename can match several files. One its bullet marks new is still added,
-  unless `scope:` already lists a file of that name.
+  unless the tree or `scope:` already holds a file of that name.
 
 ## Rejected
 
@@ -31,6 +31,12 @@ human asked for both to be fixed in the fast lane, then synced to the consumer.
   the bullet stays ambiguous for the builder.
 
 ## Review
+
+- r1: (verifier) "created by the loader" read as new, so a bare name of an existing deeper file still reached `scope:` (fixed)
+- r2: (verifier) no case for a bare name that is at the root (fixed)
+- r3: (verifier) `plans.md` said never added, the new-file exception was missing (fixed)
+- r4: (verifier) the repair text misled when `scope:` already has the full path (fixed: it names the bullet)
+- r5: (verifier) report mode now runs `lint_merged_tree`, loose objects on a stacked head (wontfix: `ci` does the same, only on a stacked head)
 
 ## Blockers
 
