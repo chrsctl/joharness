@@ -442,6 +442,7 @@ for needle in \
   'Its last act, after the final report: `set_session_title` yours to `💤 orchestrator (retired): <owner/repo>`' \
   'not retitled: no set_session_title' \
   'A retired title is final' \
+  'arms nothing and messages no session' \
   'any other DRAINED or PAUSED verdict is no end' \
   '(your own §4 RETIRE or RUN END)' \
   '= the self-swap in place of the arm: retitle yourself retired, then start your successor' \

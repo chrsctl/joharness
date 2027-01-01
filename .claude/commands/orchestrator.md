@@ -277,14 +277,14 @@ in place of the arm: retitle yourself retired, then start your successor
 → ref § RETIRE. A self-swap that does not happen arms as above with
 `retire=yes` on the `harness=` line; the next pass tries again.
 
-RUN END. A pass that ends at DRAINED, PAUSED or DEFECT-BOUND arms nothing. Ends = the
-verdict `DRAINED — nothing free, nothing in flight: exit`, `PAUSED — …
+RUN END. A pass that ends at DRAINED, PAUSED or DEFECT-BOUND arms nothing and messages
+no session: a message wakes the keeper, which starts another orchestrator.
+Ends = the verdict `DRAINED — nothing free, nothing in flight: exit`, `PAUSED — …
 spawn nothing, exit` or `DEFECT-BOUND — … spawn no manager, exit`; any other DRAINED or PAUSED verdict is no end, nor any other
 DEFECT-BOUND one. Its last act,
 after the final report: `set_session_title` yours to `💤 orchestrator
 (retired): <owner/repo>`, `./joharness.sh fleet release` just before it. The same last act
-closes a human's stop (below); "## 0. Start" step 3's exit spells it
-`👯 orchestrator (duplicate): <owner/repo>`. No `set_session_title`, or it is
+closes a human's stop (below). No `set_session_title`, or it is
 refused = report `not retitled: no set_session_title`, end the turn. A
 retired title is final: nothing in this file sets `🎼 orchestrator: <owner/repo>` on
 it again but ref § RETIRE's rollback and § REROOT. One more: § Fleet stop's resume.
