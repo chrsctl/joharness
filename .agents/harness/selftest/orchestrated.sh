@@ -1818,7 +1818,7 @@ flt_same "nor once the base retires a plan its tree still carries" "$(flt_views)
 
 # The keeper's idle check, run as keeper.md spells it: an hourly start on a
 # queue nothing touched was most of a day's orchestrators (gx, 2027-01-01).
-# Each record and head is dated, so no case waits on the clock.
+# Each run is dated, so no case waits on the clock.
 idl="${orcwork}-idle"
 idl_now="$(date +%s)"
 mkdir -p "$idl"
@@ -1838,31 +1838,42 @@ idl_push() { # <branch> <seconds ago> <subject>: one commit on origin's branch
 }
 idl_is() { # <label> <want prefix>
   local got
-  got="$(cd "${idl}/work" && bash "${idl}/check.sh" 2>/dev/null)"
+  got="$(cd "${idl}/work" && GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t \
+    GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t bash "${idl}/check.sh" 2>/dev/null)"
   case "$got" in "$2"*) pass "$1" ;; *) fail "$1 (got: ${got:-nothing})" ;; esac
+}
+idl_run() { # <session> <began, seconds ago> <ended>
+  idl_push fleet-stop "$2" "fleet: held $1 x"
+  idl_push fleet-stop "$3" "fleet: released $1 x"
 }
 idl_push main 9000 base
 idl_is "idle check: no record starts one" 'start: no record'
-idl_push fleet-stop 7200 'fleet: held session_A1 x'
-idl_is "idle check: a run that never ended starts one" 'start: the last run has no end'
-idl_push fleet-stop 7000 'fleet: released session_A1 x'
-idl_is "idle check: nothing moved since the run began is quiet" 'quiet since 2'
-idl_push item/x 7100 'pushed while the run was on'
-idl_is "idle check: a head that moved during the run starts one" 'start: refs/heads/item/x moved'
-idl_push fleet-stop 6000 'fleet: held session_B2 x'
-idl_push fleet-stop 5900 'fleet: released session_B2 x'
-idl_is "idle check: the next run that saw that head is quiet again" 'quiet since 2'
-idl_push main 60 'a merge'
-idl_is "idle check: a merge to main starts one" 'start: refs/heads/main moved'
-idl_push fleet-stop 50 'fleet: stopped session_B2 x'
-idl_is "idle check: a stop is no run's end" 'start: the last run has no end'
-git -C "${idl}/origin.git" update-ref -d refs/heads/fleet-stop
-idl_push fleet-stop 21800 'fleet: held session_C3 x'
-idl_push fleet-stop 21700 'fleet: released session_C3 x'
-idl_is "idle check: a run ended six hours ago starts one" 'start: the last run is too old'
+idl_run session_A1 8000 7900
+idl_is "idle check: a run no start of the keeper's came before starts one" 'start: unseen'
+idl_is "idle check: a start whose run never came starts one" 'start: unended'
+idl_push fleet-stop 5000 'fleet: released session_A1 x'
+idl_is "idle check: nor is the end of a run begun before it enough" 'start: unended'
+idl_push fleet-stop 5000 'fleet: held session_B2 x'
+idl_is "idle check: a run with no end starts one" 'start: unended'
+idl_run session_C3 5000 4900
+idl_is "idle check: nothing moved since the last start is quiet" 'quiet since 2'
+idl_is "idle check: and stays quiet on the next wake" 'quiet since 2'
+idl_push item/x 90000 'committed long ago, pushed now'
+idl_is "idle check: an old commit pushed late starts one" 'start: moved'
+idl_run session_D4 4000 3900
+idl_is "idle check: the run that could see it makes it quiet again" 'quiet since 2'
+git -C "${idl}/origin.git" update-ref -d refs/heads/item/x
+idl_is "idle check: a deleted head starts one" 'start: moved'
+idl_run session_E5 3000 2900
+idl_push fleet-stop 2800 'fleet: stopped session_E5 x'
+idl_is "idle check: a stop is no run's end" 'start: unended'
+idl_run session_F6 21800 21700
+idl_is "idle check: a run ended six hours ago starts one" 'start: old'
+git -C "${idl}/work" remote set-url origin "${idl}/gone.git"
+idl_is "idle check: unread heads start one" 'start: heads unread'
 # shellcheck disable=SC2016 # literal backticks in the needles
 for needle in 'Then § Idle, which may end the turn. Then `create_session` with' \
-  'run steps 1 to 3 as on an hourly wake, § Idle skipped.' \
+  'run by hand = go on with step 3, whatever it printed.' \
   '- `start: <why>`, an error, or nothing = go on with step 3.' \
   'Any other answer, refused or erroring = go on with step 3.'; do
   expect "keeper.md's idle check spells ${needle}" "$needle" "$keepfold"
