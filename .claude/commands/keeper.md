@@ -75,7 +75,9 @@ first hourly wake runs the check.
    <owner/repo>` (glossary, role title) and `RUNNING` or `PENDING` — in its first start it holds
    no wake — unless FROZEN (`orchestrator-reference.md` "## 0. Start"
    step 3): never LIVE. Neither, and no pending wake = NOT LIVE, whatever its
-   title. Any session this step reads with tag `config:no-git-repo` = a
+   title. A pending wake under any other title is never LIVE: a retired
+   session may hold a fallback (`orchestrator-reference.md` § REROOT).
+   Any session this step reads with tag `config:no-git-repo` = a
    failed spawn, never LIVE:
    `set_session_title` it `💤 orchestrator (retired): <owner/repo>`.
    LIVE = report `orchestrator live: <id>`, end the turn. A `retire=yes`

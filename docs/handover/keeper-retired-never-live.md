@@ -21,6 +21,13 @@ REROOT hands a retired orchestrator's fleet to the keeper. The keeper read the f
 
 ## Review
 
+- r1: (verifier) "asked you for a successor" is false when the doorbell is refused (fixed: clause gone)
+- r2: (verifier) the wake is called REROOT's fallback for the duplicate title too, which REROOT never sets (fixed: names the retired session only, "may hold")
+- r3: (verifier) a pending wake under a third title stays open to the same misreading (fixed: the rule covers any other title)
+- r4: (verifier) the wake clause is in keeper.md only, not in the reference's LIVE definition (wontfix: that definition already excludes the title, and the keeper acts on step 2)
+- r5: (verifier) "§ REROOT" names no file (fixed)
+- r6: (verifier) the test pins text, not how a keeper reads it (wontfix: same shape as every keeper rule's pin)
+
 ## Blockers
 
 None.
