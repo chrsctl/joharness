@@ -972,7 +972,7 @@ expect "the keeper never calls a stood-down orchestrator LIVE" \
 # reads it as proof of life starts no successor (issue 1094).
 # shellcheck disable=SC2016 # literal backticks in the needles
 expect "the keeper never counts a retired orchestrator's pending wake LIVE" \
-  'A pending wake under any other title is never LIVE: a retired session may hold a fallback (`orchestrator-reference.md` § REROOT).' "$keepfold"
+  'A pending wake under any title but `🎼 orchestrator: <owner/repo>` (glossary, role title) is never LIVE: a retired session may hold a fallback (`orchestrator-reference.md` § REROOT).' "$keepfold"
 # A frozen orchestrator (RUNNING, silent past the stall window, no wake) is
 # never LIVE: the next one fences it instead of exiting (plan
 # frozen-orchestrator-fence). All three signals, never updated_at alone.
